@@ -1,14 +1,12 @@
 ---
 title: Structured output
-description: Get JSON that matches a schema with response_format, and know what is checked.
+description: Get JSON that matches a schema with response_format, and know what is checked before your app sees it.
 sidebar:
   order: 4
 ---
 
 `response_format` on `/v1/chat/completions` asks for JSON: any JSON object, or JSON that matches a schema you send.
-minibrain checks every JSON answer against the schema before your app sees it.
-
-## Ask for JSON that matches a schema
+Every JSON answer is checked against the schema before your app sees it.
 
 ```python
 import json
@@ -36,16 +34,6 @@ ticket = json.loads(reply.choices[0].message.content)
 print(ticket["issue"], ticket["urgent"])
 ```
 
-`json_schema` takes:
-
-- `name`: 1 to 64 letters, digits, underscores or dashes.
-- `schema`: a JSON Schema object.
-- `strict`: `true` or `false`, accepted and changes nothing. Every answer is constrained, checked, or both.
-
-## Ask for any JSON object
-
-`{"type": "json_object"}` holds the answer to a JSON object, without a schema:
-
 ```sh
 curl http://127.0.0.1:8000/v1/chat/completions \
   -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
@@ -57,16 +45,32 @@ curl http://127.0.0.1:8000/v1/chat/completions \
   }'
 ```
 
-`{"type": "text"}` is the default and asks for nothing.
+```json
+{"role": "assistant", "content": "{\"order_id\": \"1042\", \"issue\": \"billing\", \"urgent\": true}"}
+```
+
+## Request
+
+| `response_format` | Asks for |
+|---|---|
+| `{"type": "text"}` | Nothing; the default |
+| `{"type": "json_object"}` | Any JSON object |
+| `{"type": "json_schema", "json_schema": {...}}` | JSON that matches the schema |
+
+| `json_schema` field | Type | Meaning |
+|---|---|---|
+| `name` | string | 1 to 64 letters, digits, underscores or dashes. Required |
+| `schema` | object | A JSON Schema object. Required |
+| `strict` | boolean | Accepted; changes nothing. Every answer is constrained, checked, or both |
 
 ## Models with a contract
 
-A custom model's output setting is its contract, and it holds whatever the request says:
+A custom model's answer format is its contract, and it holds whatever the request says:
 
-- A model that answers with labels (the Classify preset) is held to its labels while it decodes, and answers with
-  the bare label, such as `billing`.
-- A model that answers with its own JSON schema (the Extract preset, or Custom) answers with JSON that matches it,
-  checked as below.
+- A model that answers with labels (Classify) is held to its labels while it decodes, and answers with the bare label,
+  such as `billing`.
+- A model that answers with its own JSON schema (Extract, or Custom) answers with JSON that matches it, checked as
+  below.
 - Both refuse `json_object` and `json_schema` with a 400 (`param: response_format`, `code: unsupported_value`).
   `{"type": "text"}` is accepted and changes nothing.
 
@@ -74,14 +78,13 @@ A free-text custom model and a base model take any `response_format`.
 
 ## How the answer is checked
 
-Depending on the engine serving the model, the schema either constrains decoding, so the model can only write
-matching JSON, or the model writes freely and the answer is checked afterwards. Either way, every JSON answer is
-checked against the schema before it is returned:
+SGLang, vLLM and llama.cpp constrain decoding to the schema, so the model can only write matching JSON. MLX and
+`transformers` constrain a schema with a finite set of answers, such as an enum or a boolean, and otherwise let the
+model write freely. Either way, the answer is checked before it is returned:
 
 - An answer wrapped in a Markdown code fence is unwrapped.
-- An answer that is not valid JSON is a 422 with `code: invalid_json`.
-- An answer that does not match the schema is a 422 with `code: schema_mismatch`, and the message names the first
-  problem:
+- An answer that is not JSON is a 422 with `code: invalid_json`.
+- An answer that does not match the schema is a 422 with `code: schema_mismatch`, naming the first problem:
 
 ```json
 {
@@ -94,12 +97,11 @@ checked against the schema before it is returned:
 }
 ```
 
-- An answer cut off by `max_tokens` (`finish_reason: length`) comes back as it is, unchecked. Raise `max_tokens` if
-  you see one.
-- An answer that calls tools is not checked against the schema.
+- An answer cut by `max_tokens` (`finish_reason: length`) is returned as it is, unchecked. Raise `max_tokens`.
+- An answer that calls tools is not checked.
 
-With `stream: true` the answer is checked first, then sent, so a 422 still arrives as a status code
-([Streaming](streaming.md#answers-that-arrive-in-one-piece)).
+With `stream: true` the answer is checked first, then sent, so a 422 still arrives as a status
+([Answers that arrive in one piece](streaming.md#answers-that-arrive-in-one-piece)).
 
 ## Schema keywords
 
@@ -107,11 +109,14 @@ The check covers `type`, `enum`, `const`, `properties`, `required`, `additionalP
 `minItems`, `maxItems`, `minLength`, `maxLength`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`,
 `anyOf`, `oneOf`, `allOf`, `not` and local `$ref`.
 
-It does not check `format`, `multipleOf` or `patternProperties`, and it does not run `pattern`, since a regular
-expression from a request could stall the gateway. Some engines still apply `pattern` while decoding.
+It does not check `format`, `multipleOf` or `patternProperties`, and does not run `pattern`: a regular expression from
+a request could stall the gateway. llama.cpp applies `pattern` while decoding.
 
-## Request errors
+## Errors
 
-A malformed `response_format` is a 400 with the OpenAI `error` object and the field in `param`: an unknown `type`, a
-missing `json_schema` (`code: missing_required_parameter`), a bad `name`, or a `schema` that is not valid JSON
-Schema. A schema the serving engine cannot compile is a 400 too.
+| Status | When | Do |
+|---|---|---|
+| 400 | Unknown `type`, missing `json_schema` (`missing_required_parameter`), a bad `name`, or a `schema` that is not valid JSON Schema | Fix the field `param` names |
+| 400 | The model answers with labels or its own schema (`unsupported_value`) | Leave `response_format` out |
+| 400 | The serving engine cannot compile the schema | Simplify the schema |
+| 422 | The answer is not JSON (`invalid_json`) or does not match (`schema_mismatch`) | Retry, describe the fields in the prompt, or serve on an engine that constrains |
