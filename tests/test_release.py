@@ -70,7 +70,8 @@ def test_a_stable_bump_pins_every_place_cuts_the_changelog_and_refreshes_example
     assert 'version = "0.2.0"\n' in (project / "uv.lock").read_text()
     changelog = (project / "CHANGELOG.md").read_text()
     assert "## Unreleased" not in changelog
-    assert "## 0.2.0 - 2026-12-04\n\n- tool calling\n\n## 0.1.2" in changelog
+    released = "## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-04"
+    assert f"{released}\n\n- tool calling\n\n## 0.1.2" in changelog
     assert upgrade_test(project) == ("0.1.2", "0002")
     assert (project / EXAMPLES[0]).read_text() == "minibrain v0.2.0 · main, not 0.1.20, 10.1.2 or 0.1.2rc1\n"
     assert mismatches(project) == []
@@ -80,7 +81,7 @@ def test_a_prerelease_after_a_stable_one_starts_the_upgrade_test_from_it(project
     bump(project, "0.2.0", DAY)
     tag(project, "0.2.0")
     changelog = project / "CHANGELOG.md"
-    changelog.write_text(changelog.read_text().replace("\n## 0.2.0", "\n## Unreleased\n\n- labels\n\n## 0.2.0", 1))
+    changelog.write_text(changelog.read_text().replace("\n## [0.2.0]", "\n## Unreleased\n\n- labels\n\n## [0.2.0]", 1))
     assert mismatches(project) == []
 
     bump(project, "0.3.0rc1", DAY)

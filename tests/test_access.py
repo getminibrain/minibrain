@@ -319,6 +319,7 @@ ROUTE_ROLES = {
     ("GET", "/api/system/diagnostics"): "admin",
     ("GET", "/api/system"): "viewer",
     ("GET", "/api/system/whats-new"): "signed_in",
+    ("GET", "/api/system/whats-new/screenshots/{name}"): "signed_in",
     ("GET", "/api/settings/storage"): "admin",
     ("PUT", "/api/settings/storage"): "admin",
     ("POST", "/api/settings/storage/test"): "admin",

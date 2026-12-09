@@ -8,6 +8,7 @@
 !uv.lock
 !minibrain/
 !demo_data/
+!docs/assets/screenshots/
 !web/
 !deploy/image/
 web/node_modules

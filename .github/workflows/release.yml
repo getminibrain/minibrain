@@ -34,6 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Check the tag matches pyproject.toml
         id: version
@@ -67,6 +68,11 @@ jobs:
           fi
       - name: Check every pinned version, the changelog and the upgrade test agree
         run: python3 -m scripts.release check
+      - name: Check a stable release's changelog lists every kind of change since the last one
+        if: steps.version.outputs.prerelease == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: python3 scripts/release_notes.py check --version "${VERSION}" --ref "${GITHUB_SHA}"
       - name: Look for a passing CI run on this commit
         id: tested
         env:

@@ -8,12 +8,16 @@ from pathlib import Path
 
 from scripts.release_notes import (
     CHANGELOG,
+    HIGHLIGHTS,
     PRERELEASE,
     ROOT,
     UNRELEASED,
+    check,
+    entry_sections,
     git,
     highlights,
     missing_notes,
+    release_heading,
     releases,
     unreleased,
 )
@@ -185,7 +189,7 @@ def cut_changelog(text: str, version: str, date: datetime.date) -> str:
         return text
     if unreleased(text) is None:
         raise ReleaseError(f"CHANGELOG.md has nothing under '{UNRELEASED}' to become {version}'s entry")
-    heading = f"## {version} - {date.isoformat()}"
+    heading = release_heading(version, date)
     newest = next(iter(releases(text)), None)
     if newest is not None and newest.date > date:
         raise ReleaseError(f"{heading} would be older than {newest.version}, released {newest.date}")
@@ -235,8 +239,11 @@ def bump(root: Path, version: str, date: datetime.date) -> list[str]:
     text = changelog.read_text()
     said = [f"Version {was} → {version}"]
     if stable(version):
+        problems = check(version, "HEAD", changelog, cwd=root)
+        if problems:
+            raise ReleaseError("\n".join(["CHANGELOG.md is not ready for a stable release:", *problems]))
         changelog.write_text(cut_changelog(text, version, date))
-        said.append(f"CHANGELOG.md: '{UNRELEASED}' is now '## {version} - {date.isoformat()}'")
+        said.append(f"CHANGELOG.md: '{UNRELEASED}' is now '{release_heading(version, date)}'")
     elif highlights(version, changelog) is None:
         raise ReleaseError(f"CHANGELOG.md has nothing under '{UNRELEASED}': a pre-release shows it in What's new")
     for pin in PINS:
@@ -254,11 +261,12 @@ def bump(root: Path, version: str, date: datetime.date) -> list[str]:
 
 
 def what_is_new(root: Path, version: str) -> list[str]:
-    notes = highlights(version, root / CHANGELOG.name) or ""
-    bullets = [line for line in notes.splitlines() if line.startswith("- ")]
-    return [
-        f"What's new shows the first {SHOWN_HIGHLIGHTS} of {len(bullets)}; put the ones that matter most first:"
-    ] + [f"  {line[:150]}" for line in bullets[:SHOWN_HIGHLIGHTS]]
+    shown = entry_sections(highlights(version, root / CHANGELOG.name) or "").get(HIGHLIGHTS, [])
+    if not shown:
+        return [f"What's new has no '### {HIGHLIGHTS}': write up to {SHOWN_HIGHLIGHTS}, the most important first"]
+    return [f"What's new shows these {len(shown)} highlights, in this order:"] + [
+        f"  {line[:150]}" for line in shown[:SHOWN_HIGHLIGHTS]
+    ]
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -44,8 +44,9 @@ every release between yours and the one you install; the coordinator applies the
 as a warning ([Configuration](configuration.md)).
 
 **What's new** in the menu under your name shows the highlights of the release you run
-([See what's new](#see-whats-new)); **Read all release notes** there opens the changelog on getminibrain.com: a few
-plain sentences per release on what changed for people using it.
+([See what's new](#see-whats-new)); **Full changelog** there opens the [changelog](https://getminibrain.com/docs/changelog)
+on getminibrain.com. Each release lists its highlights, then what was added, changed and fixed, the breaking changes
+to act on before you upgrade, and the security fixes, with a link to its GitHub release.
 
 ## The backup before migrating
 
@@ -173,9 +174,11 @@ release, and clears with **✕** like any finished notification. Mute it under *
 **Notifications** › **The install** › **Updates**.
 
 Its action, and **What's new** in the menu under your name, open a dialog with up to five highlights of the release
-you run. They come from the changelog that ships inside that release, so the dialog works offline and never fetches
-anything. A pre-release, such as `0.3.0rc1`, shows the changes waiting for the next stable release. **Read all
-release notes** opens the full changelog on getminibrain.com in a new tab.
+you run, each a card with a title, a sentence and, for most, a screenshot in your theme. Under them one line counts
+the rest of the release, such as "59 added, 38 fixed, and 10 breaking changes". The highlights and their screenshots
+ship inside that release, so the dialog works offline and never fetches anything. A pre-release, such as `0.3.0rc1`,
+shows the changes waiting for the next stable release. **Full changelog** opens every change on getminibrain.com in a
+new tab.
 
 ## Machines on another release
 

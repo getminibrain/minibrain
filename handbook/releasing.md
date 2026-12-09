@@ -13,9 +13,50 @@ how each part works.
 hand on its published files; the stable version follows once it passes. A fix on a stable line can go straight to
 `X.Y.Z`. Versions are PEP 440: `0.3.0rc1`, `0.3.0b1`, never `0.3.0-rc1`.
 
-1. **Read the changelog.** Everything since the last stable release is under `## Unreleased` in
-   [`CHANGELOG.md`](../CHANGELOG.md). Read it as a user would: plain sentences on what changed for them, not the
-   commit list. Put the five that matter most first: What's new shows those five, on the pre-release too.
+1. **Write the changelog.** Everything since the last stable release is under `## Unreleased` in
+   [`CHANGELOG.md`](../CHANGELOG.md), in these sections, each only when it has entries:
+
+   | Section | Holds |
+   |---|---|
+   | `### Highlights` | Two to five items, the one that matters most first: `- **Title.** One sentence.`, then, after a blank line, an optional screenshot (below) |
+   | `### Added` | New things people can do |
+   | `### Changed` | Things that work or look different |
+   | `### Fixed` | Bugs fixed |
+   | `### Breaking changes` | What an upgrade asks people, scripts or API clients to change, and what to do instead |
+   | `### Security` | Hardening and vulnerability fixes |
+
+   Start from the draft, which groups the Conventional Commits since the last stable tag, each hash linked to GitHub:
+   `feat` under Added, `fix` under Fixed, `perf` under Changed, `!` or a `BREAKING CHANGE:` footer under Breaking
+   changes, and a `feat` or `fix` scoped `security`, `auth`, `sign-in`, `access`, `keys`, `secrets`, `audit`,
+   `encryption` or `tls` under Security. Internal scopes (`e2e`, `handbook`, `dev`, `roadmap`, `product`, `ci`, `test`)
+   are left out.
+
+   ```sh
+   uv run python scripts/release_notes.py draft
+   ```
+
+   Rewrite each entry as a user would read it: a short bold name and one to three plain sentences on what changed for
+   them, never the commit subject, grouped by area along the core journey. Then check it:
+
+   ```sh
+   uv run python scripts/release_notes.py check --version X.Y.Z
+   ```
+
+   It fails a stable version when commits since the last stable tag bring a `feat`, a `fix` or a breaking change and
+   the entry has no Added, Fixed or Breaking changes; when a heading is not one of the six; when Highlights has fewer
+   than two or more than five items; and when a screenshot or its other-theme twin is missing. A pre-release passes:
+   its entry can stay short. A highlight's screenshot is an existing pair from `docs/assets/screenshots/`:
+
+   ```html
+     <picture>
+       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/index-dark.webp">
+       <img src="docs/assets/screenshots/index-light.webp" alt="What the screenshot shows" width="720">
+     </picture>
+   ```
+
+   What's new shows the highlights as cards, each with its screenshot in the reader's theme, then counts the other
+   sections; the site's [/docs/changelog](https://getminibrain.com/docs/changelog) shows the whole entry. Both read
+   the same text, on the pre-release too.
 
 2. **Set the version.** On an up-to-date `main` with nothing uncommitted:
 
@@ -27,9 +68,10 @@ hand on its published files; the stable version follows once it passes. A fix on
    It writes the version everywhere it is pinned: `pyproject.toml` and `uv.lock`, `deploy/helm/minibrain/Chart.yaml`
    (`version` in SemVer form, `0.3.0-rc1` for `0.3.0rc1`, and `appVersion`), `image.tag` in `values-airgapped.yaml`,
    the default `MINIBRAIN_IMAGE` in `deploy/compose/compose.yaml` and `.env.example`, and `info.version` in
-   `web/openapi.json`. For a stable version it also turns `## Unreleased` into `## X.Y.Z - <today>` and points the
-   example commands in the install docs at the new version. If a stable release came out since the upgrade test last
-   moved, it starts the test from that release. It prints the five highlights and ends with the check CI runs. A
+   `web/openapi.json`. For a stable version it first runs the changelog check of step 1 and stops on any problem, then
+   turns `## Unreleased` into `## [X.Y.Z](https://github.com/getminibrain/minibrain/releases/tag/vX.Y.Z) - <today>`,
+   which links the GitHub release, and points the example commands in the install docs at the new version. If a stable release came out since the upgrade test last
+   moved, it starts the test from that release. It prints the highlights What's new will show and ends with the check CI runs. A
    pre-release leaves the changelog as it is.
 
 3. **Test and commit.** Regenerate the docs screenshots, run the tests the bump touches, then read `git diff`; a
@@ -37,7 +79,7 @@ hand on its published files; the stable version follows once it passes. A fix on
 
    ```sh
    mise run screenshots
-   uv run pytest -q -n 2 tests/test_release.py tests/test_whats_new.py tests/test_upgrades.py
+   uv run pytest -q -n 2 tests/test_release.py tests/test_release_highlights.py tests/test_whats_new.py tests/test_upgrades.py
    git add docs/assets/screenshots
    git commit -am "chore(release): vX.Y.Z"
    git push origin main
@@ -134,7 +176,7 @@ this is done.
 
 | Where | Pre-release (`0.3.0rc1`) | Stable (`0.3.0`) |
 |---|---|---|
-| Changelog | Stays under `## Unreleased`; What's new and the release notes show that section | `## 0.3.0 - <date>`; the notes count from the previous stable tag, so they cover the pre-releases too |
+| Changelog | Stays under `## Unreleased`; What's new and the release notes show that section | `## [0.3.0](…/releases/tag/v0.3.0) - <date>`; the notes count from the previous stable tag, so they cover the pre-releases too |
 | GitHub Releases | Marked as a pre-release: **Latest**, and `releases/latest` that `install.sh` and the site use, stay on the last stable release | Marked **Latest** |
 | GHCR | Only `0.3.0rc1` and `0.3.0rc1-cuda` | `0.3.0` and `0.3.0-cuda`; `latest` and `cuda` move to it |
 | PyPI | Uploaded, but `pip install minibrain` and `uv tool install minibrain` skip it unless asked for (`minibrain==0.3.0rc1`, `--pre`, `--prerelease allow`); the project page stays on the last stable release | Installed by default and shown on the project page |
@@ -157,7 +199,7 @@ others follow it:
 | `deploy/helm/minibrain/values-airgapped.yaml` | `image.tag: X.Y.Z-cuda` |
 | `deploy/compose/compose.yaml`, `deploy/compose/.env.example` | `ghcr.io/getminibrain/minibrain:X.Y.Z-cuda` |
 | `web/openapi.json` | `info.version`, which `pnpm gen:api` writes from the installed package |
-| `CHANGELOG.md` | `## X.Y.Z - <date>` for a stable version; a pre-release reads `## Unreleased` |
+| `CHANGELOG.md` | `## [X.Y.Z](…/releases/tag/vX.Y.Z) - <date>` for a stable version; a pre-release reads `## Unreleased` |
 | `tests/test_upgrades.py` | `PREVIOUS`: the newest stable release before this version, or this one once it is out, with its newest migration |
 
 `uv run python -m scripts.release check` fails, naming each file, when one disagrees. CI runs it in the Python job
@@ -171,7 +213,7 @@ GitHub Release `v0.1.0`, with notes and these files:
 
 | File | Holds |
 |---|---|
-| `minibrain-0.1.0-py3-none-any.whl` | The wheel, with the built web UI in `minibrain/web`, the commit in `minibrain/build.json`, the changelog **What's new** reads in `minibrain/CHANGELOG.md` and the [third-party notices](#third-party-notices) in `minibrain/THIRD_PARTY_NOTICES.md` |
+| `minibrain-0.1.0-py3-none-any.whl` | The wheel, with the built web UI in `minibrain/web`, the commit in `minibrain/build.json`, the changelog **What's new** reads in `minibrain/CHANGELOG.md` with the screenshots its entries show in `minibrain/docs/assets/screenshots/`, and the [third-party notices](#third-party-notices) in `minibrain/THIRD_PARTY_NOTICES.md` |
 | `minibrain-0.1.0.tar.gz` | The sdist, with the built UI in `web/dist` and `THIRD_PARTY_NOTICES.md`, so a wheel built from it needs no Node and no network |
 | `THIRD_PARTY_NOTICES.md` | The [third-party notices](#third-party-notices), the same file the wheel carries |
 | `minibrain-python.cdx.json` | CycloneDX 1.5 SBOM of the Python dependencies, from `uv.lock` ([Supply chain](../docs/security/supply-chain.md#software-bills-of-materials)) |
@@ -196,21 +238,23 @@ and carries SBOM attestations; each index carries SLSA provenance.
 
 The notes come from [`scripts/release_notes.py`](../scripts/release_notes.py): the version's `CHANGELOG.md` entry
 under What's new, with a link to [getminibrain.com/docs/changelog](https://getminibrain.com/docs/changelog), which the site
-builds from `main`'s copy of the same file (a pre-release shows `## Unreleased` and links `CHANGELOG.md` at its tag);
-then install and verify lines for the version, PyPI included, then
+builds from `main`'s copy of the same file (a pre-release shows `## Unreleased` and links `CHANGELOG.md` at its tag).
+The entry's screenshot paths are rewritten to `raw.githubusercontent.com` at the tag, so they show on the GitHub
+Release; then install and verify lines for the version, PyPI included, then
 every commit since the previous `v*` tag (all commits for the first release) grouped by Conventional Commit type.
 A stable release skips pre-release tags, so `0.2.0` lists everything since `0.1.2` and not only the fixes since
 `0.2.0rc1`; a pre-release counts from the tag just before it.
 Breaking changes (`type!:` or a `BREAKING CHANGE:` footer) come first; subjects that are not Conventional Commits go
 under Other changes; a compare link closes them. GitHub takes at most 125,000 characters: past 120,000 the commit
 list gives way to its count and the compare link (0.2.0's notes measured 102,000 on 2026-12-04). Preview them with
-`uv run python scripts/release_notes.py --version X.Y.Z`.
+`uv run python scripts/release_notes.py --version X.Y.Z` (`notes`, the default command; `draft` and `check` are in
+step 1).
 
 ## The jobs
 
 | Job | Does | Token permissions |
 |---|---|---|
-| Version | Reads `version` from `pyproject.toml`; on a tag push, fails unless the tag is `v<version>`. A version with `a`, `b`, `rc` or `.dev` is a pre-release. Runs `scripts.release check` ([One version everywhere](#one-version-everywhere)), so a stable version without its changelog entry stops here. Looks for a successful CI run of this commit (`push` event) | `contents: read`, `actions: read` |
+| Version | Reads `version` from `pyproject.toml`; on a tag push, fails unless the tag is `v<version>`. A version with `a`, `b`, `rc` or `.dev` is a pre-release. Runs `scripts.release check` ([One version everywhere](#one-version-everywhere)), so a stable version without its changelog entry stops here, then for a stable version runs `release_notes.py check` on the full history (step 1). Looks for a successful CI run of this commit (`push` event) | `contents: read`, `actions: read` |
 | Package | [`ci.yml`](../.github/workflows/ci.yml) with `part: package`: the third-party notices, then the wheel, the sdist and the SBOMs. Fails when the notices cannot be written | `contents: read` |
 | CI | [`ci.yml`](../.github/workflows/ci.yml) with `part: checks`: Python checks on 3.12 and 3.13 and the web checks. `skip-tests` when the commit already passed CI; the lint, types and web build still run | `contents: read` |
 | Image (4) | `cpu` and `cuda`, each on an amd64 (`ubuntu-24.04`) and an arm64 (`ubuntu-24.04-arm`) runner, started by Package so they build while CI runs. Installs that wheel; on a tag push, pushes the image by digest, untagged. Then loads the same build (all cached) into Docker, writes its SBOM with syft and scans it with grype, and fails on a fixable high or critical finding ([Vulnerability checks](#vulnerability-checks)). A failed scan leaves the pushed digest untagged | `contents: read`, `packages: write` |

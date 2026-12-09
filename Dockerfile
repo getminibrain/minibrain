@@ -38,6 +38,7 @@ WORKDIR /src
 COPY --from=lock /lock/build.txt /lock/build.txt
 COPY CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.m[d] README.md hatch_build.py pyproject.toml ./
 COPY demo_data/ demo_data/
+COPY docs/assets/screenshots/ docs/assets/screenshots/
 COPY minibrain/ minibrain/
 COPY --from=web /src/web/dist/ web/dist/
 ARG COMMIT=""

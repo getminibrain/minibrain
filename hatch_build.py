@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -17,6 +18,8 @@ SDIST_METADATA = "PKG-INFO"
 NOTICES = "THIRD_PARTY_NOTICES.md"
 PACKAGED_NOTICES = "minibrain/THIRD_PARTY_NOTICES.md"
 NOTICES_COMMAND = "uv run --no-project python -m scripts.third_party_notices"
+CHANGELOG = "CHANGELOG.md"
+SCREENSHOT = re.compile(r"docs/assets/screenshots/[a-z0-9][a-z0-9-]*\.(?:webp|png|jpg)")
 
 
 def notices_file(root: Path) -> str:
@@ -24,6 +27,15 @@ def notices_file(root: Path) -> str:
     if not found.is_file():
         raise RuntimeError(f"{NOTICES} is missing; write it from the lockfiles first: {NOTICES_COMMAND}")
     return str(found)
+
+
+def changelog_screenshots(root: Path) -> list[str]:
+    changelog = root / CHANGELOG
+    found = sorted(set(SCREENSHOT.findall(changelog.read_text(encoding="utf-8")))) if changelog.is_file() else []
+    missing = [path for path in found if not (root / path).is_file()]
+    if missing:
+        raise RuntimeError(f"{CHANGELOG} shows screenshots that are not in the repository: {', '.join(missing)}")
+    return found
 
 
 class CustomBuildHook(BuildHookInterface):
@@ -40,6 +52,9 @@ class CustomBuildHook(BuildHookInterface):
         sdist = self.target_name == "sdist"
         build_data["force_include"][str(root / DIST_DIR)] = DIST_DIR if sdist else PACKAGED_DIR
         build_data["force_include"][notices] = NOTICES if sdist else PACKAGED_NOTICES
+        if not sdist:
+            for path in changelog_screenshots(root):
+                build_data["force_include"][str(root / path)] = f"minibrain/{path}"
         if not from_sdist:
             build_data["force_include"][self.build_info(root)] = BUILD_INFO
 

@@ -2661,6 +2661,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/system/whats-new/screenshots/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a screenshot of a highlight in What's new */
+        get: operations["whats_new_screenshot_api_system_whats_new_screenshots__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/compute/join-tokens": {
         parameters: {
             query?: never;
@@ -17558,9 +17575,60 @@ export interface components {
             summary: string | null;
             /**
              * Highlights
-             * @description Up to 5 changes from the changelog that ships with this version, in Markdown.
+             * @description Up to 5 highlights from the changelog that ships with this version.
              */
-            highlights: string[];
+            highlights: components["schemas"]["WhatsNewHighlight"][];
+            /**
+             * Sections
+             * @description How many other changes the entry lists, by section.
+             */
+            sections: components["schemas"]["WhatsNewSection"][];
+        };
+        /** WhatsNewHighlight */
+        WhatsNewHighlight: {
+            /**
+             * Title
+             * @description Its title, or empty for a release written before highlights had titles.
+             */
+            title: string | null;
+            /**
+             * Text
+             * @description One or two sentences on what changed, in Markdown.
+             */
+            text: string;
+            /** @description A screenshot of it, if the changelog has one. */
+            screenshot: components["schemas"]["WhatsNewScreenshot"] | null;
+        };
+        /** WhatsNewScreenshot */
+        WhatsNewScreenshot: {
+            /**
+             * Light
+             * @description Address of the screenshot for light mode.
+             */
+            light: string;
+            /**
+             * Dark
+             * @description Address of the screenshot for dark mode.
+             */
+            dark: string;
+            /**
+             * Alt
+             * @description What the screenshot shows, for screen readers.
+             */
+            alt: string;
+        };
+        /** WhatsNewSection */
+        WhatsNewSection: {
+            /**
+             * Section
+             * @description A section of the changelog entry: Added, Changed, Fixed, Breaking changes, Security.
+             */
+            section: string;
+            /**
+             * Count
+             * @description How many changes it lists.
+             */
+            count: number;
         };
     };
     responses: never;
@@ -23079,6 +23147,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WhatsNew"];
+                };
+            };
+        };
+    };
+    whats_new_screenshot_api_system_whats_new_screenshots__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

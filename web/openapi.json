@@ -8036,6 +8036,41 @@
         }
       }
     },
+    "/api/system/whats-new/screenshots/{name}": {
+      "get": {
+        "tags": [
+          "Infrastructure"
+        ],
+        "summary": "Read a screenshot of a highlight in What's new",
+        "operationId": "whats_new_screenshot_api_system_whats_new_screenshots__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/compute/join-tokens": {
       "get": {
         "tags": [
@@ -51384,11 +51419,19 @@
           },
           "highlights": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/WhatsNewHighlight"
             },
             "type": "array",
             "title": "Highlights",
-            "description": "Up to 5 changes from the changelog that ships with this version, in Markdown."
+            "description": "Up to 5 highlights from the changelog that ships with this version."
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/WhatsNewSection"
+            },
+            "type": "array",
+            "title": "Sections",
+            "description": "How many other changes the entry lists, by section."
           }
         },
         "type": "object",
@@ -51396,9 +51439,95 @@
           "version",
           "date",
           "summary",
-          "highlights"
+          "highlights",
+          "sections"
         ],
         "title": "WhatsNew"
+      },
+      "WhatsNewHighlight": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "Its title, or empty for a release written before highlights had titles."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "One or two sentences on what changed, in Markdown."
+          },
+          "screenshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WhatsNewScreenshot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A screenshot of it, if the changelog has one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "text",
+          "screenshot"
+        ],
+        "title": "WhatsNewHighlight"
+      },
+      "WhatsNewScreenshot": {
+        "properties": {
+          "light": {
+            "type": "string",
+            "title": "Light",
+            "description": "Address of the screenshot for light mode."
+          },
+          "dark": {
+            "type": "string",
+            "title": "Dark",
+            "description": "Address of the screenshot for dark mode."
+          },
+          "alt": {
+            "type": "string",
+            "title": "Alt",
+            "description": "What the screenshot shows, for screen readers."
+          }
+        },
+        "type": "object",
+        "required": [
+          "light",
+          "dark",
+          "alt"
+        ],
+        "title": "WhatsNewScreenshot"
+      },
+      "WhatsNewSection": {
+        "properties": {
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "description": "A section of the changelog entry: Added, Changed, Fixed, Breaking changes, Security."
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "How many changes it lists."
+          }
+        },
+        "type": "object",
+        "required": [
+          "section",
+          "count"
+        ],
+        "title": "WhatsNewSection"
       }
     },
     "securitySchemes": {
