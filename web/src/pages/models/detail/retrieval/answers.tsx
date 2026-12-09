@@ -1,11 +1,4 @@
-import {
-    IconCircleOff,
-    IconDeviceFloppy,
-    IconSearch,
-    IconShieldCheck,
-    IconX,
-    type TablerIcon,
-} from "@tabler/icons-react";
+import { IconDeviceFloppy, IconX } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import {
     Button,
@@ -15,9 +8,8 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
+    Link,
     NumberField,
-    RadioCard,
-    RadioCards,
     Select,
     SelectContent,
     SelectItem,
@@ -26,25 +18,10 @@ import {
 } from "obp-ui";
 import { type FormEvent, useEffect, useState } from "react";
 import { type ModelRow, api, unwrap } from "~/api/client";
-import {
-    type IndexInfo,
-    RETRIEVAL_HINTS,
-    RETRIEVAL_LABELS,
-    type RetrievalMode,
-} from "~/api/indexQueries";
-import { FormControl, FormRow, FormRows } from "~/components/FormRows";
+import type { IndexInfo } from "~/api/indexQueries";
+import { FormControl, FormHint, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { useIndexChange } from "./shared";
-
-const MODES: { mode: RetrievalMode; icon: TablerIcon }[] = [
-    { mode: "off", icon: IconCircleOff },
-    { mode: "on", icon: IconSearch },
-    { mode: "required", icon: IconShieldCheck },
-];
-
-function isMode(value: unknown): value is RetrievalMode {
-    return MODES.some((item) => item.mode === value);
-}
 
 export function IndexSettingsDialog({
     row,
@@ -58,24 +35,22 @@ export function IndexSettingsDialog({
     onOpenChange: (open: boolean) => void;
 }) {
     const changed = useIndexChange(row.key);
-    const [mode, setMode] = useState<RetrievalMode>(index.retrieval);
     const [topK, setTopK] = useState(index.top_k);
     const [budget, setBudget] = useState(index.context_tokens);
     const [embedder, setEmbedder] = useState(index.embedder.key);
     useEffect(() => {
         if (open) {
-            setMode(index.retrieval);
             setTopK(index.top_k);
             setBudget(index.context_tokens);
             setEmbedder(index.embedder.key);
         }
-    }, [open, index.retrieval, index.top_k, index.context_tokens, index.embedder.key]);
+    }, [open, index.top_k, index.context_tokens, index.embedder.key]);
     const save = useMutation({
         mutationFn: () =>
             unwrap(
                 api.PUT("/api/models/{name}/index", {
                     params: { path: { name: row.key } },
-                    body: { retrieval: mode, top_k: topK, context_tokens: budget, embedder },
+                    body: { top_k: topK, context_tokens: budget, embedder },
                 }),
             ),
         onSuccess: async (next) => {
@@ -84,10 +59,7 @@ export function IndexSettingsDialog({
         },
     });
     const dirty =
-        mode !== index.retrieval ||
-        topK !== index.top_k ||
-        budget !== index.context_tokens ||
-        embedder !== index.embedder.key;
+        topK !== index.top_k || budget !== index.context_tokens || embedder !== index.embedder.key;
     const choices = index.embedder.choices.some((item) => item.key === index.embedder.key)
         ? index.embedder.choices
         : [{ key: index.embedder.key, name: index.embedder.name }, ...index.embedder.choices];
@@ -106,25 +78,9 @@ export function IndexSettingsDialog({
                     <DialogHeader>
                         <DialogTitle>Index settings</DialogTitle>
                         <DialogDescription>
-                            What each request gets from the index.
+                            How much of the index each request gets, and the model that embeds it.
                         </DialogDescription>
                     </DialogHeader>
-                    <RadioCards
-                        aria-label="Retrieval"
-                        value={mode}
-                        onValueChange={(next) => isMode(next) && setMode(next)}
-                        className="sm:grid-cols-3"
-                    >
-                        {MODES.map(({ mode: item, icon: Icon }) => (
-                            <RadioCard
-                                key={item}
-                                value={item}
-                                icon={<Icon />}
-                                title={RETRIEVAL_LABELS[item]}
-                                description={RETRIEVAL_HINTS[item]}
-                            />
-                        ))}
-                    </RadioCards>
                     <FormRows labels="wide">
                         <FormRow
                             id="index-top-k"
@@ -136,7 +92,6 @@ export function IndexSettingsDialog({
                                 min={1}
                                 max={20}
                                 value={topK}
-                                disabled={mode === "off"}
                                 onValueChange={(value) => setTopK(value ?? index.top_k)}
                             />
                         </FormRow>
@@ -152,7 +107,6 @@ export function IndexSettingsDialog({
                                 step={100}
                                 unit="tokens"
                                 value={budget}
-                                disabled={mode === "off"}
                                 onValueChange={(value) => setBudget(value ?? index.context_tokens)}
                             />
                         </FormRow>
@@ -177,6 +131,14 @@ export function IndexSettingsDialog({
                                         ))}
                                     </SelectContent>
                                 </Select>
+                                <FormHint>
+                                    Granite Embedding 30M English by default; the multilingual
+                                    Granite models show here once downloaded in{" "}
+                                    <Link href="/discover" className="text-primary hover:underline">
+                                        Discover
+                                    </Link>
+                                    .
+                                </FormHint>
                             </FormControl>
                         </FormRow>
                     </FormRows>

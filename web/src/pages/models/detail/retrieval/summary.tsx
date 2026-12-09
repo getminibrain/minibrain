@@ -1,19 +1,33 @@
-import { IconBooks, IconPlus, IconRefresh, IconSearch } from "@tabler/icons-react";
+import { IconBooks, IconPlus, IconRefresh, IconSearch, IconSettings } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
-import { Badge, Button, Link, StatusDot, type StatusDotTone, Switch } from "obp-ui";
+import {
+    Badge,
+    Button,
+    CheckboxField,
+    Link,
+    StatusDot,
+    type StatusDotTone,
+    Switch,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "obp-ui";
 import { type ModelRow, api, unwrap } from "~/api/client";
-import { type IndexInfo, syncing } from "~/api/indexQueries";
+import { type IndexInfo, type RetrievalMode, syncing } from "~/api/indexQueries";
 import { BlockedButton } from "~/components/BlockedButton";
+import { DocsLink } from "~/components/DocsLink";
 import { ErrorLine, PanelSection } from "~/components/Section";
 import { When } from "~/components/When";
+import { DOCS_URL } from "~/components/navigation";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
 import { jobPageHref } from "~/lib/jobs";
 import { ReadLink } from "~/pages/models/AddModelSummary";
-import { EditButton } from "../aboutEdit";
 import { Clipped, Group, GroupColumns, Muted, Row } from "../facts";
 import { downloadsEmbedder, useIndexChange } from "./shared";
 import { SourceList } from "./sources";
+
+const INDEX_DOCS = `${DOCS_URL}/guides/answer#the-index`;
 
 type Status = {
     tone: StatusDotTone;
@@ -169,21 +183,25 @@ function retrievalLine(index: IndexInfo): { title: string; detail: string } {
     };
 }
 
+const ONLY_FROM_DOCUMENTS =
+    "With no chunk that matches the question, the model replies that the documents do not answer it, without being called.";
+
 function RetrievalSwitch({ row, index }: { row: ModelRow; index: IndexInfo }) {
     const can = useCan();
     const changed = useIndexChange(row.key);
-    const toggle = useMutation({
-        mutationFn: (on: boolean) =>
+    const change = useMutation({
+        mutationFn: (retrieval: RetrievalMode) =>
             unwrap(
                 api.PUT("/api/models/{name}/index", {
                     params: { path: { name: row.key } },
-                    body: { retrieval: on ? "on" : "off" },
+                    body: { retrieval },
                 }),
             ),
         onSuccess: changed,
     });
-    const on = toggle.isPending ? Boolean(toggle.variables) : index.retrieval !== "off";
-    const line = retrievalLine(index);
+    const mode = change.isPending && change.variables ? change.variables : index.retrieval;
+    const on = mode !== "off";
+    const line = retrievalLine({ ...index, retrieval: mode });
     return (
         <div className="flex min-w-0 flex-col gap-2 border-b px-panel py-4">
             <div className="flex min-w-0 items-center gap-3">
@@ -191,8 +209,8 @@ function RetrievalSwitch({ row, index }: { row: ModelRow; index: IndexInfo }) {
                     <Switch
                         id="index-retrieval"
                         checked={on}
-                        disabled={toggle.isPending}
-                        onCheckedChange={(next) => toggle.mutate(next)}
+                        disabled={change.isPending}
+                        onCheckedChange={(next) => change.mutate(next ? "on" : "off")}
                         aria-describedby="index-retrieval-detail"
                     />
                 )}
@@ -210,8 +228,36 @@ function RetrievalSwitch({ row, index }: { row: ModelRow; index: IndexInfo }) {
             <p id="index-retrieval-detail" className="text-muted-foreground">
                 {line.detail}
             </p>
-            {toggle.error && <ErrorLine error={toggle.error} />}
+            {can.build && on && (
+                <CheckboxField
+                    id="index-required"
+                    checked={mode === "required"}
+                    disabled={change.isPending}
+                    onCheckedChange={(next) => change.mutate(next ? "required" : "on")}
+                    label="Only answer from the documents"
+                    description={ONLY_FROM_DOCUMENTS}
+                />
+            )}
+            {change.error && <ErrorLine error={change.error} />}
         </div>
+    );
+}
+
+function SettingsButton({ onSettings }: { onSettings: () => void }) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Index settings"
+                    onClick={onSettings}
+                >
+                    <IconSettings />
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent>Index settings: chunks, token budget, embedding model</TooltipContent>
+        </Tooltip>
     );
 }
 
@@ -263,19 +309,23 @@ export function IndexSummary({
             ),
         onSuccess: changed,
     });
-    const edit = (label: string) =>
-        can.build ? <EditButton label={label} onClick={onSettings} /> : undefined;
     const stale = index.changed || (!index.synced_at && index.sources.length > 0);
     const nothing = index.sources.length === 0 && index.documents === 0;
     return (
         <PanelSection
             icon={IconBooks}
             title="Index"
-            description="The documents this model answers from, with citations."
+            description={
+                <>
+                    The documents this model answers from, with citations.{" "}
+                    <DocsLink href={INDEX_DOCS} />
+                </>
+            }
             actions={
                 can.build && (
                     <>
                         <SearchButton index={index} onSearch={onSearch} />
+                        <SettingsButton onSettings={onSettings} />
                         <Button variant="outline" onClick={onAdd}>
                             <IconPlus aria-hidden="true" />
                             Add source
@@ -306,16 +356,28 @@ export function IndexSummary({
                     left={
                         <>
                             <Group title="Contents">
-                                <Row label="Status">
+                                <Row
+                                    label="Status"
+                                    tip="Up to date when the documents match the sources as of the last sync."
+                                >
                                     <StatusValue index={index} />
                                 </Row>
-                                <Row label="Documents">
+                                <Row
+                                    label="Documents"
+                                    tip="Files or rows read from the sources at the last sync."
+                                >
                                     <DocumentsValue index={index} />
                                 </Row>
-                                <Row label="Chunks">
+                                <Row
+                                    label="Chunks"
+                                    tip="Each document is split into pieces of about 1,200 characters; the search ranks pieces, not whole documents."
+                                >
                                     <span className="tabular-nums">{chunksText(index)}</span>
                                 </Row>
-                                <Row label="Last sync">
+                                <Row
+                                    label="Last sync"
+                                    tip="Nothing syncs on its own: press Sync when the documents change."
+                                >
                                     <LastSync index={index} />
                                 </Row>
                             </Group>
@@ -326,13 +388,22 @@ export function IndexSummary({
                     }
                     right={
                         <Group title="Answers">
-                            <Row label="Each request gets" edit={edit("Edit chunks and tokens")}>
+                            <Row
+                                label="Each request gets"
+                                tip="The most chunks added to a request's instructions, and the most tokens they may take together."
+                            >
                                 <Clipped text={requestText(index)} />
                             </Row>
-                            <Row label="Embedding model" edit={edit("Edit embedding model")}>
+                            <Row
+                                label="Embedding model"
+                                tip="Turns documents and questions into vectors so the search finds them by meaning as well as by words. Changing it embeds every document again at the next sync."
+                            >
                                 <EmbedderValue index={index} />
                             </Row>
-                            <Row label="Runs on">
+                            <Row
+                                label="Runs on"
+                                tip="Embedding and search run on this install's CPU; no GPU is needed."
+                            >
                                 <Muted>This install&apos;s CPU</Muted>
                             </Row>
                             {downloadsEmbedder(index, can.admin) && (

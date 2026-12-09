@@ -54,15 +54,17 @@ install. Through the API, `POST /api/models/<name>/index/sources` with `"kind": 
 ## The index
 
 The model's **Index** tab (`/models/<name>/index`) has two parts: a summary of the index, then its **Documents**.
-The summary opens with its switch: **On** in green when answers use the index (**Answers need this index** when
-retrieval is **Required**), **Off** when the model answers without it. A Builder flips it there; the rest of the
-summary lays out what the index holds and how it answers:
+The summary opens with its switch: **On** in green when answers use the index, **Off** when the model answers
+without it. While it is on, **Only answer from the documents** makes retrieval required. A Builder sets both there;
+every label has a short explanation on hover, and the rest of the summary lays out what the index holds and how it
+answers:
 
 - **Contents**: its state (**Up to date**, **Out of date** after a source or setting changed, **Syncing** with its
   progress, or **Last sync failed** with the reason), its documents and chunks as of the last sync, and when that was.
 - **Sources**: one line each, with its documents, who reads them (**Everyone**, or its access groups) and how many of
   its files could not be read. Hover a line to remove it.
-- **Answers**: what each request gets and the embedding model. The pencil beside each opens **Index settings**.
+- **Answers**: what each request gets and the embedding model. The gear beside **Try a search** opens **Index
+  settings**.
 
 **Try a search**, **Add source** and **Sync** sit at the top right.
 
@@ -129,7 +131,8 @@ A PDF with some scanned pages is indexed from the pages that have text. Run OCR 
 ### The embedding model
 
 Chunks and questions are embedded on this install's CPU by an embedding model from the catalogue, Granite Embedding
-30M English by default (Apache 2.0, 384 dimensions) or Granite Embedding 107M Multilingual for 12 languages. An admin
+30M English by default (Apache 2.0, 384 dimensions), or Granite Embedding 107M Multilingual, 97M Multilingual R2 or
+311M Multilingual R2 for other languages. An admin
 can download one from **Discover**; the **Download** action asks them to accept its licence first. They can also
 import its files. It is never downloaded at request time. When it is missing, the **Index** tab also shows its licence
 to an admin, and their **Sync** accepts it, downloads the model first and starts the sync once it is ready; a builder
@@ -149,16 +152,16 @@ the embedding model, and by words, with BM25, the two rankings fused so a chunk 
 The best chunks go into the model's instructions under `Sources:`, numbered `[1]`, `[2]`, and the answer comes back
 with them in `citations` ([Chat completions](../api/chat-completions.md#citations)).
 
-The switch at the top of the Index tab turns retrieval on or off. **Index settings**, from the pencils under
-**Answers**, sets:
+The switch at the top of the Index tab turns retrieval on or off. On adds the best chunks to every request; with
+**Only answer from the documents** ticked (retrieval **Required**), the model answers only when at least one chunk
+matches the question's words or is close in meaning, and otherwise the reply says the documents do not answer it,
+without calling the model. **Index settings**, the gear beside **Try a search**, sets:
 
-- **Retrieval**: **On** adds the best chunks to every request; **Required** answers only when at least one chunk
-  matches the question's words or is close in meaning, and otherwise replies that the documents do not answer it,
-  without calling the model; **Off** answers without the index.
 - **Chunks**: the most chunks a request gets, 5 by default.
 - **Token budget**: the most tokens those chunks may take together, 2,000 by default. A chunk that does not fit is
   skipped for a smaller one further down.
-- **Embedding model**: changing it embeds every document again on the next sync.
+- **Embedding model**: one of the downloaded embedding models ([The embedding model](#the-embedding-model)).
+  Changing it embeds every document again on the next sync.
 
 **Try a search** opens a dialog that shows the chunks a question gets, best first, as you or as someone in given access
 groups within what you read: each with its document and page, the question's words marked in its text, and how well

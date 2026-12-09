@@ -1,4 +1,4 @@
-import { Link, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
+import { InfoTip, Link, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
 import { type ReactNode, useRef, useState } from "react";
 import { CopyButton } from "~/components/CopyButton";
 import { SkeletonBar } from "~/components/Skeletons";
@@ -103,16 +103,26 @@ export function Row({
     label,
     children,
     edit,
+    tip,
     loading = false,
 }: {
     label: string;
     children: ReactNode;
     edit?: ReactNode;
+    tip?: ReactNode;
     loading?: boolean;
 }) {
     return (
         <div className="group/row flex min-h-7 items-center gap-3">
-            <dt className="w-32 shrink-0 truncate text-sm text-muted-foreground">{label}</dt>
+            <dt
+                className={cn(
+                    "flex shrink-0 items-center gap-1 text-sm text-muted-foreground",
+                    tip ? "w-40" : "w-32",
+                )}
+            >
+                <span className="truncate">{label}</span>
+                {tip && <InfoTip label={`About ${label.toLowerCase()}`}>{tip}</InfoTip>}
+            </dt>
             <dd
                 aria-busy={loading || undefined}
                 className="flex min-w-0 flex-1 items-center gap-1 tabular-nums"
