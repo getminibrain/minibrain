@@ -105,13 +105,37 @@ IBANS = (
     "nl91abna0417164300",
     "fr14 2004 1010 0505 0001 3m02 606",
 )
+STREETS = (
+    "221B Baker Street",
+    "10 Downing Street",
+    "1600 Pennsylvania Avenue NW",
+    "5 Main St.",
+    "42 Elm Rd",
+    "3 St Mary\u2019s Road",
+    "12 rue de la Paix",
+    "8 Rue de Rivoli",
+    "12 rue d\u2019Alsace",
+    "Kaiserstraße 12",
+    "Hauptstr. 5",
+    "Waldweg 3a",
+    "Berliner Straße 10a",
+)
+POSTCODES = ("SW1A 2AA", "M1 1AE", "EC1A 1BB", "K1A 0B1", "H2X1Y4")
 CLAIMED = (
     [("EMAIL_ADDRESS", value) for value in EMAILS]
     + [("PHONE_NUMBER", value) for value in PHONES]
     + [("CREDIT_CARD", value) for value in CARDS]
     + [("IBAN_CODE", value) for value in IBANS]
+    + [("STREET_ADDRESS", value) for value in STREETS]
+    + [("POSTCODE", value) for value in POSTCODES]
 )
 LOOKALIKES = (
+    "Spring 2024 sale",
+    "Top 10 Best Place",
+    "the 3 Main Points",
+    "in 2026 Q1 we grew",
+    "Chapter 12 The Road",
+    "CA 900 rows",
     "4111 1111 1111 1112",
     "1234 5678 9012 3456",
     "2026-12-01",
@@ -252,6 +276,31 @@ def test_a_reference_word_only_hides_numbers_without_a_national_prefix(text: str
     assert found_in(Scanner(), text) == [("PHONE_NUMBER", number)]
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "Ship to 1600 Pennsylvania Avenue NW, Washington, DC 20500.",
+            [("STREET_ADDRESS", "1600 Pennsylvania Avenue NW"), ("POSTCODE", "20500")],
+        ),
+        ("10 Downing Street, London SW1A 2AA", [("STREET_ADDRESS", "10 Downing Street"), ("POSTCODE", "SW1A 2AA")]),
+        ("Kaiserstraße 12, 60311 Frankfurt", [("STREET_ADDRESS", "Kaiserstraße 12"), ("POSTCODE", "60311")]),
+        ("12 rue de la Paix, 75002 Paris", [("STREET_ADDRESS", "12 rue de la Paix"), ("POSTCODE", "75002")]),
+        ("Hoofdweg 4\n1012 AB Amsterdam", [("STREET_ADDRESS", "Hoofdweg 4"), ("POSTCODE", "1012 AB")]),
+        ("Austin, TX 78701-1234", [("POSTCODE", "78701-1234")]),
+    ],
+)
+def test_an_address_loses_its_street_line_and_postcode(text: str, expected: list[tuple[str, str]]) -> None:
+    assert found_in(Scanner(), text) == expected
+    scrubbed = run([(None, text, None)], {"STREET_ADDRESS": "mask", "POSTCODE": "mask"})
+    assert all(value not in str(scrubbed.rows[0][1]) for _, value in expected)
+
+
+@pytest.mark.parametrize("text", ["Order 78701 shipped", "Sold 60311 units", "Room 12345 is free"])
+def test_five_digits_are_a_postcode_only_after_a_state_or_a_street(text: str) -> None:
+    assert "POSTCODE" not in {entity for entity, _ in found_in(Scanner(), text)}
+
+
 def test_several_values_in_one_row_are_all_found() -> None:
     text = "Ana (ana@corp.io, +44 20 7946 0958) paid with 4111 1111 1111 1111 from GB82 WEST 1234 5698 7654 32."
     assert found_in(Scanner(), text) == [
@@ -338,6 +387,8 @@ FAKE_CHECKS: dict[str, Callable[[str, str], bool]] = {
         and len(fake) == len(value)
         and fake.islower() == value.islower()
     ),
+    "STREET_ADDRESS": lambda value, fake: len(digits_of(fake)) == len(digits_of(value)),
+    "POSTCODE": lambda value, fake: [c.isdigit() for c in fake] == [c.isdigit() for c in value],
 }
 
 

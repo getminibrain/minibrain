@@ -13032,7 +13032,7 @@ export interface components {
             step: "pii_scrub";
             /**
              * Actions
-             * @description What to do with each kind of personal data (PERSON, LOCATION, EMAIL_ADDRESS, PHONE_NUMBER, CREDIT_CARD, IBAN_CODE or the name of one of the dataset's patterns): keep it, mask it, replace it with a consistent fake, or drop the row. Kinds left out are kept.
+             * @description What to do with each kind of personal data (PERSON, LOCATION, EMAIL_ADDRESS, PHONE_NUMBER, CREDIT_CARD, IBAN_CODE, STREET_ADDRESS, POSTCODE or the name of one of the dataset's patterns): keep it, mask it, replace it with a consistent fake, or drop the row. Kinds left out are kept.
              */
             actions?: {
                 [key: string]: "keep" | "mask" | "fake" | "drop";

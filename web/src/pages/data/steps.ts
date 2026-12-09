@@ -36,6 +36,8 @@ export const BUILT_IN_KINDS: { key: string; label: string; names?: boolean }[] =
     { key: "PHONE_NUMBER", label: "Phone numbers" },
     { key: "CREDIT_CARD", label: "Card numbers" },
     { key: "IBAN_CODE", label: "IBANs" },
+    { key: "STREET_ADDRESS", label: "Street addresses" },
+    { key: "POSTCODE", label: "Postcodes" },
 ];
 
 export const ACTIONS: { value: PiiAction; label: string }[] = [

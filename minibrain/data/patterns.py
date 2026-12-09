@@ -148,6 +148,45 @@ CARD_DIGITS = (12, 18)
 IBAN_CHARACTERS = (11, 30)
 
 
+STREET_TYPES = (
+    "Street|St|Road|Rd|Avenue|Ave|Boulevard|Blvd|Lane|Ln|Drive|Dr|Terrace|Crescent|Highway|Hwy|Parkway|Pkwy|Court|Ct"
+)
+FRENCH_TYPES = "rue|avenue|av\\.|boulevard|bd|place|chemin|allée|impasse|quai|route|cours"
+GERMAN_SUFFIXES = "straße|strasse|str\\.|weg|gasse|platz|allee|damm|ufer"
+GERMAN_WORDS = "Straße|Strasse|Str\\.|Weg|Platz|Allee"
+HOUSE = r"(?<![\w.,-])\d{1,5}[A-Za-z]?(?:-\d{1,5})?,? "
+NOT_A_NAME = r"(?!(?:The|A|An|Of|And|In|On|At|To)\b)"
+STREET_WORD = r"[A-Z][a-z]*(?:['\u2019][a-z]+)*"
+STREET_EN = re.compile(
+    rf"{HOUSE}{NOT_A_NAME}(?:{STREET_WORD} ){{1,3}}(?:{STREET_TYPES})\b\.?(?: (?:NE|NW|SE|SW|N|S|E|W)\b)?"
+)
+FRENCH_NAME = r"[A-ZÉÈ][\w-]*(?:['\u2019][\w-]+)*"
+STREET_FR = re.compile(
+    rf"(?<![\w.,-])\d{{1,4}}(?: ?(?:bis|ter))?,? (?i:{FRENCH_TYPES}) "
+    r"(?:(?:de la|de l['\u2019]|des|du|de|d['\u2019]|la|le|l['\u2019]) ?)?"
+    rf"{FRENCH_NAME}(?: {FRENCH_NAME}){{0,3}}"
+)
+HOUSE_NUMBER_DE = r"\d{1,4}(?: ?[a-z](?![\w-]))?(?![\w-])"
+STREET_DE = re.compile(rf"(?<![\w-])[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)*(?:{GERMAN_SUFFIXES}) {HOUSE_NUMBER_DE}")
+STREET_DE_WORDS = re.compile(rf"(?<![\w-])[A-ZÄÖÜ][a-zäöüß]+ (?:{GERMAN_WORDS}) {HOUSE_NUMBER_DE}")
+UK_POSTCODE = re.compile(r"(?<![\w-])(?:[A-PR-UWYZ][A-HK-Y]?\d[A-Z\d]?) ?\d[ABD-HJLNP-UW-Z]{2}(?![\w-])")
+CA_POSTCODE = re.compile(r"(?<![\w-])[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d(?![\w-])")
+US_STATES = (
+    "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND "
+    "OH OK OR PA PR RI SC SD TN TX UT VT VA WA WV WI WY"
+)
+US_STATE_BEFORE = re.compile(rf"\b(?:{'|'.join(US_STATES.split())}),? $")
+ZIP = re.compile(r"(?<![\w-])\d{5}(?:-\d{4})?(?![\w-])")
+AFTER_STREET = re.compile(
+    rf"(?:(?<={CLAIMED}, )|(?<={CLAIMED} )|(?<={CLAIMED}\n)|(?<={CLAIMED},\n))"
+    r"(?:\d{4} ?[A-Z]{2}|\d{4,5})(?![\w-])"
+)
+
+
+def after_state(text: str, start: int) -> bool:
+    return US_STATE_BEFORE.search(text[max(0, start - 6) : start]) is not None
+
+
 @dataclass(frozen=True)
 class Detector:
     name: str
@@ -175,6 +214,14 @@ DETECTORS = (
     Detector("phone number", COMPACT_PHONE, is_compact_phone),
     Detector("phone number", BARE_PHONE, is_compact_phone, fits=not_a_reference),
     Detector("phone number", PHONE, is_phone),
+    Detector("street address", STREET_EN, bool),
+    Detector("street address", STREET_FR, bool),
+    Detector("street address", STREET_DE, bool),
+    Detector("street address", STREET_DE_WORDS, bool),
+    Detector("postcode", AFTER_STREET, bool),
+    Detector("postcode", UK_POSTCODE, bool),
+    Detector("postcode", CA_POSTCODE, bool),
+    Detector("postcode", ZIP, bool, fits=after_state),
 )
 
 Found = list[tuple[str, re.Match[str]]]

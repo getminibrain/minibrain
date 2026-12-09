@@ -17,6 +17,8 @@ PATTERN_ENTITIES = {
     "phone number": "PHONE_NUMBER",
     "card number": "CREDIT_CARD",
     "IBAN": "IBAN_CODE",
+    "street address": "STREET_ADDRESS",
+    "postcode": "POSTCODE",
 }
 NAME_ENTITIES = ("PERSON", "LOCATION")
 LABELS = {
@@ -26,6 +28,8 @@ LABELS = {
     "PHONE_NUMBER": "phone number",
     "CREDIT_CARD": "card number",
     "IBAN_CODE": "IBAN",
+    "STREET_ADDRESS": "street address",
+    "POSTCODE": "postcode",
 }
 BUILT_IN = tuple(LABELS)
 LANGUAGE = "en"

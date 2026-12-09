@@ -342,7 +342,8 @@ class PiiScrubStep(BaseModel):
     actions: dict[str, PiiAction] = Field(
         default_factory=dict,
         description="What to do with each kind of personal data (PERSON, LOCATION, EMAIL_ADDRESS, PHONE_NUMBER, "
-        "CREDIT_CARD, IBAN_CODE or the name of one of the dataset's patterns): keep it, mask it, replace it with a "
+        "CREDIT_CARD, IBAN_CODE, STREET_ADDRESS, POSTCODE or the name of one of the dataset's patterns): keep it, "
+        "mask it, replace it with a "
         "consistent fake, or drop the row. Kinds left out are kept.",
     )
 

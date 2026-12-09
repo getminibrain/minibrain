@@ -1,9 +1,10 @@
 import hashlib
 import hmac
+import re
 import string
 from collections.abc import Callable, Collection, Iterator
 
-from minibrain.data.patterns import NANP_EXIT, NANP_NUMBER, luhn
+from minibrain.data.patterns import FRENCH_TYPES, GERMAN_SUFFIXES, GERMAN_WORDS, NANP_EXIT, NANP_NUMBER, luhn
 
 KEY_NAME = "pii_fake_key"
 FAKE_DRAWS = 8
@@ -89,6 +90,11 @@ PLACES = (
     "Yarrow",
     "Zennor",
 )
+STREET_NAMES = ("Elm", "Mill", "Station", "Church", "Willow", "Orchard", "Chapel", "Meadow", "Harbour", "Cedar")
+FRENCH_STREETS = ("des Lilas", "du Moulin", "de la Gare", "des Tilleuls", "du Port", "de la Fontaine")
+GERMAN_STEMS = ("Linden", "Birken", "Garten", "Wiesen", "Schul", "Ahorn", "Tannen", "Rosen")
+GERMAN_LEADS = ("Alte", "Neue", "Lange", "Kurze", "Hohe")
+POSTCODE_LETTERS = "ABEHLNPRST"
 EMAIL_DOMAINS = ("example.com", "example.org", "example.net")
 CARD_PREFIX = "4"
 NATIONAL_PREFIX_DIGITS = 3
@@ -128,6 +134,9 @@ class Stream:
 
     def letter(self) -> str:
         return string.ascii_uppercase[next(self.blocks) % 26]
+
+    def letter_of(self, letters: str) -> str:
+        return letters[next(self.blocks) % len(letters)]
 
 
 def shaped(value: str, stream: Stream, letters: bool) -> str:
@@ -210,6 +219,36 @@ def iban(value: str, stream: Stream) -> str:
     return fake.lower() if value[:2].islower() else fake
 
 
+FRENCH_LEAD = re.compile(rf"\d{{1,4}}(?: ?(?:bis|ter))?,? (?i:{FRENCH_TYPES}) ")
+HOUSE_LEAD = re.compile(r"\d{1,5}[A-Za-z]?(?:-\d{1,5})?,? ")
+STREET_TAIL = re.compile(r" (\S+\.?(?: (?:NE|NW|SE|SW|N|S|E|W))?)$")
+GERMAN_JOINED = re.compile(rf"\S+?({GERMAN_SUFFIXES})( .*)$")
+GERMAN_APART = re.compile(rf"\S+ ((?:{GERMAN_WORDS}) .*)$")
+
+
+def numbers_only(value: str, stream: Stream) -> str:
+    return shaped(value, stream, letters=False)
+
+
+def street(value: str, stream: Stream) -> str:
+    if french := FRENCH_LEAD.match(value):
+        return numbers_only(french.group(), stream) + stream.pick(FRENCH_STREETS)
+    if (house := HOUSE_LEAD.match(value)) and (tail := STREET_TAIL.search(value)):
+        return f"{numbers_only(house.group(), stream)}{stream.pick(STREET_NAMES)} {tail.group(1)}"
+    if joined := GERMAN_JOINED.fullmatch(value):
+        return f"{stream.pick(GERMAN_STEMS)}{joined.group(1)}{numbers_only(joined.group(2), stream)}"
+    if apart := GERMAN_APART.fullmatch(value):
+        return f"{stream.pick(GERMAN_LEADS)} {numbers_only(apart.group(1), stream)}"
+    return numbers_only(value, stream)
+
+
+def postcode(value: str, stream: Stream) -> str:
+    return "".join(
+        stream.digit() if char.isdigit() else stream.letter_of(POSTCODE_LETTERS) if char.isalpha() else char
+        for char in value
+    )
+
+
 def shape_only(value: str, stream: Stream) -> str:
     return shaped(value, stream, letters=not any(char.isdigit() for char in value))
 
@@ -221,6 +260,8 @@ FAKERS: dict[str, Callable[[str, Stream], str]] = {
     "PHONE_NUMBER": phone,
     "CREDIT_CARD": card,
     "IBAN_CODE": iban,
+    "STREET_ADDRESS": street,
+    "POSTCODE": postcode,
 }
 
 

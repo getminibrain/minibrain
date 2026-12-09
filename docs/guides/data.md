@@ -293,7 +293,7 @@ their citations. To train a model for the passages your own retrieval finds and 
 | Cap per label | Keep at most this many rows of each label |
 | Rare labels | Drop labels with fewer rows than this (10 by default) |
 | Long inputs | Drop inputs over this many tokens (2,048 by default) |
-| Personal data | Mask or drop rows with emails, phone numbers, card numbers and IBANs |
+| Personal data | Mask or drop rows with emails, phone numbers, card numbers, IBANs, street addresses and postcodes |
 
 When you add a model, **Dataset › Upload new…** uploads a file and makes its dataset in one step with the proposed
 columns, when the column names, values or shape back the proposal up. Otherwise the dataset waits for you to pick
@@ -486,7 +486,7 @@ you can judge what it found before you choose what **Scrub personal data** does 
 
 | Kind | Found by |
 |---|---|
-| Email addresses, phone numbers, card numbers (Luhn-checked), IBANs (checksum-checked) | Patterns, always |
+| Email addresses, phone numbers, card numbers (Luhn-checked), IBANs (checksum-checked), street addresses and postcodes | Patterns, always |
 | Your own patterns, such as `CUSTOMER_ID` | A regular expression you add under **Steps › Your patterns** |
 | Names and places | Presidio with a names model, a spaCy language model downloaded under **Settings › Data** |
 
@@ -520,8 +520,12 @@ you can judge what it found before you choose what **Scrub personal data** does 
   model, and `none` turns names off. Offline, copy the folder across instead
   ([Air-gapped installs](../install/air-gapped.md#carry-the-names-model)). Settings › Data, **Settings › This install
   › Software** and the steps panel say which model is in use.
-- Street names, house numbers and postcodes are not found: a scrubbed address keeps its street line and loses its
-  town or city.
+- Street addresses are found as a house number and one to three capitalised words before Street, Road, Avenue,
+  Lane, Drive and the like (`221B Baker Street`, `1600 Pennsylvania Avenue NW`), as French `12 rue de la Paix`, and as
+  German `Kaiserstraße 12` or `Berliner Straße 10a`. Postcodes are found in UK (`SW1A 2AA`) and Canadian (`K1A 0B1`)
+  form anywhere, as a US ZIP code after a state (`DC 20500`), and as any 4 or 5 digits, or Dutch `1012 AB`, right
+  after a street. A bare 5-digit number is not taken for a postcode. A fake keeps the house number's length and the
+  kind of street, and a fake postcode its shape. Town and city names are places, found by the names model.
 - A version looks for names and places in its first 200,000 characters of input and says how many rows that covered;
   the patterns read every row. Scrubbing names or places reads every row through the model, which takes minutes on
   large datasets. The editor's **Quality** tab uses the patterns only.
