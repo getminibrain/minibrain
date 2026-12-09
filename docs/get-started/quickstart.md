@@ -5,44 +5,51 @@ sidebar:
   order: 2
 ---
 
-Three steps take you from an empty machine to an answer from a model over the API, with no training. You need Linux
-or a Mac with Apple silicon, and internet access for the downloads.
+Three steps from an empty machine to an answer over the API, with no training. Needs Linux or a Mac with Apple
+silicon, and internet access for the downloads.
 
 ## 1. Install and start
-
-Install minibrain and start it:
 
 ```sh
 curl -LsSf https://getminibrain.com/install.sh | sh
 minibrain serve
 ```
 
-If the terminal answers `minibrain: command not found`, open a new terminal or run the start command the
-installer printed: it puts minibrain on the `PATH` of new terminals.
+`minibrain: command not found` means the shell has not picked up the new `PATH`: open a new terminal, or run the start
+command the installer printed.
 
-You should see a one-time setup link in the terminal. Open it, enter an email and a password of at least 12
-characters, and click **Create admin account**. You land on **Home**.
+The terminal prints a one-time setup link. Open it, enter an email and a password of at least 12 characters, and
+click **Create admin account**. You land on **Home**.
 
 ## 2. Add the demo model
 
-On **Home**, click **Add demo data**, tick **A demo model** and click **Add demo data**.
+1. On **Home**, click **Add demo data**.
+2. Tick **A demo model** and click **Add demo data**. Adding it accepts the licence of its base, Qwen3 0.6B
+   (Apache 2.0), for the install.
+3. Click **Open** on the "Demo data added" notice.
 
-You should see "Demo data added". minibrain adds the demo datasets to a **Demo** folder under **Data** and builds a
-model named **Demo travel intents** on Qwen3 0.6B: a classifier that sorts 750 travel support messages into 5 intents.
-It downloads the base first; the dialog names its licence, Apache 2.0, and adding the model accepts it for the
-install. Click **Open** on the notice: when the download ends, version 0 is scored on the held-out rows, and the
-score is on the **Evaluation** tab.
+The model **Demo travel intents** is a classifier: it sorts travel support messages into 5 intents, from a dataset of
+750 rows. Its base downloads first; then v0 is scored on the held-out rows, and the score shows on the **Evaluation**
+tab.
 
 ## 3. Deploy and call it
 
-A model answers its API name once a version is deployed.
+1. Once v0 has its score, click **Deploy** in the model's header, then **Deploy v0**. The status right of the tabs
+   reads **Deployed v0 on local**.
+2. Click **Use › Connect**, then **Create a key**. The key starts with `mb_` and is shown once.
+3. Copy the call from the **API** tab, which has your key filled in, or run this one with your key in place of `mb_…`:
 
-1. When version 0 has its score, click **Deploy** in the model's header, then **Deploy v0**. The status at the right
-   of the tabs reads **Deployed v0 on local**.
-2. Click **Use** › **Connect**, then **Create a key**. The **API** tab shows the call with your key filled in, and
-   **Send test request** sends one from the dialog.
+```sh
+curl http://127.0.0.1:8000/v1/chat/completions \
+  -H "Authorization: Bearer mb_…" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "demo-travel-intents", "messages": [{"role": "user", "content": "My suitcase did not arrive"}]}'
+```
 
-The same call from your own code, with your key in place of `mb_…` (Python needs `pip install openai`):
+The answer, in `choices[0].message.content`, is one of the five intents, such as `lost_luggage`. The dialog's status
+line reads "Connected: a request arrived".
+
+The same call from Python (`pip install openai`):
 
 ```python
 from openai import OpenAI
@@ -54,17 +61,6 @@ reply = client.chat.completions.create(
 )
 print(reply.choices[0].message.content)
 ```
-
-```sh
-curl http://127.0.0.1:8000/v1/chat/completions \
-  -H "Authorization: Bearer mb_…" \
-  -H "Content-Type: application/json" \
-  -d '{"model": "demo-travel-intents", "messages": [{"role": "user", "content": "My suitcase did not arrive"}]}'
-```
-
-You should see the model's answer in `choices[0].message.content`: one of the five intents, such as `lost_luggage`.
-v0 is a classifier, prompted with a few examples from the data and held to the five labels. The status line at the
-foot of the **API** tab turns green when the call arrives.
 
 ## Next
 
