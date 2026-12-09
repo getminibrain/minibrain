@@ -46,11 +46,21 @@ const FACTS: Record<Training, string> = {
     grpo: "Needs graders · about 3× slower",
 };
 
-function Facts({ text, blocked }: { text: string; blocked: string | null }) {
-    if (blocked) {
-        return <span className="text-warning">{blocked}</span>;
-    }
-    return <span className="text-muted-foreground tabular-nums">{text}</span>;
+function Facts({ method, blocked }: { method: Training; blocked: string | null }) {
+    return (
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            {method === "sft" ? (
+                <Badge variant="info">Recommended</Badge>
+            ) : (
+                <Badge variant="neutral">Beta</Badge>
+            )}
+            {blocked ? (
+                <span className="text-warning">{blocked}</span>
+            ) : (
+                <span className="text-muted-foreground tabular-nums">{FACTS[method]}</span>
+            )}
+        </span>
+    );
 }
 
 function MethodCard({ method, blocked }: { method: Training; blocked: string | null }) {
@@ -59,11 +69,10 @@ function MethodCard({ method, blocked }: { method: Training; blocked: string | n
             value={method}
             icon={ICONS[method]}
             title={TITLES[method]}
-            badge={method === "sft" ? <Badge variant="info">Recommended</Badge> : undefined}
             description={SUMMARY[method]}
             disabled={Boolean(blocked)}
         >
-            <Facts text={FACTS[method]} blocked={blocked} />
+            <Facts method={method} blocked={blocked} />
         </RadioCard>
     );
 }
@@ -111,7 +120,7 @@ export function MethodCards({
             >
                 {more
                     ? "Fewer methods"
-                    : "More methods: preference (DPO), full fine-tuning, reinforcement (GRPO)"}
+                    : "More methods, in beta: preference (DPO), full fine-tuning, reinforcement (GRPO)"}
                 <IconChevronDown
                     aria-hidden="true"
                     className={cn(

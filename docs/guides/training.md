@@ -67,14 +67,16 @@ Training needs the Builder role.
    vN** on a dataset version starts from that data.
 2. The form is one card split into sections: method, data, training, instructions and pool. **Method**:
    **Supervised (SFT)**, marked **Recommended**, and **Instructions only** for a version without
-   training. **More methods** shows **Preference (DPO)**, **Full fine-tuning** and **Reinforcement (GRPO)**; it opens
-   by itself when one of them is already picked, such as from **Train again**. Each card says what the method does and
-   what it needs or costs. DPO shows how many **Preference pairs** the feedback holds and the minimum; GRPO shows its
-   **Rewards** (the graders) and **Answers per prompt** with what they cost. Both have **Start from**.
+   training. **More methods** shows **Preference (DPO)**, **Full fine-tuning** and **Reinforcement (GRPO)**, each
+   marked **Beta**: they work and are scored like SFT, but their settings and limits may change between releases. It
+   opens by itself when one of them is already picked, such as from **Train again**. Each card says what the method
+   does and what it needs or costs. DPO shows how many **Preference pairs** the feedback holds and the minimum; GRPO
+   shows its **Rewards** (the graders) and **Answers per prompt** with what they cost. Both have **Start from**.
 3. **Data**: a version of the model's dataset, latest first. With accepted feedback, the row says "This run adds N
    accepted feedback rows to" that version.
-4. **Training**: **Fast**, **Balanced**, **Best** or **Custom**. Under it, what the preset sets and how long it takes,
-   and **Show parameters** for every setting ([Recipes and memory](training-recipes.md)).
+4. **Training**: **Fast**, **Balanced**, **Best** or **Custom**. It starts on **Balanced** for the method, with the
+   parameters folded; **Train again** starts from that version's settings instead. Under it, what the preset sets and
+   how long it takes, and **Show parameters** for every setting ([Recipes and memory](training-recipes.md)).
 5. **Instructions**: the system prompt. The new version keeps its own copy, and later versions start from it. The box
    grows with the text; its expand button opens a large editor with **Compare with current**, where **Done** keeps
    the changes and **Cancel** drops them. Below it, its length in the base model's tokens and the base's context

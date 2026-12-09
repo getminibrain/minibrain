@@ -420,7 +420,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Train on CUDA, ROCm, Intel XPU, Apple GPU or CPU, picked automatically.
   Config: MINIBRAIN_TRAIN_DEVICE · Docs: guides/training-recipes.md#devices · Tests: tests/test_devices.py::test_the_best_device_comes_first, tests/test_devices.py::test_the_environment_forces_the_training_device, tests/test_devices.py::test_half_precision_only_where_the_device_supports_it
 - **Training methods** · shipped · product, ml
-  Pick SFT, full fine-tuning, DPO or GRPO; versions record their method.
+  SFT, or full fine-tuning, DPO and GRPO in beta; versions record it.
   UI: Models › model › Train › Method, Models › model › Versions › version, Evaluations, Training · API: POST /api/models/{name}/versions, GET /api/models/{name}/training-plan, GET /api/jobs · Docs: guides/training.md#pick-a-method · Tests: tests/test_training_methods.py::test_sft_stays_the_default_method_and_is_stored_on_the_version, tests/test_method_plans.py::test_a_method_refuses_settings_that_do_not_belong_to_it, tests/test_training_methods.py::test_jobs_filter_by_training_method
 - **Full fine-tuning** · partial · ml, admin
   Train every weight; new weights stored with a SHA-256 per version.

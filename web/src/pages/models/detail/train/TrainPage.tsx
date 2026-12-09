@@ -98,23 +98,11 @@ function numberParam(value: string | null): number | null {
     return Number.isInteger(found) ? found : null;
 }
 
-function lastTrained(versions: VersionInfo[], method: TrainMethod): VersionInfo | undefined {
-    return versions
-        .filter((version) => version.kind !== "prompt" && (version.method ?? "sft") === method)
-        .reduce<VersionInfo | undefined>(
-            (best, version) => (best && best.number > version.number ? best : version),
-            undefined,
-        );
-}
-
 function useStart(versions: VersionInfo[], method: TrainMethod): TrainStart {
     const from = numberParam(useSearchParam("from"));
     const data = numberParam(useSearchParam("data"));
     const continued = numberParam(useSearchParam("start"));
-    const source =
-        from === null
-            ? lastTrained(versions, method)
-            : versions.find((item) => item.number === from);
+    const source = from === null ? undefined : versions.find((item) => item.number === from);
     const start = startFrom(source?.recipe, trainingMethodOf(method) ?? "sft");
     const fromData = from === null ? null : (source?.dataset_version_id ?? null);
     return {
