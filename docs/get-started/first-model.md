@@ -127,7 +127,8 @@ An API key starts with `mb_` and names the models it may call.
 2. Click **Create a key** and copy it: it is shown once.
 
 The **API** tab now shows ready snippets with the key filled in, and **Send test request** tries it. For a key with its
-own name, several models or an expiry, use **API keys › Create key** ([Create an API key](../api/overview.md#create-an-api-key)).
+own name, several models or an expiry, use **API keys › Create key**
+([Create an API key](../api/overview.md#create-an-api-key)).
 
 ```sh
 export MINIBRAIN_API_KEY=mb_…

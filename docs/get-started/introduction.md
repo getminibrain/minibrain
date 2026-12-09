@@ -41,7 +41,8 @@ runs air-gapped. Each term above is defined in [Concepts](concepts.md).
 ## Updates and feedback
 
 After an upgrade, admins get one notification, "minibrain is updated to v0.2.0: see what's new". **What's new**, in
-the menu under your name, opens the release highlights any time ([See what's new](../install/upgrades.md#see-whats-new)).
+the menu under your name, opens the release highlights any time
+([See what's new](../install/upgrades.md#see-whats-new)).
 **Send feedback**, in the same menu, reaches the people who build minibrain; so does a GitHub issue or discussion
 ([Request a feature or report a problem](../reference/troubleshooting.md#request-a-feature-or-report-a-problem)).
 
