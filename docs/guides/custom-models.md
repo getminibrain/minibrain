@@ -105,8 +105,8 @@ and, for a Builder, **Settings**; a base model's are **Overview**, **Monitoring*
   them, with "+1.2" against live and **Ready to deploy**). Hovering or tabbing onto a version shows a link to its
   model card; the **Versions** tab lists them all.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/model-overview-light.webp" alt="Travel desk's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, target, base, data and replicas; and beside them its health, latest activity and versions">
-<img class="light:sl-hidden" src="../assets/screenshots/model-overview-dark.webp" alt="Travel desk's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, target, base, data and replicas; and beside them its health, latest activity and versions">
+<img class="dark:sl-hidden" src="../assets/screenshots/model-overview-light.webp" alt="Travel desk's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, model card, target, base, data and replicas; and beside them its latest activity and versions">
+<img class="light:sl-hidden" src="../assets/screenshots/model-overview-dark.webp" alt="Travel desk's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, model card, target, base, data and replicas; and beside them its latest activity and versions">
 
 ### Activity
 
