@@ -35,7 +35,7 @@ default, and the server refuses every reference model action while it is off.
 | Base URL | Empty for the provider's own API (`https://api.openai.com/v1`, `https://api.anthropic.com/v1`, `https://generativelanguage.googleapis.com/v1beta`); required for OpenAI-compatible |
 | API key | Write-only: encrypted on this server and never shown again |
 | Inside your network | For a private endpoint only, such as a self-hosted server or a VPC endpoint ([Inside your network](#inside-your-network)) |
-| Input price, Output price | The provider's list price per 1M tokens, in the currency set under Settings › General › Compute prices |
+| Input price, Output price | The provider's list price per 1M tokens, in the currency set under Settings › Compute › Compute prices |
 
 - The key is sealed with AES-256-GCM under its own data key, wrapped by the install's master key, with the reference
   model's ID as associated data, the same way as connection secrets ([Encryption at rest](../security/encryption.md)).

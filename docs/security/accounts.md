@@ -29,7 +29,7 @@ Several can be on at once. **Settings › Sign-in › Sign-in sources** shows wh
 server, so it cannot be changed there. Single sign-on and proxy accounts have no password in minibrain.
 
 The sign-in page shows the install's name under the logo and in the browser tab when an admin sets one: **Install
-name** under **Settings › General › Sign-in page** (policy `install_name`, at most 60 characters), so people can tell
+name** under **Settings › This install › Sign-in page** (policy `install_name`, at most 60 characters), so people can tell
 production from staging before they sign in. Anyone who can reach the page sees it. **Forgot password?** beside the
 Password label tells the person to ask an admin. The admin sends a new password link from **Settings › Accounts**
 ([below](#invite-people)); the only admin runs `minibrain admin reset-password` on the server. The foot of the page
@@ -112,11 +112,12 @@ The user menu, at the bottom of the sidebar, shows who is signed in: name, role 
 it, under **Install**, **Access**, **Models and data** and **Security**; Builders also see **Connections** and
 **Reference models**, read-only.
 
-The **Your account** pages are open to everyone signed in, with no role needed: **Profile** changes your name,
-**Password and sessions** shows your sessions, ends any other one and changes your password (password accounts only),
-and **Appearance** picks the theme. Once you have a role, **Notifications** picks what the bell shows. A password change
-needs the current password, counts wrong ones toward the same lockout as sign-in, follows the same rules, and ends every
-other session of the account while keeping this one.
+The **Your account** pages are open to everyone signed in, with no role needed. **Profile** changes your name and
+your password (password accounts only), and shows your sessions and ends any other one. **Preferences** picks the
+theme and, once you have a role, what the bell shows, in three groups: **Building** (training, evaluation and review),
+**Running** (deploys, live models and API keys) and **The install** (platform health, downloads and updates). A
+password change needs the current password, counts wrong ones toward the same lockout as sign-in, follows the same
+rules, and ends every other session of the account while keeping this one.
 
 - **Theme** picks **Light**, **Dark** or **System**, which follows your device. The choice is kept in this browser;
   the sign-in page has the same switch.

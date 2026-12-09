@@ -148,7 +148,7 @@ Click a version for its details:
 - **Model details**, **Model card** and **Deploy vN**.
 
 Latency is measured on the test set, one request at a time. GPU time per 1M tokens is measured on the held-out rows,
-in batches, on the machine that scored them; an admin sets each pool's price per hour under Settings › General ›
+in batches, on the machine that scored them; an admin sets each pool's price per hour under Settings › Compute ›
 Compute prices to turn it into a cost. The same price gives a training run its cost
 ([Compute, memory and cost](training.md#compute-memory-and-cost)).
 

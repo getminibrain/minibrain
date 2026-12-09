@@ -2,11 +2,10 @@ import {
     IconCpu,
     IconDownload,
     IconFolders,
+    IconLogin,
     IconPackage,
-    IconServer,
     IconUserShield,
 } from "@tabler/icons-react";
-import { useQuery } from "@tanstack/react-query";
 import {
     Button,
     InfoTip,
@@ -19,8 +18,7 @@ import {
     cn,
 } from "obp-ui";
 import type { ReactNode } from "react";
-import { api, unwrap } from "~/api/client";
-import type { components } from "~/api/schema";
+import { type InstallInfo, useInstallInfo } from "~/api/installQueries";
 import { ConfigText } from "~/components/ConfigText";
 import { CopyButton } from "~/components/CopyButton";
 import { QueryError } from "~/components/ErrorState";
@@ -30,28 +28,18 @@ import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { SoftwareMark } from "~/components/SoftwareMark";
 import { BrandMark } from "~/components/brand/BrandMark";
-import { count } from "~/lib/format";
+import { DOCS_URL } from "~/components/navigation";
 import { SETTINGS_PATHS, settingsHref } from "~/lib/settingsPaths";
 import { bytes, relativeTime } from "~/lib/time";
 import { NamesBadge, NamesLine } from "~/pages/settings/NamesModel";
+import { PoliciesError, PolicySection, usePolicyMap } from "~/pages/settings/PolicySections";
 import { DATA, INSTALL, type Setting } from "~/pages/settings/settingsIndex";
 
-export type InstallInfo = components["schemas"]["InstallInfo"];
-
 const DIAGNOSTICS = "/api/system/diagnostics";
-export const INSTALL_KEY = ["system", "install"] as const;
 const SHORT_COMMIT = 12;
 const SHORT_PATH = 48;
 const SOFTWARE = INSTALL.software.settings;
 const LOCATIONS = INSTALL.locations.settings;
-const COMPUTE = INSTALL.compute.settings;
-
-export function useInstallInfo() {
-    return useQuery({
-        queryKey: INSTALL_KEY,
-        queryFn: () => unwrap(api.GET("/api/system/install")),
-    });
-}
 
 export function Text({ children, mono = false }: { children: ReactNode; mono?: boolean }) {
     return <span className={cn("tabular-nums", mono && "font-mono")}>{children}</span>;
@@ -284,54 +272,14 @@ function Locations({ info }: { info: InstallInfo }) {
     );
 }
 
-function Compute({ info }: { info: InstallInfo }) {
-    const compute = info.compute;
-    return (
-        <SettingsSection
-            icon={IconServer}
-            anchor={INSTALL.compute.anchor}
-            title={INSTALL.compute.title}
-            description="Pools, machines, workers and model servers this install sees."
-            actions={
-                <Button variant="outline" asChild>
-                    <Link href="/infrastructure">
-                        <IconServer />
-                        Open Infrastructure
-                    </Link>
-                </Button>
-            }
-        >
-            <SettingsGroup>
-                <Row text={COMPUTE.pools}>
-                    <Text>{count(compute.pools)}</Text>
-                </Row>
-                <Row text={COMPUTE.machines}>
-                    <Text>{`${count(compute.machines_online)} of ${count(compute.machines)} online`}</Text>
-                </Row>
-                <Row
-                    text={COMPUTE.workers}
-                    description="Processes that run training and evaluation jobs."
-                >
-                    <Text>{count(compute.workers_online)}</Text>
-                </Row>
-                <Row
-                    text={COMPUTE.engines}
-                    description="Model servers reporting in the last 30 seconds."
-                >
-                    <Text>{count(compute.engines_online)}</Text>
-                </Row>
-            </SettingsGroup>
-        </SettingsSection>
-    );
-}
-
 export function InstallSettingsPage() {
     const install = useInstallInfo();
     const info = install.data;
+    const { policies, byName } = usePolicyMap();
     return (
         <SettingsLayout
             title="This install"
-            caption="Software versions, locations and compute as this install sees them."
+            caption="The install's name, its software versions and where it keeps its files."
             actions={
                 <>
                     <InfoTip label="What the diagnostics file holds">
@@ -347,14 +295,21 @@ export function InstallSettingsPage() {
                 </>
             }
         >
+            <PoliciesError policies={policies} />
             {!info && <QueryError heading="h2" error={install.error} retry={install.refetch} />}
-            {info && (
-                <SettingsSections>
-                    <Software info={info} />
-                    <Locations info={info} />
-                    <Compute info={info} />
-                </SettingsSections>
-            )}
+            <SettingsSections>
+                {policies.data && (
+                    <PolicySection
+                        icon={IconLogin}
+                        section={INSTALL.signInPage}
+                        description="Shown before anyone signs in."
+                        docs={`${DOCS_URL}/security/accounts#ways-to-sign-in`}
+                        byName={byName}
+                    />
+                )}
+                {info && <Software info={info} />}
+                {info && <Locations info={info} />}
+            </SettingsSections>
         </SettingsLayout>
     );
 }

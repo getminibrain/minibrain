@@ -34,7 +34,7 @@ import {
 import { ErrorLine } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
 import { count } from "~/lib/format";
-import { SETTINGS_PATHS } from "~/lib/settingsPaths";
+import { NOTIFICATIONS_ANCHOR, SETTINGS_PATHS, settingsHref } from "~/lib/settingsPaths";
 import { exactTime, relativeTime } from "~/lib/time";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -346,7 +346,10 @@ function InboxPanel({ fresh, onClose }: { fresh: Set<number>; onClose: () => voi
                     <TooltipTrigger asChild>
                         <Button variant="ghost" size="icon-sm" asChild>
                             <Link
-                                href={SETTINGS_PATHS.notifications}
+                                href={settingsHref(
+                                    SETTINGS_PATHS.preferences,
+                                    NOTIFICATIONS_ANCHOR,
+                                )}
                                 aria-label="Notification settings"
                                 onClick={onClose}
                             >

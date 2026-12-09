@@ -48,8 +48,8 @@ policy:                               # Settings > Security
   install_name: Acme · production     # shown at sign-in; empty for none
   encryption: vault                   # local, vault, hsm, kms or off
   vault_address: https://vault.internal:8200
-  gpu_sharing: false                  # Settings > General > GPUs: engines and jobs share NVIDIA GPUs
-  coordinator_busy_percent: 90               # Settings > General > Resource alerts: the coordinator's CPU or memory share
+  gpu_sharing: false                  # Settings > Compute > GPUs: engines and jobs share NVIDIA GPUs
+  coordinator_busy_percent: 90               # Settings > Compute > Resource alerts: the coordinator's CPU or memory share
   coordinator_busy_minutes: 5                # for this long before admins get a notification
   coordinator_disk_free_gb: 10               # free space under the home folder; 0 turns it off
   coordinator_api_p95_ms: 1000               # the coordinator's own GET /api p95; 0 turns it off
@@ -91,7 +91,7 @@ data:                                 # Settings > Data
   majority_share: 0.9                 # warn when one label holds more than this share
   min_label_rows: 10                  # warn when a label has fewer rows
 
-compute:                              # Settings > General > Compute prices
+compute:                              # Settings > Compute > Compute prices
   currency: EUR
   prices:                             # per hour of one pool's GPU time, by pool name
     local: 2.5

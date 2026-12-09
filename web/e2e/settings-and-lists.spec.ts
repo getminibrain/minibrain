@@ -24,12 +24,37 @@ test("the user menu names who is signed in and its Settings opens Profile", asyn
     await menu.getByRole("menuitem", { name: "Settings" }).click();
     await expect(page).toHaveURL(/\/settings\/profile$/);
     await expect(page.getByRole("heading", { name: "Profile", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();
     const sidebar = page.locator("aside");
-    const profile = await sidebar.getByRole("link", { name: "Profile" }).boundingBox();
-    const general = await sidebar.getByRole("link", { name: "General" }).boundingBox();
-    expect(profile?.y ?? 0).toBeLessThan(general?.y ?? 0);
+    const links = sidebar.getByRole("link");
+    const profile = await links.filter({ hasText: /^Profile$/ }).boundingBox();
+    const preferences = await links.filter({ hasText: /^Preferences$/ }).boundingBox();
+    const compute = await links.filter({ hasText: /^Compute$/ }).boundingBox();
+    expect(profile?.y ?? 0).toBeLessThan(preferences?.y ?? 0);
+    expect(preferences?.y ?? 0).toBeLessThan(compute?.y ?? 0);
     for (const group of ["Your account", "Install", "Access", "Models and data", "Security"]) {
         await expect(sidebar.getByText(group, { exact: true }).first()).toBeVisible();
+    }
+});
+
+test("Preferences groups notifications into building, running and the install", async ({
+    page,
+}) => {
+    await signedInAdmin(page.request);
+    await page.goto("/settings/preferences");
+    await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible();
+    const groups = {
+        Building: ["Your training runs", "Your evaluations", "Review queue"],
+        Running: ["Your deploys", "Model problems", "API keys"],
+        "The install": ["Platform health", "Your exports and downloads", "Updates"],
+    };
+    for (const [title, rows] of Object.entries(groups)) {
+        const section = page.locator("section").filter({
+            has: page.getByRole("heading", { name: title, exact: true }),
+        });
+        for (const row of rows) {
+            await expect(section.getByRole("switch", { name: row })).toBeVisible();
+        }
     }
 });
 
@@ -44,9 +69,25 @@ test("old settings links land on the page and section that replaced them", async
     await expect(page).toHaveURL(/\/settings\/network$/);
     await expect(page.getByRole("heading", { name: "Network", level: 1 })).toBeVisible();
     await page.goto("/settings/account#notifications");
-    await expect(page).toHaveURL(/\/settings\/notifications#notifications$/);
+    await expect(page).toHaveURL(/\/settings\/preferences#notifications$/);
     await page.goto("/settings/account");
     await expect(page).toHaveURL(/\/settings\/profile$/);
+    await page.goto("/settings/sessions#sessions");
+    await expect(page).toHaveURL(/\/settings\/profile#sessions$/);
+    await page.goto("/settings/sessions");
+    await expect(page).toHaveURL(/\/settings\/profile$/);
+    await page.goto("/settings/notifications");
+    await expect(page).toHaveURL(/\/settings\/preferences#notifications$/);
+    await page.goto("/settings/appearance");
+    await expect(page).toHaveURL(/\/settings\/preferences$/);
+    await page.goto("/settings#compute-prices");
+    await expect(page).toHaveURL(/\/settings\/compute#compute-prices$/);
+    await page.goto("/settings#install-name");
+    await expect(page).toHaveURL(/\/settings\/install#install-name$/);
+    await expect(page.getByRole("heading", { name: "Sign-in page" })).toBeVisible();
+    await page.goto("/settings");
+    await expect(page).toHaveURL(/\/settings\/compute$/);
+    await expect(page.getByRole("heading", { name: "Compute", level: 1 })).toBeVisible();
 });
 
 test("a builder's settings hold their account and read-only connections and reference models", async ({
@@ -71,11 +112,17 @@ test("a builder's settings hold their account and read-only connections and refe
     const builder = await context.newPage();
     await builder.goto("/settings/profile");
     const sidebar = builder.locator("aside");
-    await expect(sidebar.getByRole("link", { name: "Connections" })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: "Reference models" })).toBeVisible();
-    for (const hidden of ["General", "Network", "Data", "Accounts", "Models"]) {
+    for (const shown of ["Profile", "Preferences", "Connections", "Reference models"]) {
+        await expect(sidebar.getByRole("link", { name: shown, exact: true })).toBeVisible();
+    }
+    for (const hidden of ["Compute", "This install", "Network", "Data", "Accounts", "Models"]) {
         await expect(sidebar.getByRole("link", { name: hidden, exact: true })).toHaveCount(0);
     }
+    await builder.goto("/settings/preferences");
+    await expect(builder.getByRole("switch", { name: "Your training runs" })).toBeVisible();
+    await expect(builder.getByRole("switch", { name: "Platform health" })).toHaveCount(0);
+    await builder.goto("/settings");
+    await expect(builder).toHaveURL(/\/settings\/profile$/);
     await builder.goto("/settings/connections");
     await expect(builder.getByRole("heading", { name: "Connections", level: 1 })).toBeVisible();
     await expect(builder.getByRole("button", { name: "Add connection" })).toHaveCount(0);

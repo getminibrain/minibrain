@@ -169,8 +169,8 @@ While the coordinator is down:
 
 The first time the coordinator starts on a newer release, admins get one notification: "minibrain is updated to v0.1.3: see
 what's new". It comes once per release, never on a fresh install's first start nor when going back to an older
-release, and clears with **✕** like any finished notification. Mute it under **Settings** › **Your account** ›
-**Notifications** › **Updates**.
+release, and clears with **✕** like any finished notification. Mute it under **Settings** › **Preferences** › **The
+install** › **Updates**.
 
 Its action, and **What's new** in the menu under your name, open a dialog with up to five highlights of the release
 you run. They come from the changelog that ships inside that release, so the dialog works offline and never fetches

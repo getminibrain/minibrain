@@ -11,12 +11,13 @@ import { axisBytes, byteUnit } from "~/components/charts/axis";
 import { useCan } from "~/lib/access";
 import { money } from "~/lib/cost";
 import { deviceHoursText, durationText } from "~/lib/jobs";
+import { SETTINGS_PATHS, settingsHref } from "~/lib/settingsPaths";
 import { bytes } from "~/lib/time";
-import { GENERAL } from "~/pages/settings/settingsIndex";
+import { COMPUTE } from "~/pages/settings/settingsIndex";
 
 const SAMPLE_MS = 10_000;
 const GIB = 1024 ** 3;
-const PRICES_HREF = `/settings#${GENERAL.prices.anchor}`;
+const PRICES_HREF = settingsHref(SETTINGS_PATHS.compute, COMPUTE.prices.anchor);
 const MEMORY_SERIES: ChartSeries[] = [
     { key: "used", label: "In use", color: "var(--chart-series-2)" },
     { key: "planned", label: "Planned peak", color: "var(--muted-foreground)" },
@@ -321,7 +322,7 @@ export function UsageSections({
                 icon={IconCpu}
                 title="Compute"
                 description="Where it runs, how long and what it costs."
-                tip="Cost is GPU-hours times the pool's price per hour from Settings › General › Compute prices. Time left and the totals come from the step rate."
+                tip="Cost is GPU-hours times the pool's price per hour from Settings › Compute › Compute prices. Time left and the totals come from the step rate."
             >
                 <Facts items={usageFacts(usage, job)} />
             </PanelSection>

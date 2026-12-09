@@ -191,7 +191,7 @@ A training job's page has two panels once the run starts:
   so, as the run may run out of memory. Once the run finishes, the panel shows the trainer's own peak against the
   estimate. Apple GPUs and the CPU report no memory per GPU, so there is no chart there.
 
-Cost is GPU-hours times the pool's price per GPU-hour under **Settings › General › Compute prices**, at the price of
+Cost is GPU-hours times the pool's price per GPU-hour under **Settings › Compute › Compute prices**, at the price of
 the pool the run ran in. With no price for that pool, the GPU-hours stand on their own. The **Training** list's
 GPU-hours column counts every attempt the same way. `GET /api/jobs/{job_id}/usage` returns the same figures.
 

@@ -21,10 +21,10 @@ to the page with the detail.
   **Details** beside it shows the HTTP status, the API path and the request ID, with **Copy details**; search the coordinator's
   log for that request ID ([Logs](../observability/logs.md#fields)).
 - A process that stops prints why. Read the terminal that ran it, or `docker logs minibrain`.
-- **Settings** › **This install** (admins) puts the whole install on one page: **Software** (minibrain, its libraries
-  and the build), **Locations** (settings, database and files), **Model catalogue**, **Compute** (pools, machines,
-  workers and engines), **Network** (each address it may reach, and whether the network policy allows it) and
-  **Observability**.
+- **Settings** › **This install** (admins) shows the install's name, **Software** (minibrain, its libraries and the
+  build) and **Locations** (settings, database and files). **Settings** › **Compute** counts the pools, machines,
+  workers and engines, and **Settings** › **Network** lists each address it may reach and whether the network policy
+  allows it.
 - For a support request, an admin downloads a zip of versions, settings, policies and recent warnings, without
   secrets, under **Settings** › **This install** › **Download diagnostics**.
 

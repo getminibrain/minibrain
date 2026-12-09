@@ -1,5 +1,10 @@
 import type { Role } from "~/api/authQueries";
-import { SETTINGS_PATHS, type SettingsPath } from "~/lib/settingsPaths";
+import {
+    NOTIFICATIONS_ANCHOR,
+    SETTINGS_PATHS,
+    type SettingsPath,
+    settingsHref,
+} from "~/lib/settingsPaths";
 
 type Words = readonly string[];
 
@@ -122,7 +127,7 @@ function section<T extends Record<string, SettingSpec>>(
     };
 }
 
-export const YOUR_ACCOUNT = {
+export const PROFILE = {
     profile: section("Profile", {
         name: onSection(
             setting("Name", "Shown in the sidebar, on audit events and to admins.", [
@@ -185,19 +190,15 @@ export const YOUR_ACCOUNT = {
             ]),
         ),
     }),
-    notifications: section("Notifications", {
-        mutes: onSection(
-            setting("Notifications", "Choose which kinds of notification the bell shows you.", [
-                "bell",
-                "inbox",
-                "mute",
-                "alerts",
-                "unread",
-                "training finished",
-                "deployed",
-            ]),
-        ),
-    }),
+};
+
+const NOTIFICATION_WORDS = ["bell", "inbox", "mute", "alerts", "unread", "notifications"];
+
+function notifications(description: string, keywords: Words): SettingSpec {
+    return onSection(setting("Notifications", description, keywords));
+}
+
+export const PREFERENCES = {
     appearance: section("Appearance", {
         theme: aka(
             ["dark mode", "light mode"],
@@ -213,27 +214,51 @@ export const YOUR_ACCOUNT = {
             ),
         ),
     }),
-};
-
-export const GENERAL = {
-    signInPage: section(
-        "Sign-in page",
+    building: section(
+        "Building",
         {
-            installName: policy("install_name", [
-                "name",
-                "label",
-                "environment",
-                "production",
-                "staging",
-                "tenant",
-                "sign-in page",
-                "login page",
-                "tab title",
-                "branding",
+            mutes: notifications(
+                "Your training runs and evaluations, and answers waiting for review.",
+                [
+                    "training finished",
+                    "training failed",
+                    "evaluation",
+                    "scoring",
+                    "review queue",
+                    "feedback",
+                ],
+            ),
+        },
+        { role: "builder", anchor: "building-notifications", keywords: NOTIFICATION_WORDS },
+    ),
+    running: section(
+        "Running",
+        {
+            mutes: notifications(
+                "Your deploys, models that stop serving and API keys about to expire.",
+                ["deployed", "live", "engine", "model problems", "api keys", "expire"],
+            ),
+        },
+        { role: "viewer", anchor: "running-notifications", keywords: NOTIFICATION_WORDS },
+    ),
+    install: section(
+        "The install",
+        {
+            mutes: notifications("Platform health, your exports and downloads, and updates.", [
+                "health",
+                "disk",
+                "offline",
+                "exports",
+                "downloads",
+                "updates",
+                "what's new",
             ]),
         },
-        { role: "admin" },
+        { role: "builder", anchor: "install-notifications", keywords: NOTIFICATION_WORDS },
     ),
+};
+
+export const COMPUTE = {
     prices: section(
         "Compute prices",
         {
@@ -313,6 +338,26 @@ export const GENERAL = {
             keywords: ["notification", "alert", "bell", "inbox", "resources", "coordinator"],
         },
     ),
+    pools: section("Pools and machines", {
+        pools: setting("Pools", "How many compute pools there are.", ["gpu pools"]),
+        machines: setting("Machines", "Machines and how many are online.", [
+            "nodes",
+            "servers",
+            "gpus",
+        ]),
+        workers: setting("Workers online", "Processes that run training and evaluation jobs.", [
+            "jobs",
+            "training",
+            "processes",
+        ]),
+        engines: setting("Engines online", "Model servers reporting in the last 30 seconds.", [
+            "serving",
+            "inference",
+            "model servers",
+            "sglang",
+            "vllm",
+        ]),
+    }),
 };
 
 const TLS_WORDS = ["certificate", "ca", "tls", "pem", "trust"];
@@ -375,6 +420,24 @@ export const OBSERVABILITY = {
 };
 
 export const INSTALL = {
+    signInPage: section(
+        "Sign-in page",
+        {
+            installName: policy("install_name", [
+                "name",
+                "label",
+                "environment",
+                "production",
+                "staging",
+                "tenant",
+                "sign-in page",
+                "login page",
+                "tab title",
+                "branding",
+            ]),
+        },
+        { role: "admin" },
+    ),
     diagnostics: section("Diagnostics", {
         download: pageTop(
             setting(
@@ -466,26 +529,6 @@ export const INSTALL = {
             "frontend",
             "static files",
             "build",
-        ]),
-    }),
-    compute: section("Compute", {
-        pools: setting("Pools", "How many compute pools there are.", ["gpu pools"]),
-        machines: setting("Machines", "Machines and how many are online.", [
-            "nodes",
-            "servers",
-            "gpus",
-        ]),
-        workers: setting("Workers online", "Processes that run training and evaluation jobs.", [
-            "jobs",
-            "training",
-            "processes",
-        ]),
-        engines: setting("Engines online", "Model servers reporting in the last 30 seconds.", [
-            "serving",
-            "inference",
-            "model servers",
-            "sglang",
-            "vllm",
         ]),
     }),
 };
@@ -1131,11 +1174,9 @@ export const REQUEST_LOGS = {
 };
 
 const PAGES: [SettingsPath, Record<string, SettingsSection>][] = [
-    [SETTINGS_PATHS.profile, { profile: YOUR_ACCOUNT.profile }],
-    [SETTINGS_PATHS.sessions, { password: YOUR_ACCOUNT.password, sessions: YOUR_ACCOUNT.sessions }],
-    [SETTINGS_PATHS.notifications, { notifications: YOUR_ACCOUNT.notifications }],
-    [SETTINGS_PATHS.appearance, { appearance: YOUR_ACCOUNT.appearance }],
-    [SETTINGS_PATHS.general, GENERAL],
+    [SETTINGS_PATHS.profile, PROFILE],
+    [SETTINGS_PATHS.preferences, PREFERENCES],
+    [SETTINGS_PATHS.compute, COMPUTE],
     [SETTINGS_PATHS.observability, OBSERVABILITY],
     [SETTINGS_PATHS.install, INSTALL],
     [SETTINGS_PATHS.accounts, ACCOUNTS],
@@ -1185,7 +1226,7 @@ export function entryAt(path: string, anchor: string): IndexEntry | undefined {
 
 export function policyHref(name: string): string {
     const entry = SETTINGS_INDEX.find((item) => item.policy === name);
-    return entry ? `${entry.path}#${entry.anchor}` : SETTINGS_PATHS.general;
+    return entry ? `${entry.path}#${entry.anchor}` : SETTINGS_PATHS.compute;
 }
 
 const SECURITY_PAGES: SettingsPath[] = [
@@ -1194,7 +1235,8 @@ const SECURITY_PAGES: SettingsPath[] = [
     SETTINGS_PATHS.models,
     SETTINGS_PATHS.data,
     SETTINGS_PATHS.signIn,
-    SETTINGS_PATHS.general,
+    SETTINGS_PATHS.compute,
+    SETTINGS_PATHS.install,
     SETTINGS_PATHS.requestLogs,
     SETTINGS_PATHS.audit,
     SETTINGS_PATHS.observability,
@@ -1209,12 +1251,9 @@ const RENAMED_SECURITY_ANCHORS: Record<string, string> = {
     "request-logs-and-api-keys": REQUEST_LOGS.requestLogs.anchor,
 };
 
-const ACCOUNT_PAGES: SettingsPath[] = [
-    SETTINGS_PATHS.profile,
-    SETTINGS_PATHS.sessions,
-    SETTINGS_PATHS.notifications,
-    SETTINGS_PATHS.appearance,
-];
+const ACCOUNT_PAGES: SettingsPath[] = [SETTINGS_PATHS.profile, SETTINGS_PATHS.preferences];
+
+const GENERAL_PAGES: SettingsPath[] = [SETTINGS_PATHS.compute, SETTINGS_PATHS.install];
 
 function movedTo(pages: SettingsPath[], anchor: string, fallback: SettingsPath): string {
     const entry = SETTINGS_INDEX.find(
@@ -1234,6 +1273,15 @@ export function movedFromSecurity(anchor: string): string {
     );
 }
 
-export function movedFromAccount(anchor: string): string {
-    return movedTo(ACCOUNT_PAGES, anchor, SETTINGS_PATHS.profile);
+export function movedFromAccount(
+    anchor: string,
+    fallback: SettingsPath = SETTINGS_PATHS.profile,
+): string {
+    return anchor === NOTIFICATIONS_ANCHOR
+        ? settingsHref(SETTINGS_PATHS.preferences, NOTIFICATIONS_ANCHOR)
+        : movedTo(ACCOUNT_PAGES, anchor, fallback);
+}
+
+export function movedFromGeneral(anchor: string): string {
+    return movedTo(GENERAL_PAGES, anchor, SETTINGS_PATHS.compute);
 }

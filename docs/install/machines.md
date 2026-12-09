@@ -19,7 +19,7 @@ decides what runs there and who may join:
 | Where a deployment's replicas run, one per online machine where the model fits | Deploy dialog, **Pool** and **Replicas** |
 | Which workers claim a model's training and scoring jobs | Train page, **Pool** |
 | Whether it takes any work, serving only or training only | Pool row's **…** menu › **Pool settings** › **Used for** |
-| The price of an hour of its GPU time | **Settings › General › Compute prices**, or `compute.prices` in `minibrain.yaml` |
+| The price of an hour of its GPU time | **Settings › Compute › Compute prices**, or `compute.prices` in `minibrain.yaml` |
 | Whether a catalogue model fits, judged on its best machine | Discover |
 | Who may join: one join token per pool | Pool row's **…** menu |
 

@@ -1,9 +1,7 @@
 export const SETTINGS_PATHS = {
     profile: "/settings/profile",
-    sessions: "/settings/sessions",
-    notifications: "/settings/notifications",
-    appearance: "/settings/appearance",
-    general: "/settings",
+    preferences: "/settings/preferences",
+    compute: "/settings/compute",
     observability: "/settings/observability",
     install: "/settings/install",
     accounts: "/settings/accounts",
@@ -21,8 +19,16 @@ export const SETTINGS_PATHS = {
 
 export type SettingsPath = (typeof SETTINGS_PATHS)[keyof typeof SETTINGS_PATHS];
 
-export const OLD_ACCOUNT_PATH = "/settings/account";
-export const OLD_SECURITY_PATH = "/settings/security";
+export const OLD_SETTINGS_PATHS = {
+    account: "/settings/account",
+    sessions: "/settings/sessions",
+    notifications: "/settings/notifications",
+    appearance: "/settings/appearance",
+    general: "/settings",
+    security: "/settings/security",
+} as const;
+
+export const NOTIFICATIONS_ANCHOR = "notifications";
 
 export function settingsHref(path: SettingsPath, anchor?: string): string {
     return anchor ? `${path}#${anchor}` : path;

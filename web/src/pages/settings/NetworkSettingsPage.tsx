@@ -1,5 +1,6 @@
 import { IconWorld, IconWorldUpload } from "@tabler/icons-react";
 import { Badge, SettingsGroup, SettingsRow, Tooltip, TooltipContent, TooltipTrigger } from "obp-ui";
+import { type InstallInfo, useInstallInfo } from "~/api/installQueries";
 import { CopyButton } from "~/components/CopyButton";
 import { Muted } from "~/components/Muted";
 import { ErrorLine } from "~/components/Section";
@@ -7,7 +8,7 @@ import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { When } from "~/components/When";
 import { count } from "~/lib/format";
-import { type InstallInfo, Text, useInstallInfo } from "~/pages/settings/InstallSettingsPage";
+import { Text } from "~/pages/settings/InstallSettingsPage";
 import {
     PoliciesError,
     PolicyChangesNote,

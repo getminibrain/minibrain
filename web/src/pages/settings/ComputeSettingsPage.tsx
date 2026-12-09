@@ -1,6 +1,8 @@
-import { IconBell, IconCoins, IconCpu, IconLogin } from "@tabler/icons-react";
+import { IconBell, IconCoins, IconCpu, IconServer } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+    Button,
+    Link,
     Select,
     SelectContent,
     SelectItem,
@@ -10,6 +12,7 @@ import {
     SettingsRow,
 } from "obp-ui";
 import { api, unwrap } from "~/api/client";
+import { type InstallInfo, useInstallInfo } from "~/api/installQueries";
 import type { components } from "~/api/schema";
 import { NumberSettingRow } from "~/components/NumberSettingRow";
 import { PolicyNumberRow, PolicySwitchRow, usePolicies } from "~/components/PolicyNumberRow";
@@ -20,14 +23,17 @@ import { SettingsSection, SettingsSections } from "~/components/SettingsSection"
 import { SourceBadge } from "~/components/SourceBadge";
 import { DOCS_URL } from "~/components/navigation";
 import { CURRENCIES } from "~/lib/cost";
-import { PoliciesError, PolicySection, usePolicyMap } from "~/pages/settings/PolicySections";
-import { GENERAL } from "~/pages/settings/settingsIndex";
+import { count } from "~/lib/format";
+import { Row, Text } from "~/pages/settings/InstallSettingsPage";
+import { COMPUTE } from "~/pages/settings/settingsIndex";
 
-const PRICES = GENERAL.prices;
+const PRICES = COMPUTE.prices;
 
-const ALERTS = GENERAL.resourceAlerts;
+const ALERTS = COMPUTE.resourceAlerts;
 
-const GPUS = GENERAL.gpus;
+const GPUS = COMPUTE.gpus;
+
+const POOLS = COMPUTE.pools;
 
 const ALERT_ROWS = [
     "coordinator_busy_percent",
@@ -201,27 +207,53 @@ function GpuSharing() {
     );
 }
 
-export function GeneralSettingsPage() {
-    const { policies, byName } = usePolicyMap();
+function PoolsAndMachines({ compute }: { compute: InstallInfo["compute"] }) {
+    return (
+        <SettingsSection
+            icon={IconServer}
+            anchor={POOLS.anchor}
+            title={POOLS.title}
+            description="Pools, machines, workers and model servers this install sees."
+            actions={
+                <Button variant="outline" asChild>
+                    <Link href="/infrastructure">
+                        <IconServer />
+                        Open Infrastructure
+                    </Link>
+                </Button>
+            }
+        >
+            <SettingsGroup>
+                <Row text={POOLS.settings.pools}>
+                    <Text>{count(compute.pools)}</Text>
+                </Row>
+                <Row text={POOLS.settings.machines}>
+                    <Text>{`${count(compute.machines_online)} of ${count(compute.machines)} online`}</Text>
+                </Row>
+                <Row text={POOLS.settings.workers} description={POOLS.settings.workers.description}>
+                    <Text>{count(compute.workers_online)}</Text>
+                </Row>
+                <Row text={POOLS.settings.engines} description={POOLS.settings.engines.description}>
+                    <Text>{count(compute.engines_online)}</Text>
+                </Row>
+            </SettingsGroup>
+        </SettingsSection>
+    );
+}
+
+export function ComputeSettingsPage() {
+    const install = useInstallInfo();
     return (
         <SettingsLayout
-            title="General"
-            caption="The install's name, compute prices, GPU sharing and resource alerts."
+            title="Compute"
+            caption="Compute prices, GPU sharing, resource alerts, and the pools and machines this install sees."
         >
-            <PoliciesError policies={policies} />
+            <ErrorLine error={install.error} onRetry={install.refetch} />
             <SettingsSections>
-                {policies.data && (
-                    <PolicySection
-                        icon={IconLogin}
-                        section={GENERAL.signInPage}
-                        description="Shown before anyone signs in."
-                        docs={`${DOCS_URL}/security/accounts#ways-to-sign-in`}
-                        byName={byName}
-                    />
-                )}
                 <ComputePrices />
                 <GpuSharing />
                 <ResourceAlerts />
+                {install.data && <PoolsAndMachines compute={install.data.compute} />}
             </SettingsSections>
         </SettingsLayout>
     );

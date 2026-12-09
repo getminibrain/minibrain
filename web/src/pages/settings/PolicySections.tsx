@@ -17,6 +17,7 @@ import {
 } from "obp-ui";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { api, unwrap } from "~/api/client";
+import { INSTALL_KEY } from "~/api/installQueries";
 import { referenceKeys } from "~/api/referenceQueries";
 import type { components } from "~/api/schema";
 import { upstreamKeys } from "~/api/upstreamQueries";
@@ -30,7 +31,6 @@ import { SourceBadge } from "~/components/SourceBadge";
 import { StatusText } from "~/components/models/StatusText";
 import { auditHref } from "~/lib/audit";
 import { FolderListRow } from "~/pages/settings/FolderListRow";
-import { INSTALL_KEY } from "~/pages/settings/InstallSettingsPage";
 import {
     type SettingsSection as IndexedSection,
     MODELS,

@@ -15,6 +15,7 @@ import {
 } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import { api, unwrap } from "~/api/client";
+import { INSTALL_KEY, type InstallInfo, useInstallInfo } from "~/api/installQueries";
 import { ConfigText } from "~/components/ConfigText";
 import { Muted } from "~/components/Muted";
 import { ErrorLine, errorMessage } from "~/components/Section";
@@ -23,13 +24,7 @@ import { SettingsSection, SettingsSections } from "~/components/SettingsSection"
 import { SourceBadge } from "~/components/SourceBadge";
 import { When } from "~/components/When";
 import { DOCS_URL } from "~/components/navigation";
-import {
-    INSTALL_KEY,
-    type InstallInfo,
-    Row,
-    Text,
-    useInstallInfo,
-} from "~/pages/settings/InstallSettingsPage";
+import { Row, Text } from "~/pages/settings/InstallSettingsPage";
 import { PoliciesError, PolicySection, usePolicyMap } from "~/pages/settings/PolicySections";
 import { OBSERVABILITY } from "~/pages/settings/settingsIndex";
 

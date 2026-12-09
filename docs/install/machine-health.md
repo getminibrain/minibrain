@@ -134,7 +134,7 @@ Problems show in a machine's Status and its sheet, as a badge on the pool's row,
 |---|---|---|
 | gpu-01 is offline | Offline 3h | Check the worker runs and reaches the coordinator; **How to fix** gives the command that restarts it. After a day, **Remove** |
 | gpu-01 runs other library versions than the coordinator: … | Version drift | [Version drift](#version-drift) |
-| gpu-01's disk (/data) has only 6.2 GB free | Disk low | Under the **Free disk below** setting, 20 GB by default (Settings › General), on the disk under `MINIBRAIN_HOME`. The sheet says how much minibrain keeps there; **Infrastructure › Storage** lists the disks of other machines |
+| gpu-01's disk (/data) has only 6.2 GB free | Disk low | Under the **Free disk below** setting, 20 GB by default (Settings › Compute), on the disk under `MINIBRAIN_HOME`. The sheet says how much minibrain keeps there; **Infrastructure › Storage** lists the disks of other machines |
 | The engine for Qwen3-8B on gpu-01 failed: out of memory | Engine failed | Critical. The sheet shows the reason, the advice, the engine's last lines, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
 | Support triage v3 is down: out of memory | Badge on the pool's row | Critical. The words after the colon are the reason its engine failed: as above. "No machine is running it" there means none started: the model reads "Waiting for a machine in gpu-a10" while no worker of its pool is online: start one, or deploy to another pool |
 | Support triage v3 is waiting for a free port on gpu-01 | Warning | Every port in that worker's `--engine-ports` range is in use: undeploy another model in the pool, or restart the worker with a wider range |

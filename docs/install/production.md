@@ -256,8 +256,8 @@ An install runs in one region: its coordinators share one Postgres primary, and 
 4. **Infrastructure** › **Machines** lists every GPU machine as online in its pool, with no **Version drift**
    ([Machine health](machine-health.md)).
 5. **Home** › **Health** shows no problem.
-6. **Settings** › **This install** shows the release under **Software**, the database and bucket under **Locations**,
-   and what is turned on under **Network** and **Observability**.
+6. **Settings** › **This install** shows the release under **Software** and the database and bucket under
+   **Locations**; **Settings** › **Network** and **Settings** › **Observability** show what is turned on.
 7. `minibrain keys status` on the coordinator shows the key provider and the key versions in use.
 8. Deploy a model to a GPU pool, call it through the gateways' address with an API key, and find the call under
    **Monitoring** › **Requests** ([Your first model](../get-started/first-model.md)).

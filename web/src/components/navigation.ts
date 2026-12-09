@@ -1,12 +1,11 @@
 import {
     IconActivity,
     IconAdjustmentsHorizontal,
-    IconBell,
     IconCompass,
+    IconCpu,
     IconCube,
     IconCylinder,
     IconDatabase,
-    IconDevices,
     IconFileText,
     IconGauge,
     IconHome,
@@ -15,7 +14,6 @@ import {
     IconListCheck,
     IconLock,
     IconLogin,
-    IconPalette,
     IconPlayerPlay,
     IconPlugConnected,
     IconRadar,
@@ -32,7 +30,7 @@ import {
 import type { IconComponent } from "obp-ui/shell";
 import type { Role } from "~/api/authQueries";
 import { allows } from "~/lib/access";
-import { OLD_ACCOUNT_PATH, SETTINGS_PATHS } from "~/lib/settingsPaths";
+import { OLD_SETTINGS_PATHS, SETTINGS_PATHS } from "~/lib/settingsPaths";
 
 type NavEntry = {
     label: string;
@@ -92,23 +90,11 @@ export function changelogUrl(version?: string | null): string {
 
 const ACCOUNT_PAGES: NavEntry[] = [
     { label: "Profile", path: SETTINGS_PATHS.profile, icon: IconUser },
-    { label: "Password and sessions", path: SETTINGS_PATHS.sessions, icon: IconDevices },
-    {
-        label: "Notifications",
-        path: SETTINGS_PATHS.notifications,
-        icon: IconBell,
-        role: "viewer",
-    },
-    { label: "Appearance", path: SETTINGS_PATHS.appearance, icon: IconPalette },
+    { label: "Preferences", path: SETTINGS_PATHS.preferences, icon: IconAdjustmentsHorizontal },
 ];
 
 const INSTALL_PAGES: NavEntry[] = [
-    {
-        label: "General",
-        path: SETTINGS_PATHS.general,
-        icon: IconAdjustmentsHorizontal,
-        role: "admin",
-    },
+    { label: "Compute", path: SETTINGS_PATHS.compute, icon: IconCpu, role: "admin" },
     { label: "Observability", path: SETTINGS_PATHS.observability, icon: IconRadar, role: "admin" },
     { label: "This install", path: SETTINGS_PATHS.install, icon: IconInfoCircle, role: "admin" },
 ];
@@ -152,7 +138,11 @@ const SETTINGS_SECTIONS: NavSection[] = [
 ];
 
 const NO_ROLE_PATHS: string[] = [
-    OLD_ACCOUNT_PATH,
+    OLD_SETTINGS_PATHS.account,
+    OLD_SETTINGS_PATHS.sessions,
+    OLD_SETTINGS_PATHS.notifications,
+    OLD_SETTINGS_PATHS.appearance,
+    OLD_SETTINGS_PATHS.general,
     ...ACCOUNT_PAGES.filter((entry) => !entry.role).map((entry) => entry.path),
 ];
 

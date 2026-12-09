@@ -1,4 +1,13 @@
-import { IconBell, IconDevices, IconKey, IconPalette, IconUser } from "@tabler/icons-react";
+import {
+    IconDevices,
+    IconKey,
+    IconPalette,
+    IconRocket,
+    IconSchool,
+    IconServer,
+    IconUser,
+    type TablerIcon,
+} from "@tabler/icons-react";
 import {
     Badge,
     Button,
@@ -18,6 +27,7 @@ import {
     useEndOtherSessions,
     useEndSession,
     useMySessions,
+    usePerson,
     useProfile,
     useRename,
 } from "~/api/authQueries";
@@ -29,24 +39,70 @@ import {
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsLayout } from "~/components/SettingsLayout";
-import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
+import { AnchoredSections, SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { SkeletonRows } from "~/components/Skeletons";
 import { ThemeChoice } from "~/components/ThemeChoice";
 import { When } from "~/components/When";
 import { ROLE_LABELS, SOURCE_LABELS, allows } from "~/lib/access";
 import { API_KEYS_PATH } from "~/lib/modelLinks";
+import { NOTIFICATIONS_ANCHOR } from "~/lib/settingsPaths";
 import { deviceName } from "~/lib/userAgent";
-import { YOUR_ACCOUNT } from "~/pages/settings/settingsIndex";
+import {
+    type SettingsSection as IndexedSection,
+    PREFERENCES,
+    PROFILE,
+} from "~/pages/settings/settingsIndex";
 
 const MIN_PASSWORD = 12;
 const PROFILE_FORM = "profile-form";
 const PASSWORD_FORM = "password-form";
 const NAME_INPUT = "profile-name";
-const PROFILE = YOUR_ACCOUNT.profile;
-const PASSWORD = YOUR_ACCOUNT.password;
-const SESSIONS = YOUR_ACCOUNT.sessions;
-const APPEARANCE = YOUR_ACCOUNT.appearance;
-const NOTIFICATIONS = YOUR_ACCOUNT.notifications;
+const ABOUT_YOU = PROFILE.profile;
+const PASSWORD = PROFILE.password;
+const SESSIONS = PROFILE.sessions;
+const APPEARANCE = PREFERENCES.appearance;
+
+type Category = NotificationCategory["category"];
+
+type NotificationGroup = {
+    section: IndexedSection;
+    icon: TablerIcon;
+    description: string;
+};
+
+const NOTIFICATION_GROUPS = {
+    building: {
+        section: PREFERENCES.building,
+        icon: IconSchool,
+        description: "What the bell tells you about training, evaluation and review.",
+    },
+    running: {
+        section: PREFERENCES.running,
+        icon: IconRocket,
+        description: "What the bell tells you about deploys, live models and API keys.",
+    },
+    install: {
+        section: PREFERENCES.install,
+        icon: IconServer,
+        description: "What the bell tells you about the platform, downloads and updates.",
+    },
+} satisfies Record<string, NotificationGroup>;
+
+type GroupKey = keyof typeof NOTIFICATION_GROUPS;
+
+const GROUP_OF: Record<Category, GroupKey> = {
+    training: "building",
+    evaluation: "building",
+    review: "building",
+    deploys: "running",
+    models: "running",
+    keys: "running",
+    health: "install",
+    downloads: "install",
+    updates: "install",
+};
+
+const CATEGORY_ORDER = Object.keys(GROUP_OF) as Category[];
 
 function sessionsText(ended: number): string {
     return ended === 1 ? "1 other session" : `${ended} other sessions`;
@@ -77,8 +133,8 @@ function ProfileSection({ profile }: { profile: Profile }) {
     return (
         <SettingsSection
             icon={IconUser}
-            anchor={PROFILE.anchor}
-            title={PROFILE.title}
+            anchor={ABOUT_YOU.anchor}
+            title={ABOUT_YOU.title}
             description="Your name, email, role and how you sign in."
             actions={
                 <Button
@@ -94,7 +150,7 @@ function ProfileSection({ profile }: { profile: Profile }) {
         >
             <form id={PROFILE_FORM} onSubmit={save} className="flex flex-col gap-4">
                 <FormRows>
-                    <FormRow id={NAME_INPUT} label={PROFILE.settings.name.label}>
+                    <FormRow id={NAME_INPUT} label={ABOUT_YOU.settings.name.label}>
                         <Input
                             id={NAME_INPUT}
                             value={name}
@@ -106,23 +162,23 @@ function ProfileSection({ profile }: { profile: Profile }) {
                         />
                     </FormRow>
                     <FormRow
-                        label={PROFILE.settings.email.label}
+                        label={ABOUT_YOU.settings.email.label}
                         detail={profile.provider ? `Managed by ${profile.provider}` : undefined}
                     >
                         <span className="min-w-0 truncate">{profile.email ?? "No email"}</span>
                     </FormRow>
                     <FormRow
-                        label={PROFILE.settings.role.label}
+                        label={ABOUT_YOU.settings.role.label}
                         detail={profile.role_locked ? "From your groups" : "Set by an admin"}
                     >
                         <span>{profile.role ? ROLE_LABELS[profile.role] : "No role"}</span>
                     </FormRow>
-                    <FormRow label={PROFILE.settings.signInMethod.label}>
+                    <FormRow label={ABOUT_YOU.settings.signInMethod.label}>
                         <span>{signInMethod(profile)}</span>
                     </FormRow>
                     {allows(profile.role, "builder") && (
                         <FormRow
-                            label={PROFILE.settings.apiKeys.label}
+                            label={ABOUT_YOU.settings.apiKeys.label}
                             detail="For the API and MCP"
                         >
                             <Link href={API_KEYS_PATH} className="text-primary hover:underline">
@@ -403,18 +459,22 @@ function CategoryRow({ category }: { category: NotificationCategory }) {
     );
 }
 
-function NotificationsSection() {
-    const categories = useNotificationCategories();
+function NotificationGroupSection({
+    group,
+    categories,
+}: {
+    group: NotificationGroup;
+    categories: NotificationCategory[];
+}) {
     return (
         <SettingsSection
-            icon={IconBell}
-            anchor={NOTIFICATIONS.anchor}
-            title={NOTIFICATIONS.title}
-            description="What the bell tells you about."
+            icon={group.icon}
+            anchor={group.section.anchor}
+            title={group.section.title}
+            description={group.description}
         >
-            <ErrorLine error={categories.error} onRetry={categories.refetch} />
             <SettingsGroup>
-                {(categories.data ?? []).map((category) => (
+                {categories.map((category) => (
                     <CategoryRow key={category.category} category={category} />
                 ))}
             </SettingsGroup>
@@ -422,58 +482,66 @@ function NotificationsSection() {
     );
 }
 
-function useProfileData() {
-    const profile = useProfile();
-    return { profile, data: profile.data };
+function inGroup(categories: NotificationCategory[], key: GroupKey): NotificationCategory[] {
+    return categories
+        .filter((category) => GROUP_OF[category.category] === key)
+        .sort(
+            (left, right) =>
+                CATEGORY_ORDER.indexOf(left.category) - CATEGORY_ORDER.indexOf(right.category),
+        );
+}
+
+function NotificationSections() {
+    const categories = useNotificationCategories();
+    const shown = categories.data ?? [];
+    return (
+        <AnchoredSections id={NOTIFICATIONS_ANCHOR}>
+            <ErrorLine error={categories.error} onRetry={categories.refetch} />
+            {(Object.keys(NOTIFICATION_GROUPS) as GroupKey[]).map((key) => {
+                const rows = inGroup(shown, key);
+                return rows.length > 0 ? (
+                    <NotificationGroupSection
+                        key={key}
+                        group={NOTIFICATION_GROUPS[key]}
+                        categories={rows}
+                    />
+                ) : null;
+            })}
+        </AnchoredSections>
+    );
 }
 
 export function ProfilePage() {
-    const { profile, data } = useProfileData();
+    const profile = useProfile();
+    const data = profile.data;
     return (
         <SettingsLayout
             title="Profile"
-            caption="How you show up on this install. Applies to you only."
+            caption="How you show up on this install, your password and the browsers signed in as you. Applies to you only."
         >
             <ErrorLine error={profile.error} onRetry={profile.refetch} />
-            <SettingsSections>
-                {data && <ProfileSection key={data.id} profile={data} />}
-            </SettingsSections>
+            {data && (
+                <SettingsSections>
+                    <ProfileSection key={data.id} profile={data} />
+                    <PasswordSection key={`${data.id}-password`} profile={data} />
+                    <SessionsSection key={`${data.id}-sessions`} profile={data} />
+                </SettingsSections>
+            )}
         </SettingsLayout>
     );
 }
 
-export function SessionsPage() {
-    const { profile, data } = useProfileData();
+export function PreferencesPage() {
+    const notified = allows(usePerson()?.role, "viewer");
     return (
         <SettingsLayout
-            title="Password and sessions"
-            caption="Your password and the browsers signed in as you."
+            title="Preferences"
+            caption={
+                notified
+                    ? "How minibrain looks in this browser and what the bell tells you about. Applies to you only."
+                    : "How minibrain looks in this browser."
+            }
         >
-            <ErrorLine error={profile.error} onRetry={profile.refetch} />
-            <SettingsSections>
-                {data && <PasswordSection key={data.id} profile={data} />}
-                {data && <SessionsSection key={data.id} profile={data} />}
-            </SettingsSections>
-        </SettingsLayout>
-    );
-}
-
-export function NotificationsPage() {
-    return (
-        <SettingsLayout
-            title="Notifications"
-            caption="What the bell tells you about. Applies to you only."
-        >
-            <SettingsSections>
-                <NotificationsSection />
-            </SettingsSections>
-        </SettingsLayout>
-    );
-}
-
-export function AppearancePage() {
-    return (
-        <SettingsLayout title="Appearance" caption="How minibrain looks in this browser.">
             <SettingsSections>
                 <SettingsSection
                     icon={IconPalette}
@@ -483,6 +551,7 @@ export function AppearancePage() {
                 >
                     <ThemeChoice />
                 </SettingsSection>
+                {notified && <NotificationSections />}
             </SettingsSections>
         </SettingsLayout>
     );

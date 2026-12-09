@@ -11,6 +11,7 @@ import { CrashPage, NotFoundPage } from "./components/ErrorState";
 import { NeedsRole } from "./components/NeedsRole";
 import { redirectByAnchor, redirectTo } from "./components/Redirect";
 import { Shell } from "./components/Shell";
+import { allows } from "./lib/access";
 import {
     API_KEYS_PATH,
     API_REFERENCE_PATH,
@@ -18,7 +19,7 @@ import {
     MANAGEMENT_REFERENCE_PATH,
     modelPageHref,
 } from "./lib/modelLinks";
-import { OLD_ACCOUNT_PATH, OLD_SECURITY_PATH, SETTINGS_PATHS } from "./lib/settingsPaths";
+import { NOTIFICATIONS_ANCHOR, OLD_SETTINGS_PATHS, SETTINGS_PATHS } from "./lib/settingsPaths";
 import { ApiKeysPage } from "./pages/ApiKeysPage";
 import { DataPage } from "./pages/DataPage";
 import { EvaluationsPage } from "./pages/EvaluationsPage";
@@ -45,10 +46,10 @@ import { RebasePage } from "./pages/rebases/RebasePage";
 import { RebasesPage } from "./pages/rebases/RebasesPage";
 import { AccountsSettingsPage } from "./pages/settings/AccountsSettingsPage";
 import { AuditLogPage } from "./pages/settings/AuditLogPage";
+import { ComputeSettingsPage } from "./pages/settings/ComputeSettingsPage";
 import { ConnectionsSettingsPage } from "./pages/settings/ConnectionsSettingsPage";
 import { DataSettingsPage } from "./pages/settings/DataSettingsPage";
 import { EncryptionSettingsPage } from "./pages/settings/EncryptionSettings";
-import { GeneralSettingsPage } from "./pages/settings/GeneralSettingsPage";
 import { InstallSettingsPage } from "./pages/settings/InstallSettingsPage";
 import { ModelsSettingsPage } from "./pages/settings/ModelsSettingsPage";
 import { NetworkSettingsPage } from "./pages/settings/NetworkSettingsPage";
@@ -57,13 +58,12 @@ import { ReferenceModelsSettingsPage } from "./pages/settings/ReferenceModelsSet
 import { RequestLogsSettingsPage } from "./pages/settings/RequestLogsSettingsPage";
 import { SignInSettingsPage } from "./pages/settings/SignInSettingsPage";
 import { StorageSettingsPage } from "./pages/settings/StorageSettingsPage";
+import { PreferencesPage, ProfilePage } from "./pages/settings/YourAccountPage";
 import {
-    AppearancePage,
-    NotificationsPage,
-    ProfilePage,
-    SessionsPage,
-} from "./pages/settings/YourAccountPage";
-import { movedFromAccount, movedFromSecurity } from "./pages/settings/settingsIndex";
+    movedFromAccount,
+    movedFromGeneral,
+    movedFromSecurity,
+} from "./pages/settings/settingsIndex";
 import { TrainingItemPage, TrainingListPage } from "./pages/training/TrainingPages";
 
 const rootRoute = createRootRoute({ component: Shell });
@@ -141,11 +141,8 @@ const routeTree = rootRoute.addChildren([
     globalPage(API_REFERENCE_PATH, ApiReferencePage),
     globalPage(MANAGEMENT_REFERENCE_PATH, ApiReferencePage),
     globalPage(SETTINGS_PATHS.profile, ProfilePage),
-    globalPage(SETTINGS_PATHS.sessions, SessionsPage),
-    globalPage(SETTINGS_PATHS.notifications, guarded("viewer", NotificationsPage)),
-    globalPage(SETTINGS_PATHS.appearance, AppearancePage),
-    globalPage(OLD_ACCOUNT_PATH, redirectByAnchor(movedFromAccount)),
-    globalPage(SETTINGS_PATHS.general, guarded("admin", GeneralSettingsPage)),
+    globalPage(SETTINGS_PATHS.preferences, PreferencesPage),
+    globalPage(SETTINGS_PATHS.compute, guarded("admin", ComputeSettingsPage)),
     globalPage(SETTINGS_PATHS.observability, guarded("admin", ObservabilitySettingsPage)),
     globalPage(SETTINGS_PATHS.install, guarded("admin", InstallSettingsPage)),
     globalPage(SETTINGS_PATHS.accounts, guarded("admin", AccountsSettingsPage)),
@@ -159,7 +156,29 @@ const routeTree = rootRoute.addChildren([
     globalPage(SETTINGS_PATHS.encryption, guarded("admin", EncryptionSettingsPage)),
     globalPage(SETTINGS_PATHS.audit, guarded("admin", AuditLogPage)),
     globalPage(SETTINGS_PATHS.requestLogs, guarded("admin", RequestLogsSettingsPage)),
-    globalPage(OLD_SECURITY_PATH, redirectByAnchor(movedFromSecurity)),
+    globalPage(OLD_SETTINGS_PATHS.security, redirectByAnchor(movedFromSecurity)),
+    globalPage(
+        OLD_SETTINGS_PATHS.account,
+        redirectByAnchor((anchor) => movedFromAccount(anchor)),
+    ),
+    globalPage(
+        OLD_SETTINGS_PATHS.sessions,
+        redirectByAnchor((anchor) => movedFromAccount(anchor)),
+    ),
+    globalPage(
+        OLD_SETTINGS_PATHS.appearance,
+        redirectByAnchor((anchor) => movedFromAccount(anchor, SETTINGS_PATHS.preferences)),
+    ),
+    globalPage(
+        OLD_SETTINGS_PATHS.notifications,
+        redirectByAnchor((anchor) => movedFromAccount(anchor || NOTIFICATIONS_ANCHOR)),
+    ),
+    globalPage(
+        OLD_SETTINGS_PATHS.general,
+        redirectByAnchor((anchor, role) =>
+            allows(role, "admin") ? movedFromGeneral(anchor) : SETTINGS_PATHS.profile,
+        ),
+    ),
 ]);
 
 export const router = createRouter({
