@@ -15,6 +15,9 @@ Viewers read everything on this page. Changes need the Builder role; deleting a 
 
 **Models** lists **Your models**, then **Base models**, one row each; a base's formats share its row.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/models-list-light.webp" alt="Models: Travel desk, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the Qwen3 0.6B base">
+<img class="light:sl-hidden" src="../assets/screenshots/models-list-dark.webp" alt="Models: Travel desk, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the Qwen3 0.6B base">
+
 | Column | Shows |
 |---|---|
 | **Model** | Avatar, name and base, such as "On Qwen3 8B"; for a base, its formats and how many are deployed |

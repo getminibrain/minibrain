@@ -34,6 +34,9 @@ tab.
 
 ## 3. Deploy and call it
 
+<img class="dark:sl-hidden" src="../assets/screenshots/connect-light.webp" alt="The Connect dialog for Travel desk: Create a key, the base URL http://127.0.0.1:8000/v1 and model travel-desk, and the call as curl">
+<img class="light:sl-hidden" src="../assets/screenshots/connect-dark.webp" alt="The Connect dialog for Travel desk: Create a key, the base URL http://127.0.0.1:8000/v1 and model travel-desk, and the call as curl">
+
 1. Once v0 has its score, click **Deploy** in the model's header, then **Deploy v0**. The status right of the tabs
    reads **Deployed v0 on local**.
 2. Click **Use › Connect**, then **Create a key**. The key starts with `mb_` and is shown once.

@@ -16,6 +16,7 @@ const GIB = 1024 ** 3;
 const TB = 1000 ** 4;
 const WAIT_MS = 300_000;
 const SETTLE_MS = 600;
+const SHOWN_ORIGIN = "http://127.0.0.1:8000";
 
 const ADMIN = {
     name: "Alex Morgan",
@@ -471,7 +472,125 @@ async function webp(encoder, png) {
     return Buffer.from(data, "base64");
 }
 
+async function pickBase(page) {
+    await page.getByRole("button", { name: "Base" }).click();
+    await page.getByRole("combobox", { name: "Search base models" }).fill("Qwen3 0.6B");
+    await page.getByRole("option", { name: /^Qwen3 0\.6B/ }).click();
+}
+
+async function pickDataset(page, name) {
+    await page.getByRole("button", { name: "Dataset" }).click();
+    await page.getByRole("option", { name: new RegExp(`^${name}`) }).click();
+}
+
+async function connectDialog(page) {
+    await page.getByRole("button", { name: "Use" }).click();
+    await page.getByRole("menuitem", { name: "Connect" }).click();
+    return page.getByRole("dialog");
+}
+
+function panel(page, name) {
+    return page
+        .locator("main section")
+        .filter({ has: page.getByRole("heading", { name: new RegExp(`^${name}`), level: 2 }) })
+        .first();
+}
+
 const SCREENS = [
+    {
+        name: "home",
+        path: "/",
+        async show(page) {
+            await page.getByText("From data to an app").waitFor();
+            return mainDownTo(page, page.getByRole("table").first());
+        },
+    },
+    {
+        name: "discover",
+        path: "/discover",
+        async show(page) {
+            await page.getByText("Qwen3 0.6B").first().waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "models-list",
+        path: "/models",
+        async show(page) {
+            await page.getByText(TRAVEL.name).first().waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "connect",
+        path: `/models/${TRAVEL.slug}`,
+        async show(page) {
+            const dialog = await connectDialog(page);
+            await dialog.getByRole("tab", { name: "API" }).waitFor();
+            return boxOf(dialog);
+        },
+    },
+    {
+        name: "connect-agent",
+        path: `/models/${TRAVEL.slug}`,
+        async show(page) {
+            const dialog = await connectDialog(page);
+            await dialog.getByRole("tab", { name: "Agent (MCP)" }).click();
+            return boxOf(dialog);
+        },
+    },
+    {
+        name: "train-parameters",
+        path: `/models/${BANKING.slug}/train`,
+        async show(page) {
+            await page.getByText("Starts now").waitFor();
+            await page.getByRole("button", { name: "Show parameters" }).click();
+            const training = panel(page, "Training");
+            await scrollToTop(page, training);
+            return boxOf(training);
+        },
+    },
+    {
+        name: "reference-models",
+        path: "/settings/reference-models",
+        async show(page) {
+            await page.getByRole("button", { name: "Add reference model" }).first().click();
+            const dialog = page.getByRole("dialog");
+            await dialog.getByRole("textbox", { name: "Name" }).fill("GPT-5 mini");
+            await dialog.getByRole("textbox", { name: "Model ID" }).fill("gpt-5-mini");
+            return boxOf(dialog);
+        },
+    },
+    {
+        name: "extract-output",
+        path: "/models/new",
+        async show(page) {
+            await pickBase(page);
+            await pickDataset(page, "Demo invoice fields");
+            await page.getByText("JSON fields").first().waitFor();
+            await page.getByRole("textbox", { name: "Name", exact: true }).fill("Invoice reader");
+            return mainArea(page);
+        },
+    },
+    {
+        name: "sql-database",
+        path: "/models/new",
+        async show(page) {
+            await pickBase(page);
+            await pickDataset(page, "Demo shop questions");
+            await page.getByText("SQL query").first().waitFor();
+            await page.getByRole("textbox", { name: "Name", exact: true }).fill("Shop questions");
+            return mainArea(page);
+        },
+    },
+    {
+        name: "model-monitoring",
+        path: `/models/${TRAVEL.slug}/monitoring`,
+        async show(page) {
+            await page.getByRole("heading", { name: "Traffic" }).first().waitFor();
+            return mainArea(page);
+        },
+    },
     {
         name: "add-model",
         path: "/models/new",
@@ -607,15 +726,31 @@ const SCREENS = [
     },
 ];
 
+async function servedAs(context, base) {
+    await context.route(`${SHOWN_ORIGIN}/**`, async (route) => {
+        const request = route.request();
+        const headers = { ...request.headers(), origin: base };
+        if (headers.referer) {
+            headers.referer = headers.referer.replace(SHOWN_ORIGIN, base);
+        }
+        const response = await route.fetch({
+            url: request.url().replace(SHOWN_ORIGIN, base),
+            headers,
+        });
+        await route.fulfill({ response });
+    });
+}
+
 async function capture(browser, base, storageState, theme, encoder, only, keepGpuPoolOnline) {
     const context = await browser.newContext({
-        baseURL: base,
+        baseURL: SHOWN_ORIGIN,
         viewport: VIEWPORT,
         deviceScaleFactor: SCALE,
         colorScheme: theme,
         reducedMotion: "reduce",
         storageState,
     });
+    await servedAs(context, base);
     const page = await context.newPage();
     for (const screen of SCREENS.filter((item) => !only.length || only.includes(item.name))) {
         await keepGpuPoolOnline();
@@ -639,6 +774,7 @@ async function seeded(browser, server) {
     const secret = await joinGpuPool(api);
     await registerGpuMachines(api, secret);
     await api("POST", `/api/models/${INVOICES.slug}/versions/0/promote`, { pool: GPU_POOL });
+    await api("PUT", "/api/policies/reference_models", { value: true });
     const storageState = await context.storageState();
     await context.close();
     return { storageState, secret };

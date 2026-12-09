@@ -9,6 +9,9 @@ A base model is the open model every version of a custom model builds on: its we
 **Discover** lists a reviewed catalogue; an admin downloads a format from it, or imports a model from Hugging Face, a
 bucket or a folder on the server. Bases of any size run, from under a billion parameters to large mixtures of experts.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/discover-light.webp" alt="Discover listing catalogue models with their publisher, parameters, formats, the memory they need on the local pool, download size and licence">
+<img class="light:sl-hidden" src="../assets/screenshots/discover-dark.webp" alt="Discover listing catalogue models with their publisher, parameters, formats, the memory they need on the local pool, download size and licence">
+
 ## Browse the catalogue
 
 **Discover** lists instruct and chat models from approved publishers: Qwen, Google, Meta, Mistral AI, Microsoft, IBM,

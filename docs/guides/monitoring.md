@@ -55,6 +55,9 @@ Request logs are deleted after **Settings › Request logs › Log retention**, 
 
 A model's **Monitoring** tab covers that model alone, over 24 hours, 7 days or 30 days.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/model-monitoring-light.webp" alt="Travel desk's Monitoring tab over 24 hours: 367 requests, p95 87 ms, p99 88 ms, no errors and GPU-minutes per 1M tokens, with a chart for each">
+<img class="light:sl-hidden" src="../assets/screenshots/model-monitoring-dark.webp" alt="Travel desk's Monitoring tab over 24 hours: 367 requests, p95 87 ms, p99 88 ms, no errors and GPU-minutes per 1M tokens, with a chart for each">
+
 | Section | Shows |
 |---|---|
 | **… is down: no machine is running it** | While its engines fail: the reason, the advice, the engine's last lines, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
@@ -122,6 +125,9 @@ judge's reason, the schema field that broke, or "not one of the labels"). A grou
 
 **Home** opens first, for every role: how far the install has come, each model with its next step, the latest jobs
 and [Health](#health).
+
+<img class="dark:sl-hidden" src="../assets/screenshots/home-light.webp" alt="Home: the seven steps from data to an app, all done, and Travel desk, Policy answers, Invoice fields and Banking support with their state, score, requests and next step">
+<img class="light:sl-hidden" src="../assets/screenshots/home-dark.webp" alt="Home: the seven steps from data to an app, all done, and Travel desk, Policy answers, Invoice fields and Banking support with their state, score, requests and next step">
 
 - **From data to an app** counts seven steps on this install: **Data**, **Models**, **Trained**, **Evaluated**,
   **Live**, **Connected** and **Requests** (in the last 7 days). The first step not done has, for Builders, its

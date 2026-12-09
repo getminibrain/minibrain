@@ -42,6 +42,9 @@ The **Connect** dialog opens with the key filled in. The key is shown once.
 
 In **Connect**, open **Agent (MCP)**, pick your agent and copy its setup. For Claude Code:
 
+<img class="dark:sl-hidden" src="../assets/screenshots/connect-agent-light.webp" alt="The Connect dialog's Agent (MCP) tab with the claude mcp add command for Claude Code">
+<img class="light:sl-hidden" src="../assets/screenshots/connect-agent-dark.webp" alt="The Connect dialog's Agent (MCP) tab with the claude mcp add command for Claude Code">
+
 ```sh
 claude mcp add --transport http minibrain http://127.0.0.1:8000/mcp \
   --header "Authorization: Bearer mb_…"

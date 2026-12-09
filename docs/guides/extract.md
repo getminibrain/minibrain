@@ -9,6 +9,9 @@ Extract turns text into one JSON object whose fields a JSON schema defines: an i
 `{"vendor": "Lark & Finch Stationers", "total": 120.5, "currency": "EUR", "due_date": "2026-12-01"}`, a contract into
 its parties and dates. The schema is the model's contract: every answer an app gets matches it.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/extract-output-light.webp" alt="Add model with Demo invoice fields: the Output card suggests JSON fields with a schema of the invoice's fields">
+<img class="light:sl-hidden" src="../assets/screenshots/extract-output-dark.webp" alt="Add model with Demo invoice fields: the Output card suggests JSON fields with a schema of the invoice's fields">
+
 ## Add an extractor
 
 Needs: the Builder role, and a dataset of texts with the object you expect from each.

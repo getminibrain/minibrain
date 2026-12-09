@@ -27,6 +27,9 @@ Needs: the Admin role.
 
 Needs: the Admin role. **Settings › Reference models › Add reference model** asks for:
 
+<img class="dark:sl-hidden" src="../assets/screenshots/reference-models-light.webp" alt="The New reference model dialog: name GPT-5 mini, provider OpenAI, model ID gpt-5-mini, base URL, API key and input and output prices">
+<img class="light:sl-hidden" src="../assets/screenshots/reference-models-dark.webp" alt="The New reference model dialog: name GPT-5 mini, provider OpenAI, model ID gpt-5-mini, base URL, API key and input and output prices">
+
 | Field | What to give |
 |---|---|
 | Name | How it shows beside your versions, such as `GPT-5 mini` |

@@ -13,6 +13,9 @@ trains it. The presets suit most runs; this page is for changing them. Starting 
 The Train page's **Training** panel offers **Fast**, **Balanced** and **Best**, and **Custom** for your own values.
 Each method has its own presets:
 
+<img class="dark:sl-hidden" src="../assets/screenshots/train-parameters-light.webp" alt="The Training panel on Balanced with its parameters open: Adapter, Optimisation, Sequence, Memory, Evaluation and Reproducibility">
+<img class="light:sl-hidden" src="../assets/screenshots/train-parameters-dark.webp" alt="The Training panel on Balanced with its parameters open: Adapter, Optimisation, Sequence, Memory, Evaluation and Reproducibility">
+
 | Method | Fast | Balanced | Best |
 |---|---|---|---|
 | Supervised (SFT) | rank 8, 2e-4, 1 epoch | rank 16, 2e-4, 2 epochs | rank 32, 1e-4, 3 epochs |
