@@ -71,8 +71,8 @@ vN** when a ready version beats live; then **Open model** and **Playground**. Es
 
 ## The model page
 
-The header is two lines: the avatar, then the name and API name (`Travel desk · travel-desk`, with a copy button),
-and the description under them. A Builder gets **Train**, **Deploy** and **Undeploy**; everyone gets **Use**
+The header is the avatar, the name and the description under it; the API name, with a copy button, is in **About** on
+the Overview and in **Use** › **Connect**. A Builder gets **Train**, **Deploy** and **Undeploy**; everyone gets **Use**
 (**Playground**, **Connect**).
 
 Everything happening to the model shows in one place, at the right of the tabs, on every tab:

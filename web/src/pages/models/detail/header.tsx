@@ -8,7 +8,6 @@ import {
 import { Link, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
 import type { ReactNode } from "react";
 import type { BaseModelDetail, ModelDetail, ModelRow } from "~/api/client";
-import { CopyButton } from "~/components/CopyButton";
 import { type Crumb, PageHeader } from "~/components/PageHeader";
 import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
@@ -192,19 +191,6 @@ export function DeploymentStatus({ row, brief = false }: { row: ModelRow; brief?
     );
 }
 
-function ApiName({ row }: { row: ModelRow }) {
-    return (
-        <span className="flex min-w-0 items-center gap-2">
-            <span aria-hidden="true" className="text-2xl text-faint">
-                ·
-            </span>
-            <span className="truncate font-mono text-lg text-muted-foreground">{row.key}</span>
-            <CopyButton value={row.key} label="Copy API name" />
-            {row.data_sent && row.data_sent.length > 0 && <DataSentMark sent={row.data_sent} />}
-        </span>
-    );
-}
-
 export function ModelHeader({
     row,
     base,
@@ -220,7 +206,11 @@ export function ModelHeader({
             icon={<ModelAvatar row={row} size="lg" />}
             title={row.name}
             crumbs={modelCrumbs(row)}
-            badge={<ApiName row={row} />}
+            badge={
+                row.data_sent && row.data_sent.length > 0 ? (
+                    <DataSentMark sent={row.data_sent} />
+                ) : undefined
+            }
             caption={description || undefined}
             actions={actions}
         />
