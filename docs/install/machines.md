@@ -16,6 +16,9 @@ the same minibrain package and needs only to reach the coordinator over HTTP.
 Needs: the Admin role, and the coordinator's release installed on the machine. The installer takes the version and, on
 Linux with an NVIDIA driver, installs the CUDA build of PyTorch:
 
+<img class="dark:sl-hidden" src="../assets/screenshots/add-machine-light.webp" alt="The Add machine dialog for pool a100, with the minibrain worker command to run on the new machine">
+<img class="light:sl-hidden" src="../assets/screenshots/add-machine-dark.webp" alt="The Add machine dialog for pool a100, with the minibrain worker command to run on the new machine">
+
 ```sh
 curl -LsSf https://getminibrain.com/install.sh | MINIBRAIN_VERSION=0.1.2 sh
 ```

@@ -87,6 +87,9 @@ One engine uses one GPU. Apple silicon, CPUs, and AMD and Intel GPUs do not spli
 version trains beside the live one on a single GPU. `policy.gpu_sharing: true` in `minibrain.yaml` or
 `MINIBRAIN_POLICY_GPU_SHARING=true` turns it on and locks it.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/settings-compute-light.webp" alt="Settings › Compute: hourly prices of 1.10 for local and 3.40 for a100, GPU sharing, and the resource alerts">
+<img class="light:sl-hidden" src="../assets/screenshots/settings-compute-dark.webp" alt="Settings › Compute: hourly prices of 1.10 for local and 3.40 for a100, GPU sharing, and the resource alerts">
+
 - An engine or job takes an idle GPU first; with none, it shares the GPU with the most room, if its model fits there.
 - An engine alone on a GPU takes all of it for its KV cache, except on the machine's last idle GPU, where it leaves
   room for the smallest training run of its own model. Beside other work, it takes what its model needs to serve plus

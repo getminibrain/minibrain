@@ -39,6 +39,9 @@ The person shows as Invited until they set a password.
 **Settings › Accounts** lists every account, 50 at a time as you scroll. **Search by name or email**, **Any role** and
 **Any status** (Active, Invited, No role, Off) narrow it. Hover a row for its actions:
 
+<img class="dark:sl-hidden" src="../assets/screenshots/settings-accounts-light.webp" alt="Settings › Accounts: Alex Morgan, active, and four invited people with their role, access groups, sign-in method and status">
+<img class="light:sl-hidden" src="../assets/screenshots/settings-accounts-dark.webp" alt="Settings › Accounts: Alex Morgan, active, and four invited people with their role, access groups, sign-in method and status">
+
 | Action | Does |
 |---|---|
 | **Edit** | Name, role and access groups |

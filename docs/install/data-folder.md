@@ -57,6 +57,9 @@ there ([Key providers](../security/key-providers.md)).
 
 **Infrastructure** › **Storage** shows where the space goes, to every role; deleting is for admins.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/storage-light.webp" alt="Infrastructure › Storage: the coordinator's disks, what minibrain keeps on them by kind, and the disks of the other machines">
+<img class="light:sl-hidden" src="../assets/screenshots/storage-dark.webp" alt="Infrastructure › Storage: the coordinator's disks, what minibrain keeps on them by kind, and the disks of the other machines">
+
 | Section | Shows |
 |---|---|
 | **Disks on the coordinator** | Each disk minibrain uses, what minibrain keeps on it and what is left |

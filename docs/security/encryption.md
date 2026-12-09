@@ -9,6 +9,9 @@ Encryption at rest is on by default. Each file the coordinator stores gets its o
 key is wrapped by a master key kept elsewhere: a local key file made on first start, HashiCorp Vault Transit, a PKCS#11
 HSM or AWS KMS ([Key providers](key-providers.md)).
 
+<img class="dark:sl-hidden" src="../assets/screenshots/encryption-light.webp" alt="Settings › Encryption: the master key provider, its key versions with how many files use each, and the checks">
+<img class="light:sl-hidden" src="../assets/screenshots/encryption-dark.webp" alt="Settings › Encryption: the master key provider, its key versions with how many files use each, and the checks">
+
 **Settings › Encryption** picks the provider and tests it before saving, lists key versions and how many files use
 each, and runs checks, rotations and the encryption of older files. It is Admin-only and audited.
 

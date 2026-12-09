@@ -91,6 +91,12 @@ const BANKING = { name: "Banking support", slug: "banking-support", dataset: "de
 const INVOICES = { name: "Invoice fields", slug: "invoice-fields", dataset: "demo-invoice-fields" };
 const POLICIES = { name: "Policy answers", slug: "policy-answers" };
 
+const TEAM = [
+    ["Ana Lopes", "builder"],
+    ["Bo Chen", "viewer"],
+    ["Cid Novak", "admin"],
+    ["Dee Okafor", "builder"],
+];
 const POLICY_EXAMPLES = [
     [
         "How many days of annual leave do I get?",
@@ -352,6 +358,10 @@ async function feedback(api, secret) {
 
 async function seed(api) {
     await api("PATCH", "/api/me", { name: ADMIN.name });
+    for (const [name, role] of TEAM) {
+        const email = `${name.split(" ")[0].toLowerCase()}@example.com`;
+        await api("POST", "/api/accounts", { email, name, role });
+    }
     await api("PUT", "/api/compute/prices", PRICES);
     await downloadBase(api);
     await api("POST", "/api/demo-data", {});
@@ -584,6 +594,110 @@ const SCREENS = [
         },
     },
     {
+        name: "add-machine",
+        path: "/infrastructure/machines",
+        async show(page) {
+            await page.getByRole("button", { name: "Add machine" }).first().click();
+            const dialog = page.getByRole("dialog");
+            await dialog.getByRole("combobox", { name: "Pool" }).click();
+            await page.getByRole("option", { name: GPU_POOL, exact: true }).click();
+            await dialog.getByRole("button", { name: "Continue" }).click();
+            await dialog.getByText("minibrain worker").first().waitFor();
+            return boxOf(dialog);
+        },
+    },
+    {
+        name: "storage",
+        path: "/infrastructure/storage",
+        async show(page) {
+            await page.getByText("Disks on the coordinator").first().waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "settings-compute",
+        path: "/settings/compute",
+        async show(page) {
+            await heading(page, "Compute").first().waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "settings-storage",
+        path: "/settings/storage",
+        async show(page) {
+            await page.getByRole("radio", { name: /S3-compatible bucket/ }).click();
+            await page.locator("#s3-endpoint").fill("https://minio.internal:9000");
+            await page.locator("#s3-bucket").fill("ml-artifacts");
+            return mainArea(page);
+        },
+    },
+    {
+        name: "this-install",
+        path: "/settings/install",
+        async show(page) {
+            await heading(page, "This install").first().waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "whats-new",
+        path: "/#whats-new",
+        async show(page) {
+            const dialog = page.getByRole("dialog");
+            await dialog.getByRole("heading").first().waitFor();
+            return boxOf(dialog);
+        },
+    },
+    {
+        name: "settings-accounts",
+        path: "/settings/accounts",
+        async show(page) {
+            await page.getByText(TEAM[0][0]).first().waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "audit-log",
+        path: "/settings/audit",
+        async show(page) {
+            await page.getByRole("table").first().waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "encryption",
+        path: "/settings/encryption",
+        async show(page) {
+            await heading(page, "Encryption").first().waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "observability",
+        path: "/settings/observability",
+        async show(page) {
+            await heading(page, "Observability").first().waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "jobs",
+        path: "/jobs",
+        async show(page) {
+            await page.getByRole("table").first().waitFor();
+            return mainArea(page);
+        },
+    },
+    {
+        name: "request-logs",
+        path: "/settings/request-logs",
+        async show(page) {
+            await heading(page, "Request logs").first().waitFor();
+            return mainArea(page);
+        },
+    },
+    {
         name: "model-monitoring",
         path: `/models/${TRAVEL.slug}/monitoring`,
         async show(page) {
@@ -765,7 +879,31 @@ async function capture(browser, base, storageState, theme, encoder, only, keepGp
     await context.close();
 }
 
-async function seeded(browser, server) {
+async function captureSetup(browser, server, encoder) {
+    for (const theme of THEMES) {
+        const context = await browser.newContext({
+            baseURL: SHOWN_ORIGIN,
+            viewport: VIEWPORT,
+            deviceScaleFactor: SCALE,
+            colorScheme: theme,
+            reducedMotion: "reduce",
+        });
+        await servedAs(context, server.base);
+        const page = await context.newPage();
+        await page.goto(server.setupLink.replace(server.base, SHOWN_ORIGIN));
+        await page.getByLabel("Email").fill(ADMIN.email);
+        await settle(page);
+        await page.evaluate(() => document.activeElement?.blur());
+        const png = await page.screenshot({ animations: "disabled", caret: "hide" });
+        writeFileSync(join(OUT, `setup-${theme}.webp`), await webp(encoder, png));
+        await context.close();
+    }
+}
+
+async function seeded(browser, server, encoder, only) {
+    if (!only.length || only.includes("setup")) {
+        await captureSetup(browser, server, encoder);
+    }
     const context = await browser.newContext({ baseURL: server.base, viewport: VIEWPORT });
     const page = await context.newPage();
     await createAdmin(page, server.setupLink);
@@ -787,11 +925,11 @@ async function main() {
     let server = null;
     try {
         server = await startServer(folder);
-        const { storageState, secret } = await seeded(browser, server);
-        const admin = await browser.newContext({ baseURL: server.base, storageState });
-        const keepGpuPoolOnline = () => registerGpuMachines(client(admin), secret);
         const encoder = await browser.newPage();
         mkdirSync(OUT, { recursive: true });
+        const { storageState, secret } = await seeded(browser, server, encoder, only);
+        const admin = await browser.newContext({ baseURL: server.base, storageState });
+        const keepGpuPoolOnline = () => registerGpuMachines(client(admin), secret);
         for (const theme of THEMES) {
             await capture(
                 browser,

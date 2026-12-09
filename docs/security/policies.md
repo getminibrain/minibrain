@@ -72,6 +72,9 @@ Every `/v1` call is logged with its time, model, version, API key, status, laten
 and response ID, and no content. Monitoring, cost and the **Requests** tab are built from these logs, so they cannot
 be turned off; **Log retention** deletes them.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/request-logs-light.webp" alt="Settings › Request logs: whether models keep request inputs and answers, the lock for every model, and log retention">
+<img class="light:sl-hidden" src="../assets/screenshots/request-logs-dark.webp" alt="Settings › Request logs: whether models keep request inputs and answers, the lock for every model, and log retention">
+
 A call's input (its last user message) and the answer are kept only for models whose **Keep request inputs and
 answers** switch is on, under **Request content** on the model's **Settings** tab. It is off by default.
 

@@ -9,6 +9,9 @@ The audit log records who changed what on the install, and when: sign-ins, accou
 keys, machines and encryption. Events are append-only and hash-chained, so an edit or a deletion shows. Admins read it
 under **Settings › Audit log**.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/audit-log-light.webp" alt="Settings › Audit log: search and filters above the events, each with its time, actor, action and target">
+<img class="light:sl-hidden" src="../assets/screenshots/audit-log-dark.webp" alt="Settings › Audit log: search and filters above the events, each with its time, actor, action and target">
+
 ## What an event holds
 
 | Field | Value |

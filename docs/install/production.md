@@ -81,6 +81,9 @@ Then add people or map groups: [Accounts and sign-in](../security/accounts.md).
 Before the first base model: base models added later keep their files in the bucket, and those already on the
 coordinator's disk stay there.
 
+<img class="dark:sl-hidden" src="../assets/screenshots/settings-storage-light.webp" alt="Settings › Storage with an S3-compatible bucket: endpoint https://minio.internal:9000, bucket ml-artifacts, prefix, region and keys">
+<img class="light:sl-hidden" src="../assets/screenshots/settings-storage-dark.webp" alt="Settings › Storage with an S3-compatible bucket: endpoint https://minio.internal:9000, bucket ml-artifacts, prefix, region and keys">
+
 1. Open **Settings** › **Storage**. Under **Where artifacts live**, choose **S3-compatible bucket**.
 2. Fill in **Endpoint**, **Bucket**, **Access key** and **Secret key**, and **Prefix** and **Region** when your store
    uses them.

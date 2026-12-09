@@ -46,6 +46,9 @@ To check a release before you install it: [Verify a release](verify-release.md).
 
 ## Check the running version
 
+<img class="dark:sl-hidden" src="../assets/screenshots/this-install-light.webp" alt="Settings › This install: the minibrain version, its build, the library versions, and where the home folder and database are">
+<img class="light:sl-hidden" src="../assets/screenshots/this-install-dark.webp" alt="Settings › This install: the minibrain version, its build, the library versions, and where the home folder and database are">
+
 | Where | Shows |
 |---|---|
 | The menu under your name | **What's new**, with the version, for anyone signed in |
@@ -118,6 +121,9 @@ While the coordinator is down:
 The first start on a newer release sends admins one notification: "minibrain is updated to v0.2.1: see what's new".
 It comes once per release, not on a fresh install or a downgrade. Mute it under **Settings** › **Preferences** ›
 **Notifications** › **The install** › **Updates**.
+
+<img class="dark:sl-hidden" src="../assets/screenshots/whats-new-light.webp" alt="The What's new dialog: highlight cards, each with a screenshot and a short description">
+<img class="light:sl-hidden" src="../assets/screenshots/whats-new-dark.webp" alt="The What's new dialog: highlight cards, each with a screenshot and a short description">
 
 The notification, and **What's new** in the menu under your name, open up to five highlights of the release you run,
 most with a screenshot, and one line that counts the rest, such as "59 added, 38 fixed, and 10 breaking changes". They
