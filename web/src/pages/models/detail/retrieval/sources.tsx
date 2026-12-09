@@ -1,5 +1,5 @@
-import { IconPlus, IconTrash } from "@tabler/icons-react";
-import { Button, FileName, FileTypeIcon, RowAction, RowActions, Tip, cn } from "obp-ui";
+import { IconTrash } from "@tabler/icons-react";
+import { FileName, FileTypeIcon, RowAction, RowActions, Tip, cn } from "obp-ui";
 import { useState } from "react";
 import type { ModelRow } from "~/api/client";
 import { api, unwrap } from "~/api/client";
@@ -77,15 +77,7 @@ function SourceRow({
     );
 }
 
-export function SourceList({
-    row,
-    index,
-    onAdd,
-}: {
-    row: ModelRow;
-    index: IndexInfo;
-    onAdd: () => void;
-}) {
+export function SourceList({ row, index }: { row: ModelRow; index: IndexInfo }) {
     const can = useCan();
     const changed = useIndexChange(row.key);
     const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -108,18 +100,7 @@ export function SourceList({
                 ),
         });
     if (index.sources.length === 0) {
-        const demo = index.demo_documents?.name;
-        return (
-            <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
-                <Muted>None yet.</Muted>
-                {can.build && (
-                    <Button variant="link" className="h-auto p-0" onClick={onAdd}>
-                        <IconPlus aria-hidden="true" />
-                        {demo ? `Add a source, or ${demo}` : "Add a source"}
-                    </Button>
-                )}
-            </div>
-        );
+        return <Muted>None yet.</Muted>;
     }
     return (
         <>

@@ -17,7 +17,7 @@ export const KIND_LABELS: Record<SourceKind, string> = {
     files: "Uploaded files",
     folder: "Server folder",
     bucket: "Object storage",
-    table: "Table",
+    table: "Data source",
 };
 
 export const KIND_ICONS: Record<SourceKind, TablerIcon> = {

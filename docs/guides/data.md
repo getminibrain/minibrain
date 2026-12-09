@@ -89,8 +89,8 @@ dataset picker and data line, and the **Data** column of **Models**.
 
 It also adds **Demo HR policies**, the source `demo_hr_policies.jsonl`: five short Markdown policies of an
 invented bicycle maker (annual leave, sickness, hybrid working, expenses and parental leave), one row each with its
-`file`, `title` and `text`. It is not a dataset: it is documents for an [Answer](answer.md) model's index, which its
-**Index › Add source › Demo documents** reads in one click ([Try the demo documents](answer.md#try-the-demo-documents)).
+`file`, `title` and `text`. It is not a dataset: it is documents for an [Answer](answer.md) model's index, which reads it with **Index › Add
+source › Data source** ([Try the demo documents](answer.md#try-the-demo-documents)).
 
 - The files ship with minibrain, so an air-gapped install can add them too. A set larger than the
   [row limit](#dataset-versions) is left out. Adding again reuses what is there; each addition is audited.

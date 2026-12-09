@@ -2253,49 +2253,6 @@
         }
       }
     },
-    "/api/models/{name}/index/demo-documents": {
-      "post": {
-        "tags": [
-          "Retrieval"
-        ],
-        "summary": "Add the demo documents to a custom model's index",
-        "description": "Adds the bundled demo documents, a demo source that Add demo data adds, as a table source: one document a file, titled by its heading. Refused with 404 while that source is not on this install.",
-        "operationId": "add_demo_documents_api_models__name__index_demo_documents_post",
-        "parameters": [
-          {
-            "name": "name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Name"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IndexInfo"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/models/{name}/index/sources/{source_id}": {
       "delete": {
         "tags": [
@@ -29479,34 +29436,6 @@
         ],
         "title": "ImportResult"
       },
-      "IndexDemoDocuments": {
-        "properties": {
-          "source_id": {
-            "type": "integer",
-            "title": "Source Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "description": {
-            "type": "string",
-            "title": "Description"
-          },
-          "documents": {
-            "type": "integer",
-            "title": "Documents"
-          }
-        },
-        "type": "object",
-        "required": [
-          "source_id",
-          "name",
-          "description",
-          "documents"
-        ],
-        "title": "IndexDemoDocuments"
-      },
       "IndexDocumentInfo": {
         "properties": {
           "id": {
@@ -29794,17 +29723,6 @@
                 "type": "null"
               }
             ]
-          },
-          "demo_documents": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/IndexDemoDocuments"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The bundled demo documents, while they are on this install and this index does not read them."
           }
         },
         "type": "object",

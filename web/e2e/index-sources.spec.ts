@@ -67,6 +67,19 @@ test("an index syncs a folder into its documents, mirrors deletions and drops a 
         await expect(page.getByText("2 as of the last sync")).toBeVisible();
     });
 
+    await test.step("the switch at the top turns retrieval off and on", async () => {
+        const retrieval = page.getByRole("switch");
+        await expect(retrieval).toBeChecked();
+        await expect(page.getByText("Answers use this index")).toBeVisible();
+        await retrieval.click();
+        await expect(page.getByText("Answers don't use this index")).toBeVisible();
+        await expect(page.getByText("The model answers without its 2 documents.")).toBeVisible();
+        await page.reload();
+        await expect(page.getByRole("switch")).not.toBeChecked();
+        await page.getByRole("switch").click();
+        await expect(page.getByText("Answers use this index")).toBeVisible();
+    });
+
     await test.step("a file deleted from the folder leaves at the next sync", async () => {
         rmSync(`${FOLDER}/expenses.md`);
         await page.getByRole("button", { name: "Sync", exact: true }).click();

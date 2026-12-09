@@ -34,7 +34,7 @@ from. Every row needs an answer: a dataset version is saved only from rows with 
 The model gets an index with retrieval on. Version 0 waits until the index has synced once, then it is scored on the
 held-out rows. When every row carries its own passages in a Context column, it does not wait: those rows are scored
 with their passages ([Your own RAG](your-own-rag.md)). Through the API, `POST /api/models` with
-`"preset": "answer"`. Any custom model can have an index: its **Index** tab turns retrieval on.
+`"preset": "answer"`. Any custom model can have an index: the switch on its **Index** tab turns retrieval on.
 
 ### Try the demo documents
 
@@ -42,45 +42,45 @@ with their passages ([Your own RAG](your-own-rag.md)). Through the API, `POST /a
 leave, sickness, hybrid working, expenses and parental leave ([Demo data](data.md#demo-data)). To try Answer on them:
 
 1. **Add model** with **Dataset › No data yet** and **Output › Answers with citations**.
-2. On the model's **Index** tab, click **Add source**. While the index has no source, the dialog opens on **Demo HR
-   policies**; click **Add source**. They are read as a table source, one document a file, titled by its heading.
+2. On the model's **Index** tab, click **Add source**, choose **Data source** and pick `demo_hr_policies.jsonl`. Its
+   text, title and key columns are filled in; click **Add source**. Each file is one document, titled by its heading.
 3. Click **Sync**, then ask in **Try a search** or the Playground: "How many days can I carry over?" or "What is the
    mileage rate?".
 
 Nothing leaves the install: the documents ship with minibrain, so this works offline once the embedding model is on the
-install. Through the API, `POST /api/models/<name>/index/demo-documents`; `GET /api/models/<name>/index` returns
-`demo_documents` while they are on the install and the index does not read them yet. Their source cannot be deleted
-while an index reads it.
+install. Through the API, `POST /api/models/<name>/index/sources` with `"kind": "table"`, the source's id, `"text":
+"text"`, `"title": "title"` and `"key": "file"`. Their source cannot be deleted while an index reads it.
 
 ## The index
 
 The model's **Index** tab (`/models/<name>/index`) has two parts: a summary of the index, then its **Documents**.
-The summary lays out what the index holds and how it answers:
+The summary opens with its switch: **On** in green when answers use the index (**Answers need this index** when
+retrieval is **Required**), **Off** when the model answers without it. A Builder flips it there; the rest of the
+summary lays out what the index holds and how it answers:
 
 - **Contents**: its state (**Up to date**, **Out of date** after a source or setting changed, **Syncing** with its
   progress, or **Last sync failed** with the reason), its documents and chunks as of the last sync, and when that was.
 - **Sources**: one line each, with its documents, who reads them (**Everyone**, or its access groups) and how many of
   its files could not be read. Hover a line to remove it.
-- **Answers**: retrieval, what each request gets and the embedding model. The pencil beside each opens **Index
-  settings**.
+- **Answers**: what each request gets and the embedding model. The pencil beside each opens **Index settings**.
 
 **Try a search**, **Add source** and **Sync** sit at the top right.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/index-light.webp" alt="The Index tab of Policy answers: up to date, one table source with 5 documents in 10 chunks, the top 5 chunks within 2,000 tokens for each request, and the Demo HR policies source, readable by everyone">
 <img class="light:sl-hidden" src="../assets/screenshots/index-dark.webp" alt="The Index tab of Policy answers: up to date, one table source with 5 documents in 10 chunks, the top 5 chunks within 2,000 tokens for each request, and the Demo HR policies source, readable by everyone">
 
-**Add source** reads documents from:
+**Add source** reads documents from the four below; a choice the install cannot use yet says why, such as no
+allowed folder or no S3 connection:
 
 | Source | Reads |
 |---|---|
 | Upload files | Text, Markdown, reStructuredText or HTML files of up to 5 MB each, and PDF and Word (`.docx`) files of up to 15 MB, stored on this install |
 | Server folder | Every such file under a folder the Folder sources policy allows ([Policies](../security/policies.md)), read in place |
 | Object storage | Every such object under an `s3://` path, read through an S3 connection ([Data](data.md)) |
-| Table | One document a row from a data source: a text column, and optionally a title, a key and access groups |
-| Demo HR policies | The bundled demo documents, as a table source, while they are on the install |
+| Data source | One document a row of a source on **Data**: a text column, and optionally a title, a key and access groups |
 
 The dialog fills in what it can: a server folder starts at the first allowed folder, a single S3 connection is picked,
-and a table's text, title, key and access columns are guessed from their names; access groups start empty, for
+and a data source's text, title, key and access columns are guessed from their names; access groups start empty, for
 everyone. Hidden files are skipped, and a folder or bucket path holds at most 10,000 documents. A table reads at most
 the row limit (Settings › Data).
 
@@ -149,7 +149,8 @@ the embedding model, and by words, with BM25, the two rankings fused so a chunk 
 The best chunks go into the model's instructions under `Sources:`, numbered `[1]`, `[2]`, and the answer comes back
 with them in `citations` ([Chat completions](../api/chat-completions.md#citations)).
 
-**Index settings**, from the pencils under **Answers** on the Index tab, sets:
+The switch at the top of the Index tab turns retrieval on or off. **Index settings**, from the pencils under
+**Answers**, sets:
 
 - **Retrieval**: **On** adds the best chunks to every request; **Required** answers only when at least one chunk
   matches the question's words or is close in meaning, and otherwise replies that the documents do not answer it,

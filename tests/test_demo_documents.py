@@ -51,20 +51,19 @@ def test_data_add_lists_the_documents_and_adds_them_as_one_demo_source(harness: 
     assert harness.client.post(f"/api/demo-data/{FILE}").json()["id"] == source["id"]
 
 
-def test_an_answer_model_indexes_the_demo_documents_and_keeps_their_source(
+def test_an_answer_model_indexes_the_demo_documents_as_a_table_and_keeps_their_source(
     harness: Harness, embedder: FakeEmbedder
 ) -> None:
     answerer(harness)
-    assert index(harness)["demo_documents"] is None
-    missing = harness.client.post(f"{INDEX}/demo-documents")
-    assert missing.status_code == 404
-    assert missing.json()["detail"] == (
-        "the demo documents are not on this install: add them with Add demo data on the Data page"
-    )
+    assert "demo_documents" not in index(harness)
+    assert harness.client.post(f"{INDEX}/demo-documents").status_code in (404, 405)
     source = add_demo_documents(harness)
-    offered = index(harness)["demo_documents"]
-    assert (offered["source_id"], offered["name"], offered["documents"]) == (source["id"], "Demo HR policies", 5)
-    added = harness.client.post(f"{INDEX}/demo-documents")
+    stats = harness.client.get(f"/api/sources/{source['id']}/stats").json()
+    assert stats["suggested_input"] == "text"
+    added = harness.client.post(
+        f"{INDEX}/sources",
+        json={"kind": "table", "source_id": source["id"], "text": "text", "title": "title", "key": "file"},
+    )
     assert added.status_code == 201, added.text
     [read] = added.json()["sources"]
     assert (read["kind"], read["source_id"], read["text"], read["title"], read["key"]) == (
@@ -74,8 +73,6 @@ def test_an_answer_model_indexes_the_demo_documents_and_keeps_their_source(
         "title",
         "file",
     )
-    assert added.json()["demo_documents"] is None
-    assert harness.client.post(f"{INDEX}/demo-documents").status_code == 409
     started = harness.client.post(f"{INDEX}/sync")
     assert started.status_code == 200, started.text
     assert harness.app.state.indexer.run_once()
@@ -88,12 +85,3 @@ def test_an_answer_model_indexes_the_demo_documents_and_keeps_their_source(
     assert refused.status_code == 409
     assert refused.json()["detail"] == f"{FILE} is read by the index of Handbook; remove it from that index first"
     assert index(harness)["documents"] == 5
-
-
-def test_add_demo_data_offers_the_documents_to_an_index(harness: Harness) -> None:
-    answerer(harness)
-    assert index(harness)["demo_documents"] is None
-    added = harness.client.post("/api/demo-data", json={})
-    assert added.status_code == 201, added.text
-    assert FILE in added.json()["sources"]
-    assert index(harness)["demo_documents"]["name"] == "Demo HR policies"

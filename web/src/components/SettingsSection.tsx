@@ -1,6 +1,7 @@
-import { IconBook, type TablerIcon } from "@tabler/icons-react";
+import type { TablerIcon } from "@tabler/icons-react";
 import { Card, cn } from "obp-ui";
 import type { ReactNode } from "react";
+import { DocsLink } from "~/components/DocsLink";
 import { FLUSH_GRID } from "~/components/Section";
 
 const TWO_COLUMNS =
@@ -41,7 +42,7 @@ export function SettingsSection({
                 {(description || docs) && (
                     <div className="pl-7 text-sm text-muted-foreground">
                         {description}
-                        {docs && <DocsLink href={docs} />}
+                        {docs && <DocsLink href={docs} className="ml-1.5" />}
                     </div>
                 )}
             </header>
@@ -54,21 +55,6 @@ export function SettingsSection({
                 )}
             </Card>
         </section>
-    );
-}
-
-function DocsLink({ href }: { href: string }) {
-    return (
-        <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-1.5 inline-flex items-center gap-1 text-primary hover:underline"
-        >
-            <IconBook aria-hidden="true" className="size-3.5" />
-            Docs
-            <span className="sr-only">(opens in a new tab)</span>
-        </a>
     );
 }
 

@@ -1,8 +1,8 @@
 import { IconBooks, IconPlus, IconRefresh, IconSearch } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
-import { Badge, Button, Link, StatusDot, type StatusDotTone } from "obp-ui";
+import { Badge, Button, Link, StatusDot, type StatusDotTone, Switch } from "obp-ui";
 import { type ModelRow, api, unwrap } from "~/api/client";
-import { type IndexInfo, RETRIEVAL_HINTS, RETRIEVAL_LABELS, syncing } from "~/api/indexQueries";
+import { type IndexInfo, syncing } from "~/api/indexQueries";
 import { BlockedButton } from "~/components/BlockedButton";
 import { ErrorLine, PanelSection } from "~/components/Section";
 import { When } from "~/components/When";
@@ -144,6 +144,77 @@ function EmbedderValue({ index }: { index: IndexInfo }) {
     );
 }
 
+function retrievalLine(index: IndexInfo): { title: string; detail: string } {
+    if (index.retrieval === "off") {
+        const documents =
+            index.documents === 1 ? "its 1 document" : `its ${count(index.documents)} documents`;
+        return {
+            title: "Answers don't use this index",
+            detail:
+                index.documents > 0
+                    ? `The model answers without ${documents}.`
+                    : "The model answers without it.",
+        };
+    }
+    const later = index.synced_at ? "" : " Sync to fill it.";
+    if (index.retrieval === "required") {
+        return {
+            title: "Answers need this index",
+            detail: `The model answers only when a chunk supports an answer.${later}`,
+        };
+    }
+    return {
+        title: "Answers use this index",
+        detail: `Each request gets the chunks that match it best.${later}`,
+    };
+}
+
+function RetrievalSwitch({ row, index }: { row: ModelRow; index: IndexInfo }) {
+    const can = useCan();
+    const changed = useIndexChange(row.key);
+    const toggle = useMutation({
+        mutationFn: (on: boolean) =>
+            unwrap(
+                api.PUT("/api/models/{name}/index", {
+                    params: { path: { name: row.key } },
+                    body: { retrieval: on ? "on" : "off" },
+                }),
+            ),
+        onSuccess: changed,
+    });
+    const on = toggle.isPending ? Boolean(toggle.variables) : index.retrieval !== "off";
+    const line = retrievalLine(index);
+    return (
+        <div className="flex min-w-0 flex-col gap-2 border-b px-panel py-4">
+            <div className="flex min-w-0 items-center gap-3">
+                {can.build && (
+                    <Switch
+                        id="index-retrieval"
+                        checked={on}
+                        disabled={toggle.isPending}
+                        onCheckedChange={(next) => toggle.mutate(next)}
+                        aria-describedby="index-retrieval-detail"
+                    />
+                )}
+                <label
+                    htmlFor={can.build ? "index-retrieval" : undefined}
+                    className="flex min-w-0 items-center gap-2 font-medium"
+                >
+                    {!can.build && <StatusDot tone={on ? "success" : "muted"} />}
+                    <span className={on ? "text-success" : "text-muted-foreground"}>
+                        {on ? "On" : "Off"}
+                    </span>
+                    <span className="truncate">{line.title}</span>
+                </label>
+            </div>
+            <p id="index-retrieval-detail" className="text-muted-foreground">
+                {line.detail}
+            </p>
+            {toggle.error && <ErrorLine error={toggle.error} />}
+        </div>
+    );
+}
+
 function SearchButton({ index, onSearch }: { index: IndexInfo; onSearch: () => void }) {
     const blocked =
         index.retrieval === "off"
@@ -229,6 +300,7 @@ export function IndexSummary({
             }
             flush
         >
+            <RetrievalSwitch row={row} index={index} />
             <div className="@container flex flex-col divide-y py-1">
                 <GroupColumns
                     left={
@@ -248,23 +320,12 @@ export function IndexSummary({
                                 </Row>
                             </Group>
                             <Group title="Sources">
-                                <SourceList row={row} index={index} onAdd={onAdd} />
+                                <SourceList row={row} index={index} />
                             </Group>
                         </>
                     }
                     right={
                         <Group title="Answers">
-                            <Row label="Retrieval" edit={edit("Edit retrieval")}>
-                                <span className="flex min-w-0 items-center gap-2">
-                                    <span className="shrink-0">
-                                        {RETRIEVAL_LABELS[index.retrieval]}
-                                    </span>
-                                    <Clipped
-                                        text={RETRIEVAL_HINTS[index.retrieval]}
-                                        className="text-muted-foreground"
-                                    />
-                                </span>
-                            </Row>
                             <Row label="Each request gets" edit={edit("Edit chunks and tokens")}>
                                 <Clipped text={requestText(index)} />
                             </Row>

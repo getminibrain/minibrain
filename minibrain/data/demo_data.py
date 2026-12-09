@@ -188,21 +188,6 @@ def is_demo(item: Source | Dataset) -> bool:
     return DEMO_TAG in (item.tags or [])
 
 
-def demo_documents(session: Session) -> tuple[DemoData, Source] | None:
-    for demo in DEMO_DATA:
-        if not demo.documents:
-            continue
-        found = session.scalars(select(Source).where(Source.filename == demo.file).order_by(Source.id))
-        source = next((item for item in found if is_demo(item)), None)
-        if source is not None:
-            return demo, source
-    return None
-
-
-def document_columns() -> dict[str, str | None]:
-    return {"text": TEXT_COLUMN, "title": TITLE_COLUMN, "key": KEY_COLUMN, "access": None}
-
-
 def demo_folder_id(session: Session) -> int | None:
     found = settings_store.read(session, FOLDER_KEY)
     return found if isinstance(found, int) and session.get(DatasetFolder, found) is not None else None

@@ -64,7 +64,7 @@ Then:
    instructions already ask for answers from the sources in the message, cited as `[n]`.
 
 Version 0 is scored at once: when every row carries its own passages, scoring does not wait for the model's index.
-The Answer preset turns retrieval on; if you will not add documents to the index, turn **Retrieval** off on the
+The Answer preset turns retrieval on; if you will not add documents to the index, turn it off with the switch on the
 **Index** tab.
 
 ### How the passages go into the prompt

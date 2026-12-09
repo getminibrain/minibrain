@@ -1,4 +1,4 @@
-import { IconPlus, IconSparkles, IconX } from "@tabler/icons-react";
+import { IconPlus, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
@@ -28,23 +28,26 @@ import { type FormEvent, useState } from "react";
 import { api, unwrap, uploadDocuments } from "~/api/client";
 import { useConnections } from "~/api/connectionQueries";
 import { useFolderRoots } from "~/api/dataQueries";
-import { type IndexInfo, type IndexSourceCreate, indexKeys } from "~/api/indexQueries";
+import { type IndexSourceCreate, indexKeys } from "~/api/indexQueries";
 import { useSourceStats, useSources } from "~/api/queries";
+import { DocsLink } from "~/components/DocsLink";
 import { FormControl, FormHint, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
+import { DOCS_URL } from "~/components/navigation";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
 import { KIND_ICONS } from "./shared";
 
-type Kind = "demo" | "files" | "folder" | "bucket" | "table";
-type DemoDocuments = NonNullable<IndexInfo["demo_documents"]>;
+type Kind = "files" | "folder" | "bucket" | "table";
 
-const CHOICES: { kind: Exclude<Kind, "demo">; title: string; description: string }[] = [
+const CHOICES: { kind: Kind; title: string; description: string }[] = [
     { kind: "files", title: "Upload files", description: "From this computer, stored here." },
     { kind: "folder", title: "Server folder", description: "Read in place at each sync." },
     { kind: "bucket", title: "Object storage", description: "An S3 path, read at each sync." },
-    { kind: "table", title: "Table", description: "One document a row of a data source." },
+    { kind: "table", title: "Data source", description: "One document a row of a source on Data." },
 ];
+
+const SOURCES_DOCS = `${DOCS_URL}/guides/answer#the-index`;
 
 const FILE_LIMITS =
     "PDF, Word (.docx), Markdown, reStructuredText, HTML or text. PDF and Word up to 15 MB and 2,000 pages, the rest up to 5 MB. Scanned PDFs need OCR first.";
@@ -136,6 +139,18 @@ function TableFields({
     const names = sourceId ? (stats.data?.columns ?? []).map((column) => column.name) : [];
     const columns = useColumns(sourceId, chosen);
     const set = (role: Role) => (column: string) => onChosen({ ...chosen, [role]: column });
+    if (sources.data && sources.data.length === 0) {
+        return (
+            <FormRow label="Data source">
+                <FormHint>
+                    No source yet.{" "}
+                    <Link href="/data" className="text-primary hover:underline">
+                        Add one on Data
+                    </Link>
+                </FormHint>
+            </FormRow>
+        );
+    }
     return (
         <>
             <FormRow id="index-table" label="Data source">
@@ -368,22 +383,27 @@ function FilesField({ files, onFiles }: { files: File[]; onFiles: (files: File[]
     );
 }
 
-function demoLine(demo: DemoDocuments): string {
-    return `${count(demo.documents)} documents: ${demo.description}`;
-}
+type Counts = { folders: number | null; buckets: number | null; sources: number | null };
 
-function startKind(index: IndexInfo): Kind {
-    return index.demo_documents && index.sources.length === 0 ? "demo" : "files";
+function missingFor(kind: Kind, counts: Counts): string | null {
+    if (kind === "folder" && counts.folders === 0) {
+        return "No folder is allowed yet.";
+    }
+    if (kind === "bucket" && counts.buckets === 0) {
+        return "No S3 connection yet.";
+    }
+    if (kind === "table" && counts.sources === 0) {
+        return "No source on Data yet.";
+    }
+    return null;
 }
 
 export function AddSourceDialog({
     slug,
-    index,
     open,
     onOpenChange,
 }: {
     slug: string;
-    index: IndexInfo;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
@@ -393,9 +413,8 @@ export function AddSourceDialog({
     const connections = useConnections();
     const allowed = roots.data?.roots ?? [];
     const buckets = (connections.data ?? []).filter((item) => item.kind === "s3");
-    const demo = index.demo_documents ?? null;
-    const [picked, setPicked] = useState<Kind | null>(null);
-    const kind = picked === "demo" && !demo ? "files" : (picked ?? startKind(index));
+    const sources = useSources();
+    const [kind, setKind] = useState<Kind>("files");
     const [files, setFiles] = useState<File[]>([]);
     const [folder, setFolder] = useState("");
     const [bucketPath, setBucketPath] = useState("s3://");
@@ -406,7 +425,7 @@ export function AddSourceDialog({
     const columns = useColumns(sourceId, chosen);
     const close = () => {
         onOpenChange(false);
-        setPicked(null);
+        setKind("files");
         setFiles([]);
         setFolder("");
         setBucketPath("s3://");
@@ -420,13 +439,6 @@ export function AddSourceDialog({
         mutationFn: async () => {
             if (kind === "files") {
                 return uploadDocuments(slug, files, groups);
-            }
-            if (kind === "demo") {
-                return unwrap(
-                    api.POST("/api/models/{name}/index/demo-documents", {
-                        params: { path: { name: slug } },
-                    }),
-                );
             }
             const body: IndexSourceCreate = {
                 kind,
@@ -460,7 +472,6 @@ export function AddSourceDialog({
         },
     });
     const ready =
-        kind === "demo" ||
         (kind === "files" && files.length > 0) ||
         (kind === "folder" && (folder.trim() !== "" || allowed.length > 0)) ||
         (kind === "bucket" && bucketPath.trim().length > 5 && connection !== "") ||
@@ -472,7 +483,7 @@ export function AddSourceDialog({
         }
     };
     const pick = (next: Kind) => {
-        setPicked(next);
+        setKind(next);
         if (next === "bucket" && !connection && buckets.length === 1 && buckets[0]) {
             setConnection(String(buckets[0].id));
         }
@@ -484,36 +495,40 @@ export function AddSourceDialog({
                 <form onSubmit={submit} className="contents" noValidate>
                     <DialogHeader>
                         <DialogTitle>Add a source</DialogTitle>
-                        <DialogDescription>Where the index reads documents from.</DialogDescription>
+                        <DialogDescription>
+                            Where the index reads documents from. <DocsLink href={SOURCES_DOCS} />
+                        </DialogDescription>
                     </DialogHeader>
                     <RadioCards
                         aria-label="Source"
                         value={kind}
                         onValueChange={(next) => pick(String(next) as Kind)}
                     >
-                        {demo && (
-                            <RadioCard
-                                value="demo"
-                                icon={<IconSparkles />}
-                                title={demo.name}
-                                description={demoLine(demo)}
-                                className="sm:col-span-2"
-                            />
-                        )}
                         {CHOICES.map((choice) => {
                             const Icon = KIND_ICONS[choice.kind];
+                            const missing = missingFor(choice.kind, {
+                                folders: roots.data ? allowed.length : null,
+                                buckets: connections.data ? buckets.length : null,
+                                sources: sources.data ? sources.data.length : null,
+                            });
                             return (
                                 <RadioCard
                                     key={choice.kind}
                                     value={choice.kind}
                                     icon={<Icon />}
                                     title={choice.title}
-                                    description={choice.description}
+                                    description={
+                                        missing ? (
+                                            <span className="text-warning">{missing}</span>
+                                        ) : (
+                                            choice.description
+                                        )
+                                    }
                                 />
                             );
                         })}
                     </RadioCards>
-                    {kind !== "demo" && (
+                    <div className="min-h-48">
                         <FormRows labels="narrow">
                             {kind === "files" && <FilesField files={files} onFiles={setFiles} />}
                             {kind === "folder" && (
@@ -558,7 +573,7 @@ export function AddSourceDialog({
                                 </FormControl>
                             </FormRow>
                         </FormRows>
-                    )}
+                    </div>
                     <ErrorLine error={add.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={close}>

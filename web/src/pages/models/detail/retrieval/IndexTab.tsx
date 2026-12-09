@@ -50,12 +50,7 @@ export function IndexTab({ row }: { row: ModelRow }) {
                 onSettings={() => setOpen("settings")}
             />
             {can.build && <DocumentsSection row={row} index={index.data} />}
-            <AddSourceDialog
-                slug={row.key}
-                index={index.data}
-                open={open === "add"}
-                onOpenChange={shut}
-            />
+            <AddSourceDialog slug={row.key} open={open === "add"} onOpenChange={shut} />
             <SearchDialog row={row} open={open === "search"} onOpenChange={shut} />
             <IndexSettingsDialog
                 row={row}

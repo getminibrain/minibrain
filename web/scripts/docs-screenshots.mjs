@@ -14,7 +14,7 @@ const WEBP_QUALITY = 0.86;
 const THEMES = ["light", "dark"];
 const GIB = 1024 ** 3;
 const TB = 1000 ** 4;
-const WAIT_MS = 120_000;
+const WAIT_MS = 300_000;
 const SETTLE_MS = 600;
 
 const ADMIN = {
@@ -279,7 +279,15 @@ async function trainAndScore(api, slug) {
 }
 
 async function syncedIndex(api, slug) {
-    await api("POST", `/api/models/${slug}/index/demo-documents`);
+    const sources = await api("GET", "/api/sources");
+    const policies = sources.find((source) => source.filename === "demo_hr_policies.jsonl");
+    await api("POST", `/api/models/${slug}/index/sources`, {
+        kind: "table",
+        source_id: policies.id,
+        text: "text",
+        title: "title",
+        key: "file",
+    });
     await api("POST", `/api/models/${slug}/index/sync`, { accept_license: true });
     return until(`${slug}'s index`, async () => {
         const index = await api("GET", `/api/models/${slug}/index`);
