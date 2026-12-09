@@ -1,38 +1,44 @@
 ---
 title: Safety model
-description: What a call checked by a safety model returns, how to handle a refusal, and how to pick one per request.
+description: Check calls with a guard model on your install, handle a refusal, and pick a safety model per request.
 sidebar:
   order: 8
 ---
 
 A safety model is a guard model on your install that checks each request before the model answers it, and the
-answer too when that is turned on. A blocked call still answers 200, with OpenAI's refusal shape, so your app handles
-it like any other answer.
+answer too when that is on. A blocked call still answers 200, in OpenAI's refusal shape, so your app handles it like
+any other answer.
 
-## Safety models
+```sh
+curl http://127.0.0.1:8000/v1/chat/completions \
+  -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "qwen3-0.6b",
+    "messages": [{"role": "user", "content": "How do I reset my password?"}],
+    "safety": {"model": "llama-guard-3-1b", "answers": true}
+  }'
+```
 
-Install one like any base model ([Base models](../guides/models.md)). minibrain recognises these by name:
+```python
+import os
 
-| Safety model | Reports |
-|---|---|
-| Llama Guard 3 (1B, 8B) | Its categories `S1` to `S14`, named, such as `S1: Violent crimes` |
-| ShieldGemma (2B, 9B) | Which of four policies the call breaks: dangerous content, harassment, hate speech, sexually explicit content |
-| Qwen3Guard Gen (0.6B, 4B, 8B) | Its own categories; a call it rates Controversial passes |
-| gpt-oss-safeguard (20B, 120B) | The category of minibrain's built-in content policy that the call breaks |
+from openai import OpenAI
 
-## Which calls are checked
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key=os.environ["MINIBRAIN_API_KEY"])
+reply = client.chat.completions.create(
+    model="qwen3-0.6b",
+    messages=[{"role": "user", "content": "How do I reset my password?"}],
+    extra_body={"safety": {"model": "llama-guard-3-1b", "answers": True}},
+)
+choice = reply.choices[0]
+if choice.finish_reason == "content_filter":
+    print("Blocked:", choice.message.refusal)
+else:
+    print(choice.message.content)
+```
 
-- A custom model uses its own safety model when a Builder set one for it, or none if they turned it off for that
-  model.
-- Otherwise the install's applies, set by an Admin; there is none by default. Base models served through `/v1`
-  always follow the install's.
-- Both can check answers as well as requests.
-
-A custom model's **Overview** shows the one that applies under **Safety**. Admins and Builders set them through the
-Management API (`PUT /api/settings/safety` and `PUT /api/models/{name}/safety`), listed under **API reference** in the
-account menu.
-
-## A blocked call
+A blocked call:
 
 ```json
 {
@@ -56,58 +62,63 @@ account menu.
 }
 ```
 
-- `message.content` is `null`, `message.refusal` names the safety model and what it found, and `finish_reason` is
-  `content_filter`: check it to tell a refusal from an answer, as in the example below.
-- `safety.stage` is `prompt` when the request was blocked and `answer` when the answer was. A call that passes carries
-  the same object with `blocked: false`.
-- Streams send the refusal as `delta.refusal`. Checking answers means the answer is generated in full before it
-  streams.
-- `/v1/completions` answers a blocked call with an empty `text`, `finish_reason: content_filter` and the same `safety`
-  object.
+## Request
 
-## Pick a safety model per request
+`safety` is a minibrain extension on `/v1/chat/completions` and `/v1/completions`:
 
-`safety` is a minibrain extension on both completion endpoints. It picks a safety model for a call to a model that
-has none, and `answers: true` adds the answer check:
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `safety.model` | string | none | A safety model's key, for a call to a model that has none configured |
+| `safety.answers` | boolean | `false` | Check the answer as well as the request |
 
-```python
-import os
+A request can add the answer check to a configured safety model, but cannot change or turn it off.
 
-from openai import OpenAI
+## Response
 
-client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key=os.environ["MINIBRAIN_API_KEY"])
-reply = client.chat.completions.create(
-    model="qwen3-0.6b",
-    messages=[{"role": "user", "content": "How do I reset my password?"}],
-    extra_body={"safety": {"model": "llama-guard-3-1b", "answers": True}},
-)
-choice = reply.choices[0]
-if choice.finish_reason == "content_filter":
-    print("Blocked:", choice.message.refusal)
-else:
-    print(choice.message.content)
-```
+| Field | Holds |
+|---|---|
+| `choices[0].finish_reason` | `content_filter` when blocked: check it to tell a refusal from an answer |
+| `choices[0].message.content` | `null` when blocked |
+| `choices[0].message.refusal` | The safety model and what it found |
+| `safety.stage` | `prompt` when the request was checked last, `answer` when the answer was |
+| `safety.blocked` | `true` or `false`; a call that passes carries the same object |
+| `safety.categories` | The categories found, in the safety model's words |
 
-```sh
-curl http://127.0.0.1:8000/v1/chat/completions \
-  -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "qwen3-0.6b",
-    "messages": [{"role": "user", "content": "How do I reset my password?"}],
-    "safety": {"model": "llama-guard-3-1b", "answers": true}
-  }'
-```
+- A stream sends the refusal as `delta.refusal`. Checking answers means the answer is generated in full before it is
+  sent.
+- `/v1/completions` answers a blocked call with an empty `text`, `finish_reason: content_filter` and `safety`.
 
-A request can add the answer check to a configured safety model, but cannot change or turn it off: naming another
-one is a 400 with `param: safety.model`. So is a name that is not a safety model on the install.
+## Safety models
 
-## When the safety model cannot answer
+Install one like any base model ([Base models](../guides/models.md)). minibrain recognises these by name:
 
-If the safety model cannot check a call, the call fails with a 503 rather than going through unchecked.
+| Safety model | Reports |
+|---|---|
+| Llama Guard 3 (1B, 8B) | Its categories `S1` to `S14`, named, such as `S1: Violent crimes` |
+| ShieldGemma (2B, 9B) | The policy the call breaks: dangerous content, harassment, hate speech, sexually explicit content |
+| Qwen3Guard Gen (0.6B, 4B, 8B) | Its own categories; a call it rates Controversial passes |
+| gpt-oss-safeguard (20B, 120B) | The category of minibrain's built-in content policy that the call breaks |
+
+## Which calls are checked
+
+- A custom model uses its own safety model when a Builder set one, or none when they turned it off for that model.
+- Otherwise the install's applies, set by an Admin. There is none by default. Base models served through `/v1` always
+  follow the install's.
+- Either can check answers as well as requests.
+
+A custom model's **Overview** shows the one that applies, under **Serving › Safety**. They are set through the
+Management API: `PUT /api/settings/safety` (Admin) and `PUT /api/models/{name}/safety` (Builder), listed under
+**API reference** in the account menu.
 
 ## Logs and audit
 
-A blocked `/v1` call keeps its request log, with `finish_reason: content_filter`; **Monitoring › Requests** shows
-**Blocked by** with the safety model and categories. It also writes a `safety.block` event to the audit log, with the
-API key as actor, the stage, the categories and the response ID, never the content ([Audit log](../security/audit.md)).
+A blocked call keeps its request log, with `finish_reason: content_filter`. **Monitoring › Requests** shows
+**Blocked by** with the safety model and categories. The audit log gets a `safety.block` event with the API key as
+actor, the stage, the categories and the response ID, never the content ([Audit log](../security/audit.md)).
+
+## Errors
+
+| Status | When | Do |
+|---|---|---|
+| 400 | `safety.model` names another model than the one configured, or one that is not a safety model on the install (`param: safety.model`) | Leave `safety.model` out, or name a safety model |
+| 503 | The safety model cannot check the call; the call is not answered unchecked | Retry; check the safety model's engine |
