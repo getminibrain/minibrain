@@ -303,7 +303,8 @@ class SqlJobQueue:
         self.delay = delay
         self.gpus = gpus
         self.lock = threading.Lock()
-        self.made_way: dict[int, set[int | str]] = {}
+        self.made_way: dict[int, set[int]] = {}
+        self.made_way_for_engines: dict[int, set[str]] = {}
 
     def register(self, worker: WorkerInfo) -> None:
         with self.lock, self.sessions() as session:
@@ -427,13 +428,14 @@ class SqlJobQueue:
     def make_way(self, session: Session, job: Job) -> None:
         if not gives_way(job):
             return
-        passed = self.made_way.setdefault(job.id, set())
-        engine = self.engine_waiting(job, passed)
+        engines = self.made_way_for_engines.setdefault(job.id, set())
+        engine = self.engine_waiting(job, engines)
         if engine is not None:
-            passed.add(engine)
+            engines.add(engine)
             job.pause_requested = True
             add_state(session, job, f"making way for the engine for {engine}; it carries on after", "warning")
             return
+        passed = self.made_way.setdefault(job.id, set())
         waiting = waiting_behind(session, job, self.clock(), passed)
         if waiting is None:
             return
@@ -441,7 +443,7 @@ class SqlJobQueue:
         job.pause_requested = True
         add_state(session, job, f"making way for {waiting.kind} job {waiting.id}; it carries on after", "warning")
 
-    def engine_waiting(self, job: Job, passed: set[int | str]) -> str | None:
+    def engine_waiting(self, job: Job, passed: set[str]) -> str | None:
         node = job.gpu.get(GRANT_NODE) if isinstance(job.gpu, dict) else None
         if self.gpus is None or not isinstance(node, str):
             return None

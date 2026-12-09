@@ -381,31 +381,9 @@ QWEN3_SMALL_CONFIG = {
 }
 
 
-@dataclass
-class Config:
-    values: dict[str, Any]
-
-    def to_dict(self) -> dict[str, Any]:
-        return self.values
-
-
-@dataclass
-class Model:
-    config: Config
-
-
-@dataclass
-class AnsweringRuntime:
-    device: str
-    model: Model
-
-
-@pytest.mark.parametrize(
-    ("device", "free_gib", "rows"), [("cuda", 70, 64), ("cuda", 4, 16), ("cuda", 0.5, 8), ("mps", 70, 8)]
-)
+@pytest.mark.parametrize(("free_gib", "rows"), [(70, 64), (4, 16), (0.5, 8)])
 def test_general_runs_answer_as_many_rows_at_once_as_half_the_free_gpu_memory_holds(
-    monkeypatch: pytest.MonkeyPatch, device: str, free_gib: float, rows: int
+    monkeypatch: pytest.MonkeyPatch, free_gib: float, rows: int
 ) -> None:
     monkeypatch.setattr(general_job, "free_bytes", lambda: int(free_gib * 1024**3))
-    runtime = AnsweringRuntime(device, Model(Config(QWEN3_SMALL_CONFIG)))
-    assert general_job.rows_at_once(runtime, 640) == rows
+    assert general_job.rows_at_once(QWEN3_SMALL_CONFIG, 640) == rows

@@ -1,6 +1,7 @@
 import json
 import signal
 from pathlib import Path
+from typing import Any
 
 import torch
 
@@ -30,15 +31,19 @@ def free_bytes() -> int:
     return free if budget is None else min(free, budget - torch.cuda.memory_reserved())
 
 
-def rows_at_once(runtime: Runtime, answer_tokens: int) -> int:
-    if runtime.device != "cuda":
-        return BATCH_SIZE
-    shape = Shape.from_dict(shape_of(runtime.model.config.to_dict()))
+def rows_at_once(config: dict[str, Any], answer_tokens: int) -> int:
+    shape = Shape.from_dict(shape_of(config))
     if shape is None:
         return BATCH_SIZE
     per_row = 2 * shape.layers * shape.kv_dim * CACHE_BYTES * (PROMPT_TOKENS + answer_tokens)
     fits = int(free_bytes() * ROOM_SHARE) // per_row
     return max(BATCH_SIZE, min(MOST_ROWS, fits))
+
+
+def rows_for(runtime: Runtime, answer_tokens: int) -> int:
+    if runtime.device != "cuda":
+        return BATCH_SIZE
+    return rows_at_once(runtime.model.config.to_dict(), answer_tokens)
 
 
 class Answering:
@@ -64,7 +69,7 @@ class Answering:
     def suite(self, suite: Suite) -> list[str]:
         rows = suite_rows(suite.key)
         answers = self.answers.setdefault(suite.key, [])
-        size = rows_at_once(self.runtime, suite.answer_tokens)
+        size = rows_for(self.runtime, suite.answer_tokens)
         for start in range(len(answers), len(rows), size):
             batch = [self.runtime.render(messages_of(suite.key, row)) for row in rows[start : start + size]]
             found = self.runtime.generate(batch, self.adapter, suite.answer_tokens, suite.choices)
