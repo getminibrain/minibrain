@@ -480,9 +480,7 @@ function RoleLabel({ node }: { node: NodeInfo }) {
                 </ul>
             }
         >
-            <Badge variant="outline" className="shrink-0 cursor-default">
-                {role.label}
-            </Badge>
+            <span className="cursor-default">{role.label}</span>
         </Tip>
     );
 }
@@ -518,14 +516,15 @@ function MachineLine({
                     <span className="w-6 shrink-0" />
                     <DeviceIcon node={node} />
                     <span className={TWO_LINES}>
-                        <span className="flex min-w-0 items-center gap-2">
-                            <FitText
-                                text={node.host}
-                                className={cn("font-mono", node.online && "text-foreground")}
-                            />
+                        <FitText
+                            text={node.host}
+                            className={cn("font-mono", node.online && "text-foreground")}
+                        />
+                        <span className={SUBLINE}>
                             <RoleLabel node={node} />
+                            {roleBadge(node) && " · "}
+                            {machineFacts(node)}
                         </span>
-                        <span className={SUBLINE}>{machineFacts(node)}</span>
                     </span>
                 </span>
             </TableCell>
