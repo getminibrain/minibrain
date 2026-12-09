@@ -147,7 +147,12 @@ def test_the_coordinator_drains_engines_only_through_a_gateway(harness: Harness)
     known = "http://gpu-01:8300"
     backend = EngineBackend(lambda: {"qwen": [{"url": known, "pool": "rack", "state": "ready"}]}, token, http=engine)
     app = create_gateway_app(
-        "http://testserver", token, harness.settings.home / "edge", http=harness.client, backend=backend
+        "http://testserver",
+        token,
+        harness.settings.home / "edge",
+        http=harness.client,
+        backend=backend,
+        background=False,
     )
     with TestClient(app) as gateway:
         drain = GatewayDrain("http://testserver", token, http=gateway)

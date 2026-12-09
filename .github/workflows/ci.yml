@@ -78,7 +78,7 @@ jobs:
           ) &
           watcher=$!
           status=0
-          uv run pytest -q -n auto -m "not serial" --durations=30 --timeout=600 --timeout-method=thread || status=$?
+          uv run pytest -q -n auto -m "not serial" --durations=30 --timeout=600 --timeout-method=signal || status=$?
           pkill -P "$watcher" 2>/dev/null || true
           kill "$watcher" 2>/dev/null || true
           exit "$status"
