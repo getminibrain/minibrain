@@ -133,6 +133,7 @@ ROUTE_ROLES = {
     ("DELETE", "/api/datasets/{slug}/checks/{check}/dismissal"): "builder",
     ("GET", "/api/settings/data"): "builder",
     ("PUT", "/api/settings/data"): "admin",
+    ("POST", "/api/settings/data/names-model"): "admin",
     ("GET", "/api/dataset-folders"): "builder",
     ("POST", "/api/dataset-folders"): "builder",
     ("PATCH", "/api/dataset-folders/{folder_id}"): "builder",

@@ -9,6 +9,7 @@ import {
     IconRadar,
     IconServer,
     IconShieldCheck,
+    IconUserShield,
     IconWorld,
 } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -48,6 +49,7 @@ import { When } from "~/components/When";
 import { BrandMark } from "~/components/brand/BrandMark";
 import { count } from "~/lib/format";
 import { bytes, relativeTime } from "~/lib/time";
+import { NamesBadge, NamesLine } from "~/pages/settings/NamesModel";
 import { INSTALL, type Setting } from "~/pages/settings/settingsIndex";
 
 type InstallInfo = components["schemas"]["InstallInfo"];
@@ -202,6 +204,27 @@ function Software({ info }: { info: InstallInfo }) {
                 </SoftwareRow>
                 <SoftwareRow text={SOFTWARE.transformers} mark="transformers">
                     {version(software.transformers)}
+                </SoftwareRow>
+                <SoftwareRow text={SOFTWARE.presidio} mark="presidio">
+                    {version(software.presidio)}
+                </SoftwareRow>
+                <SoftwareRow text={SOFTWARE.spacy} mark="spacy">
+                    {version(software.spacy)}
+                </SoftwareRow>
+                <SoftwareRow
+                    text={SOFTWARE.namesModel}
+                    mark="names model"
+                    fallback={<IconUserShield className="text-muted-foreground" />}
+                    description={
+                        <>
+                            <NamesLine names={info.names} />{" "}
+                            <Link href="/settings/data#personal-data" className="text-primary">
+                                Open Data settings
+                            </Link>
+                        </>
+                    }
+                >
+                    <NamesBadge names={info.names} />
                 </SoftwareRow>
                 <SoftwareRow text={SOFTWARE.os} mark={software.system}>
                     <Text>{software.system}</Text>

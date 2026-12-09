@@ -18,3 +18,4 @@ demo_data/large/
 .claude/worktrees/
 minibrain-backup-*.tar
 minibrain-backup-*.tar.*
+.names-models/

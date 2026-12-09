@@ -303,6 +303,7 @@ def test_a_value_two_patterns_find_in_part_is_hidden_whole() -> None:
     assert scrubbed.rows[0][1] == "See [email address] for details"
 
 
+@pytest.mark.pii
 def test_presidio_finds_names_and_places_and_still_every_pattern(presidio: str) -> None:
     found = scanner()
     for entity, value, text in NAMES:
@@ -640,6 +641,7 @@ def test_the_presidio_path_keeps_compact_phones_and_lowercase_ibans(entity: str,
     assert [(span.entity, text[span.start : span.end]) for span in spans] == [("PERSON", "Ana"), (entity, value)]
 
 
+@pytest.mark.pii
 def test_presidio_flags_no_lookalike_as_a_pattern(presidio: str) -> None:
     found = scanner()
     for text in LOOKALIKES:

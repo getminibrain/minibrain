@@ -12,6 +12,7 @@ JOB_KIND_LABELS = {
     "index_sync": "Index sync",
     "judge": "Judging",
     "label": "Labelling",
+    "names_model": "Names model download",
     "reference": "Reference scoring",
     "sql": "SQL run",
     "repair": "Download or import again",

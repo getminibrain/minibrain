@@ -62,7 +62,6 @@ Intel, CPU-only or a specific CUDA version, set `UV_TORCH_BACKEND` or install to
 | `mlx` | The MLX engine (`mlx-lm`), Apple silicon only |
 | `llamacpp` | The llama.cpp engine, for GGUF models |
 | `qlora` | bitsandbytes, for QLoRA and 8-bit optimisers on CUDA, ROCm and Intel GPUs (Linux and Windows) |
-| `pii` | Presidio and spaCy, to find names and places in datasets; add a spaCy model too ([Personal data](../guides/data.md#personal-data)) |
 | `hsm` | The PKCS#11 client, to keep the master key in an HSM ([Key providers](../security/key-providers.md)) |
 
 ```sh

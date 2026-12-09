@@ -3429,6 +3429,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/data/names-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download a names model
+         * @description Downloads a spaCy English pipeline from Hugging Face into the pii folder of the coordinator's home, as a job, for Presidio to find names and places with. en_core_web_lg is used when both are there. Refused offline and under a network policy that does not allow Hugging Face.
+         */
+        post: operations["download_names_model_api_settings_data_names_model_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{name}/versions/{number}/card": {
         parameters: {
             query?: never;
@@ -7265,11 +7285,7 @@ export interface components {
              * @default 4
              */
             chars_per_token?: number;
-            /**
-             * Names Model
-             * @description The spaCy model Presidio finds names and places with; null when the pii extra or a model is not installed, and then personal data is found by pattern only.
-             */
-            names_model?: string | null;
+            names: components["schemas"]["NamesStatus"];
         };
         /** DataSettingsUpdate */
         DataSettingsUpdate: {
@@ -9834,6 +9850,7 @@ export interface components {
             network: components["schemas"]["InstallNetwork"];
             usage: components["schemas"]["InstallUsage"];
             observability: components["schemas"]["InstallObservability"];
+            names: components["schemas"]["NamesStatus"];
         };
         /** InstallNetwork */
         InstallNetwork: {
@@ -9917,6 +9934,10 @@ export interface components {
             torch: string | null;
             /** Transformers */
             transformers: string | null;
+            /** Presidio */
+            presidio: string | null;
+            /** Spacy */
+            spacy: string | null;
             /** System */
             system: string;
             /** Arch */
@@ -12236,6 +12257,91 @@ export interface components {
             suggestion: string;
             /** Taken */
             taken: number | string;
+        };
+        /** NamesChoiceInfo */
+        NamesChoiceInfo: {
+            /**
+             * Name
+             * @description The spaCy pipeline, such as en_core_web_lg.
+             */
+            name: string;
+            /** Version */
+            version: string;
+            /**
+             * Size Bytes
+             * @description Its files on disk once downloaded.
+             */
+            size_bytes: number;
+            /** Recommended */
+            recommended: boolean;
+            /** Downloaded */
+            downloaded: boolean;
+        };
+        /** NamesJobInfo */
+        NamesJobInfo: {
+            /** Id */
+            id: number;
+            /** Model */
+            model: string;
+            /** Status */
+            status: string;
+            /** Progress */
+            progress: number;
+            /** Error */
+            error: string | null;
+        };
+        /** NamesModelDownload */
+        NamesModelDownload: {
+            /**
+             * Model
+             * @description en_core_web_lg finds the most names and is recommended; en_core_web_sm is small and misses more.
+             * @enum {string}
+             */
+            model: "en_core_web_lg" | "en_core_web_sm";
+        };
+        /** NamesStatus */
+        NamesStatus: {
+            /**
+             * Model
+             * @description The spaCy model Presidio finds names and places with; null when there is none, and then names and places are not found or scrubbed, while the patterns still run.
+             */
+            model: string | null;
+            /** Version */
+            version?: string | null;
+            /**
+             * Path
+             * @description The model's folder.
+             */
+            path?: string | null;
+            /**
+             * Source
+             * @description download: downloaded under Settings, Data; environment: MINIBRAIN_PII_MODEL.
+             */
+            source?: ("download" | "environment") | null;
+            /**
+             * Off
+             * @description MINIBRAIN_PII_MODEL=none turns names and places off.
+             */
+            off: boolean;
+            /**
+             * Environment
+             * @description What MINIBRAIN_PII_MODEL names when it picks the model; downloads are not used.
+             */
+            environment?: string | null;
+            /**
+             * Folder
+             * @description Where downloads go, and where a copied model goes on an air-gapped install.
+             */
+            folder: string;
+            /**
+             * Offline
+             * @description MINIBRAIN_OFFLINE=1: downloads are refused.
+             */
+            offline: boolean;
+            /** Choices */
+            choices: components["schemas"]["NamesChoiceInfo"][];
+            /** @description The newest download, while it runs or once it failed. */
+            job?: components["schemas"]["NamesJobInfo"] | null;
         };
         /** NextAction */
         NextAction: {
@@ -24376,6 +24482,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MappingParsed"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_names_model_api_settings_data_names_model_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamesModelDownload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamesStatus"];
                 };
             };
             /** @description Validation Error */

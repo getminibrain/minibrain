@@ -17,6 +17,8 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import admin
 from minibrain.api.deps import LocalNodeDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.names_models import names_status
+from minibrain.api.schemas import NamesStatus
 from minibrain.api.system import database_store, storage_settings
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.engine_certificates import summary as authority_summary
@@ -68,6 +70,8 @@ class InstallSoftware(pydantic.BaseModel):
     duckdb: str | None
     torch: str | None
     transformers: str | None
+    presidio: str | None
+    spacy: str | None
     system: str
     arch: str
 
@@ -164,6 +168,7 @@ class InstallInfo(pydantic.BaseModel):
     network: InstallNetwork
     usage: InstallUsage
     observability: InstallObservability
+    names: NamesStatus
 
 
 def git_commit(git: Path) -> str | None:
@@ -213,6 +218,8 @@ def software() -> InstallSoftware:
         duckdb=library_version("duckdb"),
         torch=library_version("torch"),
         transformers=library_version("transformers"),
+        presidio=library_version("presidio-analyzer"),
+        spacy=library_version("spacy"),
         system=system_name(),
         arch=platform.machine(),
     )
@@ -407,6 +414,7 @@ def install_info(session: Session, settings: Settings, store: ArtifactStore, nod
         network=network(session, settings, store),
         usage=usage(session, settings),
         observability=observability(session),
+        names=names_status(session, settings),
     )
 
 

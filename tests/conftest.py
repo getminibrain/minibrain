@@ -33,7 +33,7 @@ from minibrain.auth.engine_calls import call_headers, call_token
 from minibrain.auth.roles import Role
 from minibrain.data.golden import golden_location
 from minibrain.data.golden_rows import scoring_splits
-from minibrain.data.personal import MODEL_ENV, installed_model, name_finder
+from minibrain.data.names_models import MODEL_ENV, ready
 from minibrain.gateway.standalone import create_gateway_app
 from minibrain.jobs.queue import SqlJobQueue
 from minibrain.ml.completion import Completion
@@ -63,6 +63,7 @@ from tests.fake_provider import FakeProvider, fake_provider
 from tests.fake_s3 import ACCESS_KEY, SECRET_KEY, FakeS3, fake_s3
 
 POSTGRES = os.environ.get("MINIBRAIN_TEST_POSTGRES_URL")
+TEST_NAMES_MODEL_ENV = "MINIBRAIN_TEST_PII_MODEL"
 NO_POSTGRES = "set MINIBRAIN_TEST_POSTGRES_URL to run against Postgres"
 needs_postgres = pytest.mark.skipif(not POSTGRES, reason=NO_POSTGRES)
 LABELS = ("billing", "bug", "account", "feature")
@@ -388,18 +389,18 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     yield
 
 
+def names_model_for_tests() -> Path | None:
+    folder = os.environ.get(TEST_NAMES_MODEL_ENV, "").strip()
+    return Path(folder).expanduser() if folder and ready(Path(folder).expanduser()) else None
+
+
 @pytest.fixture
 def presidio(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
-    monkeypatch.delenv(MODEL_ENV, raising=False)
-    installed_model.cache_clear()
-    name_finder.cache_clear()
-    model = installed_model()
-    if model is None:
-        installed_model.cache_clear()
-        pytest.skip("Presidio and a spaCy model are not installed")
-    yield model
-    installed_model.cache_clear()
-    name_finder.cache_clear()
+    folder = names_model_for_tests()
+    if folder is None:
+        pytest.skip(f"set {TEST_NAMES_MODEL_ENV} to a spaCy pipeline folder to run the real Presidio tests")
+    monkeypatch.setenv(MODEL_ENV, str(folder))
+    yield folder.name
 
 
 @pytest.fixture

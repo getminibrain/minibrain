@@ -1,4 +1,4 @@
-import { IconArchive, IconLayoutRows, IconListCheck } from "@tabler/icons-react";
+import { IconArchive, IconLayoutRows, IconListCheck, IconUserShield } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SettingsGroup, SettingsRow, Switch } from "obp-ui";
 import { type ComponentProps, useState } from "react";
@@ -10,6 +10,7 @@ import { SettingsLayout } from "~/components/SettingsLayout";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
 import { SourceBadge } from "~/components/SourceBadge";
 import { count } from "~/lib/format";
+import { NamesLine, NamesModelControl, type NamesStatus } from "~/pages/settings/NamesModel";
 import { DATA, type Setting } from "~/pages/settings/settingsIndex";
 
 type NumberKey = "row_limit" | "keep_versions" | "min_label_rows";
@@ -93,13 +94,26 @@ function MajorityShare({ value, locked }: { value: number | undefined; locked?: 
     );
 }
 
-function namesLine(data: DataSettings | undefined): string {
-    if (!data) {
-        return "";
-    }
-    return data.names_model
-        ? `Names and places: Presidio with ${data.names_model}.`
-        : "Names and places are not looked for: install the pii extra and a spaCy model.";
+function PersonalData({ names }: { names: NamesStatus | undefined }) {
+    const text = DATA.personalData.settings.namesModel;
+    return (
+        <SettingsSection
+            icon={IconUserShield}
+            anchor={DATA.personalData.anchor}
+            title={DATA.personalData.title}
+            description="Names and places need a names model; emails, phones, cards and IBANs do not."
+            docs="https://getminibrain.com/docs/guides/data#personal-data"
+        >
+            <SettingsGroup>
+                <SettingsRow
+                    anchor={text.anchor}
+                    label={text.label}
+                    description={names ? <NamesLine names={names} /> : undefined}
+                    control={names ? <NamesModelControl names={names} /> : null}
+                />
+            </SettingsGroup>
+        </SettingsSection>
+    );
 }
 
 function ChecksSettings({ data }: { data: DataSettings | undefined }) {
@@ -133,11 +147,7 @@ function ChecksSettings({ data }: { data: DataSettings | undefined }) {
                         toggle
                         disabled={Boolean(locked)}
                         label={check.text.label}
-                        description={
-                            check.name === "personal_data"
-                                ? `${check.text.description} ${namesLine(data)}`
-                                : check.text.description
-                        }
+                        description={check.text.description}
                         error={changed === check.name ? errorMessage(save.error) : undefined}
                         control={
                             <>
@@ -180,6 +190,7 @@ export function DataSettingsPage() {
         >
             <ErrorLine error={settings.error} onRetry={settings.refetch} />
             <SettingsSections>
+                <PersonalData names={data?.names} />
                 <SettingsSection
                     icon={IconLayoutRows}
                     anchor={DATA.versionSize.anchor}

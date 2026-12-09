@@ -879,6 +879,48 @@ class MappingUpdate(BaseModel):
 CheckName = Literal["duplicates", "conflicts", "balance", "leakage", "length", "personal_data", "near_duplicates"]
 
 
+class NamesChoiceInfo(BaseModel):
+    name: str = Field(description="The spaCy pipeline, such as en_core_web_lg.")
+    version: str
+    size_bytes: int = Field(description="Its files on disk once downloaded.")
+    recommended: bool
+    downloaded: bool
+
+
+class NamesJobInfo(BaseModel):
+    id: int
+    model: str
+    status: str
+    progress: float
+    error: str | None
+
+
+class NamesStatus(BaseModel):
+    model: str | None = Field(
+        description="The spaCy model Presidio finds names and places with; null when there is none, and then names "
+        "and places are not found or scrubbed, while the patterns still run."
+    )
+    version: str | None = None
+    path: str | None = Field(default=None, description="The model's folder.")
+    source: Literal["download", "environment"] | None = Field(
+        default=None, description="download: downloaded under Settings, Data; environment: MINIBRAIN_PII_MODEL."
+    )
+    off: bool = Field(description="MINIBRAIN_PII_MODEL=none turns names and places off.")
+    environment: str | None = Field(
+        default=None, description="What MINIBRAIN_PII_MODEL names when it picks the model; downloads are not used."
+    )
+    folder: str = Field(description="Where downloads go, and where a copied model goes on an air-gapped install.")
+    offline: bool = Field(description="MINIBRAIN_OFFLINE=1: downloads are refused.")
+    choices: list[NamesChoiceInfo]
+    job: NamesJobInfo | None = Field(default=None, description="The newest download, while it runs or once it failed.")
+
+
+class NamesModelDownload(BaseModel):
+    model: Literal["en_core_web_lg", "en_core_web_sm"] = Field(
+        description="en_core_web_lg finds the most names and is recommended; en_core_web_sm is small and misses more."
+    )
+
+
 class DataSettings(BaseModel):
     row_limit: int = Field(ge=100, le=50_000_000)
     keep_versions: int = Field(ge=0, le=1000)
@@ -888,11 +930,7 @@ class DataSettings(BaseModel):
     locked: dict[str, str] = Field(default_factory=dict)
     long_tokens: int = Field(default=LONG_TOKENS, description="Inputs past this many tokens are long; not editable.")
     chars_per_token: int = Field(default=CHARS_PER_TOKEN, description="Characters a token, to estimate input length.")
-    names_model: str | None = Field(
-        default=None,
-        description="The spaCy model Presidio finds names and places with; null when the pii extra or a model is "
-        "not installed, and then personal data is found by pattern only.",
-    )
+    names: NamesStatus
 
 
 class DataSettingsUpdate(BaseModel):

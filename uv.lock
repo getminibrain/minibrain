@@ -1286,6 +1286,7 @@ dependencies = [
     { name = "opentelemetry-sdk" },
     { name = "packaging" },
     { name = "peft" },
+    { name = "presidio-analyzer" },
     { name = "psutil" },
     { name = "pyarrow" },
     { name = "pypdf" },
@@ -1293,6 +1294,7 @@ dependencies = [
     { name = "python-multipart" },
     { name = "regex" },
     { name = "s3fs" },
+    { name = "spacy" },
     { name = "sqlalchemy" },
     { name = "torch" },
     { name = "transformers" },
@@ -1309,10 +1311,6 @@ llamacpp = [
 ]
 mlx = [
     { name = "mlx-lm", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
-]
-pii = [
-    { name = "presidio-analyzer" },
-    { name = "spacy" },
 ]
 postgres = [
     { name = "psycopg", extra = ["binary"] },
@@ -1360,7 +1358,7 @@ requires-dist = [
     { name = "opentelemetry-sdk", specifier = ">=1.45.1" },
     { name = "packaging" },
     { name = "peft" },
-    { name = "presidio-analyzer", marker = "extra == 'pii'", specifier = ">=2.2.366" },
+    { name = "presidio-analyzer", specifier = ">=2.2.366" },
     { name = "psutil" },
     { name = "psycopg", extras = ["binary"], marker = "extra == 'postgres'", specifier = ">=3.3.6" },
     { name = "pyarrow", specifier = ">=26.0.0" },
@@ -1370,14 +1368,14 @@ requires-dist = [
     { name = "python-multipart", specifier = ">=0.0.32" },
     { name = "regex", specifier = ">=2026.9.29" },
     { name = "s3fs", specifier = ">=2026.7.0" },
-    { name = "spacy", marker = "extra == 'pii'", specifier = ">=3.8.17,<3.8.19" },
+    { name = "spacy", specifier = ">=3.8.17,<3.8.19" },
     { name = "sqlalchemy", specifier = ">=2.1.6" },
     { name = "torch" },
     { name = "transformers" },
     { name = "trl" },
     { name = "uvicorn" },
 ]
-provides-extras = ["postgres", "mlx", "llamacpp", "qlora", "hsm", "pii"]
+provides-extras = ["postgres", "mlx", "llamacpp", "qlora", "hsm"]
 
 [package.metadata.requires-dev]
 dev = [

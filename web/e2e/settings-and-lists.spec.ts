@@ -97,3 +97,45 @@ test("usage statistics show the last send in a dialog, not on the page", async (
     await expect(dialog.getByText('"0b5c"')).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Copy the payload" })).toBeVisible();
 });
+
+test("Settings › Data says no names model is set up and downloads the recommended one", async ({
+    page,
+}) => {
+    await signedInAdmin(page.request);
+    let asked: unknown = null;
+    await page.route("**/api/settings/data/names-model", async (route) => {
+        asked = route.request().postDataJSON();
+        const settings = await (await page.request.get("/api/settings/data")).json();
+        const job = {
+            id: 1,
+            model: "en_core_web_lg",
+            status: "running",
+            progress: 0.4,
+            error: null,
+        };
+        await route.fulfill({ status: 202, json: { ...settings.names, job } });
+    });
+    await page.goto("/settings/data");
+    const section = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: "Personal data" }) });
+    await expect(section.getByText("Not set up")).toBeVisible();
+    await expect(section.getByText(/names and places are not found or scrubbed/)).toBeVisible();
+    await section.getByRole("button", { name: "Download" }).click();
+    const dialog = page.getByRole("dialog", { name: "Download a names model" });
+    const large = dialog.getByRole("radio", { name: /en_core_web_lg/ });
+    await expect(large).toBeChecked();
+    await expect(dialog.getByRole("radio", { name: /en_core_web_sm/ })).toBeVisible();
+    await expect(dialog.getByText("Recommended")).toBeVisible();
+    await dialog.getByRole("button", { name: "Download" }).click();
+    await expect(dialog).toBeHidden();
+    expect(asked).toEqual({ model: "en_core_web_lg" });
+    await page.goto("/settings/install");
+    const software = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: "Software" }) });
+    await expect(software).toContainText("Presidio");
+    await expect(software).toContainText("spaCy");
+    await expect(software).toContainText("Names model");
+    await expect(software.getByText("Not set up")).toBeVisible();
+});

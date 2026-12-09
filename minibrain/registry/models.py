@@ -79,6 +79,7 @@ class JobKind(StrEnum):
     GENERAL = "general"
     LABEL = "label"
     INDEX_SYNC = "index_sync"
+    NAMES_MODEL = "names_model"
 
 
 class BaseModelStatus(StrEnum):

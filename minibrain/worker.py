@@ -56,9 +56,11 @@ MODULES: dict[str, str] = {
     JobKind.SQL: "minibrain.sql.job",
     JobKind.GENERAL: "minibrain.ml.general",
     JobKind.LABEL: "minibrain.labelling.job",
+    JobKind.NAMES_MODEL: "minibrain.data.names_download",
 }
 PASSTHROUGH_KINDS = (
     JobKind.DOWNLOAD,
+    JobKind.NAMES_MODEL,
     JobKind.IMPORT,
     JobKind.CATALOG_SYNC,
     JobKind.VERIFY,
@@ -76,6 +78,7 @@ PRUNE_SECONDS = 600.0
 GPU_KINDS = [JobKind.TRAIN, JobKind.EVAL, JobKind.JUDGE, JobKind.EXPORT, JobKind.GENERAL]
 COORDINATOR_KINDS = [
     JobKind.DOWNLOAD,
+    JobKind.NAMES_MODEL,
     JobKind.IMPORT,
     JobKind.CATALOG_SYNC,
     JobKind.VERIFY,

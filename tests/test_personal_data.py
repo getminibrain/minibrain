@@ -1,15 +1,15 @@
 import json
+from pathlib import Path
 
 import pytest
 
 from minibrain.data import personal
 from minibrain.data.checks import CheckLimits, Finding, run_checks
+from minibrain.data.names_models import MODEL_ENV, names_model
 from minibrain.data.personal import (
-    MODEL_ENV,
     Recogniser,
     Scanner,
     checked_recognisers,
-    installed_model,
     name_finder,
     scanner,
 )
@@ -95,23 +95,23 @@ def test_a_pattern_that_runs_too_long_is_stopped(monkeypatch: pytest.MonkeyPatch
 
 
 def test_patterns_work_offline_without_presidio(no_network: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(personal, "name_finder", lambda: None)
+    monkeypatch.setattr(personal, "name_finder", lambda _home: None)
     found = scanner([Recogniser("CUSTOMER_ID", r"CUST-\d{6}")]).spans(["CUST-004512 wrote from ana@corp.io"])
     assert [span.entity for span in found[0]] == ["CUSTOMER_ID", "EMAIL_ADDRESS"]
 
 
-def test_no_model_means_no_names_and_nothing_is_downloaded(monkeypatch: pytest.MonkeyPatch, no_network: None) -> None:
+def test_no_model_means_no_names_and_nothing_is_downloaded(
+    monkeypatch: pytest.MonkeyPatch, no_network: None, tmp_path: Path
+) -> None:
     monkeypatch.setenv(MODEL_ENV, "en_core_web_not_installed")
-    installed_model.cache_clear()
-    name_finder.cache_clear()
-    try:
-        assert installed_model() is None and name_finder() is None
-        assert scanner().spans(["John Smith lives in Leeds"]) == [[]]
-    finally:
-        installed_model.cache_clear()
-        name_finder.cache_clear()
+    assert names_model(tmp_path) is None and name_finder(tmp_path) is None
+    assert scanner(home=tmp_path).spans(["John Smith lives in Leeds"]) == [[]]
+    monkeypatch.delenv(MODEL_ENV)
+    assert names_model(tmp_path) is None
+    assert not (tmp_path / "pii").exists()
 
 
+@pytest.mark.pii
 def test_presidio_finds_names_and_places_offline(presidio: str, no_network: None) -> None:
     text = "Hi, I am John Smith from London. Mail me at john@corp.io"
     found = scanner().spans([text])[0]
@@ -119,6 +119,7 @@ def test_presidio_finds_names_and_places_offline(presidio: str, no_network: None
     assert "John Smith" in [text[span.start : span.end] for span in found if span.entity == "PERSON"]
 
 
+@pytest.mark.pii
 def test_presidio_names_in_the_report(presidio: str) -> None:
     rows: Pairs = [("John Smith from London called", "billing"), ("all good", "bug")]
     finding = run_checks(rows, None, CheckLimits(), only=("personal_data",), scan=scanner())[-1]

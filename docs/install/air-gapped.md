@@ -127,6 +127,21 @@ Import it like a base model. Files that match the catalogue's pinned revision ar
 pick it under the model's **Index** tab › **How it answers** › **Embedding model** when its key is not the default
 `granite-embedding-30m-english` ([Answer](../guides/answer.md#the-embedding-model)).
 
+## Carry the names model
+
+Names and places in personal data need a spaCy model ([Personal data](../guides/data.md#personal-data)). Download it on
+a connected install under **Settings › Data › Personal data**, or straight from Hugging Face at the revision minibrain
+pins:
+
+```sh
+hf download spacy/en_core_web_lg --revision 557bf758b8b070251eef3a62dd5442e72e72e2ce \
+  --exclude '*.whl' --local-dir en_core_web_lg
+```
+
+Copy the folder into `pii/` in the coordinator's home folder (`/data/pii/en_core_web_lg` in Docker). Settings › Data
+shows it once it is there; no restart needed. For `en_core_web_sm`, the revision is
+`8fb6f8155286360bf5486fe399e2738d1df7ded2`. `MINIBRAIN_PII_MODEL` can name a folder elsewhere instead.
+
 ## Carry the DuckDB extensions
 
 S3, Postgres, Iceberg and Delta Lake sources need DuckDB extensions. The Docker image already has them; native

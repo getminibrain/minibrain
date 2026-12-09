@@ -1,13 +1,14 @@
 import logging
-import os
+import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
-from importlib.util import find_spec
+from pathlib import Path
 from typing import Any
 
 import regex
 
+from minibrain.data.names_models import names_model
 from minibrain.data.patterns import matches
 from minibrain.data.sources import SourceError
 
@@ -27,11 +28,8 @@ LABELS = {
     "IBAN_CODE": "IBAN",
 }
 BUILT_IN = tuple(LABELS)
-MODELS = ("en_core_web_lg", "en_core_web_md", "en_core_web_sm")
-MODEL_ENV = "MINIBRAIN_PII_MODEL"
-NO_MODEL = "none"
-MODEL_NAME = regex.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 LANGUAGE = "en"
+OLDER_PIPELINE = r"\[W095\]"
 UNUSED_PIPES = ["parser", "lemmatizer", "tagger", "attribute_ruler", "senter", "morphologizer"]
 NAME_SCORE = 0.5
 BATCH = 64
@@ -144,29 +142,23 @@ def merged(spans: Iterable[Span]) -> list[Span]:
     return kept
 
 
-@cache
-def installed_model() -> str | None:
-    if find_spec("presidio_analyzer") is None or find_spec("spacy") is None:
-        return None
-    wanted = os.environ.get(MODEL_ENV, "").strip()
-    if wanted.lower() == NO_MODEL:
-        return None
-    if wanted and not MODEL_NAME.fullmatch(wanted):
-        log.warning("%s=%s is not a spaCy package name; names and places are not looked for", MODEL_ENV, wanted)
-        return None
-    names = (wanted,) if wanted else MODELS
-    return next((name for name in names if find_spec(name) is not None), None)
+def pipeline(path: Path) -> Any:
+    import spacy
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message=OLDER_PIPELINE)
+        return spacy.load(path, exclude=UNUSED_PIPES)
 
 
 class NameFinder:
-    def __init__(self, model: str) -> None:
-        import spacy
+    def __init__(self, path: Path) -> None:
         from presidio_analyzer import AnalyzerEngine, BatchAnalyzerEngine, RecognizerRegistry
         from presidio_analyzer.nlp_engine import SpacyNlpEngine
         from presidio_analyzer.predefined_recognizers import SpacyRecognizer
 
+        model = path.name
         engine = SpacyNlpEngine(models=[{"lang_code": LANGUAGE, "model_name": model}])
-        engine.nlp = {LANGUAGE: spacy.load(model, exclude=UNUSED_PIPES)}
+        engine.nlp = {LANGUAGE: pipeline(path)}
         registry = RecognizerRegistry(supported_languages=[LANGUAGE])
         registry.add_recognizer(SpacyRecognizer(supported_entities=list(NAME_ENTITIES)))
         analyzer = AnalyzerEngine(nlp_engine=engine, registry=registry, supported_languages=[LANGUAGE])
@@ -185,17 +177,19 @@ class NameFinder:
 
 
 @cache
-def name_finder() -> NameFinder | None:
-    model = installed_model()
-    if model is None:
-        return None
+def finder_at(path: Path) -> NameFinder | None:
     try:
-        return NameFinder(model)
+        return NameFinder(path)
     except (ImportError, OSError, ValueError) as error:
         log.warning(
-            "Presidio could not load the spaCy model %s, so names and places are not looked for: %s", model, error
+            "Presidio could not load the spaCy model in %s, so names and places are not looked for: %s", path, error
         )
         return None
+
+
+def name_finder(home: Path | None) -> NameFinder | None:
+    found = names_model(home)
+    return finder_at(found.path) if found is not None else None
 
 
 @dataclass(frozen=True)
@@ -236,8 +230,8 @@ def within(texts: Sequence[str], chars: int) -> int:
     return len(texts)
 
 
-def scanner(recognisers: Sequence[Recogniser] = (), names: bool = True) -> Scanner:
-    return Scanner(tuple(recognisers), name_finder() if names else None)
+def scanner(recognisers: Sequence[Recogniser] = (), names: bool = True, home: Path | None = None) -> Scanner:
+    return Scanner(tuple(recognisers), name_finder(home) if names else None)
 
 
 def replaced(text: str, spans: Sequence[Span], value: Any) -> str:

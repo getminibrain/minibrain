@@ -84,10 +84,16 @@ export function useDatasetVersionRows(id: number | null | undefined, rows: numbe
     });
 }
 
+const NAMES_POLL_MS = 2000;
+
 export function useDataSettings() {
     return useQuery({
         queryKey: dataKeys.settings,
         queryFn: () => unwrap(api.GET("/api/settings/data")),
+        refetchInterval: (query) =>
+            ["queued", "running"].includes(query.state.data?.names.job?.status ?? "")
+                ? NAMES_POLL_MS
+                : false,
     });
 }
 

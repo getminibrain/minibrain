@@ -4,6 +4,7 @@ from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from html.parser import HTMLParser
+from pathlib import Path
 from typing import Any
 
 from minibrain.data.fakes import Faker
@@ -44,7 +45,7 @@ BLOCKS = frozenset(
 )
 SKIPPED = frozenset({"script", "style", "noscript", "template", "head"})
 SEPARATORS = ("\n\n", "\n", ". ", " ")
-NAMES_UNSEEN = "Names and places are not looked for: Presidio or a spaCy model is not installed."
+NAMES_UNSEEN = "Names and places are not looked for: no names model is downloaded under Settings, Data."
 
 Step = dict[str, Any]
 
@@ -341,7 +342,7 @@ def pii_scrub(rows: list[Row], config: Step, context: "Context") -> tuple[list[R
         return rows, "Every kind of personal data is kept."
     names = any(entity in NAME_ENTITIES for entity in actions)
     custom = [item for item in context.recognisers if item.name in actions]
-    found = scanner(custom, names=names)
+    found = scanner(custom, names=names, home=context.home)
     texts = [texts_of(row) for row in rows]
     every = [text for group in texts for text in group]
     flat = found.spans(every)
@@ -388,6 +389,7 @@ def dedupe_near(rows: list[Row], config: Step, _context: "Context") -> tuple[lis
 class Context:
     faker: Faker
     recognisers: tuple[Recogniser, ...] = ()
+    home: Path | None = None
 
 
 RUNNERS: dict[str, Callable[[list[Row], Step, Context], tuple[list[Row], str]]] = {

@@ -155,7 +155,7 @@ def checked(
         load_limits(session).checks(),
         labelled=bool(summary.labels),
         examples=summary.examples,
-        scan=scanner(recognisers),
+        scan=scanner(recognisers, home=settings.home),
         faked=faked,
     )
     stop = blocking(findings)
@@ -231,7 +231,7 @@ def faked_kinds(steps: list[dict[str, Any]] | None) -> list[str]:
 
 
 def step_context(settings: Settings, recognisers: list[dict[str, str]] | None) -> Context:
-    return Context(faker=Faker(settings.secret(FAKE_KEY)), recognisers=recognisers_of(recognisers))
+    return Context(faker=Faker(settings.secret(FAKE_KEY)), recognisers=recognisers_of(recognisers), home=settings.home)
 
 
 def stepped(settings: Settings, dataset: Dataset, target: Path, limit: int) -> list[dict[str, Any]] | None:

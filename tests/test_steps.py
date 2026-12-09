@@ -145,7 +145,7 @@ def test_pii_scrub_keeps_rows_when_every_kind_is_kept() -> None:
 
 
 def test_pii_scrub_says_names_are_not_looked_for_without_presidio(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("minibrain.data.personal.name_finder", lambda: None)
+    monkeypatch.setattr("minibrain.data.personal.name_finder", lambda _home: None)
     found = run([pair("John Smith wrote in", "billing")], {"step": "pii_scrub", "actions": {"PERSON": "fake"}})
     assert found.rows[0][1] == "John Smith wrote in"
     assert "Names and places are not looked for" in found.effects[0].detail

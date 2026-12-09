@@ -487,7 +487,7 @@ you can judge what it found before you choose what **Scrub personal data** does 
 |---|---|
 | Email addresses, phone numbers, card numbers (Luhn-checked), IBANs (checksum-checked) | Patterns, always |
 | Your own patterns, such as `CUSTOMER_ID` | A regular expression you add under **Steps › Your patterns** |
-| Names and places | Presidio with a spaCy language model, when they are installed |
+| Names and places | Presidio with a names model, a spaCy language model downloaded under **Settings › Data** |
 
 - Phone numbers are found written with spaces, dashes, dots or brackets, in groups of up to 8 digits after a national
   0 (`0151 12345678`, `030 12345678`), with a `+` or `00` country code (`+49 15112345678`, `0049 151 12345678`), or
@@ -505,21 +505,22 @@ you can judge what it found before you choose what **Scrub personal data** does 
 - Your patterns belong to the dataset, so every model on it shares them. Each is a name (letters, digits and
   underscores, such as `EMPLOYEE_ID`) and a regular expression for one value, such as `CUST-\d{6}`. A pattern that
   takes too long on a row stops the version with its name.
-- Names and places need the `pii` extra, which adds Presidio and spaCy, and a spaCy English model. Neither is in the
-  Docker image or a plain install. On a connected machine, in the environment minibrain runs from:
+- Names and places need a names model: a spaCy English pipeline Presidio runs. Presidio and spaCy come with every
+  install; the model does not. An admin downloads it under **Settings › Data › Personal data** › **Download**, as a job
+  from Hugging Face into `pii/` in the coordinator's home folder:
 
-  ```sh
-  pip install 'minibrain[pii]'
-  python -m spacy download en_core_web_lg
-  ```
+  | Model | Size | Finds |
+  |---|---|---|
+  | `en_core_web_lg` | 620 MB | The most names; Presidio's default and the recommended one |
+  | `en_core_web_sm` | 15 MB | Fewer names, faster |
 
-  With `uv tool install`, add the model's wheel to the tool:
-  `uv tool install --python 3.12 'minibrain[pii]' --with https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl`.
-
-  minibrain uses the first of `en_core_web_lg`, `en_core_web_md` and `en_core_web_sm` it finds, or the one
-  `MINIBRAIN_PII_MODEL` names (`none` turns names off). It never downloads a model itself, so it works offline once
-  the model is installed: on an [air-gapped install](../install/air-gapped.md), add the model's wheel to the wheels
-  you carry across. Settings › Data and the steps panel say which model is in use.
+  Until one is there, the badge reads **Not set up** and names and places are not found or scrubbed; the patterns
+  still run. minibrain uses `en_core_web_lg` when both are downloaded. `MINIBRAIN_PII_MODEL` names another folder or
+  model, and `none` turns names off. Offline, copy the folder across instead
+  ([Air-gapped installs](../install/air-gapped.md#carry-the-names-model)). Settings › Data, **Settings › This install
+  › Software** and the steps panel say which model is in use.
+- Street names, house numbers and postcodes are not found: a scrubbed address keeps its street line and loses its
+  town or city.
 - A version looks for names and places in its first 200,000 characters of input and says how many rows that covered;
   the patterns read every row. Scrubbing names or places reads every row through the model, which takes minutes on
   large datasets. The editor's **Quality** tab uses the patterns only.

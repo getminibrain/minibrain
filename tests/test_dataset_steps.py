@@ -233,4 +233,4 @@ def test_a_dataset_and_its_versions_preview_as_its_model_trains(harness: Harness
 
 
 def test_data_settings_say_which_model_finds_names(harness: Harness) -> None:
-    assert harness.client.get("/api/settings/data").json()["names_model"] is None
+    assert harness.client.get("/api/settings/data").json()["names"]["model"] is None

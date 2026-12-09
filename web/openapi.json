@@ -10960,6 +10960,48 @@
         }
       }
     },
+    "/api/settings/data/names-model": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Download a names model",
+        "description": "Downloads a spaCy English pipeline from Hugging Face into the pii folder of the coordinator's home, as a job, for Presidio to find names and places with. en_core_web_lg is used when both are there. Refused offline and under a network policy that does not allow Hugging Face.",
+        "operationId": "download_names_model_api_settings_data_names_model_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamesModelDownload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamesStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/models/{name}/versions/{number}/card": {
       "get": {
         "tags": [
@@ -22799,23 +22841,15 @@
             "description": "Characters a token, to estimate input length.",
             "default": 4
           },
-          "names_model": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Names Model",
-            "description": "The spaCy model Presidio finds names and places with; null when the pii extra or a model is not installed, and then personal data is found by pattern only."
+          "names": {
+            "$ref": "#/components/schemas/NamesStatus"
           }
         },
         "type": "object",
         "required": [
           "row_limit",
-          "keep_versions"
+          "keep_versions",
+          "names"
         ],
         "title": "DataSettings"
       },
@@ -30025,6 +30059,9 @@
           },
           "observability": {
             "$ref": "#/components/schemas/InstallObservability"
+          },
+          "names": {
+            "$ref": "#/components/schemas/NamesStatus"
           }
         },
         "type": "object",
@@ -30035,7 +30072,8 @@
           "compute",
           "network",
           "usage",
-          "observability"
+          "observability",
+          "names"
         ],
         "title": "InstallInfo"
       },
@@ -30305,6 +30343,28 @@
             ],
             "title": "Transformers"
           },
+          "presidio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presidio"
+          },
+          "spacy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spacy"
+          },
           "system": {
             "type": "string",
             "title": "System"
@@ -30322,6 +30382,8 @@
           "duckdb",
           "torch",
           "transformers",
+          "presidio",
+          "spacy",
           "system",
           "arch"
         ],
@@ -36808,6 +36870,208 @@
           "taken"
         ],
         "title": "NameTakenInfo"
+      },
+      "NamesChoiceInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The spaCy pipeline, such as en_core_web_lg."
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes",
+            "description": "Its files on disk once downloaded."
+          },
+          "recommended": {
+            "type": "boolean",
+            "title": "Recommended"
+          },
+          "downloaded": {
+            "type": "boolean",
+            "title": "Downloaded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "size_bytes",
+          "recommended",
+          "downloaded"
+        ],
+        "title": "NamesChoiceInfo"
+      },
+      "NamesJobInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "progress": {
+            "type": "number",
+            "title": "Progress"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "model",
+          "status",
+          "progress",
+          "error"
+        ],
+        "title": "NamesJobInfo"
+      },
+      "NamesModelDownload": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "enum": [
+              "en_core_web_lg",
+              "en_core_web_sm"
+            ],
+            "title": "Model",
+            "description": "en_core_web_lg finds the most names and is recommended; en_core_web_sm is small and misses more."
+          }
+        },
+        "type": "object",
+        "required": [
+          "model"
+        ],
+        "title": "NamesModelDownload"
+      },
+      "NamesStatus": {
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "The spaCy model Presidio finds names and places with; null when there is none, and then names and places are not found or scrubbed, while the patterns still run."
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path",
+            "description": "The model's folder."
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "download",
+                  "environment"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "download: downloaded under Settings, Data; environment: MINIBRAIN_PII_MODEL."
+          },
+          "off": {
+            "type": "boolean",
+            "title": "Off",
+            "description": "MINIBRAIN_PII_MODEL=none turns names and places off."
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment",
+            "description": "What MINIBRAIN_PII_MODEL names when it picks the model; downloads are not used."
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder",
+            "description": "Where downloads go, and where a copied model goes on an air-gapped install."
+          },
+          "offline": {
+            "type": "boolean",
+            "title": "Offline",
+            "description": "MINIBRAIN_OFFLINE=1: downloads are refused."
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/NamesChoiceInfo"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamesJobInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The newest download, while it runs or once it failed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "off",
+          "folder",
+          "offline",
+          "choices"
+        ],
+        "title": "NamesStatus"
       },
       "NextAction": {
         "properties": {

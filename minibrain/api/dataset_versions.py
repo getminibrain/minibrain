@@ -17,6 +17,7 @@ from minibrain.api.data import (
     viewpoint,
 )
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
+from minibrain.api.names_models import names_status
 from minibrain.api.schemas import (
     ChangeCounts,
     ChangedRowInfo,
@@ -50,7 +51,6 @@ from minibrain.data.dataset_versions import (
 )
 from minibrain.data.diff import CHANGE_KINDS, ChangeKind, changed_rows, compare
 from minibrain.data.limits import DataLimits, load_limits, save_limits
-from minibrain.data.personal import installed_model
 from minibrain.data.schema_changes import (
     column_changes,
     usage_of,
@@ -66,6 +66,7 @@ from minibrain.data.transcripts import SHOWN, transcripts
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import DatasetVersion
 from minibrain.registry.service import NotFoundError
+from minibrain.settings import Settings
 
 router = APIRouter(prefix="/api")
 
@@ -240,10 +241,11 @@ def diff_dataset_version_rows(
     )
 
 
-def data_settings(limits: DataLimits) -> DataSettings:
+def data_settings(session: Session, settings: Settings, limits: DataLimits) -> DataSettings:
     locked = provision.provided("data").sources
+    names = names_status(session, settings)
     return DataSettings.model_validate(
-        asdict(limits) | {"checks_off": list(limits.checks_off), "locked": locked, "names_model": installed_model()}
+        asdict(limits) | {"checks_off": list(limits.checks_off), "locked": locked, "names": names}
     )
 
 
@@ -272,8 +274,8 @@ def restore_check(slug: str, check: CheckName, session: SessionDep) -> None:
 
 
 @router.get("/settings/data", dependencies=[Depends(builder)], summary="Read data settings")
-def read_data_settings(session: SessionDep) -> DataSettings:
-    return data_settings(load_limits(session))
+def read_data_settings(session: SessionDep, settings: SettingsDep) -> DataSettings:
+    return data_settings(session, settings, load_limits(session))
 
 
 @router.put("/settings/data", dependencies=[Depends(admin)], summary="Change data settings")
@@ -281,4 +283,4 @@ def update_data_settings(body: DataSettingsUpdate, session: SessionDep, settings
     limits = save_limits(session, body.model_dump(exclude_none=True))
     cleanup(session, settings)
     session.commit()
-    return data_settings(limits)
+    return data_settings(session, settings, limits)

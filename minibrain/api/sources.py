@@ -52,6 +52,7 @@ from minibrain.data.delta import DELTA
 from minibrain.data.demo_data import add_demo, add_demo_data, available_demos, is_demo
 from minibrain.data.folders import allowed_roots
 from minibrain.data.https_json import HTTPS_SOURCE
+from minibrain.data.names_models import names_model
 from minibrain.data.remote import REMOTE_KINDS
 from minibrain.data.removal import remove_source
 from minibrain.data.runs import cancel
@@ -463,7 +464,13 @@ def any_query_shape(
 ) -> QueryShapeInfo:
     sources = sources_in(session, body.sql)
     with previewing(body.run):
-        return shape_of_query(session, tables_of(settings, store, sources), body.sql, recognisers=body.recognisers)
+        return shape_of_query(
+            session,
+            tables_of(settings, store, sources),
+            body.sql,
+            recognisers=body.recognisers,
+            names_later=names_model(settings.home) is not None,
+        )
 
 
 @router.delete(

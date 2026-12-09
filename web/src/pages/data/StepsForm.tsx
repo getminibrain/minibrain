@@ -270,7 +270,7 @@ export function StepsForm({
                     <span className="text-sm text-muted-foreground">
                         {namesModel
                             ? `Names and places with Presidio (${namesModel}), the rest by pattern`
-                            : "By pattern; names and places need Presidio"}
+                            : "By pattern; names and places need a names model (Settings, Data)"}
                     </span>
                 </FormRow>
                 {scrub &&

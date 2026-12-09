@@ -88,7 +88,8 @@ from minibrain.data.mapping import (
     shown_as_columns,
     stored,
 )
-from minibrain.data.personal import checked_recognisers, installed_model, scanner, stored_recognisers
+from minibrain.data.names_models import names_model
+from minibrain.data.personal import checked_recognisers, scanner, stored_recognisers
 from minibrain.data.remote import REMOTE_KINDS
 from minibrain.data.removal import remove_dataset
 from minibrain.data.runs import PREVIEW_SLOTS, PREVIEW_WAIT_SECONDS, RUNS_PER_PAGE, PreviewsBusy, running
@@ -418,7 +419,11 @@ def first_example(rows: Sequence[ExampleRow]) -> list[ChatMessage]:
 
 
 def quick_checks(
-    found: QueryShape, session: Session, dismissed: dict[str, str], recognisers: Sequence[RecogniserInfo] = ()
+    found: QueryShape,
+    session: Session,
+    dismissed: dict[str, str],
+    recognisers: Sequence[RecogniserInfo] = (),
+    names_later: bool = False,
 ) -> list[CheckInfo]:
     quality = found.quality
     kept = quality.rows - quality.empty - quality.duplicates if quality is not None else 0
@@ -433,7 +438,7 @@ def quick_checks(
         text_budget=QUICK_TEXT_CHARS,
         label_counts=counts,
         scan=scanner(checked_recognisers([item.model_dump() for item in recognisers]), names=False),
-        names_later=installed_model() is not None,
+        names_later=names_later,
     )
     return [
         CheckInfo.model_validate(item | {"dismissed": dismissed.get(str(item["check"])) == item["signature"]})
@@ -448,6 +453,7 @@ def shape_of_query(
     aliases: dict[str, str] | None = None,
     dismissed: dict[str, str] | None = None,
     recognisers: Sequence[RecogniserInfo] = (),
+    names_later: bool = False,
 ) -> QueryShapeInfo:
     found = query_shape(tables, sql, SHAPE_LIMITS, aliases)
     quality = found.quality
@@ -461,7 +467,7 @@ def shape_of_query(
         missing=[],
         quality=QualityInfo.model_validate(quality, from_attributes=True),
         largest_share=quality.largest_label / usable if usable else None,
-        checks=quick_checks(found, session, dismissed or {}, recognisers),
+        checks=quick_checks(found, session, dismissed or {}, recognisers, names_later),
         example=chat_example(*found.example),
         checked=len(found.checked),
     )
@@ -769,6 +775,7 @@ def dataset_query_shape(
             aliases_for(dataset.sources),
             dataset.dismissed or {},
             body.recognisers,
+            names_model(settings.home) is not None,
         )
 
 
@@ -795,6 +802,7 @@ def transcripts_info(
     context = Context(
         faker=Faker(settings.secret(FAKE_KEY)),
         recognisers=checked_recognisers([item.model_dump() for item in body.recognisers]),
+        home=settings.home,
     )
     applied = apply_steps(raw, steps, context)
     view = viewpoint(session, applied.rows, body.preset, body.model, dataset)

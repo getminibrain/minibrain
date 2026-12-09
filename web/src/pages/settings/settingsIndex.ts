@@ -686,6 +686,24 @@ const AUDIT = {
 };
 
 export const DATA = {
+    personalData: section("Personal data", {
+        namesModel: aka(
+            ["pii", "presidio", "spacy"],
+            setting(
+                "Names model",
+                "The spaCy model Presidio finds names and places with. Without one, names and places are not scrubbed.",
+                [
+                    "names",
+                    "places",
+                    "en_core_web_lg",
+                    "en_core_web_sm",
+                    "download",
+                    "gdpr",
+                    "privacy",
+                ],
+            ),
+        ),
+    }),
     versionSize: section("Version size", {
         rowLimit: aka(
             ["row limit"],
@@ -734,7 +752,7 @@ export const DATA = {
             ["pii"],
             setting(
                 "Personal data",
-                "Emails, phone numbers, card numbers, IBANs and your own patterns; names and places too when Presidio is installed. Detection reduces risk and is not a guarantee.",
+                "Emails, phone numbers, card numbers, IBANs and your own patterns; names and places too with a names model. Detection reduces risk and is not a guarantee.",
                 ["pii", "gdpr", "privacy", "email", "phone", "presidio", "names"],
             ),
         ),
@@ -961,6 +979,20 @@ export const INSTALL = {
             "hugging face",
             "version",
         ]),
+        presidio: setting("Presidio", "The Presidio version that finds personal data.", [
+            "pii",
+            "version",
+        ]),
+        spacy: setting("spaCy", "The spaCy version Presidio runs its names model on.", [
+            "pii",
+            "nlp",
+            "version",
+        ]),
+        namesModel: setting(
+            "Names model",
+            "The spaCy model Presidio finds names and places with; downloaded under Settings, Data.",
+            ["pii", "presidio", "en_core_web_lg", "en_core_web_sm", "names", "places"],
+        ),
         os: setting("Operating system", "The server's operating system.", [
             "os",
             "linux",

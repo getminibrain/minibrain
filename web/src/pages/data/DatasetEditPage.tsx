@@ -540,7 +540,7 @@ function DatasetWorkbench({
                             </p>
                             <StepsForm
                                 value={steps}
-                                namesModel={settings?.names_model}
+                                namesModel={settings?.names.model}
                                 onChange={setSteps}
                             />
                         </TabsContent>

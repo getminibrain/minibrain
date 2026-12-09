@@ -20,6 +20,7 @@ const KIND_NAMES: Record<string, string> = {
     sql: "Run SQL",
     label: "Label",
     index_sync: "Index sync",
+    names_model: "Names model",
 };
 
 const KIND_NOUNS: Record<string, string> = {
@@ -37,6 +38,7 @@ const KIND_NOUNS: Record<string, string> = {
     sql: "SQL run",
     label: "Labelling",
     index_sync: "Index sync",
+    names_model: "Names model download",
 };
 
 const KIND_GROUPS: Record<string, string> = {
@@ -54,6 +56,7 @@ const KIND_GROUPS: Record<string, string> = {
     sql: "SQL runs",
     label: "Labelling",
     index_sync: "Index syncs",
+    names_model: "Names model downloads",
 };
 
 const KIND_VERBS: Record<string, string> = {
@@ -71,6 +74,7 @@ const KIND_VERBS: Record<string, string> = {
     sql: "Runs SQL queries read-only",
     label: "Labels rows with a reference model",
     index_sync: "Syncs a model's index",
+    names_model: "Downloads the names model",
 };
 
 const KIND_PURPOSES: Record<string, string> = {
@@ -89,6 +93,7 @@ const KIND_PURPOSES: Record<string, string> = {
     sql: "Runs the model's SQL queries read-only on its database.",
     label: "Labels rows with a reference model.",
     index_sync: "Syncs the model's search index with its sources.",
+    names_model: "Downloads the spaCy model Presidio finds names and places with.",
 };
 
 export const JOB_KINDS = Object.keys(KIND_NAMES);
