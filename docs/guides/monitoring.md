@@ -133,9 +133,10 @@ and [Health](#health).
 - **From data to an app** counts seven steps on this install: **Data**, **Models**, **Trained**, **Evaluated**,
   **Live**, **Connected** and **Requests** (in the last 7 days). For Builders, the first step not done shows its
   button, such as **Train** or **Deploy**, which opens the most recently changed custom model.
-- **Models** lists up to eight, live first: base, state, **Score** with its gain over v0, **Requests, 7 days** and
-  **p50**. For Builders, **Next step** names the one thing each needs, such as "Deploy v4" or "Train v5 with 12 new
-  answers"; it is empty while a job runs on the model.
+- **Models** lists up to five: those that need attention first, then live ones by requests in the last 7 days, then
+  the most recently changed. **All models** opens the rest. Each row shows base, state, **Score** with its gain over
+  v0, **Requests, 7 days** and **p50**. For Builders, **Next step** names the one thing each needs, such as "Deploy
+  v4" or "Train v5 with 12 new answers"; it is empty while a job runs on the model.
 - **Jobs** shows the six latest, running first.
 
 Viewers see neither the **Data** step nor the buttons.

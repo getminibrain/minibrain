@@ -55,6 +55,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-02 · Home's layout never changes; updates arrive as a notification and a What's new dialog · because people find Home as they left it.
 - 2026-12-03 · Home has no Add model button; the journey strip's Models step and Models › Add model add one · because the basic experience should be simple, and Home answers what needs attention.
 - 2026-12-04 · Home's Evaluated step counts every version with a score, v0 included, as "N versions scored", and is done once any version has one · because it counted only trained versions while the Models table beside it showed v0's score.
+- 2026-12-10 · Home's Models lists five (was eight): models that need attention first, as the Models page sorts them, then live ones by requests in the last 7 days, then the most recently changed · because eight rows pushed Health and Jobs below the fold, and under a cap an edit to a quiet model could push a busy one off Home.
 
 ## Data
 

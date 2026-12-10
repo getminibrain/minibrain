@@ -991,7 +991,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 ## Operations
 - **Home** · shipped · product
   See models, their next steps, running jobs and health at a glance.
-  UI: Home › Models, Home › Jobs, Home › Health · Docs: guides/monitoring.md#home · Tests: tests/test_model_page.py::test_the_next_step_follows_the_model, tests/test_model_page.py::test_a_trained_live_model_asks_for_training_only_when_there_is_something_new, web/e2e/core-journey.spec.ts
+  UI: Home › Models, Home › Jobs, Home › Health · Docs: guides/monitoring.md#home · Tests: tests/test_model_page.py::test_the_next_step_follows_the_model, tests/test_model_page.py::test_a_trained_live_model_asks_for_training_only_when_there_is_something_new, web/e2e/core-journey.spec.ts, web/e2e/home-models.spec.ts
 - **Notifications** · shipped · product, ml, engineer, admin
   An inbox: what needs action and how your runs ended.
   UI: Sidebar › Notifications, Sidebar › Notifications › Needs action, Sidebar › Notifications › Clear all · API: GET /api/notifications, POST /api/notifications/read, POST /api/notifications/clear · Docs: guides/monitoring.md#notifications · Tests: tests/test_notifications.py::test_finished_ones_clear_for_you_and_what_needs_action_stays_until_fixed, tests/test_notifications.py::test_outcomes_go_only_to_the_person_who_started_the_run, tests/test_notifications.py::test_health_problems_reach_admins_and_model_problems_reach_everyone, tests/test_journeys.py::test_core_journey_from_a_csv_to_a_live_model_that_learns_from_feedback, tests/test_list_limits.py::test_the_inbox_keeps_every_open_action_past_the_newest_fifty

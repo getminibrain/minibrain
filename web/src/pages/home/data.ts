@@ -1,16 +1,18 @@
 import { useAllModels, useModels, useRecentJobs } from "~/api/queries";
 import {
     type ListModel,
+    attention,
     combinedUsage,
     deployed,
     listModels,
     updatedAt,
+    usageOf,
 } from "~/pages/models/list/model";
 
-export const SHOWN_MODELS = 8;
+export const SHOWN_MODELS = 5;
 
-function rank(model: ListModel): number {
-    return deployed(model) ? 0 : model.kind === "custom" ? 1 : 2;
+function liveRequests(model: ListModel): number {
+    return deployed(model) ? (usageOf(model)?.total ?? 0) : 0;
 }
 
 function shownModels(models: ListModel[]): ListModel[] {
@@ -18,7 +20,10 @@ function shownModels(models: ListModel[]): ListModel[] {
         .filter((model) => model.kind === "custom" || deployed(model))
         .sort(
             (left, right) =>
-                rank(left) - rank(right) || updatedAt(right).localeCompare(updatedAt(left)),
+                Number(attention(right)) - Number(attention(left)) ||
+                Number(deployed(right)) - Number(deployed(left)) ||
+                liveRequests(right) - liveRequests(left) ||
+                updatedAt(right).localeCompare(updatedAt(left)),
         );
 }
 
