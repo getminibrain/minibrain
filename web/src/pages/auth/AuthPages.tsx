@@ -173,7 +173,11 @@ function AuthFrame({
                             <CardTitle>
                                 <h1 className="text-xl font-semibold">{title}</h1>
                             </CardTitle>
-                            {description && <CardDescription>{description}</CardDescription>}
+                            {description && (
+                                <CardDescription className="text-base">
+                                    {description}
+                                </CardDescription>
+                            )}
                         </CardHeader>
                         <CardContent>{children}</CardContent>
                     </Card>
