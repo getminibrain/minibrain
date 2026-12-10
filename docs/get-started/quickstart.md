@@ -8,7 +8,9 @@ sidebar:
 From an empty machine to a trained model that beats its baseline and answers over the API, in about 15 minutes on a
 laptop. Needs Linux or a Mac with Apple silicon, and internet access for the downloads.
 
-## 1. Install · 1 minute
+## 1. Install
+
+<p class="docs-time">About 1 minute</p>
 
 ```sh
 curl -LsSf https://getminibrain.com/install.sh | sh
@@ -19,7 +21,9 @@ Press **Y** to start minibrain, then create your admin account in the page that 
 <img class="docs-narrow dark:sl-hidden" src="../assets/screenshots/setup-light.webp" alt="The setup page: Welcome, email and password fields, and Create admin account">
 <img class="docs-narrow light:sl-hidden" src="../assets/screenshots/setup-dark.webp" alt="The setup page: Welcome, email and password fields, and Create admin account">
 
-## 2. Add the demo model · 3 minutes
+## 2. Add the demo model
+
+<p class="docs-time">About 3 minutes</p>
 
 On **Home**, click **Add the demo model and data**. This accepts the licence of its base, Qwen3 0.6B (Apache 2.0),
 for the install.
@@ -33,7 +37,9 @@ held-out rows no version trains on.
 
 You should see v0's score on the **Evaluation** tab within a few minutes.
 
-## 3. Train a version that beats v0 · 6 minutes
+## 3. Train a version that beats v0
+
+<p class="docs-time">About 6 minutes</p>
 
 1. Click **Train** in the model's header.
 2. Keep **Supervised (SFT)** and the **Balanced** preset, and click **Train v1**.
@@ -44,7 +50,9 @@ the same held-out rows as v0, and its headline compares them:
 <img class="dark:sl-hidden" src="../assets/screenshots/version-headline-light.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
 <img class="light:sl-hidden" src="../assets/screenshots/version-headline-dark.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
 
-## 4. Deploy and call it · 2 minutes
+## 4. Deploy and call it
+
+<p class="docs-time">About 2 minutes</p>
 
 1. Click **Deploy** in the model's header. **Version** picks the best-scoring one: check it reads v1, and click
    **Deploy v1**. The status under the model's name reads **Deployed v1 on local**.
