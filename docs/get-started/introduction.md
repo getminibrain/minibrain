@@ -36,21 +36,21 @@ Every step, with what you see after each: [Quickstart](quickstart.md).
 ## Choose what to do
 
 <div class="docs-cards not-content">
-<a class="docs-card" href="first-model.md"><strong>Build a model on your data</strong><span>From a CSV or a database to a scored, deployed model.</span></a>
-<a class="docs-card" href="../api/overview.md"><strong>Call it from your app</strong><span>Keys, endpoints and errors of the OpenAI-compatible API.</span></a>
-<a class="docs-card" href="../install/production.md"><strong>Run it in production</strong><span>The coordinator, gateways and GPU machines, step by step.</span></a>
-<a class="docs-card" href="../operate/security.md"><strong>Review its security</strong><span>Data, access, encryption, audit and what leaves your network.</span></a>
+<a class="docs-card" data-icon="school" href="first-model.md"><strong>Build a model on your data</strong><span>From a CSV or a database to a scored, deployed model.</span></a>
+<a class="docs-card" data-icon="plug-connected" href="../api/overview.md"><strong>Call it from your app</strong><span>Keys, endpoints and errors of the OpenAI-compatible API.</span></a>
+<a class="docs-card" data-icon="topology-star-3" href="../install/production.md"><strong>Run it in production</strong><span>The coordinator, gateways and GPU machines, step by step.</span></a>
+<a class="docs-card" data-icon="lock" href="../operate/security.md"><strong>Review its security</strong><span>Data, access, encryption, audit and what leaves your network.</span></a>
 </div>
 
 ## What you can build
 
 <div class="docs-cards docs-cards-3 not-content">
-<a class="docs-card" href="first-model.md"><strong>Classify and route</strong><span>Sort messages, tickets or documents into your labels.</span></a>
-<a class="docs-card" href="../build/extract.md"><strong>Extract to JSON</strong><span>Pull fields out of text into a schema you define.</span></a>
-<a class="docs-card" href="../build/rewrite.md"><strong>Rewrite in your style</strong><span>Turn drafts into your house style and tone.</span></a>
-<a class="docs-card" href="../build/text-to-sql.md"><strong>Text-to-SQL</strong><span>Questions to one read-only query on your database.</span></a>
-<a class="docs-card" href="../build/answer.md"><strong>Answer from documents</strong><span>Answers that cite your documents, by access group.</span></a>
-<a class="docs-card" href="../build/your-own-rag.md"><strong>Your own RAG</strong><span>Train a model to answer from what your own search finds.</span></a>
+<a class="docs-card" data-icon="arrows-split" href="first-model.md"><strong>Classify and route</strong><span>Sort messages, tickets or documents into your labels.</span></a>
+<a class="docs-card" data-icon="braces" href="../build/extract.md"><strong>Extract to JSON</strong><span>Pull fields out of text into a schema you define.</span></a>
+<a class="docs-card" data-icon="pencil" href="../build/rewrite.md"><strong>Rewrite in your style</strong><span>Turn drafts into your house style and tone.</span></a>
+<a class="docs-card" data-icon="sql" href="../build/text-to-sql.md"><strong>Text-to-SQL</strong><span>Questions to one read-only query on your database.</span></a>
+<a class="docs-card" data-icon="file-text" href="../build/answer.md"><strong>Answer from documents</strong><span>Answers that cite your documents, by access group.</span></a>
+<a class="docs-card" data-icon="file-search" href="../build/your-own-rag.md"><strong>Your own RAG</strong><span>Train a model to answer from what your own search finds.</span></a>
 </div>
 
 ## How it works
