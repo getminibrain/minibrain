@@ -28,10 +28,14 @@ Message = dict[str, Any]
 MAX_ADAPTERS = 32
 
 
+NO_ENGINE = "no engine can answer right now"
+
+
 class EngineUnavailableError(Exception):
-    def __init__(self, message: str, retry_after: int | None = None) -> None:
+    def __init__(self, message: str, retry_after: int | None = None, public: str | None = None) -> None:
         super().__init__(message)
         self.retry_after = retry_after
+        self.public = public or NO_ENGINE
 
 
 class AdapterNotSupportedError(Exception):

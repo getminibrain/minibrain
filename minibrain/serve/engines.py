@@ -109,15 +109,22 @@ def too_slow(base: str, replicas: list[dict[str, str]], slow: set[str]) -> str |
     )
 
 
+def cannot_reach(base: str) -> str:
+    return f"the engine for {base} cannot be reached right now"
+
+
+def not_served(base: str) -> str:
+    return f"no engine serves {base} right now"
+
+
 def stalled(base: str) -> EngineUnavailableError:
-    return EngineUnavailableError(
-        f"the engine for {base} sent nothing for {STALL_SECONDS:.0f} s, so this gateway ended the answer"
-    )
+    message = f"the engine for {base} sent nothing for {STALL_SECONDS:.0f} s, so this gateway ended the answer"
+    return EngineUnavailableError(message, public=f"the engine for {base} stopped answering")
 
 
 def starting(base: str, waiting: str | None) -> EngineUnavailableError:
-    message = waiting or f"the engine for {base} is starting; try again in {START_RETRY_SECONDS} s"
-    return EngineUnavailableError(message, START_RETRY_SECONDS)
+    public = f"the engine for {base} is starting; try again in {START_RETRY_SECONDS} s"
+    return EngineUnavailableError(waiting or public, START_RETRY_SECONDS, public)
 
 
 def drain_engine(
@@ -140,9 +147,9 @@ def fetching(response: Any) -> str | None:
     return None
 
 
-def failed(response: Any) -> None:
+def failed(response: Any, base: str) -> None:
     if response.status_code in (FAILED_STATUS, 409, 401):
-        raise EngineUnavailableError(refusal(response))
+        raise EngineUnavailableError(refusal(response), public=f"the engine for {base} could not answer")
     if response.status_code == 400:
         raise bad_request(response)
     response.raise_for_status()
@@ -206,10 +213,10 @@ class EngineBackend:
     def usable(self, base: str, pool: str | None, trust: EngineTrust) -> list[dict[str, str]]:
         found = self.replicas(base, pool)
         if not found:
-            raise EngineUnavailableError(nothing_serves(base, pool))
+            raise EngineUnavailableError(nothing_serves(base, pool), public=not_served(base))
         allowed = [entry for entry in found if not trust.refuses(entry["url"])]
         if not allowed:
-            raise EngineUnavailableError(plain_refused(base, found))
+            raise EngineUnavailableError(plain_refused(base, found), public=cannot_reach(base))
         return allowed
 
     def headers_for(self, pool: str) -> dict[str, str]:
@@ -274,17 +281,17 @@ class EngineBackend:
             if url is None:
                 untrusted = distrusted(base, replicas, refused)
                 if untrusted is not None:
-                    raise EngineUnavailableError(untrusted)
+                    raise EngineUnavailableError(untrusted, public=cannot_reach(base))
                 late = too_slow(base, replicas, slow)
                 if late is not None:
-                    raise EngineUnavailableError(late)
+                    raise EngineUnavailableError(late, public=cannot_reach(base))
                 if waiting is not None and self.clock() - started > FETCH_WAIT_SECONDS:
-                    raise EngineUnavailableError(waiting)
+                    raise starting(base, waiting)
                 stranded = unreachable(base, replicas, unreached)
                 if stranded is not None and self.clock() - started > UNREACHABLE_SECONDS:
-                    raise EngineUnavailableError(stranded)
+                    raise EngineUnavailableError(stranded, public=cannot_reach(base))
                 if self.clock() > deadline:
-                    raise EngineUnavailableError(f"no engine for {base} is reachable")
+                    raise EngineUnavailableError(f"no engine for {base} is reachable", public=cannot_reach(base))
                 if patience is not None and stranded is None and self.clock() - started > patience:
                     raise starting(base, waiting)
                 self.sleep(1.0)
@@ -319,7 +326,7 @@ class EngineBackend:
                 continue
             if response.status_code != 200:
                 stack.close()
-                failed(response)
+                failed(response, base)
             self.balancer.mark(url, "ready")
             if tried:
                 self.balancer.rebind(key, url)
@@ -338,7 +345,10 @@ class EngineBackend:
                     continue
                 found = json.loads(line)
                 if "error" in found:
-                    raise EngineUnavailableError(str(found["error"].get("detail") or "the engine failed"))
+                    detail = str(found["error"].get("detail") or "the engine failed")
+                    raise EngineUnavailableError(
+                        detail, public=f"the engine for {request.base.key} failed while answering"
+                    )
                 if "completion" in found:
                     yield Completion.from_dict(found["completion"])
                 else:
@@ -467,7 +477,7 @@ class DemandBackend(EngineBackend):
         if not self.replicas(base, pool):
             found = self.ask(base, pool)
             if not found.starts:
-                raise EngineUnavailableError(found.reason or nothing_serves(base, pool))
+                raise EngineUnavailableError(found.reason or nothing_serves(base, pool), public=not_served(base))
             self.wait_for(base, pool)
         return super().opened(request, stream)
 
@@ -479,5 +489,6 @@ class DemandBackend(EngineBackend):
             if patience is not None and waited > patience:
                 raise starting(base, None)
             if waited > ASKED_SECONDS:
-                raise EngineUnavailableError(self.ask(base, pool).reason or nothing_serves(base, pool))
+                reason = self.ask(base, pool).reason or nothing_serves(base, pool)
+                raise EngineUnavailableError(reason, public=not_served(base))
             self.sleep(1.0)

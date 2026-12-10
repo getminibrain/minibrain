@@ -12,13 +12,14 @@ from fastapi import HTTPException
 
 from minibrain.base_models import BaseModelSpec, base_model
 from minibrain.gateway.config import GatewayConfig, Route
-from minibrain.gateway.errors import OpenAIError, invalid
+from minibrain.gateway.errors import OpenAIError, Unavailable, invalid
 from minibrain.gateway.grounding import NOT_COVERED, Grounding
 from minibrain.gateway.safety import SafetyPlan, SafetyUnavailableError, Verdict, judged
 from minibrain.gateway.schema import ChatCompletionRequest, Message, TextCompletionRequest
 from minibrain.ml.completion import Completion, Piece
 from minibrain.models.health import base_changed
 from minibrain.serve.backend import (
+    NO_ENGINE,
     AdapterRef,
     CompletionRequest,
     EngineUnavailableError,
@@ -401,11 +402,11 @@ def complete(backend: ServingBackend, request: CompletionRequest, requested: boo
         return backend.complete(replace(request, constraint=None))
 
 
-def unavailable(error: Exception) -> HTTPException:
+def unavailable(error: Exception) -> Unavailable:
     cause = error if isinstance(error, EngineUnavailableError) else error.__cause__
     retry = cause.retry_after if isinstance(cause, EngineUnavailableError) else None
     headers = {"Retry-After": str(retry)} if retry is not None else None
-    return HTTPException(status_code=503, detail=str(error), headers=headers)
+    return Unavailable(str(error), str(getattr(error, "public", "") or NO_ENGINE), headers)
 
 
 def completed(backend: ServingBackend, request: CompletionRequest, requested: bool) -> Completion:
@@ -614,6 +615,12 @@ def moving(delta: dict[str, Any]) -> dict[str, Any]:
 def failure_body(error: BaseException) -> dict[str, Any]:
     if isinstance(error, OpenAIError):
         return error.body()
+    if isinstance(error, Unavailable):
+        log.warning("a streamed answer stopped: %s", error.detail)
+        return OpenAIError(error.status_code, error.public, kind="server_error").body()
+    if isinstance(error, EngineUnavailableError):
+        log.warning("a streamed answer stopped: %s", error)
+        return OpenAIError(500, error.public, kind="server_error").body()
     if isinstance(error, HTTPException):
         return OpenAIError(error.status_code, str(error.detail), kind="server_error").body()
     return OpenAIError(500, str(error) or type(error).__name__, kind="server_error").body()

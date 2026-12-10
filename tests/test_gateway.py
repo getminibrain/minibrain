@@ -143,7 +143,7 @@ def closed_port() -> int:
 
 
 def test_an_engine_that_reports_ready_but_cannot_be_reached_fails_fast_naming_its_pool(
-    harness: Harness, monkeypatch: pytest.MonkeyPatch
+    harness: Harness, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     headers = servable(harness)
     monkeypatch.setattr(engines_module, "UNREACHABLE_SECONDS", 0.5)
@@ -154,8 +154,9 @@ def test_an_engine_that_reports_ready_but_cannot_be_reached_fails_fast_naming_it
     assert reply.status_code == 503
     assert time.monotonic() - started < 10
     message = reply.json()["detail"]
-    assert "pool local reports ready but this gateway cannot reach it" in message
-    assert replica["url"] in message
+    assert message.startswith("the engine for qwen3-0.6b cannot be reached right now") and replica["url"] not in message
+    logged = " ".join(record.getMessage() for record in caplog.records)
+    assert "pool local reports ready but this gateway cannot reach it" in logged and replica["url"] in logged
 
 
 def test_an_engine_still_starting_is_waited_for_past_the_unreachable_limit(monkeypatch: pytest.MonkeyPatch) -> None:

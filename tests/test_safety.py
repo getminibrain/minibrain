@@ -183,7 +183,7 @@ def test_a_guard_that_fails_blocks_the_call(harness: Harness, tmp_path: Path) ->
     auth, backend = guarded(harness, tmp_path)
     backend.broken = True
     reply = chat(harness, auth, FINE)
-    assert reply.status_code == 503 and "could not check" in reply.json()["detail"]
+    assert reply.status_code == 503 and "cannot check this call right now" in reply.json()["detail"]
 
 
 def test_settings_and_models_choose_the_safety_model(harness: Harness, tmp_path: Path) -> None:

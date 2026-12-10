@@ -98,6 +98,23 @@ def problem_of(model: BaseModel, problems: dict[str, str]) -> str | None:
     return None
 
 
+SERVED_REASONS = {
+    NO_MEMORY: "it ran out of memory",
+    CANT_RUN: "it cannot run on the machines it was placed on",
+    NO_SPACE: "there is no room for its weights",
+    NEEDS_ACCESS: "its weights cannot be fetched",
+    SOURCE_GONE: "its weights cannot be fetched",
+    OFFLINE: "its weights cannot be fetched",
+}
+
+
+def served_problem(model: BaseModel, problems: dict[str, str]) -> str | None:
+    if problem_of(model, problems) is None:
+        return None
+    reason = SERVED_REASONS.get(model.health or "", "its weights are missing or damaged")
+    return f"{model.name} cannot be loaded: {reason}"
+
+
 def record_load_failure(session: Session, key: str, code: str | None, message: str | None, host: str) -> None:
     model = session.get(BaseModel, key)
     if model is None or code not in LOAD_PROBLEMS:

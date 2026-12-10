@@ -668,7 +668,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   API: POST /v1/chat/completions, POST /v1/completions · CLI: minibrain gateway · Config: MINIBRAIN_GATEWAY_CONCURRENCY · Docs: api/overview.md#busy-and-starting-models · Tests: tests/test_generation_limits.py::test_a_full_v1_limit_answers_503_at_once_while_the_ui_and_workers_still_answer, tests/test_generation_limits.py::test_the_limit_is_read_from_the_environment, tests/test_generation_limits.py::test_the_standalone_gateway_has_the_same_limit
 - **Pinned versions start on call** · shipped · engineer
   A non-live version's first call starts its engine: 503 with Retry-After.
-  API: POST /v1/chat/completions, POST /v1/completions · Docs: api/overview.md#busy-and-starting-models · Tests: tests/test_generation_limits.py::test_a_pinned_version_of_a_model_that_is_not_live_answers_503_with_retry_after_while_its_engine_starts, tests/test_generation_limits.py::test_a_call_to_an_engine_still_starting_answers_503_with_retry_after
+  API: POST /v1/chat/completions, POST /v1/completions · Docs: api/overview.md#busy-and-starting-models · Tests: tests/test_generation_limits.py::test_a_pinned_version_of_a_model_that_is_not_live_answers_503_with_retry_after_while_its_engine_starts, tests/test_generation_limits.py::test_a_call_to_an_engine_still_starting_answers_503_with_retry_after, tests/security/test_v1_error_text.py::test_v1_errors_name_the_kind_of_reason_and_the_request_but_no_place
 - **Teacher pool** · planned · ml, admin
   Keep a larger local teacher loaded; API teachers only by opt-in.
   Roadmap: v2

@@ -18,7 +18,7 @@ from minibrain.data.feedback import Submission
 from minibrain.gateway import routes
 from minibrain.gateway.capacity import Generations
 from minibrain.gateway.config import REPORT_SECONDS, GatewayConfig, RemoteConfig, gateway_id, served_bases
-from minibrain.gateway.errors import OpenAIError, invalid_body, openai_error
+from minibrain.gateway.errors import OpenAIError, Unavailable, invalid_body, openai_error, unavailable_answer
 from minibrain.gateway.front_door import open_front_door
 from minibrain.gateway.logs import LogBuffer, LogEntry
 from minibrain.gateway.relay import relay_router
@@ -142,6 +142,7 @@ def create_gateway_app(
     app.state.telemetry = gateway_telemetry(app.state.metrics_access, lambda: source.current().telemetry)
     app.state.telemetry.refresh()
     app.add_exception_handler(OpenAIError, openai_error)
+    app.add_exception_handler(Unavailable, unavailable_answer)
     app.add_exception_handler(RequestValidationError, invalid_body)
     limit_bodies(app)
     app.add_middleware(RequestContext)

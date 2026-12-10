@@ -132,7 +132,7 @@ class RelayBackend(EngineBackend):
             raise EngineUnavailableError(str(response.json().get("detail") or "no engine is ready"))
         if response.status_code != 200:
             stack.close()
-            failed(response)
+            failed(response, request.base.key)
         return response, stack
 
     def status(self) -> list[dict[str, Any]]:

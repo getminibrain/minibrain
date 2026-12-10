@@ -34,7 +34,7 @@ from minibrain.models.deployments import (
 from minibrain.models.full_versions import engine_spec
 from minibrain.models.handover import advance_moves
 from minibrain.models.hardware import LOCAL_POOL
-from minibrain.models.health import problem_of
+from minibrain.models.health import served_problem
 from minibrain.models.registry import missing_files
 from minibrain.models.safety import guard_specs, install_safety, model_safety
 from minibrain.policy import Policy
@@ -326,7 +326,7 @@ def build_config(session: Session, store: ArtifactStore, settings: Settings, eng
         except NotFoundError:
             routes = {name: route for name, route in routes.items() if route.base_model != key}
             continue
-        problem = problem_of(base, missing_files(settings, base)) if base is not None else None
+        problem = served_problem(base, missing_files(settings, base)) if base is not None else None
         if problem is not None:
             problems[key] = problem
     placements: dict[str, dict[str, int]] = {}

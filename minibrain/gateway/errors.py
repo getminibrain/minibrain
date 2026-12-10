@@ -1,11 +1,31 @@
+import logging
 from typing import Any
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
+from minibrain.telemetry.call import current_call
+
+log = logging.getLogger("minibrain.gateway")
 CHAT_PATHS = frozenset({"/v1/chat/completions", "/v1/completions", "/api/playground/chat/completions"})
+
+
+class Unavailable(HTTPException):
+    def __init__(self, detail: str, public: str, headers: dict[str, str] | None = None) -> None:
+        super().__init__(status_code=503, detail=detail, headers=headers)
+        self.public = public
+
+
+async def unavailable_answer(_request: Request, error: Exception) -> Response:
+    if not isinstance(error, Unavailable):
+        raise error
+    call = current_call()
+    request_id = call.request_id if call is not None else ""
+    log.warning("answered 503 to request %s: %s", request_id, error.detail)
+    detail = f"{error.public} (request {request_id})" if request_id else error.public
+    return JSONResponse(status_code=503, content={"detail": detail}, headers=error.headers)
 
 
 class OpenAIError(Exception):

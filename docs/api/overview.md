@@ -175,8 +175,10 @@ minibrain itself does not rate-limit keys.
   `Retry-After: 10`. The engine keeps starting.
 - `NAME@N` for a version that is not live starts its engine on first call, on the pool **Automatic** would pick
   ([Pools](../build/deployments.md#pools)). Calls get the same 503 until it is up. It stops after 15 idle minutes.
-- When no pool can start it, the 503 says why, such as "support-triage@2 cannot load now: no machine that serves
-  models is online".
+- A 503 names the kind of reason in plain words and the request ID, such as "no engine serves support-triage@2
+  right now (request 4f0c…)", "the engine for qwen3-8b cannot be reached right now" or "Qwen3 8B cannot be loaded: it
+  ran out of memory". It never names an address, a machine, a pool or an engine's own error text: the full reason is in
+  the gateway's log under that request ID, and on the model's page for Admins.
 - The OpenAI SDKs retry a 503 twice and honour `Retry-After`. Raise `max_retries` for models that take longer than
   about half a minute to start.
 

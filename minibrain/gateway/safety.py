@@ -77,7 +77,9 @@ QWEN_CATEGORIES = re.compile(r"Categories:\s*(.+)", re.IGNORECASE)
 
 
 class SafetyUnavailableError(Exception):
-    pass
+    def __init__(self, message: str, public: str) -> None:
+        super().__init__(message)
+        self.public = public
 
 
 @dataclass(frozen=True)
@@ -233,7 +235,8 @@ def ask_guard(backend: ServingBackend, spec: BaseModelSpec, call: GuardCall) -> 
     try:
         return backend.complete(request)
     except Exception as error:
-        raise SafetyUnavailableError(f"the safety model {spec.key} could not check this: {error}") from error
+        public = f"the safety model {spec.key} cannot check this call right now"
+        raise SafetyUnavailableError(f"the safety model {spec.key} could not check this: {error}", public) from error
 
 
 def judged(
@@ -246,7 +249,8 @@ def judged(
     for name, call in guard_calls(kind, conversation, answer):
         found = verdict_of(kind, name, ask_guard(backend, plan.spec, call).text)
         if found is None:
-            raise SafetyUnavailableError(f"the safety model {plan.model} gave no verdict minibrain can read")
+            message = f"the safety model {plan.model} gave no verdict minibrain can read"
+            raise SafetyUnavailableError(message, message)
         safe, categories = found
         if not safe:
             return Verdict(plan.model, stage, False, categories)

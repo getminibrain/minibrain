@@ -106,7 +106,7 @@ def test_a_failure_in_the_middle_of_a_stream_ends_it_with_an_error(harness: Harn
     assert reply.status_code == 200
     events = [part.removeprefix("data: ") for part in reply.text.strip().split("\n\n")]
     assert events[-1] == "[DONE]"
-    assert "the engine went away" in json.loads(events[-2])["error"]["message"]
+    assert json.loads(events[-2])["error"]["message"] == "no engine can answer right now"
     harness.flush_logs()
     with harness.sessions() as session:
         assert session.query(RequestLog).order_by(RequestLog.id).all()[-1].status == 503

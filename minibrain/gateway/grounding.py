@@ -3,9 +3,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from fastapi import HTTPException
-
 from minibrain.gateway.config import Grant, Route
+from minibrain.gateway.errors import Unavailable
 from minibrain.retrieval.search import Access
 from minibrain.retrieval.service import Plan, Retriever, grounded
 from minibrain.tasks.sources import Source, cited, passages_in
@@ -67,8 +66,8 @@ def ground(
         hits = retriever.search(plan, question_of(conversation), access)
     except Exception as error:
         if plan.required:
-            detail = f"the index of {route.slug} cannot be searched right now: {error}"
-            raise HTTPException(status_code=503, detail=detail, headers={"Retry-After": "10"}) from error
+            public = f"the index of {route.slug} cannot be searched right now"
+            raise Unavailable(f"{public}: {error}", public, {"Retry-After": "10"}) from error
         log.warning("answering %s without its index: %s", route.slug, error)
         return Grounding(())
     sources = tuple(grounded(plan, hits))

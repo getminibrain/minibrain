@@ -113,7 +113,7 @@ def test_an_app_key_calling_a_version_route_of_a_pinned_model_starts_it_only_in_
     harness.use_backend(backend)
     body = {"model": key, "messages": [{"role": "user", "content": "hi"}]}
     reply = harness.client.post("/v1/chat/completions", headers=bearer(harness), json=body)
-    assert reply.status_code == 503 and f"pool {SECURE}" in reply.text, reply.text
+    assert reply.status_code == 503 and f"no engine serves {key}" in reply.text and SECURE not in reply.text
     assert route.pool == SECURE and asked and all(pool == SECURE for _, pool in asked)
     assert placed(harness) == {key: SECURE}
 
