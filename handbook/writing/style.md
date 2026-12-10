@@ -115,6 +115,23 @@ The one result that tells you it worked.
 - End with links only when they are the obvious next step; never a "Summary".
 - Wrap at 120 characters.
 
+## Skimming
+
+A reader sees in seconds whether a page is for them, finds their part and skips the rest.
+
+- A page over about 1,200 words has `:::note[At a glance]` after its first paragraph: at most three short lines,
+  such as the main action and the key limit or default. It never repeats the first paragraph. Leave it out where a
+  table or numbered steps at the top already route the reader, as on CLI, Docker Compose and Your first model.
+- A fact that changes what the reader does (data loss, a security consequence, something that cannot be undone, a
+  path not yet tested) is a `:::caution` aside beside the step it belongs to, and a shortcut is a `:::tip`. At most
+  three a page.
+- A choice between paths is cards, as on Requirements and First admin: a `<div class="docs-cards not-content">` of
+  `<a class="docs-card" data-icon="…">` links, with `docs-cards-3` for three columns. A new icon is a Tabler SVG
+  added to `public/icons` and `src/styles/docs.css` in getminibrain.com.
+- Parallel facts with no bold lead become a table with a label column; a long list of mixed facts is split under
+  `###` headings.
+- Headings stop at `###`: "On this page" lists `##` and `###` only.
+
 ## Screenshots
 
 - A page about a screen shows that screen near the top, light and dark as a pair:
