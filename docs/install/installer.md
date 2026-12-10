@@ -102,30 +102,26 @@ minibrain, run `uv tool uninstall minibrain`. The data stays in `~/.minibrain` (
 
 ## Troubleshooting
 
-<div class="docs-problems">
+### `on Windows, run this in WSL, use Docker Desktop, or pip (…)`
 
-- `on Windows, run this in WSL, use Docker Desktop, or pip (…)`
+**Fix:** Run it in WSL, or see [Python and uv](python.md).
 
-  **Fix:** Run it in WSL, or see [Python and uv](python.md)
+### `PyTorch has no builds for Intel Macs: use Docker instead (install.sh --docker)`
 
-- `PyTorch has no builds for Intel Macs: use Docker instead (install.sh --docker)`
+**Fix:** Add `--docker`.
 
-  **Fix:** Add `--docker`
+### `PyTorch has no builds for musl (Alpine): use Docker or a glibc distribution`
 
-- `PyTorch has no builds for musl (Alpine): use Docker or a glibc distribution`
+**Fix:** Use `--docker`, or a glibc distribution.
 
-  **Fix:** Use `--docker`, or a glibc distribution
+### `SHA256SUMS does not carry a valid signature from …`
 
-- `SHA256SUMS does not carry a valid signature from …`
+**Fix:** The download is not the release the workflow signed: do not install it. Check `MINIBRAIN_RELEASE_BASE`.
 
-  **Fix:** The download is not the release the workflow signed: do not install it. Check `MINIBRAIN_RELEASE_BASE`
+### `asked for …, but … holds …`
 
-- `asked for …, but … holds …`
+**Fix:** `MINIBRAIN_RELEASE_BASE` points at another release than `MINIBRAIN_VERSION`.
 
-  **Fix:** `MINIBRAIN_RELEASE_BASE` points at another release than `MINIBRAIN_VERSION`
+### `cannot reach the Docker daemon (is it running, and may this user use it?)`
 
-- `cannot reach the Docker daemon (is it running, and may this user use it?)`
-
-  **Fix:** Start Docker, or add the user to the `docker` group
-
-</div>
+**Fix:** Start Docker, or add the user to the `docker` group.

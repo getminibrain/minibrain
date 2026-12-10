@@ -246,38 +246,34 @@ The resource list holds the card of each custom model with a ready version.
 
 ## Troubleshooting
 
-<div class="docs-problems">
+### `invalid API key`
 
-- `invalid API key`
+**Fix:** The key is wrong or revoked: check it, or create another.
 
-  **Fix:** The key is wrong or revoked: check it, or create another
+### `API key expired`
 
-- `API key expired`
+**Fix:** Create a new key.
 
-  **Fix:** Create a new key
+### `This API key calls models on /v1 only`
 
-- `This API key calls models on /v1 only`
+**Fix:** Create a key with **Agents (MCP)** set.
 
-  **Fix:** Create a key with **Agents (MCP)** set
+### `… needs a Builder key; a Builder or Admin creates one under API keys`
 
-- `… needs a Builder key; a Builder or Admin creates one under API keys`
+**Fix:** The key, or the person who created it, is a Viewer.
 
-  **Fix:** The key, or the person who created it, is a Viewer
+### `This API key does not cover …`
 
-- `This API key does not cover …`
+**Fix:** The model is outside the key's **Models**: edit its scope.
 
-  **Fix:** The model is outside the key's **Models**: edit its scope
+### `… needs an API key for all models`
 
-- `… needs an API key for all models`
+**Fix:** `add_model` and `list_datasets` need a key on **All models**.
 
-  **Fix:** `add_model` and `list_datasets` need a key on **All models**
+### `… is not on this install; an admin downloads it in Discover`
 
-- `… is not on this install; an admin downloads it in Discover`
+**Fix:** An Admin downloads the base in **Discover**.
 
-  **Fix:** An Admin downloads the base in **Discover**
+### Tools are missing
 
-- Tools are missing
-
-  **Fix:** A Viewer key lists only the Viewer tools ([MCP tools](../reference/mcp-tools.md))
-
-</div>
+**Fix:** A Viewer key lists only the Viewer tools ([MCP tools](../reference/mcp-tools.md)).

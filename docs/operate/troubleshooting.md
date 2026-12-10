@@ -24,479 +24,451 @@ the detail.
 
 ## Install and start
 
-<div class="docs-problems">
+### Any message that starts with `minibrain install:`
 
-- Any message that starts with `minibrain install:`
+**Cause:** The installer stopped before installing.
 
-  **Why:** The installer stopped before installing
+**Fix:** Each message and its fix: [Installer › Troubleshooting](../install/installer.md#troubleshooting).
 
-  **Fix:** Each message and its fix: [Installer › Troubleshooting](../install/installer.md#troubleshooting)
+### The shell does not find `minibrain` after the installer
 
-- The shell does not find `minibrain` after the installer
+**Cause:** uv's tool folder is not on `PATH` yet.
 
-  **Why:** uv's tool folder is not on `PATH` yet
+**Fix:** Run `uv tool update-shell` and open a new shell ([Installer](../install/installer.md#what-it-does)).
 
-  **Fix:** Run `uv tool update-shell` and open a new shell ([Installer](../install/installer.md#what-it-does))
+### The coordinator stops with `minibrain.yaml:` and a key, such as `data.row_limit: Input should be greater than or equal to 100`
 
-- The coordinator stops with `minibrain.yaml:` and a key, such as `data.row_limit: Input should be greater than or equal to 100`
+**Cause:** A value is invalid, or the file holds a secret.
 
-  **Why:** A value is invalid, or the file holds a secret
+**Fix:** Fix the key named. Secrets go in a file or variable the file names ([Configuration](../install/configuration.md#keep-secrets-out-of-it)).
 
-  **Fix:** Fix the key named. Secrets go in a file or variable the file names ([Configuration](../install/configuration.md#keep-secrets-out-of-it))
+### The first start stops with a reason about the admin email or password
 
-- The first start stops with a reason about the admin email or password
+**Cause:** `MINIBRAIN_ADMIN_PASSWORD_FILE` is missing or unreadable, the password is under 12 characters, or the email is malformed.
 
-  **Why:** `MINIBRAIN_ADMIN_PASSWORD_FILE` is missing or unreadable, the password is under 12 characters, or the email is malformed
+**Fix:** Fix it and start again ([First admin](../install/first-admin.md#create-the-admin-from-the-environment)).
 
-  **Fix:** Fix it and start again ([First admin](../install/first-admin.md#create-the-admin-from-the-environment))
+### The setup link is lost, or `This setup link was used or replaced. Run minibrain admin setup-link on the server for a new one.`
 
-- The setup link is lost, or `This setup link was used or replaced. Run minibrain admin setup-link on the server for a new one.`
+**Cause:** The link works once, and a new one voids the old.
 
-  **Why:** The link works once, and a new one voids the old
+**Fix:** `minibrain admin setup-link`; in Docker, `docker exec minibrain minibrain admin setup-link` ([First admin](../install/first-admin.md#use-the-setup-link)).
 
-  **Fix:** `minibrain admin setup-link`; in Docker, `docker exec minibrain minibrain admin setup-link` ([First admin](../install/first-admin.md#use-the-setup-link))
+### `This install already has an admin. Sign in, or run minibrain admin reset-password.`
 
-- `This install already has an admin. Sign in, or run minibrain admin reset-password.`
+**Cause:** `setup-link` only creates the first admin.
 
-  **Why:** `setup-link` only creates the first admin
+**Fix:** Sign in, or [recover access](../install/first-admin.md#recover-access).
 
-  **Fix:** Sign in, or [recover access](../install/first-admin.md#recover-access)
+### In Docker, minibrain cannot write to `/data`
 
-- In Docker, minibrain cannot write to `/data`
+**Cause:** A bind mount there must be writable by uid 1000.
 
-  **Why:** A bind mount there must be writable by uid 1000
+**Fix:** `sudo chown -R 1000:1000` on the host folder ([Docker](../install/docker.md#how-the-container-runs)).
 
-  **Fix:** `sudo chown -R 1000:1000` on the host folder ([Docker](../install/docker.md#how-the-container-runs))
+### `Can't locate revision identified by '…'`
 
-- `Can't locate revision identified by '…'`
+**Cause:** An older release started on a database a newer one migrated.
 
-  **Why:** An older release started on a database a newer one migrated
+**Fix:** Install the newer release, or restore the backup from before the upgrade ([Roll back](../install/upgrades.md#roll-back)).
 
-  **Fix:** Install the newer release, or restore the backup from before the upgrade ([Roll back](../install/upgrades.md#roll-back))
+### A database made by 0.1.0 does not upgrade
 
-- A database made by 0.1.0 does not upgrade
+**Cause:** It predates the current migrations.
 
-  **Why:** It predates the current migrations
+**Fix:** Start 0.1.1 or later on a new home folder and database ([Upgrades](../install/upgrades.md)).
 
-  **Fix:** Start 0.1.1 or later on a new home folder and database ([Upgrades](../install/upgrades.md))
+### `the backup before migrating the database … failed, so nothing was migrated`
 
-- `the backup before migrating the database … failed, so nothing was migrated`
+**Cause:** The SQLite copy before a migration failed, such as on a full disk.
 
-  **Why:** The SQLite copy before a migration failed, such as on a full disk
+**Fix:** Fix the cause, or copy the database yourself and start once with `MINIBRAIN_UPGRADE_BACKUP=0` ([Upgrades](../install/upgrades.md#the-backup-before-migrating)).
 
-  **Fix:** Fix the cause, or copy the database yourself and start once with `MINIBRAIN_UPGRADE_BACKUP=0` ([Upgrades](../install/upgrades.md#the-backup-before-migrating))
+### `this install already encrypts with a local master key that is not on this server: …`
 
-- `this install already encrypts with a local master key that is not on this server: …`
+**Cause:** Every coordinator needs the key file the first one made.
 
-  **Why:** Every coordinator needs the key file the first one made
+**Fix:** Copy it, or mount it and set `MINIBRAIN_MASTER_KEY_FILE` ([Local key file](key-providers.md#local-key-file)).
 
-  **Fix:** Copy it, or mount it and set `MINIBRAIN_MASTER_KEY_FILE` ([Local key file](key-providers.md#local-key-file))
+### `The DuckDB … extension is not installed on this server, …` when adding a source
 
-- `The DuckDB … extension is not installed on this server, …` when adding a source
+**Cause:** Native installs do not carry DuckDB extensions, and minibrain never downloads them while it runs.
 
-  **Why:** Native installs do not carry DuckDB extensions, and minibrain never downloads them while it runs
-
-  **Fix:** `minibrain extensions install` ([Python and uv](../install/python.md#install-the-duckdb-extensions))
-
-</div>
+**Fix:** `minibrain extensions install` ([Python and uv](../install/python.md#install-the-duckdb-extensions)).
 
 ## Sign-in
 
-<div class="docs-problems">
+### "This page is not served over HTTPS, so your browser will not keep you signed in."
 
-- "This page is not served over HTTPS, so your browser will not keep you signed in."
+**Cause:** On plain HTTP anywhere but `localhost`, the browser drops the session cookie.
 
-  **Why:** On plain HTTP anywhere but `localhost`, the browser drops the session cookie
+**Fix:** Put TLS in front of minibrain, or open it at `localhost` ([Sessions](accounts.md#sessions), [TLS](network.md#tls)).
 
-  **Fix:** Put TLS in front of minibrain, or open it at `localhost` ([Sessions](accounts.md#sessions), [TLS](network.md#tls))
+### "Wrong email or password"
 
-- "Wrong email or password"
+**Cause:** It does not say which.
 
-  **Why:** It does not say which
+**Fix:** An Admin sends a **New password link** from **Settings › Accounts**, or runs `minibrain admin reset-password --email …`.
 
-  **Fix:** An Admin sends a **New password link** from **Settings › Accounts**, or runs `minibrain admin reset-password --email …`
+### "Too many failed sign-ins. Try again in N minutes."
 
-- "Too many failed sign-ins. Try again in N minutes."
+**Cause:** 10 wrong passwords for one account from one address lock it there for 15 minutes.
 
-  **Why:** 10 wrong passwords for one account from one address lock it there for 15 minutes
+**Fix:** Wait, or reset the password, which clears the lockout ([Passwords](accounts.md#passwords)).
 
-  **Fix:** Wait, or reset the password, which clears the lockout ([Passwords](accounts.md#passwords))
+### "Too many sign-in attempts from this address. Try again in N minutes."
 
-- "Too many sign-in attempts from this address. Try again in N minutes."
+**Cause:** 30 attempts per address in 5 minutes. Behind an untrusted proxy, everyone shares the proxy's address.
 
-  **Why:** 30 attempts per address in 5 minutes. Behind an untrusted proxy, everyone shares the proxy's address
+**Fix:** Wait. To count people apart, [trust the proxy](accounts.md#sign-in-through-a-reverse-proxy).
 
-  **Fix:** Wait. To count people apart, [trust the proxy](accounts.md#sign-in-through-a-reverse-proxy)
+### "This link has expired or was already used. Ask an admin for a new one."
 
-- "This link has expired or was already used. Ask an admin for a new one."
+**Cause:** Invite and password links work once, for 24 hours.
 
-  **Why:** Invite and password links work once, for 24 hours
+**Fix:** An Admin sends a new one ([Invite people](accounts.md#invite-people)).
 
-  **Fix:** An Admin sends a new one ([Invite people](accounts.md#invite-people))
+### **Ask an admin for access**
 
-- **Ask an admin for access**
+**Cause:** Signed in through single sign-on or a proxy, with no role.
 
-  **Why:** Signed in through single sign-on or a proxy, with no role
+**Fix:** An Admin gives a role under **Settings › Accounts**, or maps your group ([Roles](accounts.md#roles)).
 
-  **Fix:** An Admin gives a role under **Settings › Accounts**, or maps your group ([Roles](accounts.md#roles))
+### "This account is turned off. Ask an admin to turn it back on."
 
-- "This account is turned off. Ask an admin to turn it back on."
+**Cause:** An Admin turned it off.
 
-  **Why:** An Admin turned it off
+**Fix:** An Admin turns it on. The API keys it created were deleted and do not come back.
 
-  **Fix:** An Admin turns it on. The API keys it created were deleted and do not come back
+### Single sign-on returns to the sign-in page with a message
 
-- Single sign-on returns to the sign-in page with a message
+**Cause:** The message names the step, such as "The identity provider's settings do not match this install.".
 
-  **Why:** The message names the step, such as "The identity provider's settings do not match this install."
+**Fix:** Check `auth.oidc` and the redirect URI ([Single sign-on with OIDC](accounts.md#single-sign-on-with-oidc)).
 
-  **Fix:** Check `auth.oidc` and the redirect URI ([Single sign-on with OIDC](accounts.md#single-sign-on-with-oidc))
+### `minibrain admin reset-password` says `has no local account`
 
-- `minibrain admin reset-password` says `has no local account`
+**Cause:** Single sign-on and proxy accounts have no password in minibrain.
 
-  **Why:** Single sign-on and proxy accounts have no password in minibrain
-
-  **Fix:** Reset it at the identity provider, or add a local Admin account with `minibrain admin create`
-
-</div>
+**Fix:** Reset it at the identity provider, or add a local Admin account with `minibrain admin create`.
 
 ## Machines and GPUs
 
-<div class="docs-problems">
+### `minibrain worker` stops with a line starting `minibrain worker:`
 
-- `minibrain worker` stops with a line starting `minibrain worker:`
+**Cause:** The line says why; `the coordinator refused this machine:` for a refused credential.
 
-  **Why:** The line says why; `the coordinator refused this machine:` for a refused credential
+**Fix:** Each message and its fix: [Machine health](../install/machine-health.md#troubleshooting).
 
-  **Fix:** Each message and its fix: [Machine health](../install/machine-health.md#troubleshooting)
+### `cannot reach the coordinator at … (connection refused); check --coordinator and that minibrain coordinator runs there`
 
-- `cannot reach the coordinator at … (connection refused); check --coordinator and that minibrain coordinator runs there`
+**Cause:** The worker lost the coordinator. It says so once, keeps running, and logs `coordinator reachable again at …`.
 
-  **Why:** The worker lost the coordinator. It says so once, keeps running, and logs `coordinator reachable again at …`
+**Fix:** Check `--coordinator`, that the coordinator runs, and the [network](../install/machines.md#network).
 
-  **Fix:** Check `--coordinator`, that the coordinator runs, and the [network](../install/machines.md#network)
+### `cannot reach the coordinator at … (…); no routes yet; check --coordinator-url …` from `minibrain gateway`
 
-- `cannot reach the coordinator at … (…); no routes yet; check --coordinator-url …` from `minibrain gateway`
+**Cause:** The gateway has never reached the coordinator, so it serves nothing. With a saved configuration it says `serving the N routes it sent last`.
 
-  **Why:** The gateway has never reached the coordinator, so it serves nothing. With a saved configuration it says `serving the N routes it sent last`
+**Fix:** Check `--coordinator-url`. `it answered 401 Unauthorized` means a wrong `MINIBRAIN_GATEWAY_TOKEN`.
 
-  **Fix:** Check `--coordinator-url`. `it answered 401 Unauthorized` means a wrong `MINIBRAIN_GATEWAY_TOKEN`
+### `This machine's name gpu-01 resolves to 127.0.1.1, …`
 
-- `This machine's name gpu-01 resolves to 127.0.1.1, …`
+**Cause:** Gateways on other machines cannot reach engines there.
 
-  **Why:** Gateways on other machines cannot reach engines there
+**Fix:** Pass `--advertise` with an address they reach ([Add machines](../install/machines.md#what-runs-on-the-machine)).
 
-  **Fix:** Pass `--advertise` with an address they reach ([Add machines](../install/machines.md#what-runs-on-the-machine))
+### A machine reads **Offline**
 
-- A machine reads **Offline**
+**Cause:** No check-in for 2 minutes.
 
-  **Why:** No check-in for 2 minutes
+**Fix:** Check the worker runs and reaches the coordinator; its sheet says how under **How to fix** ([Heartbeats and offline](../install/machine-health.md#heartbeats-and-offline)).
 
-  **Fix:** Check the worker runs and reaches the coordinator; its sheet says how under **How to fix** ([Heartbeats and offline](../install/machine-health.md#heartbeats-and-offline))
+### `the coordinator refused this machine: this worker runs minibrain 0.2.0 and the coordinator runs 0.2.1: …`
 
-- `the coordinator refused this machine: this worker runs minibrain 0.2.0 and the coordinator runs 0.2.1: …`
+**Cause:** Another release than the coordinator's.
 
-  **Why:** Another release than the coordinator's
+**Fix:** Install the coordinator's release and start again ([Machines on another release](../install/upgrades.md#machines-on-another-release)).
 
-  **Fix:** Install the coordinator's release and start again ([Machines on another release](../install/upgrades.md#machines-on-another-release))
+### **Version drift**
 
-- **Version drift**
+**Cause:** Its torch, transformers or peft differ from the coordinator's.
 
-  **Why:** Its torch, transformers or peft differ from the coordinator's
+**Fix:** Install the coordinator's versions ([Version drift](../install/machine-health.md#version-drift)).
 
-  **Fix:** Install the coordinator's versions ([Version drift](../install/machine-health.md#version-drift))
+### **Disk low**
 
-- **Disk low**
+**Cause:** Less free than **Free disk below** (20 GB by default) under `MINIBRAIN_HOME`.
 
-  **Why:** Less free than **Free disk below** (20 GB by default) under `MINIBRAIN_HOME`
+**Fix:** Free space; **Infrastructure › Storage** shows what uses it.
 
-  **Fix:** Free space; **Infrastructure › Storage** shows what uses it
+### A machine with a GPU trains and serves on the CPU
 
-- A machine with a GPU trains and serves on the CPU
+**Cause:** The PyTorch build decides. Windows gets the CPU build from PyPI, Docker on macOS has no GPU, and uv's `auto` picks CPU with no driver.
 
-  **Why:** The PyTorch build decides. Windows gets the CPU build from PyPI, Docker on macOS has no GPU, and uv's `auto` picks CPU with no driver
+**Fix:** **Infrastructure › Machines** shows each device. Install the build for your GPU ([GPUs](../install/gpus.md#choose-another-build)).
 
-  **Fix:** **Infrastructure › Machines** shows each device. Install the build for your GPU ([GPUs](../install/gpus.md#choose-another-build))
+### The CUDA image does not see the GPU
 
-- The CUDA image does not see the GPU
+**Cause:** The host needs an NVIDIA driver for CUDA 13.2, the NVIDIA Container Toolkit and `--gpus all`.
 
-  **Why:** The host needs an NVIDIA driver for CUDA 13.2, the NVIDIA Container Toolkit and `--gpus all`
+**Fix:** `nvidia-smi` on the host must show CUDA Version 13.2 or higher ([Docker](../install/docker.md#run-on-nvidia-gpus)).
 
-  **Fix:** `nvidia-smi` on the host must show CUDA Version 13.2 or higher ([Docker](../install/docker.md#run-on-nvidia-gpus))
+### `Waiting for an idle GPU on gpu-01 for training job 12: …` or `Waiting for a GPU on gpu-01 with 38 GB free …`
 
-- `Waiting for an idle GPU on gpu-01 for training job 12: …` or `Waiting for a GPU on gpu-01 with 38 GB free …`
+**Cause:** Every GPU is in use; with GPU sharing, none has that much room.
 
-  **Why:** Every GPU is in use; with GPU sharing, none has that much room
-
-  **Fix:** It starts when a GPU frees up ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine))
-
-</div>
+**Fix:** It starts when a GPU frees up ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
 
 ## Model downloads
 
-<div class="docs-problems">
+### **Needs access from the publisher**, or `… is gated. Accept its licence at … and set HF_TOKEN on the minibrain server, then retry.`
 
-- **Needs access from the publisher**, or `… is gated. Accept its licence at … and set HF_TOKEN on the minibrain server, then retry.`
+**Cause:** The model is gated on Hugging Face.
 
-  **Why:** The model is gated on Hugging Face
+**Fix:** Accept its licence, set `HF_TOKEN` on the server and restart ([Download a catalogue model](../build/models.md#download-a-catalogue-model)).
 
-  **Fix:** Accept its licence, set `HF_TOKEN` on the server and restart ([Download a catalogue model](../build/models.md#download-a-catalogue-model))
+### `Needs …; … free on the disk that holds models (…). Delete unused models or free up space.`
 
-- `Needs …; … free on the disk that holds models (…). Delete unused models or free up space.`
+**Cause:** A download needs its size plus 1 GB free.
 
-  **Why:** A download needs its size plus 1 GB free
+**Fix:** Free space or delete models. A download stopped by a full disk resumes.
 
-  **Fix:** Free space or delete models. A download stopped by a full disk resumes
+### `Network policy is Allowlist and … is not on it`, or `Network policy is Offline: minibrain does not contact …`
 
-- `Network policy is Allowlist and … is not on it`, or `Network policy is Offline: minibrain does not contact …`
+**Cause:** The Network policy does not allow the host.
 
-  **Why:** The Network policy does not allow the host
+**Fix:** An Admin adds the host or changes the policy under **Settings › Network** ([What leaves your network](network.md#what-leaves-your-network)).
 
-  **Fix:** An Admin adds the host or changes the policy under **Settings › Network** ([What leaves your network](network.md#what-leaves-your-network))
+### `Offline: downloads need a connection. Import the model files instead.`
 
-- `Offline: downloads need a connection. Import the model files instead.`
+**Cause:** The install runs offline.
 
-  **Why:** The install runs offline
+**Fix:** Import from a folder on the server ([Carry model weights](../install/air-gapped.md#carry-model-weights)).
 
-  **Fix:** Import from a folder on the server ([Carry model weights](../install/air-gapped.md#carry-model-weights))
+### A model cannot be added from Hugging Face, or its download is refused
 
-- A model cannot be added from Hugging Face, or its download is refused
+**Cause:** **Model sources** allows approved publishers and **Allowed licences** selected licences by default.
 
-  **Why:** **Model sources** allows approved publishers and **Allowed licences** selected licences by default
+**Fix:** An Admin changes the policy ([Licences and policies](../build/models.md#licences-and-policies)).
 
-  **Fix:** An Admin changes the policy ([Licences and policies](../build/models.md#licences-and-policies))
+### `Only pickle weights found: pickle weights can run code when loaded; use the safetensors version`
 
-- `Only pickle weights found: pickle weights can run code when loaded; use the safetensors version`
+**Cause:** Imports take `.safetensors` only.
 
-  **Why:** Imports take `.safetensors` only
+**Fix:** Use the safetensors version ([Import a model](../build/models.md#import-a-model)).
 
-  **Fix:** Use the safetensors version ([Import a model](../build/models.md#import-a-model))
+### A base model's files are damaged or have moved
 
-- A base model's files are damaged or have moved
+**Cause:** Each file is recorded with its SHA-256.
 
-  **Why:** Each file is recorded with its SHA-256
-
-  **Fix:** **Verify files**, then **Download again** (**Import again** for an import), or point it at the new location. After a restore without base models, **Download missing** on **Models** fetches them ([After it is on the install](../build/models.md#after-it-is-on-the-install))
-
-</div>
+**Fix:** **Verify files**, then **Download again** (**Import again** for an import), or point it at the new location. After a restore without base models, **Download missing** on **Models** fetches them ([After it is on the install](../build/models.md#after-it-is-on-the-install)).
 
 ## Training
 
-<div class="docs-problems">
+### **Train** is greyed out
 
-- **Train** is greyed out
+**Cause:** Its tooltip says why: the base is downloading, the dataset has under 10 rows, or the base is quantized.
 
-  **Why:** Its tooltip says why: the base is downloading, the dataset has under 10 rows, or the base is quantized
+**Fix:** Wait, add rows, or use the full-precision format ([Start a run](../build/training.md#start-a-run)).
 
-  **Fix:** Wait, add rows, or use the full-precision format ([Start a run](../build/training.md#start-a-run))
+### The run stays queued
 
-- The run stays queued
+**Cause:** **Where it can start** on the job page says why per pool: no worker, no GPU with room and what holds it, or jobs ahead.
 
-  **Why:** **Where it can start** on the job page says why per pool: no worker, no GPU with room and what holds it, or jobs ahead
+**Fix:** Start a worker, undeploy what holds the GPU, or wait ([Why a queued job waits](../build/training.md#why-a-queued-job-waits)).
 
-  **Fix:** Start a worker, undeploy what holds the GPU, or wait ([Why a queued job waits](../build/training.md#why-a-queued-job-waits))
+### The Train page says no plan fits
 
-- The Train page says no plan fits
+**Cause:** Even the smallest plan needs more memory than the machine has; the page says how much.
 
-  **Why:** Even the smallest plan needs more memory than the machine has; the page says how much
+**Fix:** Another pool or a smaller base. QLoRA needs the `qlora` extra on the worker ([Memory planning](../build/training-recipes.md#memory-planning)).
 
-  **Fix:** Another pool or a smaller base. QLoRA needs the `qlora` extra on the worker ([Memory planning](../build/training-recipes.md#memory-planning))
+### The training API answers 409
 
-- The training API answers 409
+**Cause:** Nothing fits; the body has the Train page's sentence.
 
-  **Why:** Nothing fits; the body has the Train page's sentence
+**Fix:** [Training API](../build/training-recipes.md#training-api).
 
-  **Fix:** [Training API](../build/training-recipes.md#training-api)
+### A version reads failed, with a reason
 
-- A version reads failed, with a reason
+**Cause:** A retryable failure runs again, up to 3 attempts; an attempt past 24 hours fails for good ([When an attempt fails](../reference/jobs.md#when-an-attempt-fails)).
 
-  **Why:** A retryable failure runs again, up to 3 attempts; an attempt past 24 hours fails for good ([When an attempt fails](../reference/jobs.md#when-an-attempt-fails))
+**Fix:** **View logs**, fix the cause, **Retry** ([Pause, cancel and retry](../build/training.md#pause-cancel-and-retry)).
 
-  **Fix:** **View logs**, fix the cause, **Retry** ([Pause, cancel and retry](../build/training.md#pause-cancel-and-retry))
+### On a Mac, the run starts again on the CPU
 
-- On a Mac, the run starts again on the CPU
+**Cause:** A run that fails or stalls on the Apple GPU moves to the CPU and stays there.
 
-  **Why:** A run that fails or stalls on the Apple GPU moves to the CPU and stays there
+**Fix:** Nothing ([Apple silicon](../install/gpus.md#apple-silicon)).
 
-  **Fix:** Nothing ([Apple silicon](../install/gpus.md#apple-silicon))
+### "Overfitting from step N: fewer epochs or more dropout may help" under the loss chart
 
-- "Overfitting from step N: fewer epochs or more dropout may help" under the loss chart
+**Cause:** The run's loss curves say so.
 
-  **Why:** The run's loss curves say so
+**Fix:** Train again with fewer epochs or more dropout ([Follow the run](../build/training.md#follow-the-run)).
 
-  **Fix:** Train again with fewer epochs or more dropout ([Follow the run](../build/training.md#follow-the-run))
+### **Update** says "The source changed since v1: text is gone…"
 
-- **Update** says "The source changed since v1: text is gone…"
+**Cause:** A column the dataset reads left its source.
 
-  **Why:** A column the dataset reads left its source
-
-  **Fix:** **Use** the column offered, pick another, or restore it ([When a source's schema changes](../build/data.md#when-a-sources-schema-changes))
-
-</div>
+**Fix:** **Use** the column offered, pick another, or restore it ([When a source's schema changes](../build/data.md#when-a-sources-schema-changes)).
 
 ## Evaluation
 
-<div class="docs-problems">
+### **Deploy vN** is greyed out: "Doesn't meet your deploy rule: …"
 
-- **Deploy vN** is greyed out: "Doesn't meet your deploy rule: …"
+**Cause:** The version fails a check of the deploy rule.
 
-  **Why:** The version fails a check of the deploy rule
+**Fix:** Train a better version, or change the rule under **Evaluation › How it's scored**. A version that was live before always deploys ([The deploy rule](../build/evaluation.md#the-deploy-rule)).
 
-  **Fix:** Train a better version, or change the rule under **Evaluation › How it's scored**. A version that was live before always deploys ([The deploy rule](../build/evaluation.md#the-deploy-rule))
+### No score yet, or "Queued · waiting for a worker to start scoring"
 
-- No score yet, or "Queued · waiting for a worker to start scoring"
+**Cause:** Scoring is a job: it needs the base and a free worker in a training pool.
 
-  **Why:** Scoring is a job: it needs the base and a free worker in a training pool
+**Fix:** Wait for the base, and check **Infrastructure › Machines**.
 
-  **Fix:** Wait for the base, and check **Infrastructure › Machines**
+### Scores move a lot between versions
 
-- Scores move a lot between versions
+**Cause:** Under 50 held-out rows, one row moves the score by several points.
 
-  **Why:** Under 50 held-out rows, one row moves the score by several points
+**Fix:** Add rows ([When to train](../build/training.md#when-to-train)).
 
-  **Fix:** Add rows ([When to train](../build/training.md#when-to-train))
+### **Data vs live** says the data changed
 
-- **Data vs live** says the data changed
+**Cause:** The versions were scored on different held-out rows.
 
-  **Why:** The versions were scored on different held-out rows
+**Fix:** Follow its link to compare ([How a version is scored](../build/evaluation.md#how-a-version-is-scored)).
 
-  **Fix:** Follow its link to compare ([How a version is scored](../build/evaluation.md#how-a-version-is-scored))
+### **Invalid answers** above zero
 
-- **Invalid answers** above zero
+**Cause:** Some answers fall outside the labels or JSON schema.
 
-  **Why:** Some answers fall outside the labels or JSON schema
+**Fix:** Read the version's **Mistakes** on **Evaluations** ([The Evaluations page](../build/evaluation.md#the-evaluations-page)).
 
-  **Fix:** Read the version's **Mistakes** on **Evaluations** ([The Evaluations page](../build/evaluation.md#the-evaluations-page))
+### Scores lag after changing graders
 
-- Scores lag after changing graders
+**Cause:** **Save and re-score** starts one job per scored version.
 
-  **Why:** **Save and re-score** starts one job per scored version
-
-  **Fix:** Follow them under **Jobs** ([How it's scored](../build/evaluation.md#how-its-scored))
-
-</div>
+**Fix:** Follow them under **Jobs** ([How it's scored](../build/evaluation.md#how-its-scored)).
 
 ## Serving and the API
 
 Every status and body: [Errors](../api/overview.md#errors).
 
-<div class="docs-problems">
+### 401 `invalid API key` or `API key expired`
 
-- 401 `invalid API key` or `API key expired`
+**Cause:** Missing, unknown, revoked or expired key.
 
-  **Why:** Missing, unknown, revoked or expired key
+**Fix:** Send a valid key as `Authorization: Bearer mb_…` ([Create an API key](../api/overview.md#create-an-api-key)).
 
-  **Fix:** Send a valid key as `Authorization: Bearer mb_…` ([Create an API key](../api/overview.md#create-an-api-key))
+### 403 `this API key does not cover support-triage`
 
-- 403 `this API key does not cover support-triage`
+**Cause:** The key names other models.
 
-  **Why:** The key names other models
+**Fix:** **Edit scope**, or create a key for this model.
 
-  **Fix:** **Edit scope**, or create a key for this model
+### 404 `support-triage is not deployed; deploy it, or call one of its versions such as support-triage@1`
 
-- 404 `support-triage is not deployed; deploy it, or call one of its versions such as support-triage@1`
+**Cause:** No live version.
 
-  **Why:** No live version
+**Fix:** Deploy one, or call one by number ([Deployments](../build/deployments.md#deploy-a-version)).
 
-  **Fix:** Deploy one, or call one by number ([Deployments](../build/deployments.md#deploy-a-version))
+### 502 `The coordinator is not answering yet; it starts or restarts in a few seconds. Try again.`
 
-- 502 `The coordinator is not answering yet; it starts or restarts in a few seconds. Try again.`
+**Cause:** `minibrain serve`'s coordinator is starting.
 
-  **Why:** `minibrain serve`'s coordinator is starting
+**Fix:** Wait; `/v1` keeps answering ([When the coordinator is down](../reference/how-serving-works.md#when-the-coordinator-is-down)).
 
-  **Fix:** Wait; `/v1` keeps answering ([When the coordinator is down](../reference/how-serving-works.md#when-the-coordinator-is-down))
+### `No gateway is set, so the Playground and stopping models cannot reach an engine: …`
 
-- `No gateway is set, so the Playground and stopping models cannot reach an engine: …`
+**Cause:** A standalone coordinator has no `MINIBRAIN_GATEWAY_URL`.
 
-  **Why:** A standalone coordinator has no `MINIBRAIN_GATEWAY_URL`
+**Fix:** Set it to a gateway's address and restart ([Configuration](../install/configuration.md#environment-variables)).
 
-  **Fix:** Set it to a gateway's address and restart ([Configuration](../install/configuration.md#environment-variables))
+### 400 with a field in `param`
 
-- 400 with a field in `param`
+**Cause:** The field is invalid or unsupported. A custom model also needs the last message to be `user` or a `tool` result.
 
-  **Why:** The field is invalid or unsupported. A custom model also needs the last message to be `user` or a `tool` result
+**Fix:** Fix the field ([Messages](../api/chat-completions.md#messages)).
 
-  **Fix:** Fix the field ([Messages](../api/chat-completions.md#messages))
+### 409 `… will not load against them: restore …'s original files or train a new version.`
 
-- 409 `… will not load against them: restore …'s original files or train a new version.`
+**Cause:** The base's files changed after training.
 
-  **Why:** The base's files changed after training
+**Fix:** Restore them, or train a new version.
 
-  **Fix:** Restore them, or train a new version
+### 422 from `/v1/feedback`: `Send input with the feedback: …`
 
-- 422 from `/v1/feedback`: `Send input with the feedback: …`
+**Cause:** The model does not keep inputs, so feedback must carry one.
 
-  **Why:** The model does not keep inputs, so feedback must carry one
+**Fix:** Send `input`, or turn the switch on ([Feedback](../build/feedback.md#send-feedback-from-an-app)).
 
-  **Fix:** Send `input`, or turn the switch on ([Feedback](../build/feedback.md#send-feedback-from-an-app))
+### 503 `overloaded`, `Retry-After: 5`
 
-- 503 `overloaded`, `Retry-After: 5`
+**Cause:** The gateway is at its limit, 64 calls by default.
 
-  **Why:** The gateway is at its limit, 64 calls by default
+**Fix:** Retry. Raise `MINIBRAIN_GATEWAY_CONCURRENCY`, or add gateways and replicas ([Busy and starting models](../api/overview.md#busy-and-starting-models)).
 
-  **Fix:** Retry. Raise `MINIBRAIN_GATEWAY_CONCURRENCY`, or add gateways and replicas ([Busy and starting models](../api/overview.md#busy-and-starting-models))
+### 503, `Retry-After: 10`
 
-- 503, `Retry-After: 10`
+**Cause:** The engine is starting or fetching weights.
 
-  **Why:** The engine is starting or fetching weights
+**Fix:** Retry; raise the SDK's `max_retries` for slow starts.
 
-  **Fix:** Retry; raise the SDK's `max_retries` for slow starts
+### "Waiting for a machine" on the model, or "Waiting for a machine in gpu-a10 to come online" in the Playground
 
-- "Waiting for a machine" on the model, or "Waiting for a machine in gpu-a10 to come online" in the Playground
+**Cause:** No machine of the pool is online.
 
-  **Why:** No machine of the pool is online
+**Fix:** Start a worker there, or deploy to another pool ([Deploy a version](../build/deployments.md#deploy-a-version)).
 
-  **Fix:** Start a worker there, or deploy to another pool ([Deploy a version](../build/deployments.md#deploy-a-version))
+### "Fetching weights" for a long time
 
-- "Fetching weights" for a long time
+**Cause:** A machine copies base weights; its engine logs progress every 30 seconds.
 
-  **Why:** A machine copies base weights; its engine logs progress every 30 seconds
+**Fix:** Wait, and read that engine's log ([Weights on other machines](../reference/how-serving-works.md#weights-on-other-machines)).
 
-  **Fix:** Wait, and read that engine's log ([Weights on other machines](../reference/how-serving-works.md#weights-on-other-machines))
+### "Moving to gpu-a10 failed: its engine in pool gpu-a10 failed to start. It stays on local."
 
-- "Moving to gpu-a10 failed: its engine in pool gpu-a10 failed to start. It stays on local."
+**Cause:** The new engine did not start, or no machine was online for 5 minutes.
 
-  **Why:** The new engine did not start, or no machine was online for 5 minutes
+**Fix:** Fix the pool, then move again ([Move to another pool](../build/deployments.md#move-to-another-pool)).
 
-  **Fix:** Fix the pool, then move again ([Move to another pool](../build/deployments.md#move-to-another-pool))
+### A pool reads "Too small", "No machine online" or "Not used for serving" in **Deploy**
 
-- A pool reads "Too small", "No machine online" or "Not used for serving" in **Deploy**
+**Cause:** The model does not fit, nothing is online, or the pool trains only.
 
-  **Why:** The model does not fit, nothing is online, or the pool trains only
+**Fix:** Pick another pool, add a machine, or change **Used for** ([Pool use](../build/deployments.md#pool-use)).
 
-  **Fix:** Pick another pool, add a machine, or change **Used for** ([Pool use](../build/deployments.md#pool-use))
+### "Down · Out of memory" on the model, or on **Health**
 
-- "Down · Out of memory" on the model, or on **Health**
+**Cause:** Its engine could not load or exited; the part after the dot says why.
 
-  **Why:** Its engine could not load or exited; the part after the dot says why
+**Fix:** Follow the advice, read **View engine log**, then **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)).
 
-  **Fix:** Follow the advice, read **View engine log**, then **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails))
+### "… is down: no machine is running it"
 
-- "… is down: no machine is running it"
+**Cause:** No machine of the pool runs it.
 
-  **Why:** No machine of the pool runs it
+**Fix:** Start a worker there, or deploy elsewhere ([Machine health](../install/machine-health.md#troubleshooting)).
 
-  **Fix:** Start a worker there, or deploy elsewhere ([Machine health](../install/machine-health.md#troubleshooting))
+### "Waiting for a free port on gpu-01"
 
-- "Waiting for a free port on gpu-01"
+**Cause:** Every `--engine-ports` port on every machine that fits is taken.
 
-  **Why:** Every `--engine-ports` port on every machine that fits is taken
+**Fix:** Undeploy a model there, or widen `--engine-ports`. It starts once a port frees ([Pools](../build/deployments.md#pools)).
 
-  **Fix:** Undeploy a model there, or widen `--engine-ports`. It starts once a port frees ([Pools](../build/deployments.md#pools))
+### A custom model ignores your system message
 
-- A custom model ignores your system message
+**Cause:** It answers after its own instructions and drops `system` and `developer` messages.
 
-  **Why:** It answers after its own instructions and drops `system` and `developer` messages
+**Fix:** Change the model's instructions ([Messages](../api/chat-completions.md#messages)).
 
-  **Fix:** Change the model's instructions ([Messages](../api/chat-completions.md#messages))
+### A revoked key still answers for a moment
 
-- A revoked key still answers for a moment
+**Cause:** Gateways pick up key changes within about a second.
 
-  **Why:** Gateways pick up key changes within about a second
-
-  **Fix:** Nothing ([The request path](../reference/how-serving-works.md#the-request-path))
-
-</div>
+**Fix:** Nothing ([The request path](../reference/how-serving-works.md#the-request-path)).
 
 ## Request a feature or report a problem
 

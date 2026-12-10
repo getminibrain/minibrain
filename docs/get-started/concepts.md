@@ -5,42 +5,19 @@ sidebar:
   order: 5
 ---
 
-New to training models? This page explains the ideas in plain words first. The terms minibrain uses follow, each
-linked to the page that covers it.
+New to training models? Start with the six ideas below, one card each. The terms minibrain uses follow, each linked
+to the page that covers it.
 
 ## In plain words
 
-### A base model is a capable generalist
-
-An open model such as Qwen3 has learned from a vast amount of text, so it already writes, reads and follows
-instructions. Think of a capable new hire on day one: good at general work, but knowing nothing about your business.
-
-### Version 0 is instructions, not training
-
-You tell the model what you want and show it a few examples. minibrain calls that version 0, or v0. For many tasks
-this alone is good enough, and you never need to train.
-
-### Training teaches your task
-
-Training shows the model many of your own examples, each a question and the answer you want, and adjusts it to give
-those answers. minibrain trains a small add-on called an adapter (LoRA) instead of changing the whole model, so a run
-is quick and the base stays as it was. The new hire has now studied a thousand of your past tickets.
-
-### Held-out rows keep the score honest
-
-Before anything trains, minibrain sets some of your rows aside. No version ever learns from them, and every version
-is scored on them. It is an exam with questions the student has never seen: a high score means the model learned the
-task, not the answers.
-
-### Each version has to beat the baseline
-
-Every version is scored on the same held-out rows and shown against v0, such as `+18.0 pts vs v0`. You deploy the one
-that wins, and you can always roll back to an earlier one.
-
-### The model is yours
-
-The weights, data, scores and logs stay on your machines. A trained version exports as standard model files
-(safetensors) that other tools can run.
+<div class="docs-cards docs-cards-3 not-content">
+<a class="docs-card" data-icon="box" href="../build/models.md"><strong>A base model is a capable generalist</strong><span>An open model such as Qwen3. It already writes and follows instructions, like a new hire on day one who knows nothing about your business.</span></a>
+<a class="docs-card" data-icon="clipboard-text" href="../build/evaluation.md"><strong>Version 0 is instructions, not training</strong><span>The base with your instructions and a few examples. For many tasks it is good enough, and you never train.</span></a>
+<a class="docs-card" data-icon="barbell" href="../build/training.md"><strong>Training teaches your task</strong><span>A small add-on, an adapter (LoRA), learns from your own question-and-answer rows. The base stays as it was.</span></a>
+<a class="docs-card" data-icon="eye-off" href="../build/data.md#splits"><strong>Held-out rows keep the score honest</strong><span>Rows set aside that no version learns from. Every version is scored on them, like an exam with unseen questions.</span></a>
+<a class="docs-card" data-icon="trophy" href="../build/evaluation.md#the-deploy-rule"><strong>Each version must beat the baseline</strong><span>Scored on the same rows and shown against v0, such as +18.0 pts. You deploy the winner and can always roll back.</span></a>
+<a class="docs-card" data-icon="key" href="../build/training.md#what-a-version-keeps"><strong>The model is yours</strong><span>Weights, data, scores and logs stay on your machines, and a trained version exports as standard model files.</span></a>
+</div>
 
 ## What goes into a model
 

@@ -92,25 +92,21 @@ print(reply.choices[0].message.content)
 
 ## If something goes wrong
 
-<div class="docs-problems">
+### The installer prints the start command instead of asking
 
-- The installer prints the start command instead of asking
+**Fix:** It had no terminal to ask through, such as in CI: run the command it printed.
 
-  **Fix:** It had no terminal to ask through, such as in CI: run the command it printed
+### `minibrain: command not found`
 
-- `minibrain: command not found`
+**Fix:** Open a new terminal, or run the full path the installer printed.
 
-  **Fix:** Open a new terminal, or run the full path the installer printed
+### The setup page did not open
 
-- The setup page did not open
+**Fix:** Open the setup link `minibrain serve` printed in the terminal.
 
-  **Fix:** Open the setup link `minibrain serve` printed in the terminal
+### **Train** is greyed out
 
-- **Train** is greyed out
-
-  **Fix:** The base is still downloading; its tooltip says so
-
-</div>
+**Fix:** The base is still downloading; its tooltip says so.
 
 ## Next
 

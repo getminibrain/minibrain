@@ -75,18 +75,14 @@ Every change the agent makes is in **Settings › Audit log** under your name, w
 
 ## If something goes wrong
 
-<div class="docs-problems">
+### `This API key calls models on /v1 only. Create one with MCP access under API keys, or ask an admin.`
 
-- `This API key calls models on /v1 only. Create one with MCP access under API keys, or ask an admin.`
+**Fix:** The key has no agent access: create one with **Connect an agent**.
 
-  **Fix:** The key has no agent access: create one with **Connect an agent**
+### The agent cannot reach `127.0.0.1:8000`
 
-- The agent cannot reach `127.0.0.1:8000`
+**Fix:** Keep `minibrain serve` running, and run the agent on the same machine or point the setup at the install's address.
 
-  **Fix:** Keep `minibrain serve` running, and run the agent on the same machine or point the setup at the install's address
+### The agent says it may not train or deploy
 
-- The agent says it may not train or deploy
-
-  **Fix:** The key has Viewer access: create a Builder key with **Connect an agent**
-
-</div>
+**Fix:** The key has Viewer access: create a Builder key with **Connect an agent**.
