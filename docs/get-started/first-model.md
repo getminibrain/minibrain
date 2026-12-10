@@ -83,8 +83,12 @@ scored on the held-out rows as soon as the base is on the install.
 
 - The **Evaluation** tab shows the score under **Scores** and the rows v0 gets wrong under **Where it fails**.
 - **Use › Playground** tries it on your own text ([Playground](../build/playground.md)).
-- Set **How it's scored › Target** to the score that is good enough, such as 85%. When v0 meets it, the tab reads
-  **No training needed**: go to step 7 and deploy v0 ([The target score](../build/evaluation.md#the-target-score)).
+- Set **How it's scored › Target** to the score that is good enough, such as 85%
+  ([The target score](../build/evaluation.md#the-target-score)).
+
+:::tip
+When v0 meets the target, the tab reads **No training needed**: go to step 7 and deploy v0.
+:::
 
 ## 5. Train version 1
 
