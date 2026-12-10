@@ -99,7 +99,7 @@ export function SaveExample({
                 className="sm:max-w-xl"
                 onKeyDown={labels.length > 0 ? choice.onKeyDown : undefined}
             >
-                <form onSubmit={submit} className="flex flex-col gap-6">
+                <form noValidate onSubmit={submit} className="flex flex-col gap-6">
                     <DialogHeader>
                         <DialogTitle>Save as a test example</DialogTitle>
                         <DialogDescription>

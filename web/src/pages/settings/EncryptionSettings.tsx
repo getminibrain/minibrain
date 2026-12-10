@@ -215,7 +215,7 @@ function ProviderForm({ status }: { status: EncryptionStatus }) {
         save.mutate();
     };
     return (
-        <form onSubmit={submit} className="flex flex-col gap-field">
+        <form noValidate onSubmit={submit} className="flex flex-col gap-field">
             <SettingsGroup>
                 {shown(status.fields, provider).map((field) => (
                     <FieldRow

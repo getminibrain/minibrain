@@ -183,6 +183,7 @@ export function SwitchBaseDialog({
         <Dialog open={row !== null} onOpenChange={(open) => !open && close()}>
             <DialogContent className="sm:max-w-xl">
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (row && chosen && !blocked && !switching.isPending) {

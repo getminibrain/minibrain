@@ -67,6 +67,7 @@ import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { When } from "~/components/When";
 import { ROLE_LABELS, SOURCE_LABELS } from "~/lib/access";
+import { emailProblem, useFormCheck } from "~/lib/formCheck";
 import { count, plural } from "~/lib/format";
 import { sortFrom, sortSearch, sortingOf } from "~/lib/listSort";
 import { relativeTime } from "~/lib/time";
@@ -169,18 +170,21 @@ function AddPersonDialog({
     const [email, setEmail] = useState("");
     const [name, setName] = useState("");
     const [role, setRole] = useState<RoleChoice>("builder");
+    const check = useFormCheck({ "person-email": emailProblem(email, "Enter their email") });
+    const resetCheck = check.reset;
     useEffect(() => {
         if (open) {
             setEmail("");
             setName("");
             setRole("builder");
+            resetCheck();
         }
-    }, [open]);
+    }, [open, resetCheck]);
     const add = useMutation({
         mutationFn: () =>
             unwrap(
                 api.POST("/api/accounts", {
-                    body: { email, name, role: role === "none" ? "viewer" : role },
+                    body: { email: email.trim(), name, role: role === "none" ? "viewer" : role },
                 }),
             ),
         onSuccess: async (link) => {
@@ -191,12 +195,14 @@ function AddPersonDialog({
     });
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        add.mutate();
+        if (check.passes()) {
+            add.mutate();
+        }
     };
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-md">
-                <form onSubmit={submit} className="contents">
+                <form onSubmit={submit} className="contents" noValidate>
                     <DialogHeader>
                         <DialogTitle>Invite person</DialogTitle>
                         <DialogDescription>
@@ -205,14 +211,17 @@ function AddPersonDialog({
                     </DialogHeader>
                     <FormRows labels="compact">
                         <FormRow id="person-email" label="Email">
-                            <Input
-                                id="person-email"
-                                type="email"
-                                value={email}
-                                onChange={(event) => setEmail(event.target.value)}
-                                required
-                                autoFocus
-                            />
+                            <FormControl width="full" error={check.error("person-email")}>
+                                <Input
+                                    id="person-email"
+                                    type="email"
+                                    value={email}
+                                    onChange={(event) => setEmail(event.target.value)}
+                                    required
+                                    autoFocus
+                                    {...check.input("person-email")}
+                                />
+                            </FormControl>
                         </FormRow>
                         <FormRow id="person-name" label="Name">
                             <Input
@@ -327,7 +336,7 @@ function EditPersonDialog({
     return (
         <Dialog open={person !== null} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-lg">
-                <form onSubmit={submit} className="contents">
+                <form noValidate onSubmit={submit} className="contents">
                     <DialogHeader>
                         <DialogTitle>{person?.name ?? ""}</DialogTitle>
                         <DialogDescription>

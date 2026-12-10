@@ -88,6 +88,7 @@ export function DuplicateModelDialog({
         <Dialog open={row !== null} onOpenChange={(open) => !open && close()}>
             <DialogContent>
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (row && !problem && !duplicate.isPending) {

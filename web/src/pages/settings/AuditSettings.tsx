@@ -215,7 +215,7 @@ function AcknowledgeDialog({ found, onClose }: { found: ChainBreak | null; onClo
     return (
         <Dialog open={found !== null} onOpenChange={(open) => !open && close()}>
             <DialogContent>
-                <form onSubmit={submit} className="flex flex-col gap-6">
+                <form noValidate onSubmit={submit} className="flex flex-col gap-6">
                     <DialogHeader>
                         <DialogTitle>
                             {found ? `Acknowledge the break at seq ${count(found.seq)}` : ""}

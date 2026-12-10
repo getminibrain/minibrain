@@ -279,7 +279,7 @@ function FunctionForm({
         }
     };
     return (
-        <form onSubmit={submit} className="flex min-w-0 flex-col gap-6">
+        <form noValidate onSubmit={submit} className="flex min-w-0 flex-col gap-6">
             <DialogHeader>
                 <DialogTitle>{spec ? "Edit function" : "Add function"}</DialogTitle>
                 <DialogDescription>

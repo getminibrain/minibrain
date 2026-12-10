@@ -177,7 +177,7 @@ export function ImportExamplesDialog({
     return (
         <Dialog open={open} onOpenChange={(next) => !next && close()}>
             <DialogContent className="sm:max-w-2xl">
-                <form onSubmit={submit} className="flex flex-col gap-6">
+                <form noValidate onSubmit={submit} className="flex flex-col gap-6">
                     <DialogHeader>
                         <DialogTitle>Import test examples</DialogTitle>
                         <DialogDescription>

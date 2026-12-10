@@ -194,6 +194,7 @@ function LocationDialog({
         <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
             <DialogContent className="sm:max-w-lg">
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         submit.mutate();

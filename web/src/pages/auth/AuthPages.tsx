@@ -30,8 +30,15 @@ import { ErrorLine } from "~/components/Section";
 import { BrandLockup } from "~/components/brand/BrandMark";
 import { PRODUCT_NAME } from "~/components/brand/mark";
 import { ACCOUNT_PATH, DOCS_URL } from "~/components/navigation";
+import {
+    MIN_PASSWORD,
+    emailProblem,
+    filled,
+    newPasswordProblem,
+    repeatProblem,
+    useFormCheck,
+} from "~/lib/formCheck";
 
-const MIN_PASSWORD = 12;
 const USAGE_STATISTICS_DOCS = `${DOCS_URL}/operate/usage-statistics`;
 
 function DocsLink({
@@ -204,35 +211,52 @@ function InsecureNotice() {
     );
 }
 
+type FormCheck = ReturnType<typeof useFormCheck>;
+
+function passwordProblems(password: string, again: string) {
+    return {
+        password: newPasswordProblem(password),
+        "password-again": repeatProblem(again, password),
+    };
+}
+
 function PasswordFields({
+    check,
     password,
     again,
     onPassword,
     onAgain,
 }: {
+    check: FormCheck;
     password: string;
     again: string;
     onPassword: (value: string) => void;
     onAgain: (value: string) => void;
 }) {
-    const mismatch = again.length > 0 && again !== password;
+    const typedAgain = again.length > 0;
+    const passwordError = check.error("password");
     return (
         <>
-            <Field id="password" label="Password" hint={`At least ${MIN_PASSWORD} characters.`}>
+            <Field
+                id="password"
+                label="Password"
+                hint={passwordError ? undefined : `At least ${MIN_PASSWORD} characters.`}
+                error={passwordError}
+            >
                 <Input
                     id="password"
                     type="password"
                     autoComplete="new-password"
                     value={password}
                     onChange={(event) => onPassword(event.target.value)}
-                    minLength={MIN_PASSWORD}
                     required
+                    {...check.input("password")}
                 />
             </Field>
             <Field
                 id="password-again"
                 label="Password again"
-                error={mismatch ? "The passwords do not match" : undefined}
+                error={check.error("password-again", typedAgain)}
             >
                 <Input
                     id="password-again"
@@ -241,6 +265,7 @@ function PasswordFields({
                     value={again}
                     onChange={(event) => onAgain(event.target.value)}
                     required
+                    {...check.input("password-again", typedAgain)}
                 />
             </Field>
         </>
@@ -374,16 +399,22 @@ function PasswordSignIn({ sso, reason }: { sso?: string | null; reason: string |
     const signIn = useSignIn();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const check = useFormCheck({
+        email: emailProblem(email),
+        password: filled(password, "Enter your password"),
+    });
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        signIn.mutate({ email, password });
+        if (check.passes()) {
+            signIn.mutate({ email: email.trim(), password });
+        }
     };
     return (
-        <form onSubmit={submit}>
+        <form onSubmit={submit} noValidate>
             <FieldGroup>
                 <SignInNotices reason={reason} />
                 {sso && <SingleSignOn label={sso} divider="or with a password" />}
-                <Field id="email" label="Email">
+                <Field id="email" label="Email" error={check.error("email")}>
                     <Input
                         id="email"
                         type="email"
@@ -392,9 +423,15 @@ function PasswordSignIn({ sso, reason }: { sso?: string | null; reason: string |
                         onChange={(event) => setEmail(event.target.value)}
                         required
                         autoFocus={!sso}
+                        {...check.input("email")}
                     />
                 </Field>
-                <Field id="password" label="Password" action={<ForgotPassword />}>
+                <Field
+                    id="password"
+                    label="Password"
+                    action={<ForgotPassword />}
+                    error={check.error("password")}
+                >
                     <Input
                         id="password"
                         type="password"
@@ -402,6 +439,7 @@ function PasswordSignIn({ sso, reason }: { sso?: string | null; reason: string |
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
                         required
+                        {...check.input("password")}
                     />
                 </Field>
                 <ErrorLine error={signIn.error} />
@@ -436,14 +474,19 @@ function AdminForm({ linkToken }: { linkToken: string }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [again, setAgain] = useState("");
+    const check = useFormCheck({
+        "setup-token": filled(token, "Enter the setup token"),
+        "admin-email": emailProblem(email),
+        ...passwordProblems(password, again),
+    });
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        if (password === again) {
-            setup.mutate({ token: token.trim(), email, password });
+        if (check.passes()) {
+            setup.mutate({ token: token.trim(), email: email.trim(), password });
         }
     };
     return (
-        <form onSubmit={submit}>
+        <form onSubmit={submit} noValidate>
             <FieldGroup>
                 {!linkToken && (
                     <Field
@@ -457,6 +500,7 @@ function AdminForm({ linkToken }: { linkToken: string }) {
                             </span>
                         }
                         hint="The part after token= in the setup link."
+                        error={check.error("setup-token")}
                     >
                         <Input
                             id="setup-token"
@@ -467,10 +511,11 @@ function AdminForm({ linkToken }: { linkToken: string }) {
                             onChange={(event) => setToken(event.target.value)}
                             required
                             autoFocus
+                            {...check.input("setup-token")}
                         />
                     </Field>
                 )}
-                <Field id="admin-email" label="Email">
+                <Field id="admin-email" label="Email" error={check.error("admin-email")}>
                     <Input
                         id="admin-email"
                         type="email"
@@ -479,9 +524,11 @@ function AdminForm({ linkToken }: { linkToken: string }) {
                         onChange={(event) => setEmail(event.target.value)}
                         required
                         autoFocus={Boolean(linkToken)}
+                        {...check.input("admin-email")}
                     />
                 </Field>
                 <PasswordFields
+                    check={check}
                     password={password}
                     again={again}
                     onPassword={setPassword}
@@ -528,9 +575,10 @@ export function SetPasswordPage({ onDone }: { onDone: () => void }) {
     const [token] = useState(tokenFromHash);
     const [password, setPasswordValue] = useState("");
     const [again, setAgain] = useState("");
+    const check = useFormCheck(passwordProblems(password, again));
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        if (password === again) {
+        if (check.passes()) {
             setPassword.mutate({ token, password }, { onSuccess: onDone });
         }
     };
@@ -549,10 +597,11 @@ export function SetPasswordPage({ onDone }: { onDone: () => void }) {
             title="Choose a password"
             description="This link works once. After you save, you are signed in."
         >
-            <form onSubmit={submit}>
+            <form onSubmit={submit} noValidate>
                 <FieldGroup>
                     <InsecureNotice />
                     <PasswordFields
+                        check={check}
                         password={password}
                         again={again}
                         onPassword={setPasswordValue}

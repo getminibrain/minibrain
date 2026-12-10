@@ -82,6 +82,7 @@ export function EditModelDialog({
         <Dialog open={row !== null} onOpenChange={onOpenChange}>
             <DialogContent>
                 <form
+                    noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
                         save.mutate();

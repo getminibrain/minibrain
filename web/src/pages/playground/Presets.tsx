@@ -68,7 +68,7 @@ function NameDialog({
     return (
         <Dialog open={naming !== null} onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="sm:max-w-md">
-                <form onSubmit={submit} className="flex flex-col gap-6">
+                <form noValidate onSubmit={submit} className="flex flex-col gap-6">
                     <DialogHeader>
                         <DialogTitle>
                             {naming?.mode === "rename" ? "Rename preset" : "Save as a preset"}

@@ -46,6 +46,7 @@ function NoteEditor({
     const problem = errorMessage(save.error);
     return (
         <form
+            noValidate
             className="flex min-w-0 flex-1 items-center gap-2"
             onSubmit={(event) => {
                 event.preventDefault();

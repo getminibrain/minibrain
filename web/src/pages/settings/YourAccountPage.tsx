@@ -35,11 +35,11 @@ import { SkeletonRows } from "~/components/Skeletons";
 import { ThemeChoice } from "~/components/ThemeChoice";
 import { When } from "~/components/When";
 import { ROLE_LABELS, SOURCE_LABELS, allows } from "~/lib/access";
+import { MIN_PASSWORD } from "~/lib/formCheck";
 import { API_KEYS_PATH } from "~/lib/modelLinks";
 import { deviceName } from "~/lib/userAgent";
 import { PREFERENCES, PROFILE, type Setting } from "~/pages/settings/settingsIndex";
 
-const MIN_PASSWORD = 12;
 const PROFILE_FORM = "profile-form";
 const PASSWORD_FORM = "password-form";
 const NAME_INPUT = "profile-name";
@@ -115,7 +115,7 @@ function ProfileSection({ profile }: { profile: Profile }) {
                 </Button>
             }
         >
-            <form id={PROFILE_FORM} onSubmit={save} className="flex flex-col gap-4">
+            <form noValidate id={PROFILE_FORM} onSubmit={save} className="flex flex-col gap-4">
                 <FormRows>
                     <FormRow id={NAME_INPUT} label={ABOUT_YOU.settings.name.label}>
                         <Input
@@ -206,7 +206,7 @@ function PasswordForm({ profile }: { profile: Profile }) {
                 </Button>
             }
         >
-            <form id={PASSWORD_FORM} onSubmit={submit} className="flex flex-col gap-4">
+            <form noValidate id={PASSWORD_FORM} onSubmit={submit} className="flex flex-col gap-4">
                 <input
                     type="email"
                     autoComplete="username"

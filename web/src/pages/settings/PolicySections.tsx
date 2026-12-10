@@ -152,7 +152,7 @@ function TextRow({ policy, inactive }: { policy: PolicyInfo; inactive?: string }
         change.mutate(value, { onSuccess: () => setDraft(null) });
     };
     return (
-        <form onSubmit={submit}>
+        <form noValidate onSubmit={submit}>
             <SettingsRow
                 id={id}
                 anchor={policyAnchor(policy.name)}
@@ -234,7 +234,7 @@ function HeadersRow({ policy, inactive }: { policy: PolicyInfo; inactive?: strin
         );
     }
     return (
-        <form onSubmit={submit}>
+        <form noValidate onSubmit={submit}>
             <SettingsRow
                 id={id}
                 anchor={policyAnchor(policy.name)}

@@ -146,7 +146,7 @@ function StorageForm({ settings }: { settings: StorageSettings }) {
                     <span className="text-muted-foreground">Now: </span>
                     <span className="font-mono break-all">{settings.location}</span>
                 </p>
-                <form id={formId} onSubmit={submit} className="flex flex-col gap-field">
+                <form noValidate id={formId} onSubmit={submit} className="flex flex-col gap-field">
                     {locked && (
                         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                             <SourceBadge source={locked} />

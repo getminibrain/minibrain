@@ -52,7 +52,7 @@ function RenameDialog({ chat, onClose }: { chat: ChatSummary | null; onClose: ()
     return (
         <Dialog open={chat !== null} onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="sm:max-w-md">
-                <form onSubmit={submit} className="flex flex-col gap-6">
+                <form noValidate onSubmit={submit} className="flex flex-col gap-6">
                     <DialogHeader>
                         <DialogTitle>Rename chat</DialogTitle>
                         <DialogDescription>

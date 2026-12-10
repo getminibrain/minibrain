@@ -174,6 +174,7 @@ function EditDialog({
         <Dialog open onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-xl">
                 <form
+                    noValidate
                     className="contents"
                     onSubmit={(event) => {
                         event.preventDefault();

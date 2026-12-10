@@ -65,7 +65,7 @@ function TextCorrection({ onSend, onCancel, busy }: CorrectionProps) {
         }
     };
     return (
-        <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+        <form noValidate onSubmit={submit} className="flex flex-wrap items-center gap-2">
             <Input
                 value={value}
                 onChange={(event) => setValue(event.target.value)}

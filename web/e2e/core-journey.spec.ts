@@ -1,4 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
+import { expectProblems, noPosts } from "./forms";
 import { setupLink } from "./install";
 
 const ADMIN = { email: "admin@example.com", password: "correct horse battery staple" };
@@ -56,8 +57,27 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
     page,
     request,
 }) => {
-    await test.step("create the admin account from the setup link", async () => {
+    await test.step("an empty setup form shows the kit's errors, not the browser's", async () => {
         await page.goto(setupLink());
+        const sent = noPosts(page, "/api/auth/setup");
+        await page.getByRole("button", { name: "Create admin account" }).click();
+        await expectProblems(page, [
+            "Enter your email",
+            "Enter a password",
+            "Enter the password again",
+        ]);
+        await expect(page.getByLabel("Email")).toBeFocused();
+        await page.getByLabel("Email").fill("admin");
+        await page.getByLabel("Password", { exact: true }).fill("too short");
+        await expectProblems(page, [
+            "Enter an email like name@example.com",
+            "At least 12 characters",
+        ]);
+        expect(sent()).toBe(0);
+        await page.reload();
+    });
+
+    await test.step("create the admin account from the setup link", async () => {
         await page.getByLabel("Email").fill(ADMIN.email);
         await page.getByLabel("Password", { exact: true }).fill(ADMIN.password);
         await page.getByLabel("Password again").fill(ADMIN.password);

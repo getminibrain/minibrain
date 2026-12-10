@@ -207,6 +207,7 @@ export function RebaseDialog({
         <Dialog open={open} onOpenChange={(next) => !next && close()}>
             <DialogContent className="sm:max-w-2xl">
                 <form
+                    noValidate
                     className="contents"
                     onSubmit={(event) => {
                         event.preventDefault();

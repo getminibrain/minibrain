@@ -123,7 +123,7 @@ function FeedbackForm({ info, onDone }: { info: Info; onDone: () => void }) {
         }
     };
     return (
-        <form onSubmit={submit} className="flex flex-col gap-6">
+        <form noValidate onSubmit={submit} className="flex flex-col gap-6">
             <FormRows labels="narrow">
                 <FormRow>
                     <KindChoice value={kind} onChange={setKind} />
