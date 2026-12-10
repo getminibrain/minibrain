@@ -5,9 +5,10 @@ sidebar:
   order: 7
 ---
 
-Each release says what is in it and proves where it came from: CycloneDX SBOMs, known-vulnerability and licence checks
-on every build, third-party notices, and keyless Sigstore signatures with SLSA build provenance. Each model version
-gets its own AI bill of materials.
+Each release says what is in it and proves where it came from: software bills of materials (SBOMs) in CycloneDX
+format, known-vulnerability and licence checks on every build, third-party notices, and keyless Sigstore signatures
+with SLSA build provenance, the record of which workflow built each file. Each model version gets its own AI bill of
+materials.
 
 ## Software bills of materials
 
@@ -119,8 +120,8 @@ workflow. Check them, online or air-gapped: [Verify a release](../install/verify
 ## AI bill of materials
 
 Every model version has a CycloneDX 1.6 ML-BOM. On the version's model card, click **Download › AI-BOM (CycloneDX)**
-(saved as `{slug}-v{n}-aibom.cdx.json`), or call `GET /api/models/{slug}/versions/{n}/aibom.json`. It is built from the
-model card's data without the deployment history, so deploying a version does not change it.
+(saved as `{name}-v{number}-aibom.cdx.json`), or call `GET /api/models/{name}/versions/{number}/aibom.json`. It is
+built from the model card's data without the deployment history, so deploying a version does not change it.
 
 | Part | In the BOM | Holds |
 |---|---|---|

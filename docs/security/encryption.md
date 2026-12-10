@@ -9,11 +9,12 @@ Encryption at rest is on by default. Each file the coordinator stores gets its o
 key is wrapped by a master key kept elsewhere: a local key file made on first start, HashiCorp Vault Transit, a PKCS#11
 HSM or AWS KMS ([Key providers](key-providers.md)).
 
-<img class="dark:sl-hidden" src="../assets/screenshots/encryption-light.webp" alt="Settings › Encryption: the master key provider, its key versions with how many files use each, and the checks">
-<img class="light:sl-hidden" src="../assets/screenshots/encryption-dark.webp" alt="Settings › Encryption: the master key provider, its key versions with how many files use each, and the checks">
+<img class="dark:sl-hidden" src="../assets/screenshots/encryption-light.webp" alt="Settings › Encryption: the local key file as the master key provider, its current key version, and the Check now, Encrypt existing files and Rotate master key buttons">
+<img class="light:sl-hidden" src="../assets/screenshots/encryption-dark.webp" alt="Settings › Encryption: the local key file as the master key provider, its current key version, and the Check now, Encrypt existing files and Rotate master key buttons">
 
 **Settings › Encryption** picks the provider and tests it before saving, lists key versions and how many files use
-each, and runs checks, rotations and the encryption of older files. It is Admin-only and audited.
+each, and runs checks, rotations and the encryption of older files. It needs the Admin role, and every change is
+audited.
 
 ## What is encrypted
 
@@ -46,8 +47,9 @@ a worker or engine pulls, and the machine keeps plain working copies in `<home>/
 With S3 storage, machines download base model files from the bucket, not through the coordinator:
 
 1. The machine asks the coordinator for a base model over its authenticated channel.
-2. The coordinator answers, not cacheable, with each file's path, size and SHA-256, a presigned link valid 15 minutes
-   for the configured endpoint only, and the file's data key, unwrapped with the master key.
+2. The coordinator answers, not cacheable, with each file's path, size and SHA-256, a presigned link and the file's
+   data key, unwrapped with the master key. A presigned link is a URL the coordinator signs with the bucket's keys:
+   it opens that one object, for 15 minutes, on the configured endpoint only.
 3. The machine downloads the object, decrypts it chunk by chunk, and checks size and SHA-256 before moving it into its
    working copy. A changed byte, chunk or header fails.
 
@@ -96,8 +98,8 @@ Set the master key to Off (`MINIBRAIN_POLICY_ENCRYPTION=off`) only for several c
 file yet. New files are then written unencrypted; connection secrets and other sealed settings still use the local key
 file.
 
-Turned on again, new files are encrypted and older ones stay readable. Encrypt those without downtime with
-`minibrain keys encrypt-existing` or **Encrypt existing files**
+When encryption is turned on again, new files are encrypted and older ones stay readable. To encrypt the older ones
+without downtime, run `minibrain keys encrypt-existing` or click **Encrypt existing files**
 ([Rotate, check and encrypt older files](key-providers.md#rotate-check-and-encrypt-older-files)).
 
 ## Performance

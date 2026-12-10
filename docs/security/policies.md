@@ -28,8 +28,9 @@ MINIBRAIN_POLICY_LOG_RETENTION_DAYS=90 minibrain serve
 ```
 
 - `MINIBRAIN_OFFLINE=1` locks **Network** to Offline and turns **Reference models** and **Usage statistics** off.
-- `auth.default_role` locks **Role for new people**; `telemetry: false` and `MINIBRAIN_TELEMETRY=0` lock **Usage
-  statistics** off; `OTEL_EXPORTER_OTLP_*` lock the OpenTelemetry fields.
+- `auth.default_role` locks **Role for new people**.
+- `telemetry: false` and `MINIBRAIN_TELEMETRY=0` lock **Usage statistics** off.
+- The `OTEL_EXPORTER_OTLP_*` variables lock the OpenTelemetry fields.
 - `minibrain config export` prints the effective settings as `minibrain.yaml`, secrets named but never included
   ([Configuration](../install/configuration.md)).
 
@@ -39,20 +40,20 @@ In the order of the Settings sidebar:
 
 | Policy (`name`) | Page | Default | Enforced at |
 |---|---|---|---|
+| Role for new people (`default_role`) | Sign-in | No role | Single sign-on and proxy people with no mapped group ([Roles](accounts.md#roles)) |
+| Sign-in idle timeout (`session_idle_minutes`) | Sign-in | 480 minutes; 0 is off | Every session ([Sessions](accounts.md#sessions)) |
+| Session lifetime (`session_hours`) | Sign-in | 168 hours; 1 to 2,160 | Every session |
+| API key expiry (`key_expiry_days`) | Sign-in | 0, never | New keys ([API key expiry](#api-key-expiry)) |
+| Folder sources (`data_folders`) | Data | Empty: none | Folder sources and Delta Lake tables read only these folders and below ([TLS in DuckDB extensions](network.md#tls-in-duckdb-extensions)) |
+| Model sources (`model_sources`) | Models | Approved publishers | Downloads and retries. **Any model** also allows Add from Hugging Face; **Imports only** allows no download |
+| Allowed licences (`licence_mode`, `licences`) | Models | Only selected licences: those reviewed for commercial use | Downloads, retries, Add from Hugging Face |
+| Safetensors weights only (`safetensors_only`) | Models | Always on | Downloads: pickle weights, which can run code, are never loaded |
+| Reference models (`reference_models`) | Reference models | Off | Adding and testing reference models and upstream routes, every call through a route, and every reference scoring and labelling run, when queued and again when the job gets its key ([Reference models](../guides/reference-models.md)) |
 | GPU sharing (`gpu_sharing`) | Compute | Off | Engines and training, scoring, judging and export jobs on NVIDIA GPUs: off, each takes a whole idle GPU ([GPUs](../install/gpus.md#engines-and-jobs-on-one-machine)) |
 | Resource alerts (`coordinator_busy_percent`, `coordinator_busy_minutes`, `coordinator_disk_free_gb`, `coordinator_api_p95_ms`) | Compute | 90%, 5 minutes, 20 GB, 1,000 ms | The notification Admins get when the coordinator's machine runs short; 0 turns the disk or API check off ([Resource alerts](../guides/monitoring.md#resource-alerts)) |
 | OpenTelemetry export (`otel_protocol`, `otel_endpoint`, `otel_headers`, `otel_service_name`, `otel_ca_bundle`) | Observability | Off | Exporters in the coordinator and gateways, within 5 seconds ([OpenTelemetry](../observability/opentelemetry.md)) |
 | Usage statistics (`usage_statistics`) | Observability | On | The daily send of anonymous counts, which the Network policy must also allow ([Usage statistics](../observability/usage-statistics.md)) |
 | Install name (`install_name`) | This install | Empty | Shown on the sign-in, setup and password pages before anyone signs in; at most 60 characters |
-| Role for new people (`default_role`) | Sign-in | No role | Single sign-on and proxy people with no mapped group ([Roles](accounts.md#roles)) |
-| Sign-in idle timeout (`session_idle_minutes`) | Sign-in | 480 minutes; 0 is off | Every session ([Sessions](accounts.md#sessions)) |
-| Session lifetime (`session_hours`) | Sign-in | 168 hours; 1 to 2,160 | Every session |
-| API key expiry (`key_expiry_days`) | Sign-in | 0, never | New keys ([API key expiry](#api-key-expiry)) |
-| Model sources (`model_sources`) | Models | Approved publishers | Downloads and retries. **Any model** also allows Add from Hugging Face; **Imports only** allows no download |
-| Allowed licences (`licence_mode`, `licences`) | Models | Only selected licences: those reviewed for commercial use | Downloads, retries, Add from Hugging Face |
-| Safetensors weights only (`safetensors_only`) | Models | Always on | Downloads: pickle weights, which can run code, are never loaded |
-| Reference models (`reference_models`) | Reference models | Off | Adding and testing reference models and upstream routes, every call through a route, and every reference scoring and labelling run, when queued and again when the job gets its key ([Reference models](../guides/reference-models.md)) |
-| Folder sources (`data_folders`) | Data | Empty: none | Folder sources and Delta Lake tables read only these folders and below ([why](network.md#tls-in-duckdb-extensions)) |
 | Network (`network`) | Network | Open: Allowlist and Offline narrow it | Downloads, S3 imports, catalogue updates, connections, HTTPS JSON sources, reference models, usage statistics and **Send feedback** ([What leaves your network](network.md#what-leaves-your-network)) |
 | Allowed hosts (`allowed_hosts`) | Network | Empty | The hosts reached when Network is Allowlist |
 | Engine TLS (`engine_tls`) | Network | On | Gateway calls to engines on other machines ([Engine TLS](network.md#engine-tls)) |

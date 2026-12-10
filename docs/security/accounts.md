@@ -21,7 +21,7 @@ The first account is the admin made at install ([First admin](../install/first-a
 - Single sign-on and proxy accounts have no password in minibrain.
 - **Install name**, under **Settings › This install**, shows under the logo on the sign-in page and in its tab, at most
   60 characters, so people tell production from staging. Anyone who can reach the page sees it.
-- **Forgot password?** tells the person to ask an admin, who sends a [new password link](#manage-people).
+- **Forgot password?** tells the person to ask an Admin, who sends a [new password link](#manage-people).
 
 ## Invite people
 
@@ -37,10 +37,12 @@ The person shows as Invited until they set a password.
 ## Manage people
 
 **Settings › Accounts** lists every account, 50 at a time as you scroll. **Search by name or email**, **Any role** and
-**Any status** (Active, Invited, No role, Off) narrow it. Hover a row for its actions:
+**Any status** (Active, Invited, No role, Off) narrow it.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/settings-accounts-light.webp" alt="Settings › Accounts: Alex Morgan, active, and four invited people with their role, access groups, sign-in method and status">
 <img class="light:sl-hidden" src="../assets/screenshots/settings-accounts-dark.webp" alt="Settings › Accounts: Alex Morgan, active, and four invited people with their role, access groups, sign-in method and status">
+
+Hover a row for its actions:
 
 | Action | Does |
 |---|---|
@@ -48,7 +50,7 @@ The person shows as Invited until they set a password.
 | **New password link** | A new 24-hour link for a password account |
 | **Turn off and sign out** | Ends every session and deletes the keys the person created. **Turn on** does not bring the keys back |
 
-Tick rows for **Change role**, **Turn off** and **Turn on** on many at once. Your own account, the last admin and roles
+Tick rows for **Change role**, **Turn off** and **Turn on** on many at once. Your own account, the last Admin and roles
 set in `minibrain.yaml` stay as they were, and the message names them.
 
 On the server:
@@ -77,11 +79,11 @@ A person's role is the first of these that applies:
    claim for single sign-on.
 2. `auth.roles`: identity provider groups mapped to roles. Several matching groups give the highest; names match
    regardless of case.
-3. The role an admin gives in **Settings › Accounts**.
+3. The role an Admin gives in **Settings › Accounts**.
 4. For single sign-on and proxy people only: **Role for new people** under **Settings › Sign-in**, or
    `auth.default_role`. No role by default.
 
-Roles from `auth.admins` and `auth.roles` cannot be changed in the UI. The last admin keeps the Admin role.
+Roles from `auth.admins` and `auth.roles` cannot be changed in the UI. The last Admin keeps the Admin role.
 
 The server checks the role on every `/api` route. `tests/test_access.py` calls every route as each lower role, with no
 session, with no role, and with keys that must not reach it (a `/v1`-only key, an expired, revoked or made-up key, a
@@ -110,7 +112,7 @@ Access groups decide which documents in a model's index a person reads
 - One client address gets 30 sign-in attempts in 5 minutes, then 429 until the oldest ages out. Failed single
   sign-ons count too.
 - 10 wrong passwords for one account from one address within 15 minutes lock that account from that address for 15
-  minutes. Guessing from one place cannot lock the admin out everywhere. A new password clears the lockouts.
+  minutes. Guessing from one place cannot lock an Admin out everywhere. A new password clears the lockouts.
 - The client address is the connecting peer, or what a [trusted proxy](#sign-in-through-a-reverse-proxy) forwards.
 
 ## Sessions
@@ -191,8 +193,8 @@ With `auth.oidc` set and no account that has a password, the sign-in page shows 
 **Settings › Sign-in › Sign-in sources** shows Passwords as Hidden. The password form comes back once any account has
 a password. A proxy alone does not hide it.
 
-When single sign-on stops letting admins in, run `minibrain admin create --email ops@example.com` on the server. The
-form comes back and that admin signs in with the password.
+When single sign-on stops letting Admins in, run `minibrain admin create --email ops@example.com` on the server. The
+form comes back and that Admin signs in with the password.
 
 ### Keycloak
 

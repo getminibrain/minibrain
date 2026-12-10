@@ -73,7 +73,8 @@ policy:
 | `vault_ca_bundle` | system CAs | PEM file of the CAs that sign Vault's certificate |
 
 - Calls go over HTTPS, TLS 1.2 or later.
-- Drop the `rotate` path from the Vault policy if Vault admins rotate the key; minibrain re-wraps to the newest version.
+- Drop the `rotate` path from the Vault policy if Vault's own administrators rotate the key. minibrain re-wraps to
+  the newest version.
 - Tested against Vault 1.20.4 in dev mode with AppRole.
 
 ## PKCS#11 HSM
@@ -93,8 +94,8 @@ policy:
   UI shows it read-only and the API refuses a change (409): an Admin account cannot point the server at a library of
   its choosing. `hsm_token` and `hsm_key` stay editable.
 - The user PIN comes from `MINIBRAIN_HSM_PIN` or the file `MINIBRAIN_HSM_PIN_FILE` names.
-- With no key under that label, minibrain generates one on first use: AES-256, sensitive, not extractable, `CKA_ID`
-  1. Create it yourself if your HSM policy reserves key generation for its officers.
+- With no key under that label, minibrain generates one on first use: AES-256, sensitive, not extractable, with
+  `CKA_ID` 1. Create it yourself if your HSM policy reserves key generation for its officers.
 - Data keys are wrapped inside the HSM with AES-GCM. Tested against SoftHSM 2.7.0.
 
 ## AWS KMS

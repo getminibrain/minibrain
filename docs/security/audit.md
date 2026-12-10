@@ -59,8 +59,9 @@ order and skips nothing.
 
 - It shows any edit, deletion or insertion inside the retained log, and deletions at either end.
 - It uses no key, so on its own it cannot show someone with database write access rewriting every hash from the event
-  they changed onwards. A copy kept elsewhere is the witness: your SIEM's copy, or an earlier export, stops matching
-  from the rewritten event on. Turn on [SIEM export](#send-events-to-a-siem) for that reason.
+  they changed onwards. A copy kept elsewhere is the witness: the copy in your SIEM (your security team's log
+  system), or an earlier export, stops matching from the rewritten event on. Turn on
+  [SIEM export](#send-events-to-a-siem) for that reason.
 
 ### Check the chain
 

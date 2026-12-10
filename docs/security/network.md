@@ -5,8 +5,9 @@ sidebar:
   order: 3
 ---
 
-Which zone each part of minibrain belongs in, the ports to open, how other machines prove who they are, and what
-minibrain sends outside your network. Admins see and set the outbound side under **Settings › Network**.
+This page says which zone each part of minibrain belongs in, which ports to open, how other machines prove who they
+are, and what minibrain sends outside your network. Admins see and set the outbound side under
+**Settings › Network**.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/security-light.webp" alt="Settings › Network: the Network policy at Open, Allowed hosts, Engine TLS on, and the hosts this install reaches with whether each is allowed">
 <img class="light:sl-hidden" src="../assets/screenshots/security-dark.webp" alt="Settings › Network: the Network policy at Open, Allowed hosts, Engine TLS on, and the hosts this install reaches with whether each is allowed">
@@ -65,7 +66,7 @@ The coordinator is a small certificate authority for engines. There are no certi
 4. Gateways get the CA certificate and the revocation list with their configuration. They check that the engine's
    certificate chains to the CA, names the address they connect to, has not expired and is not revoked, over TLS 1.2
    or later. A gateway that cannot check an engine sends it nothing and says why: "the engine for qwen3-8b in pool
-   gpu-a10 failed this gateway's TLS check (https://gpu-01:41234: certificate revoked)".
+   gpu-a10 failed this gateway's TLS check (https://gpu-01:8300: certificate revoked)".
 5. An engine renews its certificate 30 days before it expires, while it serves.
 
 | When | Certificates |
