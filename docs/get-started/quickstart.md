@@ -14,13 +14,18 @@ laptop. Needs Linux or a Mac with Apple silicon, and internet access for the dow
 curl -LsSf https://getminibrain.com/install.sh | sh
 ```
 
-When it asks **Start minibrain now?**, press Enter. The setup page opens in your browser: enter an email and a
-password of at least 12 characters, and click **Create admin account**. You land on **Home**.
+Press **Y** to start minibrain, then create your admin account in the page that opens.
+
+<img class="docs-narrow dark:sl-hidden" src="../assets/screenshots/setup-light.webp" alt="The setup page: Welcome, email and password fields, and Create admin account">
+<img class="docs-narrow light:sl-hidden" src="../assets/screenshots/setup-dark.webp" alt="The setup page: Welcome, email and password fields, and Create admin account">
 
 ## 2. Add the demo model · 3 minutes
 
-On **Home**, under **Get started › Try the demo**, click **Add the demo model and data**. This accepts the licence of
-its base, Qwen3 0.6B (Apache 2.0), for the install.
+On **Home**, click **Add the demo model and data**. This accepts the licence of its base, Qwen3 0.6B (Apache 2.0),
+for the install.
+
+<img class="dark:sl-hidden" src="../assets/screenshots/get-started-light.webp" alt="Home's Get started panel: Try the demo with Add the demo model and data, and Use your own data with Add data">
+<img class="light:sl-hidden" src="../assets/screenshots/get-started-dark.webp" alt="Home's Get started panel: Try the demo with Add the demo model and data, and Use your own data with Add data">
 
 You land on **Demo travel intents**, a classifier that sorts travel support messages into 5 intents, with 750 rows
 of data. It downloads its base (about 1.2 GB), then scores version 0, the base with instructions and no training, on

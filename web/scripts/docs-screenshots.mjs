@@ -1049,6 +1049,28 @@ async function captureSetup(browser, server, encoder) {
     }
 }
 
+async function captureGetStarted(browser, server, encoder, storageState) {
+    for (const theme of THEMES) {
+        const context = await browser.newContext({
+            baseURL: SHOWN_ORIGIN,
+            viewport: VIEWPORT,
+            deviceScaleFactor: SCALE,
+            colorScheme: theme,
+            reducedMotion: "reduce",
+            storageState,
+        });
+        await servedAs(context, server.base);
+        const page = await context.newPage();
+        await page.goto("/");
+        await ring(page.getByRole("button", { name: "Add the demo model and data" }));
+        await settle(page);
+        const clip = await around(page, panel(page, "Get started"));
+        const png = await page.screenshot({ clip, animations: "disabled", caret: "hide" });
+        writeFileSync(join(OUT, `get-started-${theme}.webp`), await webp(encoder, png));
+        await context.close();
+    }
+}
+
 async function seeded(browser, server, encoder, only) {
     if (!only.length || only.includes("setup")) {
         await captureSetup(browser, server, encoder);
@@ -1056,6 +1078,9 @@ async function seeded(browser, server, encoder, only) {
     const context = await browser.newContext({ baseURL: server.base, viewport: VIEWPORT });
     const page = await context.newPage();
     await createAdmin(page, server.setupLink);
+    if (!only.length || only.includes("get-started")) {
+        await captureGetStarted(browser, server, encoder, await context.storageState());
+    }
     const api = client(context);
     await seed(api);
     const secret = await joinGpuPool(api);
