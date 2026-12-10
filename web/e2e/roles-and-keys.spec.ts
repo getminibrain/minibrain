@@ -94,6 +94,28 @@ test("a viewer sees no build actions, and a key with MCP access shows how to con
         await expect(connect).toBeHidden();
     });
 
+    await test.step("Connect an agent makes a Builder key for the picked agent in one click", async () => {
+        await page.goto("/api-keys");
+        await page.getByRole("button", { name: "Connect an agent" }).click();
+        const connect = page.getByRole("dialog", { name: "Connect an agent" });
+        await expect(connect.getByRole("tab", { name: "Agent (MCP)" })).toHaveAttribute(
+            "aria-selected",
+            "true",
+        );
+        await expect(connect.locator("pre").first()).toContainText("YOUR_KEY");
+        await connect.getByRole("button", { name: "Create a key for Claude Code" }).click();
+        const secret = (await connect.getByText(/^mb_\S+$/).textContent()) ?? "";
+        expect(secret).toMatch(/^mb_/);
+        await expect(connect.locator("pre").first()).toContainText(secret);
+        await expect(connect.getByRole("button", { name: /^Create a key for/ })).toHaveCount(0);
+        await connect.getByRole("button", { name: "Done" }).click();
+        const keys = await page.request.get("/api/keys", { headers });
+        const made = (await keys.json()).find((key: { name: string }) =>
+            key.name.startsWith("claude-code"),
+        );
+        expect(made).toMatchObject({ all_models: true, role: "builder" });
+    });
+
     await test.step("a builder's agent key for all models lasts 90 days at most", async () => {
         const invited = await page.request.post("/api/accounts", {
             headers,

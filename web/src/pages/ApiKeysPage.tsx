@@ -1,10 +1,12 @@
-import { IconKey } from "@tabler/icons-react";
+import { IconKey, IconRobot } from "@tabler/icons-react";
 import { Button, CheckboxSelect, ClearFilters, FilterCount, NoMatches, SearchInput } from "obp-ui";
+import { useState } from "react";
 import type { KeyInfo } from "~/api/client";
 import { useKeys } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { PageHeader } from "~/components/PageHeader";
 import { Page } from "~/components/Section";
+import { ConnectDialog } from "~/components/keys/ConnectDialog";
 import { KeysTable, useKeyManager } from "~/components/keys/KeysTable";
 import { useCan } from "~/lib/access";
 import { splitList, useListSearch } from "~/lib/listSearch";
@@ -112,6 +114,7 @@ function KeyList({ manager }: { manager: Manager }) {
 export function ApiKeysPage() {
     const can = useCan();
     const manager = useKeyManager();
+    const [connecting, setConnecting] = useState(false);
     return (
         <Page wide>
             <PageHeader
@@ -122,14 +125,23 @@ export function ApiKeysPage() {
                         : "Your keys. Apps call /v1 with them; each reaches only the models in its scope."
                 }
                 actions={
-                    <Button onClick={() => manager.create()}>
-                        <IconKey aria-hidden="true" />
-                        Create key
-                    </Button>
+                    <>
+                        {can.build && (
+                            <Button variant="outline" onClick={() => setConnecting(true)}>
+                                <IconRobot aria-hidden="true" />
+                                Connect an agent
+                            </Button>
+                        )}
+                        <Button onClick={() => manager.create()}>
+                            <IconKey aria-hidden="true" />
+                            Create key
+                        </Button>
+                    </>
                 }
             />
             <KeyList manager={manager} />
             {manager.dialogs}
+            <ConnectDialog open={connecting} onOpenChange={setConnecting} agentOnly />
         </Page>
     );
 }

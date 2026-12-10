@@ -464,19 +464,83 @@ function ApiPanel({
     );
 }
 
-function agentNote(key: KeyCreated | null): string | null {
-    if (key && !key.role) {
-        return "This key calls /v1 only. Agents need a key with an Agents role; create one under API keys.";
+function AgentKey({
+    agent,
+    onCreated,
+}: {
+    agent: { id: string; label: string };
+    onCreated: (key: KeyCreated) => void;
+}) {
+    const can = useCan();
+    const refreshKeys = useRefreshKeys();
+    const create = useMutation({
+        mutationFn: () =>
+            unwrap(
+                api.POST("/api/keys", {
+                    body: {
+                        name: keyName(agent.id),
+                        all_models: true,
+                        models: [],
+                        role: "builder",
+                    },
+                }),
+            ),
+        onSuccess: async (created) => {
+            onCreated(created);
+            await refreshKeys();
+        },
+    });
+    if (!can.build) {
+        return (
+            <p className="text-sm text-muted-foreground">
+                Ask a Builder or an Admin for a key with agent access, and use it in place of{" "}
+                <span className="font-mono text-foreground">{KEY_PLACEHOLDER}</span>.
+            </p>
+        );
     }
-    return key ? null : "Use a key with an Agents role, Viewer or Builder; an admin creates one.";
+    return (
+        <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Button type="button" loading={create.isPending} onClick={() => create.mutate()}>
+                    <IconKey aria-hidden="true" />
+                    Create a key for {agent.label}
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                    Builder access to all models, filled into the setup below.
+                </span>
+            </div>
+            {create.error && (
+                <span className="text-sm text-destructive">{errorMessage(create.error)}</span>
+            )}
+        </div>
+    );
 }
 
-function AgentPanel({ origin, made }: { origin: string; made: KeyCreated | null }) {
-    const note = agentNote(made);
+function AgentPanel({
+    origin,
+    made,
+    onCreated,
+}: {
+    origin: string;
+    made: KeyCreated | null;
+    onCreated: (key: KeyCreated) => void;
+}) {
+    const ready = made?.role ? made : null;
     return (
         <div className="flex min-w-0 flex-col gap-4">
-            {note && <p className="text-sm text-muted-foreground">{note}</p>}
-            <McpConfigs origin={origin} keyValue={made?.role ? made.secret : KEY_PLACEHOLDER} />
+            {made && !made.role && (
+                <p className="text-sm text-muted-foreground">
+                    This key calls /v1 only, so agents cannot use it. Create a key for your agent
+                    instead.
+                </p>
+            )}
+            <McpConfigs
+                origin={origin}
+                keyValue={ready ? ready.secret : KEY_PLACEHOLDER}
+                keyAction={
+                    ready ? undefined : (agent) => <AgentKey agent={agent} onCreated={onCreated} />
+                }
+            />
         </div>
     );
 }
@@ -486,11 +550,13 @@ export function ConnectDialog({
     onOpenChange,
     row = null,
     created = null,
+    agentOnly = false,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     row?: ModelRow | null;
     created?: KeyCreated | null;
+    agentOnly?: boolean;
 }) {
     const origin = window.location.origin;
     const baseUrl = `${origin}/v1`;
@@ -502,14 +568,18 @@ export function ConnectDialog({
     const check = useLiveCheck(model, baseUrl, secret, open && row !== null);
     useEffect(() => {
         if (open) {
-            setTab(created?.role ? "agent" : "api");
+            setTab(agentOnly || created?.role ? "agent" : "api");
         }
-    }, [open, created]);
+    }, [open, created, agentOnly]);
     const close = () => {
         setMade(null);
         onOpenChange(false);
     };
-    const title = row ? `Connect to ${row.name}` : `Connect with ${key?.name ?? "a key"}`;
+    const title = agentOnly
+        ? "Connect an agent"
+        : row
+          ? `Connect to ${row.name}`
+          : `Connect with ${key?.name ?? "a key"}`;
     return (
         <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
             <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-3xl">
@@ -546,7 +616,7 @@ export function ConnectDialog({
                         />
                     </TabsContent>
                     <TabsContent value="agent">
-                        <AgentPanel origin={origin} made={key} />
+                        <AgentPanel origin={origin} made={key} onCreated={setMade} />
                     </TabsContent>
                 </Tabs>
                 <DialogFooter className="border-t px-7 py-4 sm:justify-between">

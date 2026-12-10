@@ -8,7 +8,7 @@ import {
     type SoftwareId,
     SoftwareLogo,
 } from "obp-ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { DOCS_URL } from "~/components/navigation";
 
 const MCP_DOCS = `${DOCS_URL}/api/mcp`;
@@ -170,7 +170,15 @@ function AgentSelect({
     );
 }
 
-export function McpConfigs({ origin, keyValue }: { origin: string; keyValue: string }) {
+export function McpConfigs({
+    origin,
+    keyValue,
+    keyAction,
+}: {
+    origin: string;
+    keyValue: string;
+    keyAction?: (agent: { id: string; label: string }) => ReactNode;
+}) {
     const items = agents(origin, keyValue);
     const [picked, setPicked] = useState(items[0]?.id ?? "claude-code");
     const item = items.find((entry) => entry.id === picked) ?? items[0];
@@ -185,6 +193,7 @@ export function McpConfigs({ origin, keyValue }: { origin: string; keyValue: str
     );
     return (
         <div className="flex min-w-0 flex-col gap-2">
+            {keyAction?.({ id: item.id, label: item.label })}
             <CodeBlock
                 code={item.code}
                 language={item.language}

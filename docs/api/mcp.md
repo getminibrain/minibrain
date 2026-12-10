@@ -44,8 +44,10 @@ list shows each key's **Agents** role; a key with **None** calls `/v1` only.
 
 ## Connect an agent
 
-Replace `mb_…` with the key and `http://127.0.0.1:8000` with your install's address. **Use › Connect** on a model
-shows the same setups. Keep a project's agent config out of version control: it holds the key.
+The quickest way: **API keys › Connect an agent**, pick your agent, and click **Create a key for** it. That makes a
+Builder key for all models, named after the agent, and fills it into the setup to copy. **Use › Connect** on a model
+offers the same. By hand, replace `mb_…` below with a key and `http://127.0.0.1:8000` with your install's address.
+Keep a project's agent config out of version control: it holds the key.
 
 ### Claude Code
 
