@@ -11,10 +11,11 @@ sidebar:
 minibrain trains AI models on your data, proves each version with evals, and serves the best one behind an
 OpenAI-compatible API, all on your own machines. It is open source and runs models of any size.
 
-Using an AI agent? Give it [`llms.txt`](https://getminibrain.com/llms.txt), or let it drive minibrain through the
-[MCP quickstart](mcp-quickstart.md).
-
-New to training models? [Concepts](concepts.md) explains the ideas in plain words, in five minutes.
+<p class="docs-meta">
+<a href="concepts.md">New to training models?</a> ·
+<a href="mcp-quickstart.md">Use it from an AI agent</a> ·
+<a href="https://getminibrain.com/llms.txt">llms.txt</a>
+</p>
 
 ## Get a first answer
 
