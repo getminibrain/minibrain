@@ -9,6 +9,7 @@ from scripts.check_product import (
     anchors,
     check,
     cli_commands,
+    frontmatter_problems,
     link_problems,
     suite_files,
     surface,
@@ -65,6 +66,10 @@ def test_docs_holds_only_the_website() -> None:
     assert website_problems(ROOT / DOCS) == []
 
 
+def test_docs_pages_have_a_title_and_description() -> None:
+    assert frontmatter_problems(ROOT / DOCS) == []
+
+
 def test_docs_links_reach_a_page_and_its_heading() -> None:
     assert link_problems(ROOT) == []
 
@@ -102,6 +107,26 @@ def test_broken_links_and_headings_fail(tmp_path: Path) -> None:
         "docs/guides/data.md:7: https://getminibrain.com/docs/api/nothing: no docs page api/nothing.md",
         "docs/guides/data.md:13: ../diagrams/none.svg: no such file",
         "README.md:1: https://getminibrain.com/docs/api/overview#errors: api/overview.md has no heading for #errors",
+    ]
+
+
+def test_frontmatter_the_site_cannot_read_fails(tmp_path: Path) -> None:
+    pages = {
+        "guides/ok.md": "---\ntitle: Data\ndescription: \"Sources: files, buckets and databases.\"\n---\n\n# Data\n",
+        "guides/colon.md": "---\ntitle: Data\ndescription: Sources: files, buckets and databases.\n---\n",
+        "guides/bare.md": "# Data\n",
+        "guides/untitled.md": "---\ndescription: Sources.\n---\n",
+        "guides/blank.md": "---\ntitle: Data\ndescription: \"\"\n---\n",
+    }
+    for name, text in pages.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+    assert frontmatter_problems(tmp_path) == [
+        "docs/guides/bare.md: no frontmatter: open the page with --- title and description ---",
+        "docs/guides/blank.md: frontmatter needs description",
+        "docs/guides/colon.md: frontmatter is not YAML (mapping values are not allowed here): "
+        "quote a value that holds ': '",
+        "docs/guides/untitled.md: frontmatter needs title",
     ]
 
 

@@ -1,6 +1,6 @@
 ---
 title: Custom models
-description: Find and manage custom models: the Models list, the model page, versions, names, copies and deletion.
+description: "Find and manage custom models: the Models list, the model page, versions, names, copies and deletion."
 sidebar:
   order: 3
 ---

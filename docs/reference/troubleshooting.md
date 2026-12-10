@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: What you see when something goes wrong, why, and what to do: install, sign-in, machines, models, API.
+description: "What you see when something goes wrong, why, and what to do: install, sign-in, machines, models, API."
 sidebar:
   order: 6
 ---

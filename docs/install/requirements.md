@@ -1,6 +1,6 @@
 ---
 title: Requirements
-description: What a machine needs before you install minibrain: system, Python, GPU, memory, disk and network access.
+description: "What a machine needs before you install minibrain: system, Python, GPU, memory, disk and network access."
 sidebar:
   order: 0
 ---

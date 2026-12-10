@@ -1,6 +1,6 @@
 ---
 title: Monitoring
-description: Watch live models in the UI: traffic, latency and errors, single requests, live scores, Health, notifications and jobs.
+description: "Watch live models in the UI: traffic, latency and errors, single requests, live scores, Health, notifications and jobs."
 sidebar:
   order: 13
 ---

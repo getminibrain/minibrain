@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+import yaml
+
 ROOT = Path(__file__).resolve().parent.parent
 INVENTORY = Path("handbook/product.md")
 AREAS = (
@@ -49,6 +51,8 @@ URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:")
 SITE_DOCS = "https://getminibrain.com/docs"
 GENERATED_PAGES = ("api-reference", "changelog")
 LINKING_FILES = ("README.md", "CONTRIBUTING.md", "SECURITY.md")
+PAGE_FIELDS = ("title", "description")
+FRONTMATTER = re.compile(r"\A---\n(?P<fields>.*?)\n---\n", re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -370,6 +374,27 @@ def website_problems(docs: Path) -> list[str]:
     return found
 
 
+def frontmatter_problem(text: str) -> str | None:
+    found = FRONTMATTER.match(text)
+    if not found:
+        return "no frontmatter: open the page with --- title and description ---"
+    try:
+        fields = yaml.safe_load(found["fields"])
+    except yaml.YAMLError as error:
+        return f"frontmatter is not YAML ({str(error).splitlines()[0]}): quote a value that holds ': '"
+    given = fields if isinstance(fields, dict) else {}
+    missing = [name for name in PAGE_FIELDS if not isinstance(given.get(name), str) or not given[name].strip()]
+    return f"frontmatter needs {' and '.join(missing)}" if missing else None
+
+
+def frontmatter_problems(docs: Path) -> list[str]:
+    return [
+        f"{(DOCS / page.relative_to(docs)).as_posix()}: {problem}"
+        for page in sorted(docs.rglob("*.md"))
+        if (problem := frontmatter_problem(page.read_text()))
+    ]
+
+
 def link_targets(text: str) -> Iterator[tuple[int, str]]:
     fenced = False
     for number, line in enumerate(text.splitlines(), start=1):
@@ -447,13 +472,14 @@ def surface(root: Path) -> Surface:
 def main(argv: list[str]) -> int:
     root = Path(argv[1]).resolve() if len(argv) > 1 else ROOT
     inventory = [f"{INVENTORY}: {problem}" for problem in check((root / INVENTORY).read_text(), surface(root))]
-    found = inventory + website_problems(root / DOCS) + link_problems(root)
+    found = inventory + website_problems(root / DOCS) + frontmatter_problems(root / DOCS) + link_problems(root)
     for problem in found:
         print(problem)
     print(
         f"{len(found)} problems"
         if found
-        else "Product inventory covers the product, docs/ is the website, and every docs link has its page and heading"
+        else "Product inventory covers the product, docs/ is the website, every page has its title and description, "
+        "and every docs link has its page and heading"
     )
     return 1 if found else 0
 
