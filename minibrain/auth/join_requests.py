@@ -1,3 +1,4 @@
+import ipaddress
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -7,6 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from minibrain.auth.addresses import ip_of
 from minibrain.auth.join_tokens import Caller, checked, pool_problem, refuse
 from minibrain.registry.models import SYSTEM_ACTOR, AuditEvent, JoinRequest, now
 from minibrain.registry.service import ConflictError, NotFoundError, token_digest
@@ -19,6 +21,8 @@ CODE_LENGTH = 6
 LIFETIME = timedelta(hours=1)
 KEPT_FOR = timedelta(days=1)
 PER_ADDRESS = 5
+IPV4_PREFIX = 24
+IPV6_PREFIX = 64
 PENDING_LIMIT = 50
 PENDING = "pending"
 APPROVED = "approved"
@@ -78,12 +82,21 @@ def tidy(session: Session, host: str, address: str | None) -> None:
     session.execute(superseded)
 
 
+def network_of(address: str | None) -> str | None:
+    found = ip_of(address)
+    if found is None:
+        return address
+    prefix = IPV4_PREFIX if found.version == 4 else IPV6_PREFIX
+    return str(ipaddress.ip_network(f"{found}/{prefix}", strict=False))
+
+
 def crowded(session: Session, address: str | None) -> str | None:
     found = waiting(session)
     if len(found) >= PENDING_LIMIT:
         return f"{PENDING_LIMIT} machines already wait for approval"
-    if sum(1 for row in found if row.address == address) >= PER_ADDRESS:
-        return f"{PER_ADDRESS} machines from this address already wait for approval"
+    network = network_of(address)
+    if sum(1 for row in found if network_of(row.address) == network) >= PER_ADDRESS:
+        return f"{PER_ADDRESS} machines from this network ({network}) already wait for approval"
     return None
 
 

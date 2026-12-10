@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Request
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from minibrain.api.access import admin
 from minibrain.api.deps import SessionDep
@@ -14,7 +14,14 @@ from minibrain.registry.models import JoinRequest
 router = APIRouter(prefix="/api/compute/join-requests", dependencies=[Depends(admin)])
 machines = APIRouter(prefix="/internal/join", include_in_schema=False)
 
-Short = Annotated[str, StringConstraints(max_length=200)]
+def printable(value: str) -> str:
+    if not value.isprintable():
+        raise ValueError("only printable characters")
+    return value
+
+
+Short = Annotated[str, StringConstraints(max_length=200), AfterValidator(printable)]
+HostName = Annotated[str, StringConstraints(min_length=1, max_length=253), AfterValidator(printable)]
 MAX_GPUS = 64
 
 
@@ -34,7 +41,7 @@ class JoinHardware(BaseModel):
 
 
 class JoinRequestBody(BaseModel):
-    host: Annotated[str, StringConstraints(min_length=1, max_length=253)]
+    host: HostName
     pool: Annotated[str, StringConstraints(min_length=1, max_length=63)] | None = None
     hardware: JoinHardware = Field(default_factory=JoinHardware)
 

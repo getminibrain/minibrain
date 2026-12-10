@@ -115,7 +115,8 @@ No setting lets machines join unchecked. Steps: [Add machines](../install/machin
 
 A worker started without a token asks to join with its host name, hardware and wanted pool, and prints a 6-character
 code. The request waits under **Infrastructure › Machines › Waiting for approval** for 1 hour. An Admin checks the
-code and approves it into a pool, or denies it. At most 5 requests wait per address and 50 in all (429). A new request
+code and approves it into a pool, or denies it. At most 5 requests wait per network, a /24 for IPv4 or a /64 for IPv6,
+and 50 in all (429). The host name and hardware a machine sends take printable characters only (422). A new request
 from the same host and address replaces the older one.
 
 ### What each credential reaches
