@@ -1,3 +1,4 @@
+import contextlib
 import datetime
 import ipaddress
 import re
@@ -64,11 +65,15 @@ def serve(listener: Listener, wrap: Callable[[socket.socket], Any] | None) -> It
             except (OSError, ssl.SSLError):
                 connection.close()
 
-    threading.Thread(target=answer, daemon=True).start()
+    thread = threading.Thread(target=answer, daemon=True)
+    thread.start()
     try:
         yield listener
     finally:
+        with contextlib.suppress(OSError):
+            server.shutdown(socket.SHUT_RDWR)
         server.close()
+        thread.join(timeout=5)
 
 
 @pytest.fixture
