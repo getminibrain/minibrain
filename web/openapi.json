@@ -32817,7 +32817,7 @@
           "all_models": {
             "type": "boolean",
             "title": "All Models",
-            "description": "Every model, including ones added later. Admins only.",
+            "description": "Every model, including ones added later. Admins, or a Builder for a key expiring within 90 days.",
             "default": false
           },
           "models": {
@@ -32862,7 +32862,7 @@
               }
             ],
             "title": "Role",
-            "description": "MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only."
+            "description": "MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins, or a Builder for a key that expires within 90 days; null for a key that calls models on /v1 only."
           },
           "all_documents": {
             "type": "boolean",
@@ -32971,7 +32971,7 @@
                 "type": "null"
               }
             ],
-            "description": "MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only."
+            "description": "MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins, or a Builder for a key that expires within 90 days; null for a key that calls models on /v1 only."
           },
           "all_documents": {
             "type": "boolean",
@@ -33135,7 +33135,7 @@
                 "type": "null"
               }
             ],
-            "description": "MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only."
+            "description": "MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins, or a Builder for a key that expires within 90 days; null for a key that calls models on /v1 only."
           },
           "all_documents": {
             "type": "boolean",
@@ -33201,7 +33201,7 @@
           "all_models": {
             "type": "boolean",
             "title": "All Models",
-            "description": "Every model, including ones added later. Admins only.",
+            "description": "Every model, including ones added later. Admins, or a Builder for a key expiring within 90 days.",
             "default": false
           },
           "models": {
