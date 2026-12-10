@@ -58,4 +58,5 @@ answers the questions a security review asks, each with the page that holds the 
 - **A validated FIPS mode.** The algorithms are FIPS-approved, but a mode with validated modules is not part of this
   release.
 
-Report a vulnerability in private: [Report a vulnerability](https://github.com/getminibrain/minibrain/security/advisories/new).
+Report a vulnerability in private, on
+[GitHub](https://github.com/getminibrain/minibrain/security/advisories/new).
