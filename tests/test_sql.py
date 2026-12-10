@@ -395,7 +395,7 @@ class FileScanner(ScannerDatabase):
         duck.execute(f"ATTACH '{self.connection.config.database}' AS {ALIAS} (READ_ONLY)")
         duck.execute(f"USE {ALIAS}")
 
-    def relation(self, sql: str) -> str:
+    def relation(self, sql: str, seconds: float = 10) -> str:
         return f"({sql})"
 
 
@@ -418,6 +418,7 @@ def test_postgres_runs_in_a_read_only_session_through_the_scanner() -> None:
     assert scanner.dialect == "PostgreSQL" and scanner.extensions() == ("postgres_scanner",)
     mysql = ScannerDatabase(Resolved(id=2, name="Shop", config=ConnectionConfig(kind="mysql"), secret=""))
     assert mysql.relation("SELECT 1").startswith("mysql_query(")
+    assert "MAX_EXECUTION_TIME(10000)" in mysql.relation("SELECT 1")
 
 
 def test_a_connection_is_a_database_the_job_reaches_with_its_secret(harness: Harness, warehouse: Path) -> None:

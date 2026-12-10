@@ -103,7 +103,7 @@ running:
   reads the query as the check did.
 
 Then it runs read-only: PostgreSQL in a read-only transaction with a statement timeout, SQLite on a read-only
-connection, MySQL through a read-only attachment, where the user's grants stop writes. Connections pass the network
+connection, MySQL in a read-only transaction with a server time limit (`MAX_EXECUTION_TIME`). Connections pass the network
 policy every time.
 
 ## Read the results

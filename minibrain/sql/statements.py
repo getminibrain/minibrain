@@ -44,7 +44,10 @@ WRITES = frozenset(
     }
 )
 LOCKING = frozenset({"share", "key", "no"})
-SIDE_EFFECTS = frozenset(
+POSTGRES = "postgres"
+MYSQL = "mysql"
+SQLITE = "sqlite"
+POSTGRES_SIDE_EFFECTS = frozenset(
     {
         "pg_sleep",
         "pg_sleep_for",
@@ -52,36 +55,71 @@ SIDE_EFFECTS = frozenset(
         "pg_terminate_backend",
         "pg_cancel_backend",
         "pg_reload_conf",
+        "pg_rotate_logfile",
         "pg_read_file",
         "pg_read_binary_file",
         "pg_ls_dir",
+        "pg_stat_file",
         "pg_advisory_lock",
         "pg_advisory_xact_lock",
+        "pg_notify",
+        "pg_promote",
+        "pg_import_system_collations",
         "lo_import",
         "lo_export",
         "dblink",
         "dblink_exec",
         "query_to_xml",
+        "query_to_xml_and_xmlschema",
+        "cursor_to_xml",
         "set_config",
         "nextval",
         "setval",
+    }
+)
+POSTGRES_PREFIXES = (
+    "pg_advisory",
+    "pg_try_advisory",
+    "pg_ls_",
+    "pg_read_",
+    "pg_file_",
+    "pg_create_",
+    "pg_drop_",
+    "pg_replication_",
+    "pg_logical_",
+    "pg_switch_",
+    "pg_wal_",
+    "pg_backup_",
+    "pg_start_backup",
+    "pg_stop_backup",
+    "lo_",
+    "dblink",
+)
+MYSQL_SIDE_EFFECTS = frozenset(
+    {
         "sleep",
         "benchmark",
         "load_file",
         "get_lock",
         "release_lock",
-        "load_extension",
-        "readfile",
-        "writefile",
-        "pg_notify",
-        "pg_stat_file",
-        "sys_exec",
-        "sys_eval",
+        "release_all_locks",
         "master_pos_wait",
         "source_pos_wait",
+        "wait_for_executed_gtid_set",
+        "wait_until_sql_thread_after_gtids",
+        "sys_exec",
+        "sys_eval",
     }
 )
-SIDE_EFFECT_PREFIXES = ("pg_advisory", "pg_try_advisory", "pg_ls_", "pg_read_", "pg_file_", "lo_", "dblink")
+MYSQL_PREFIXES = ("sys_",)
+SQLITE_SIDE_EFFECTS = frozenset({"load_extension", "readfile", "writefile"})
+DIALECT_SIDE_EFFECTS = {
+    POSTGRES: (POSTGRES_SIDE_EFFECTS, POSTGRES_PREFIXES),
+    MYSQL: (MYSQL_SIDE_EFFECTS, MYSQL_PREFIXES),
+    SQLITE: (SQLITE_SIDE_EFFECTS, ()),
+}
+SIDE_EFFECTS = POSTGRES_SIDE_EFFECTS | MYSQL_SIDE_EFFECTS | SQLITE_SIDE_EFFECTS
+SIDE_EFFECT_PREFIXES = POSTGRES_PREFIXES + MYSQL_PREFIXES
 QUOTES = frozenset({"'", '"', "`"})
 NAME_QUOTES = frozenset({'"', "`"})
 RUNNING_COMMENTS = ("/*!", "/*m!")
@@ -108,7 +146,7 @@ def tokens(sql: str) -> Iterator[Token]:
         yield Token(kind, found.group())
 
 
-def code_tokens(sql: str) -> list[Token]:
+def code_tokens(sql: str, hash_is_comment: bool = True) -> list[Token]:
     found: list[Token] = []
     for token in tokens(sql):
         if token.kind in ("space", "line"):
@@ -124,7 +162,7 @@ def code_tokens(sql: str) -> list[Token]:
             continue
         if token.kind == "dashes":
             raise StatementRefused("write a space after -- in a comment, because databases read it apart")
-        if token.kind == "symbol" and token.text == "#":
+        if token.kind == "symbol" and token.text == "#" and hash_is_comment:
             raise StatementRefused("# outside quotes is not allowed, because MySQL reads it as a comment")
         if token.kind == "symbol" and token.text in QUOTES:
             raise StatementRefused("a quote is not closed")
@@ -164,7 +202,7 @@ def first_word(found: list[Token]) -> str:
     return next((token.lowered for token in found if token.text != "("), "")
 
 
-def refusal(found: list[Token]) -> str | None:
+def refusal(found: list[Token], dialect: str | None = None, place: str = "a scored query") -> str | None:
     start = first_word(found)
     if start not in STARTS:
         shown = start.upper() or "nothing"
@@ -172,8 +210,8 @@ def refusal(found: list[Token]) -> str | None:
     for index, token in enumerate(found):
         following = found[index + 1] if index + 1 < len(found) else None
         called = following is not None and following.text == "("
-        if token.kind == "quoted" and token.text[0] in NAME_QUOTES and called and side_effect(unquoted(token)):
-            return f"{unquoted(token)}() is not allowed in a scored query"
+        if token.kind == "quoted" and token.text[0] in NAME_QUOTES and called and side_effect(unquoted(token), dialect):
+            return f"{unquoted(token)}() is not allowed in {place}"
         if token.kind != "word":
             continue
         word = token.lowered
@@ -181,8 +219,8 @@ def refusal(found: list[Token]) -> str | None:
             return f"only a read-only SELECT runs, and this query has {word.upper()}"
         if word == "for" and following is not None and following.lowered in LOCKING:
             return "only a read-only SELECT runs, and this query locks rows (FOR SHARE)"
-        if called and side_effect(word):
-            return f"{word}() is not allowed in a scored query"
+        if called and side_effect(word, dialect):
+            return f"{word}() is not allowed in {place}"
     return None
 
 
@@ -191,8 +229,47 @@ def unquoted(token: Token) -> str:
     return token.text[1:-1].replace(mark * 2, mark).lower()
 
 
-def side_effect(name: str) -> bool:
-    return name in SIDE_EFFECTS or name.startswith(SIDE_EFFECT_PREFIXES)
+def side_effect(name: str, dialect: str | None = None) -> bool:
+    names, prefixes = DIALECT_SIDE_EFFECTS.get(dialect or "", (SIDE_EFFECTS, SIDE_EFFECT_PREFIXES))
+    return name in names or name.startswith(prefixes)
+
+
+def without_separators(sql: str) -> str:
+    cleaned = sql.strip()
+    while cleaned.endswith(";"):
+        cleaned = cleaned[:-1].rstrip()
+    return cleaned
+
+
+def balanced(found: list[Token]) -> bool:
+    depth = 0
+    for token in found:
+        depth += {"(": 1, ")": -1}.get(token.text, 0) if token.kind == "symbol" else 0
+        if depth < 0:
+            return False
+    return depth == 0
+
+
+def source_checked(sql: str, dialect: str) -> str:
+    cleaned = without_separators(sql)
+    if dialect == MYSQL and any(
+        token.kind in ("line", "block", "dashes") or (token.kind == "symbol" and token.text == "#")
+        for token in tokens(cleaned)
+    ):
+        raise StatementRefused("comments are not allowed in a MySQL query")
+    if unclosed_comment(cleaned):
+        raise StatementRefused("a comment is not closed")
+    found = code_tokens(cleaned, hash_is_comment=dialect != POSTGRES)
+    if not found:
+        raise StatementRefused("the query is empty")
+    if any(token.text == ";" for token in found):
+        raise StatementRefused("write one query, without a second statement after a semicolon")
+    if not balanced(found):
+        raise StatementRefused("the brackets in the query do not pair up outside its quotes")
+    problem = refusal(found, dialect, "a database source query")
+    if problem is not None:
+        raise StatementRefused(problem)
+    return cleaned
 
 
 def checked(sql: str) -> str:

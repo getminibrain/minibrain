@@ -45,6 +45,9 @@ to build the layout are in [Deploy in production](production.md); this page chec
   logs](../operate/policies.md#request-logs)).
 - [ ] Usage statistics left on or turned off, as your policy requires ([Usage
   statistics](../operate/usage-statistics.md#turn-them-off)).
+- [ ] Database connections use minibrain's own read-only account: without `FILE` on MySQL, and without superuser,
+  `pg_read_server_files`, `pg_execute_server_program`, `pg_signal_backend` or dblink rights on PostgreSQL
+  ([Connections](../build/data.md#connections)).
 
 ## Backups
 

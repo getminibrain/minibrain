@@ -494,12 +494,13 @@ def add_remote(
     change_column: str | None = None,
 ) -> Added:
     connection = get_connection(session, connection_id)
-    require_kind(kind, resolve(session, settings, connection))
+    resolved = resolve(session, settings, connection)
+    require_kind(kind, resolved)
     if format is not None and format not in READERS:
         raise SourceError("pick CSV, TSV, JSON, JSON Lines or Parquet")
     if kind == DATABASE:
         table = check_table(path) if path and path.strip() else None
-        query = check_query(query) if query and query.strip() else None
+        query = check_query(query, resolved.config.kind) if query and query.strip() else None
         if (table is None) == (query is None):
             raise SourceError("give either a table or a query")
         path, change_column = table, check_column(change_column)

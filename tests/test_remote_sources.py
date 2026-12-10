@@ -134,7 +134,7 @@ def test_duckdb_reads_use_scoped_secrets_and_read_only_attaches() -> None:
     assert PASSWORD not in attach
     query = remote.DatabaseReader(connection=postgres, table=None, query="SELECT id FROM orders;")
     assert query.relation("remote_1") == (
-        "SELECT * FROM postgres_query('remote_1', 'SELECT * FROM (SELECT id FROM orders) AS query')"
+        "SELECT * FROM postgres_query('remote_1', 'SELECT * FROM (\nSELECT id FROM orders\n) AS query')"
     )
     iceberg = remote.IcebergReader(connection=s3, root="s3://lake/t", metadata="00002-ab.metadata.json", snapshot=7)
     recorder = Recorder()
@@ -147,10 +147,13 @@ def test_database_tables_and_queries_are_checked() -> None:
     assert remote.check_table(" public.orders ") == "public.orders"
     with pytest.raises(SourceError):
         remote.check_table("orders; DROP TABLE x")
-    assert remote.check_query("WITH a AS (SELECT 1) SELECT * FROM a;") == "WITH a AS (SELECT 1) SELECT * FROM a"
-    for bad in ("DELETE FROM orders", "SELECT 1; DELETE FROM orders", "UPDATE x SET y = 1"):
-        with pytest.raises(SourceError):
-            remote.check_query(bad)
+    for kind in ("postgres", "mysql"):
+        assert (
+            remote.check_query("WITH a AS (SELECT 1) SELECT * FROM a;", kind) == "WITH a AS (SELECT 1) SELECT * FROM a"
+        )
+        for bad in ("DELETE FROM orders", "SELECT 1; DELETE FROM orders", "UPDATE x SET y = 1"):
+            with pytest.raises(SourceError):
+                remote.check_query(bad, kind)
     assert remote.check_column("updated_at") == "updated_at"
     with pytest.raises(SourceError):
         remote.check_column("max(x)")

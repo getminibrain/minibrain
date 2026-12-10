@@ -12,11 +12,12 @@ import duckdb
 from minibrain.connections.spec import KIND_LABELS, MYSQL, POSTGRES, ConnectionConfig, ConnectionProblem
 from minibrain.connections.store import Resolved
 from minibrain.data.extensions import ExtensionMissingError, load, offline_connection
-from minibrain.data.remote import SYSTEM_SCHEMAS, database_secret, plain_message
+from minibrain.data.remote import SYSTEM_SCHEMAS, database_secret, plain_message, wrapped_query
 from minibrain.data.sources import quote_literal
 from minibrain.settings import demo_file
 from minibrain.sql.results import QUERY_SECONDS, QueryFailed
 from minibrain.sql.schema import TableSchema
+from minibrain.sql.statements import balanced, code_tokens
 
 ALIAS = "db"
 SQLITE = "SQLite"
@@ -175,8 +176,13 @@ class ScannerDatabase:
         kind = self.connection.config.kind
         duck.execute(f"ATTACH {options} AS {ALIAS} (TYPE {kind}, SECRET {ALIAS}, READ_ONLY)")
 
-    def relation(self, sql: str) -> str:
-        function = SCANNER_FUNCTIONS[self.connection.config.kind]
+    def relation(self, sql: str, seconds: float = QUERY_SECONDS) -> str:
+        kind = self.connection.config.kind
+        function = SCANNER_FUNCTIONS[kind]
+        if kind == MYSQL:
+            if not balanced(code_tokens(sql)):
+                raise QueryFailed("Not run: the brackets in the query do not pair up outside its quotes.")
+            sql = wrapped_query(sql, kind, seconds)
         return f"{function}({quote_literal(ALIAS)}, {quote_literal(sql)})"
 
     def extensions(self) -> tuple[str, ...]:
@@ -233,7 +239,7 @@ class ScannerDatabase:
         return grouped(found, self.own_schema())
 
     def fetch(self, sql: str, limit: int, seconds: float) -> tuple[int, list[tuple[Any, ...]]]:
-        return self.timed(f"SELECT * FROM {self.relation(sql)} LIMIT {limit + 1}", seconds)
+        return self.timed(f"SELECT * FROM {self.relation(sql, seconds)} LIMIT {limit + 1}", seconds)
 
     def close(self) -> None:
         if self.handle is not None:

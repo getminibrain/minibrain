@@ -53,8 +53,13 @@ Open **Data** and click **Add** (the + button, or press N). Each source becomes 
   1 GB free on the disk that holds uploads.
 - UTF-8, UTF-16 with a byte order mark and Windows-1252 text files are read.
 - Sources read in place are read again each time a dataset version is saved. A database table tells when it changed
-  through its **Updated-at column**; without one, every read counts as new data. Database reads are read-only and stop
-  after 30 seconds.
+  through its **Updated-at column**; without one, every read counts as new data.
+- A database query is one `SELECT` (or `WITH … SELECT`) whose brackets pair up outside its quotes, with no second
+  statement, no `INTO`, no row locks and no function that sleeps, locks, reads or writes server files or opens another
+  session, such as `pg_read_file`, `dblink_exec`, `load_file` or `sleep`. On MySQL it holds no comments at all;
+  PostgreSQL keeps its `#` operators. The database then runs it in a read-only transaction that the server stops after
+  30 seconds (`statement_timeout` on PostgreSQL, `MAX_EXECUTION_TIME` on MySQL). Give minibrain its own read-only
+  account ([Production checklist](../install/production-checklist.md#data-protection)).
 - Delta Lake tables are read from folders on the server only, not from S3: mount the bucket on the server instead.
 - A folder source skips hidden files and symbolic links. Each read checks afterwards that no file it read and no folder
   between it and the allowed folder was replaced, moved or turned into a link meanwhile; if one was, the read is

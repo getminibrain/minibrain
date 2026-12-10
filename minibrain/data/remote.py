@@ -28,6 +28,7 @@ from minibrain.data.sources import (
     read_files,
     sandbox,
 )
+from minibrain.sql.statements import StatementRefused, source_checked
 
 S3_SOURCE = "s3"
 DATABASE = "database"
@@ -35,7 +36,6 @@ ICEBERG = "iceberg"
 REMOTE_KINDS = (S3_SOURCE, DATABASE, ICEBERG)
 STATE_SECONDS = 30.0
 GLOB = re.compile(r"[*?\[]")
-QUERY_START = re.compile(r"^\s*(select|with)\b", re.IGNORECASE)
 METADATA = re.compile(r"^v?(\d+)[-.].*metadata\.json$")
 IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_$]*$")
 CONNECTION_KINDS = {S3_SOURCE: (S3,), ICEBERG: (S3,), DATABASE: DATABASES}
@@ -159,8 +159,9 @@ class DatabaseReader:
 
     def relation(self, alias: str) -> str:
         if self.query is not None:
-            function = "postgres_query" if self.connection.config.kind == POSTGRES else "mysql_query"
-            inner = f"SELECT * FROM ({self.query.strip().rstrip(';')}) AS query"
+            kind = self.connection.config.kind
+            function = "postgres_query" if kind == POSTGRES else "mysql_query"
+            inner = wrapped_query(check_query(self.query, kind), kind)
             return f"SELECT * FROM {function}({quote_literal(alias)}, {quote_literal(inner)})"
         return f"SELECT * FROM {table_reference(alias, self.table or '', self.connection)}"
 
@@ -305,13 +306,20 @@ def s3_state(connection: Resolved, path: str, format: str | None) -> RemoteState
     )
 
 
-def check_query(query: str) -> str:
-    cleaned = query.strip().rstrip(";").strip()
-    if not QUERY_START.match(cleaned):
-        raise SourceError("the query must be one SELECT (or WITH … SELECT); nothing is ever written to the database")
-    if ";" in cleaned:
-        raise SourceError("write one query, without a second statement after a semicolon")
-    return cleaned
+def check_query(query: str, kind: str) -> str:
+    try:
+        return source_checked(query, kind)
+    except StatementRefused as error:
+        raise SourceError(f"{error}; a database source runs one read-only SELECT") from error
+
+
+def time_hint(kind: str, seconds: float) -> str:
+    return f"/*+ MAX_EXECUTION_TIME({int(seconds * 1000)}) */ " if kind == MYSQL else ""
+
+
+def wrapped_query(query: str, kind: str, seconds: float | None = None) -> str:
+    limit = QUERY_TIMEOUT_SECONDS if seconds is None else seconds
+    return f"SELECT {time_hint(kind, limit)}* FROM (\n{query}\n) AS query"
 
 
 def check_table(table: str) -> str:
