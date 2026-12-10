@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol, Self
 
 import httpx
 
@@ -117,10 +117,18 @@ class Install:
             raise SmokeError(f"minibrain serve took {time.monotonic() - started:.0f} s to stop")
 
 
+class Client(Protocol):
+    def request(self, method: str, url: str, *, json: Any = None, headers: Any = None) -> Any: ...
+
+
 class Api:
-    def __init__(self, base: str) -> None:
-        self.client = httpx.Client(base_url=base, timeout=120)
+    def __init__(self, client: Client) -> None:
+        self.client = client
         self.headers: dict[str, str] = {}
+
+    @classmethod
+    def at(cls, base: str) -> Self:
+        return cls(httpx.Client(base_url=base, timeout=120))
 
     def call(self, method: str, path: str, body: Any = None) -> Any:
         response = self.client.request(method, path, json=body, headers=self.headers)
@@ -167,8 +175,13 @@ def answer(base: str, secret: str, model: str) -> str | None:
     raise SmokeError(f"/v1/chat/completions answered {response.status_code}: {response.text[:400]}")
 
 
+def demo_model(api: Api, key: str) -> str:
+    api.call("POST", "/api/demo-data", {})
+    return str(api.call("POST", "/api/models", {"base_model": key} | MODEL)["slug"])
+
+
 def journey(install: Install, clock: Clock, base_model: str | None, train: bool) -> str:
-    api = Api(install.base)
+    api = Api.at(install.base)
     api.sign_up(setup_token(install.log))
     clock.step("admin created from the setup link")
     catalog = api.call("GET", "/api/catalog")
@@ -177,7 +190,7 @@ def journey(install: Install, clock: Clock, base_model: str | None, train: bool)
     api.call("POST", f"/api/catalog/{key}/download", {"variant": entry["variants"][0]["id"], "accept_license": True})
     wait(lambda: available(api, key), 3600, f"{key} to download")
     clock.step(f"{key} downloaded")
-    slug = api.call("POST", "/api/models", {"base_model": key} | MODEL)["slug"]
+    slug = demo_model(api, key)
     wait(lambda: api.version(slug, 0), 3600, "version 0 to be scored")
     clock.step(f"{slug} v0 scored")
     live = 0
@@ -202,7 +215,7 @@ def restored(install: Install, clock: Clock, slug: str) -> None:
     fresh.run("restore", str(archive))
     fresh.start()
     try:
-        api = Api(fresh.base)
+        api = Api.at(fresh.base)
         api.sign_in()
         if slug not in {row["key"] for row in api.call("GET", "/api/models")}:
             raise SmokeError(f"{slug} is missing after the restore")
