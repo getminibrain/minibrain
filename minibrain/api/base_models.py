@@ -1,4 +1,5 @@
 import time
+from dataclasses import replace
 from functools import partial
 from typing import Any
 
@@ -19,6 +20,7 @@ from minibrain.api.engine_failures import deployment_failures
 from minibrain.api.model_health import HealthContext, health_context
 from minibrain.api.model_rows import EngineHealth, all_rows, base_row, model_job
 from minibrain.api.placing import place_base
+from minibrain.api.playground import audit_block
 from minibrain.api.schemas import (
     BaseModelDetail,
     FileState,
@@ -37,6 +39,9 @@ from minibrain.api.training_plan import base_train_fit
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.identity import current_actor
 from minibrain.base_models import BaseModelSpec
+from minibrain.gateway.chat import answer, plan, response_id, safety_of
+from minibrain.gateway.config import base_route_for
+from minibrain.gateway.schema import ChatCompletionRequest
 from minibrain.ml.context import FinalError
 from minibrain.models.copies import BUCKET
 from minibrain.models.deployments import is_deployed
@@ -59,6 +64,7 @@ from minibrain.models.registry import (
     start_verify,
     store_label,
 )
+from minibrain.models.safety import install_safety
 from minibrain.models.train_facts import base_facts, config_base, trainer_machines
 from minibrain.models.usage import touch
 from minibrain.policy import PolicyError
@@ -67,7 +73,7 @@ from minibrain.registry.engine_failures import failure_index
 from minibrain.registry.models import AuditEvent, BaseModel, BaseModelStatus, CatalogModel, Model, now
 from minibrain.registry.service import ConflictError, NotFoundError, check_rename, no_model
 from minibrain.retrieval.embedders import is_embedder
-from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, ServingBackend
+from minibrain.serve.backend import EngineUnavailableError, ServingBackend
 from minibrain.settings import Settings
 from minibrain.tags import merged_tags, user_tags
 from minibrain.teardown import cancel_stop, require_idle, undeploy_base
@@ -396,17 +402,22 @@ def base_spec(session: Session, settings: Settings, name: str) -> BaseModelSpec:
 def base_test(name: str, body: TestRequest, request: Request) -> TestResponse:
     with request.app.state.sessions() as session:
         spec = base_spec(session, request.app.state.settings, name)
+        route = replace(base_route_for(name), safety=install_safety(session).as_route())
+    asked = ChatCompletionRequest.model_validate(
+        {"model": name, "messages": [{"role": "user", "content": body.text}], "max_tokens": body.max_tokens}
+    )
+    config = request.app.state.gateway_config.current()
+    chat = plan(asked, route, spec, None, safety_of(asked, route, config))
     backend: ServingBackend = request.app.state.backend
     started = time.monotonic()
     try:
-        completion = backend.complete(
-            CompletionRequest(spec, [{"role": "user", "content": body.text}], None, body.max_tokens)
-        )
+        completion = answer(backend, chat)
     except EngineUnavailableError as error:
         raise ConflictError(str(error)) from error
+    audit_block(request, current_actor(), route, response_id(), chat.verdict)
     return TestResponse(
         model=name,
-        output=completion.text,
+        output=completion.text or completion.refusal or "",
         latency_ms=(time.monotonic() - started) * 1000,
         prompt_tokens=completion.prompt_tokens,
         completion_tokens=completion.completion_tokens,

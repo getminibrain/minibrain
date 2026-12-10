@@ -103,7 +103,8 @@ Install one like any base model ([Base models](../build/models.md)). minibrain r
 
 - A custom model uses its own safety model when a Builder set one, or none when they turned it off for that model.
 - Otherwise the install's applies, set by an Admin. There is none by default. Base models served through `/v1` always
-  follow the install's.
+  follow the install's, and so do the Playground and a base model's **Try** box: a blocked try shows the refusal and
+  is audited as `safety.block` with the person as actor.
 - Either can check answers as well as requests.
 
 A custom model's **Overview** shows the one that applies, under **Current setup › Serving › Safety**. They are set
