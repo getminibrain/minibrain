@@ -1,10 +1,12 @@
 import errno
 import json
+from pathlib import Path
 from typing import Any
 
+from minibrain.data.watched import FOLDER_CHANGED, Watched, watch
 from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
 from minibrain.models.files import Progress, write_stream
-from minibrain.models.sources import StorageSource, location_url
+from minibrain.models.sources import FOLDER, StorageSource, location_url
 from minibrain.models.transfer import Target, check_room, disk_full
 
 TOKENIZER_FILES = ("tokenizer.json", "tokenizer_config.json")
@@ -130,10 +132,25 @@ def verify(variant: dict[str, Any], copied: dict[str, dict[str, Any]]) -> None:
         verify_one(variant, found)
 
 
+def watched_files(kind: str, url: str, files: list[dict[str, Any]]) -> dict[str, Watched]:
+    if kind != FOLDER:
+        return {}
+    root = Path(url)
+    return {entry["path"]: watch([root / entry["path"]], root) for entry in files}
+
+
+def unchanged(guards: dict[str, Watched], target: Path, path: str) -> None:
+    guard = guards.get(path)
+    if guard is not None and guard.changed():
+        target.unlink(missing_ok=True)
+        raise FinalError(f"{path}: {FOLDER_CHANGED}; import it again once the folder is settled")
+
+
 def main(spec: JobSpec) -> None:
     url = location_url(spec.raw["source_type"], spec.raw["location"])
     source = StorageSource(url)
     files = source.files()
+    guards = watched_files(spec.raw["source_type"], url, files)
     validate(source, files)
     variant = match(spec, detected_revision(source))
     staging = Target.of(spec)
@@ -150,6 +167,7 @@ def main(spec: JobSpec) -> None:
             if error.errno == errno.ENOSPC:
                 raise disk_full(out, entry["path"]) from error
             raise
+        unchanged(guards, target, entry["path"])
         found = {"path": entry["path"], "size": target.stat().st_size, "sha256": digest}
         if variant is not None:
             verify_one(variant, found)
