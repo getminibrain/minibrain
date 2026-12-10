@@ -337,6 +337,8 @@ def with_examples(data: dict[str, Any], folder: Path | None) -> dict[str, Any]:
     if folder is None:
         raise ModelFileError("test_examples: list the examples in the file, not as a path")
     path = (folder / given).resolve()
+    if not path.is_relative_to(folder.resolve()):
+        raise ModelFileError(f"test_examples: {given} is outside the model file's folder; keep it beside the file")
     if not path.is_file():
         raise ModelFileError(f"test_examples: no file {given} next to the model file")
     return data | {"test_examples": example_lines(path)}

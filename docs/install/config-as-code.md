@@ -240,7 +240,8 @@ test_examples:
     expected: bug
 ```
 
-Or `test_examples: tests.jsonl`, one such object per line, beside the file. When the file lists test examples, they are
+Or `test_examples: tests.jsonl`, one such object per line, beside the file or in a folder below it; a path that leads
+out of the model file's folder is refused. When the file lists test examples, they are
 the model's whole golden set ([The golden set](../build/evaluation.md#the-golden-set)): `minibrain run` adds the missing
 ones and removes the others. Leave the field out to keep the test examples saved from the Playground.
 
