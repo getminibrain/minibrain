@@ -25,6 +25,7 @@ TOO_LARGE = "Reading this file used more memory than minibrain allows a document
 STOPPED = "The document reader stopped while reading this file; save it again or split it."
 MEMORY_LIMITED = sys.platform.startswith("linux")
 MEMORY_SIGNS = ("out of memory", "memory allocation failed", "cannot allocate memory")
+NEAR_LIMIT = 0.9
 READER_ENV = {"PYTHONUNBUFFERED": "1", "OMP_NUM_THREADS": "1"}
 
 
@@ -152,18 +153,35 @@ def ran_out_of_memory(error: BaseException) -> bool:
     return False
 
 
+def peak_bytes() -> int | None:
+    try:
+        with open("/proc/self/status", encoding="ascii") as status:
+            for line in status:
+                if line.startswith("VmPeak:"):
+                    return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
+
+
+def near_limit() -> bool:
+    found = peak_bytes() if MEMORY_LIMITED else None
+    return found is not None and found >= MEMORY_BYTES * NEAR_LIMIT
+
+
 def answer_for(name: str, raw: bytes) -> dict[str, Any]:
     try:
         found = extracted(name, raw)
     except Unreadable as error:
-        if ran_out_of_memory(error):
+        if near_limit() or ran_out_of_memory(error):
             return {"error": TOO_LARGE, "restart": True}
         return {"error": str(error)}
     except MemoryError:
         return {"error": TOO_LARGE, "restart": True}
     except RecursionError:
         return {"error": STOPPED, "restart": True}
-    return {"readable": asdict(found)}
+    answer: dict[str, Any] = {"readable": asdict(found)}
+    return answer | {"restart": True} if near_limit() else answer
 
 
 def serve(requests: BinaryIO, answers: BinaryIO) -> None:
