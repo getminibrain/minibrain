@@ -79,6 +79,8 @@ def test_nul_bytes_do_not_split_what_the_guard_checks_from_what_runs(tmp_path: P
 def test_deeply_nested_json_uploads_are_refused_cleanly(tmp_path: Path, body: str) -> None:
     path = tmp_path / "deep.jsonl"
     path.write_text(body)
-    with pytest.raises(SourceError, match="maximum recursion depth"):
+    with pytest.raises(SourceError, match="maximum recursion depth") as refused:
         stage(path, tmp_path / "staging.duckdb")
     assert not (tmp_path / "staging.duckdb").exists()
+    assert str(tmp_path) not in str(refused.value)
+    assert "CREATE TABLE" not in str(refused.value) and "LINE 1" not in str(refused.value)

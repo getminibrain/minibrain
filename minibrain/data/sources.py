@@ -241,7 +241,7 @@ def create_staged(query: str, label: str, staging_path: Path) -> None:
             connection.execute(f"CREATE TABLE {SOURCE_TABLE} AS {query}")
     except duckdb.Error as error:
         staging_path.unlink(missing_ok=True)
-        raise SourceError(f"could not read {label}: {readable_error(error)}") from error
+        raise SourceError(f"could not read {label}: {without_context(readable_error(error))}") from error
 
 
 def stage(source: str | Path, staging_path: Path) -> None:
