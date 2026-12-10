@@ -1,47 +1,68 @@
 ---
 title: CLI
-description: Every minibrain command, its options and defaults, and what it prints.
+description: Every minibrain command, where it runs, its options and defaults, what it prints and its exit codes.
 sidebar:
   order: 4
 ---
 
-`minibrain` is the one command: it starts every process and runs every administrative task. `minibrain`,
-`minibrain help` and `minibrain --help` list every command in four groups, which this page follows: [Run](#run),
-[Set up](#set-up), [Automate](#automate) and [Operate](#operate). `minibrain <command> --help` or
-`minibrain help <command>` lists one command's options, with examples for `admin`, `run`, `backup` and `restore`.
-Output is plain text when piped, or with `NO_COLOR` or `TERM=dumb`.
+`minibrain` is the one command: it starts every process and runs every administrative task. `minibrain` alone lists
+every command in four groups, which this page follows. `minibrain <command> --help` lists one command's options, with
+examples for `admin`, `run`, `backup` and `restore`. Output is plain text when piped, or with `NO_COLOR` or
+`TERM=dumb`.
 
-| Group | Command | Does |
-|---|---|---|
-| Run | [`serve`](#minibrain-serve) | Run everything on one machine: coordinator, gateway and worker |
-| | [`coordinator`](#minibrain-coordinator) | Run the coordinator alone, on a machine with no GPU |
-| | [`gateway`](#minibrain-gateway) | Answer /v1 on its own, even while the coordinator restarts |
-| | [`worker`](#minibrain-worker) | Join a pool from a GPU machine to run jobs and serve models |
-| Set up | [`check`](#minibrain-check) | Check whether this machine fits and how big a model it can use |
-| | [`admin`](#minibrain-admin) | Create an admin account, reset a password or print a setup link |
-| | [`config`](#minibrain-config) | Print the effective settings as minibrain.yaml |
-| | [`extensions`](#minibrain-extensions) | List, install or download DuckDB extensions for data sources |
-| | [`keys`](#minibrain-keys) | Check and rotate encryption keys, encrypt older files |
-| Automate | [`run`](#minibrain-run) | Match a model to its model.yaml, score it, train if needed |
-| | [`mcp`](#minibrain-mcp) | Serve MCP over stdio to agents such as Claude and Cursor |
-| | [`openapi`](#minibrain-openapi) | Print the OpenAPI schema of the coordinator's API |
-| Operate | [`backup`](#minibrain-backup) | Write the database, data and settings to one archive |
-| | [`restore`](#minibrain-restore) | Check a backup and restore it into an empty install |
-| | [`audit`](#minibrain-audit) | Check the audit log's hash chain |
+## Common tasks
 
-`serve`, `coordinator`, `gateway`, `worker`, `backup` and `restore` print one line to standard error when they start,
-with the version, the role and the home folder. Other commands print no banner, so their output suits scripts.
+**Start minibrain on one machine.** The coordinator, the gateway and a worker, at `http://127.0.0.1:8000`:
 
-```text
-minibrain v0.1.2 · serve on http://127.0.0.1:8000 · home /data/minibrain
-minibrain v0.1.2 · gateway on http://127.0.0.1:8100 · coordinator http://127.0.0.1:8000 · home /data/minibrain
-minibrain v0.1.2 · worker · home /data/minibrain
-Connecting to the coordinator at http://minibrain.internal:8000…
-Joined pool gpu-a10 as host gpu-01
+```sh
+minibrain serve
 ```
 
-`admin`, `config`, `keys` and `audit` work on the install's data: run them on the coordinator's machine with its
-`MINIBRAIN_HOME` and environment. In Docker, run them in its container:
+**Check whether a machine fits**, and how big a model it can serve, before or after you install:
+
+```sh
+minibrain check
+```
+
+**Add a GPU machine** to the pool `gpu-a10`, with the join token from **Infrastructure › Machines › Add machine**:
+
+```sh
+MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.example.com --pool gpu-a10
+```
+
+**Lost the first admin's setup link?** Print a new one on the coordinator's machine; `minibrain admin reset-password`
+resets a password:
+
+```sh
+minibrain admin setup-link
+```
+
+**Back up** to one archive while minibrain runs; `minibrain restore` puts it back into an empty install:
+
+```sh
+minibrain backup --output /backups/minibrain.tar.gz
+```
+
+**Score and train a model from CI**, failing the build when it misses its target:
+
+```sh
+MINIBRAIN_URL=https://minibrain.example.com minibrain run models/support-triage/model.yaml
+```
+
+## Commands by group
+
+<div class="docs-cards not-content">
+<div class="docs-card" data-icon="server"><strong>Run</strong><span><a href="#minibrain-serve"><code>serve</code></a> everything on one machine<br><a href="#minibrain-coordinator"><code>coordinator</code></a> alone, with no GPU<br><a href="#minibrain-gateway"><code>gateway</code></a> answers <code>/v1</code><br><a href="#minibrain-worker"><code>worker</code></a> joins a GPU machine to a pool</span></div>
+<div class="docs-card" data-icon="clipboard-text"><strong>Set up</strong><span><a href="#minibrain-check"><code>check</code></a> whether this machine fits<br><a href="#minibrain-admin"><code>admin</code></a> accounts and the setup link<br><a href="#minibrain-config"><code>config</code></a> exports the settings<br><a href="#minibrain-extensions"><code>extensions</code></a> for DuckDB sources<br><a href="#minibrain-keys"><code>keys</code></a> for encryption at rest</span></div>
+<div class="docs-card" data-icon="terminal-2"><strong>Automate</strong><span><a href="#minibrain-run"><code>run</code></a> a model.yaml from CI<br><a href="#minibrain-mcp"><code>mcp</code></a> over stdio for agents<br><a href="#minibrain-openapi"><code>openapi</code></a> prints the API schema</span></div>
+<div class="docs-card" data-icon="lifebuoy"><strong>Operate</strong><span><a href="#minibrain-backup"><code>backup</code></a> to one archive<br><a href="#minibrain-restore"><code>restore</code></a> into an empty install<br><a href="#minibrain-audit"><code>audit</code></a> checks the hash chain</span></div>
+</div>
+
+Each command below says what it does, where it runs, its synopsis, an example with what it prints, its options and
+its exit codes. Every command also exits `2` when its options are wrong, and prints why.
+
+`admin`, `config`, `keys`, `audit`, `backup` and `restore` work on the install's data: run them on the coordinator's
+machine, with its `MINIBRAIN_HOME` and environment. In Docker, run them in its container:
 
 ```sh
 docker exec minibrain minibrain admin setup-link
@@ -51,13 +72,39 @@ docker exec minibrain minibrain admin setup-link
 
 ### minibrain serve
 
+Runs everything on one machine: a small supervisor starts the coordinator, the gateway and a worker, and restarts any
+that stops.
+
+Runs on: the one machine of a single-machine install.
+
 ```text
 minibrain serve [--host HOST] [--port PORT] [--no-browser]
 ```
 
-Runs everything on one machine. A small supervisor starts the coordinator, the gateway and a worker side by side, and
-restarts any that stops. The gateway listens on `--port` and is the one address: it answers `/v1` and passes the rest
-to the coordinator, which listens on a free port on `127.0.0.1`.
+The gateway listens on `--port` and is the one address: it answers `/v1` and passes the rest to the coordinator, which
+listens on a free port on `127.0.0.1`. The first start prints the setup link of the first admin and opens it in a
+browser on a desktop:
+
+```sh
+minibrain serve
+```
+
+```text
+minibrain v0.1.2 · serve on http://127.0.0.1:8000 · home /home/me/.minibrain
+
+------------------------------------------------------------------------------
+  minibrain has no admin account yet. Create it with this one-time setup link:
+
+    http://127.0.0.1:8000/setup?token=…
+
+  Lost it? minibrain admin setup-link prints a new one.
+------------------------------------------------------------------------------
+
+Thank you for using minibrain. Ideas or problems: https://github.com/getminibrain/minibrain/discussions
+```
+
+While usage statistics are on, the second line says so and how to turn them off
+([Usage statistics](../operate/usage-statistics.md)).
 
 | Option | Default | Does |
 |---|---|---|
@@ -65,29 +112,67 @@ to the coordinator, which listens on a free port on `127.0.0.1`.
 | `--port` | `8000` | The port to listen on |
 | `--no-browser` | off | Does not open the first admin's setup link in a browser |
 
+| Exit code | Means |
+|---|---|
+| `0` | Stopped with Ctrl+C or `SIGTERM` |
+| `1` | `minibrain.yaml` or the first admin's settings were refused; the message says why |
+
 ### minibrain coordinator
+
+Runs the coordinator alone: the UI, `/api`, and the jobs that need the internet or your credentials (downloads,
+imports, SQL, reference models).
+
+Runs on: the coordinator's machine, which needs no GPU.
 
 ```text
 minibrain coordinator [--host HOST] [--port PORT]
 ```
 
-Runs the coordinator alone, on a machine with no GPU needed: the UI, the API, and the jobs that need the internet or
-your credentials (downloads, imports, SQL, reference models). Workers on other machines run training, scoring and
-engines; gateways answer `/v1`. The Playground, and draining engines when a model is undeployed, go through the gateway
-`MINIBRAIN_GATEWAY_URL` names, such as `http://gateway:8100`.
+Workers on other machines run training, scoring and engines; gateways answer `/v1`. The Playground, and draining
+engines when a model is undeployed, go through the gateway `MINIBRAIN_GATEWAY_URL` names, such as
+`http://gateway:8100`.
+
+```sh
+minibrain coordinator --host 0.0.0.0
+```
+
+```text
+minibrain v0.1.2 · coordinator on http://127.0.0.1:8000 · home /home/me/.minibrain
+```
 
 | Option | Default | Does |
 |---|---|---|
 | `--host` | `127.0.0.1` | The interface to listen on; `0.0.0.0` lets other machines in |
 | `--port` | `8000` | The port to listen on |
 
+| Exit code | Means |
+|---|---|
+| `0` | Stopped |
+| `1` | `minibrain.yaml` or the first admin's settings were refused |
+| `3` | The server did not start, such as when the port is taken |
+
 ### minibrain gateway
+
+Answers `/v1` from the last configuration it saved, so it keeps answering while the coordinator restarts.
+
+Runs on: a gateway machine, or any machine that reaches the coordinator and the GPU machines.
 
 ```text
 minibrain gateway [--coordinator-url URL] [--host HOST] [--port PORT] [--zone ZONE]
 ```
 
-Answers `/v1` from the last configuration it saved, so it keeps answering while the coordinator restarts.
+On another machine, set `MINIBRAIN_GATEWAY_TOKEN` to the contents of `secrets/gateway_token` in the coordinator's
+`MINIBRAIN_HOME`. Every coordinator on one database holds the same token.
+
+```sh
+MINIBRAIN_GATEWAY_TOKEN=… minibrain gateway --coordinator-url http://minibrain.internal:8000 --host 0.0.0.0
+```
+
+```text
+minibrain v0.1.2 · gateway on http://127.0.0.1:8100 · coordinator http://minibrain.internal:8000 · home /home/me/.minibrain
+```
+
+It then prints one access log line per request.
 
 | Option | Default | Does |
 |---|---|---|
@@ -96,17 +181,38 @@ Answers `/v1` from the last configuration it saved, so it keeps answering while 
 | `--port` | `8100` | The port to listen on |
 | `--zone` | none | Its zone, such as `eu-west-1a`; it calls engines in its own zone first ([Zones](../install/machines.md#zones)) |
 
-On another machine, set `MINIBRAIN_GATEWAY_TOKEN` to the contents of `secrets/gateway_token` in the coordinator's
-`MINIBRAIN_HOME`. Every coordinator on one database holds the same token.
+| Exit code | Means |
+|---|---|
+| `0` | Stopped |
+| `3` | The server did not start, such as when the port is taken |
 
 ### minibrain worker
+
+Joins a pool, runs jobs, and starts engines for the models deployed there.
+
+Runs on: a GPU machine.
 
 ```text
 minibrain worker [--coordinator URL] [--pool POOL] [--advertise ADDRESS] [--engine-bind ADDRESS] [--zone ZONE]
                  [--engine-ports FIRST-LAST] [--engine ENGINE] [--no-serve] [--gpus N|device=IDS] [--kinds KIND ...]
 ```
 
-Joins a pool from another machine, runs jobs, and starts engines for the models deployed there.
+`MINIBRAIN_JOIN_TOKEN` holds the pool's join token; without it, an Admin approves the machine
+([Add machines](../install/machines.md#add-a-machine)). The worker prints each step to standard error. From an Apple
+silicon Mac:
+
+```sh
+MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.example.com --pool gpu-a10
+```
+
+```text
+minibrain v0.1.2 · worker · home /home/me/.minibrain
+Connecting to the coordinator at https://minibrain.example.com…
+Joined pool gpu-a10 as host gpu-01
+GPU: Apple GPU (arm64), 12 GB of unified memory
+Engines: Transformers
+Ready and waiting for jobs
+```
 
 | Option | Default | Does |
 |---|---|---|
@@ -121,22 +227,44 @@ Joins a pool from another machine, runs jobs, and starts engines for the models 
 | `--gpus` | `1` | GPU jobs at once, or `device=0,1` to use only those NVIDIA GPUs |
 | `--kinds` | `train eval judge export general` | Job kinds it claims. Downloads, imports, SQL and reference calls run on the coordinator |
 
-`MINIBRAIN_JOIN_TOKEN` holds the pool's join token. The worker prints each step to standard error: connecting, the pool
-it joined, its GPUs, its engines, ready ([Add machines](../install/machines.md#add-a-machine)).
-
 Engines are processes the worker starts, one per model it serves, through `minibrain engine`. They reach the coordinator
 only through the worker, over a Unix socket only its user can open. `minibrain engine` is not run by hand.
+
+| Exit code | Means |
+|---|---|
+| `0` | Stopped |
+| `1` | The coordinator refused the machine, `--pool local` was given, or `--gpus device=…` names GPUs it cannot find; the message says which ([Troubleshooting](../operate/troubleshooting.md#machines-and-gpus)) |
 
 ## Set up
 
 ### minibrain check
 
+Tells you whether this machine fits, and how big a model it can serve.
+
+Runs on: any machine, before or after you install. It needs no database, no running server and no home folder, and
+creates none.
+
 ```text
 minibrain check [--json]
 ```
 
-Tells you whether this machine fits, before or after you install, and how big a model it can use. It needs no database,
-no running server and no home folder, and creates none. It prints:
+```sh
+minibrain check
+```
+
+```text
+System    Darwin arm64, Python 3.12.12
+Device    mps: Apple GPU (arm64)
+          11.8 GB unified memory usable by the GPU
+PyTorch   2.15.0 (MPS)
+Disk      120.6 GB free at /Users/me/.minibrain
+Access    Hugging Face answers
+          PyPI answers
+Serving   up to 1.7B on this machine (11.8 GB usable, 16-bit weights load in 32-bit here)
+Training  see Discover for each model
+
+Ready
+```
 
 | Line | Shows |
 |---|---|
@@ -149,11 +277,23 @@ no running server and no home folder, and creates none. It prints:
 | Training | Points to Discover, which shows what fits for each model |
 
 Sixteen-bit weights count twice on the Apple GPU and the CPU, which load them in 32-bit, and one NVIDIA GPU counts 90%
-of its memory as usable. The last line is `Ready`, or `Blocked:` with the reasons: an unsupported Python or system, or
-less than 5 GB free. Under 20 GB free, or a service that does not answer, is a warning. Exits 1 only when something blocks. `--json` prints
-the same result as one JSON object, for scripts.
+of its memory as usable. The last line is `Ready`, or `Blocked:` with the reasons. Under 20 GB free, or a service that
+does not answer, is a warning.
+
+| Option | Default | Does |
+|---|---|---|
+| `--json` | off | Prints the same result as one JSON object, for scripts |
+
+| Exit code | Means |
+|---|---|
+| `0` | `Ready`, warnings included |
+| `1` | `Blocked:` an unsupported Python or system, or less than 5 GB free |
 
 ### minibrain admin
+
+Creates an Admin account, resets a password, or prints a new setup link for the first admin.
+
+Runs on: the coordinator's machine.
 
 ```text
 minibrain admin create --email EMAIL [--name NAME] [--password-stdin]
@@ -161,29 +301,92 @@ minibrain admin reset-password --email EMAIL [--password-stdin]
 minibrain admin setup-link [--url URL]
 ```
 
-| Action | Does |
-|---|---|
-| `create` | Adds an Admin account with a password, asked twice (at least 12 characters), or read once with `--password-stdin` |
-| `reset-password` | Sets a new password for a local account, unlocks it and ends its sessions |
-| `setup-link` | Prints a new one-time link that creates the first admin; earlier links stop working. `--url` sets the address people open minibrain at. Refused once an Admin exists; with single sign-on Admins named in `minibrain.yaml`, it says how they get in ([First admin](../install/first-admin.md#use-single-sign-on-only)) |
-
 ```sh
 printf '%s\n' "$ADMIN_PASSWORD" | minibrain admin create --email admin@example.com --password-stdin
 ```
 
+```text
+Created the admin account admin@example.com. Sign in with it in the minibrain UI.
+```
+
+```sh
+minibrain admin setup-link --url https://minibrain.example.com
+```
+
+```text
+
+------------------------------------------------------------------------------
+  minibrain has no admin account yet. Create it with this one-time setup link:
+
+    https://minibrain.example.com/setup?token=…
+
+  Earlier setup links no longer work.
+------------------------------------------------------------------------------
+
+```
+
+| Action | Does |
+|---|---|
+| `create` | Adds an Admin account with a password, asked twice (at least 12 characters), or read once with `--password-stdin` |
+| `reset-password` | Sets a new password for a local account, unlocks it and ends its sessions |
+| `setup-link` | Prints a new one-time link that creates the first admin; earlier links stop working. Refused once an Admin exists; with single sign-on Admins named in `minibrain.yaml`, it says how they get in ([First admin](../install/first-admin.md#use-single-sign-on-only)) |
+
+| Option | Default | Does |
+|---|---|---|
+| `--email` | none | The account's email; required by `create` and `reset-password` |
+| `--name` | none | The account's display name, for `create` |
+| `--password-stdin` | off | Reads the password from standard input, once, instead of asking twice |
+| `--url` | `http://127.0.0.1:8000` | The address people open minibrain at, for `setup-link` |
+
 `create` and `reset-password` write an audit event with `command line` as the actor
 ([Accounts and sign-in](../operate/accounts.md)).
 
+| Exit code | Means |
+|---|---|
+| `0` | Done |
+| `1` | Refused: a password under 12 characters or that does not match, no local account with that email, or an Admin already exists (`setup-link`) ([MB-INS-05](../operate/troubleshooting.md#mb-ins-05)) |
+
 ### minibrain config
+
+Prints the effective settings as `minibrain.yaml`, every secret named but never included.
+
+Runs on: the coordinator's machine.
 
 ```text
 minibrain config export [--output FILE]
 ```
 
-Prints the effective settings as `minibrain.yaml`, every secret named but never included. `--output` writes a file.
+```sh
+minibrain config export
+```
+
+```text
+# minibrain.yaml exported by minibrain config export. Every setting here is locked in the UI.
+# Secrets are never written here; provide them on the server as noted below.
+#   (none)
+policy:
+  network: offline
+  allowed_hosts: []
+  engine_tls: true
+…
+```
+
 Format: [Configuration](../install/configuration.md).
 
+| Option | Default | Does |
+|---|---|---|
+| `--output` | standard output | Writes the file instead |
+
+| Exit code | Means |
+|---|---|
+| `0` | Printed |
+| `1` | The `minibrain.yaml` in use has an error; the message names it |
+
 ### minibrain extensions
+
+Lists, installs or downloads the DuckDB extensions that read S3, databases, Iceberg and Delta Lake.
+
+Runs on: the coordinator's machine, which runs SQL and imports. `download` runs on any machine with internet access.
 
 ```text
 minibrain extensions [status]
@@ -191,16 +394,46 @@ minibrain extensions install [--from SOURCE] [NAME ...]
 minibrain extensions download --to FOLDER [--platform PLATFORM] [--from SOURCE] [--version VERSION] [NAME ...]
 ```
 
-DuckDB extensions read S3, databases, Iceberg and Delta Lake. The Docker image has them; native installs fetch them
-here ([Air-gapped installs](../install/air-gapped.md)).
+The Docker image has them; native installs fetch them here ([Air-gapped installs](../install/air-gapped.md)).
+
+```sh
+minibrain extensions
+```
+
+```text
+DuckDB v2.0.0 on osx_arm64, extensions in /home/me/.minibrain/duckdb/extensions
+  httpfs             missing    S3 and Iceberg sources
+  postgres_scanner   missing    PostgreSQL sources
+  mysql_scanner      missing    MySQL sources
+  iceberg            missing    Iceberg sources
+  avro               missing    Iceberg sources
+  delta              missing    Delta Lake sources
+```
 
 | Action | Does |
 |---|---|
 | `status`, or none | Shows which are installed |
-| `install` | Installs them from `--from` (a folder or mirror URL), else `MINIBRAIN_DUCKDB_EXTENSION_REPOSITORY`, else extensions.duckdb.org. A URL must pass the network policy |
-| `download` | Saves them to `--to` on a connected machine. `--platform`, such as `linux_amd64`, repeats; `--version` is the DuckDB version, such as `v2.0.0`; `--from` defaults to `https://extensions.duckdb.org` |
+| `install` | Installs them from `--from`, else `MINIBRAIN_DUCKDB_EXTENSION_REPOSITORY`, else extensions.duckdb.org. A URL must pass the network policy |
+| `download` | Saves them to `--to` for a machine without internet access |
+
+| Option | Default | Does |
+|---|---|---|
+| `NAME ...` | All of them; `install --from` a folder takes the ones it holds | The extensions to install or download |
+| `--from` | `install`: see above; `download`: `https://extensions.duckdb.org` | A folder or a mirror URL |
+| `--to` | none | The folder `download` saves to; required |
+| `--platform` | this machine's | The platform to download for, such as `linux_amd64`; repeats |
+| `--version` | this DuckDB's | The DuckDB version to download for, such as `v2.0.0` |
+
+| Exit code | Means |
+|---|---|
+| `0` | Done |
+| `1` | The source has no extensions for this DuckDB and platform, the network policy refuses the URL, or DuckDB failed |
 
 ### minibrain keys
+
+Checks and rotates the encryption keys, and encrypts files written before encryption at rest.
+
+Runs on: the coordinator's machine.
 
 ```text
 minibrain keys status [--json]
@@ -208,27 +441,64 @@ minibrain keys rotate [--retire-now]
 minibrain keys encrypt-existing
 ```
 
+```sh
+minibrain keys status
+```
+
+```text
+Provider: Local key file (/home/me/.minibrain/keys/master.key)
+Current key: local:b27a190f04813f57
+Files: 0 (0 under the current key, 0 under older keys, 0 not encrypted, 0 unreadable)
+Secrets: 0 (0 under older keys)
+  local:b27a190f04813f57  live, used by 0, made 2026-12-10T16:33:10.027860+00:00
+```
+
 | Action | Does |
 |---|---|
-| `status` | The key provider, key versions and how many files use each. `--json` prints JSON |
-| `rotate` | Makes a new master key version and re-wraps every data key. Old local versions stay until unused and the new key is 1 hour old; `--retire-now` drops them at once, only when no server runs |
+| `status` | The key provider, key versions and how many files use each |
+| `rotate` | Makes a new master key version and re-wraps every data key. Old local versions stay until unused and the new key is 1 hour old |
 | `encrypt-existing` | Encrypts files written before encryption at rest, in place |
 
+| Option | Default | Does |
+|---|---|---|
+| `--json` | off | Prints the `status` report as JSON |
+| `--retire-now` | off | Drops unused old local key versions at once; only when no server runs |
+
 More: [Key providers](../operate/key-providers.md#rotate-check-and-encrypt-older-files).
+
+| Exit code | Means |
+|---|---|
+| `0` | Every file and secret opens |
+| `1` | A file or a secret cannot be read with any key version |
 
 ## Automate
 
 These run on any machine that reaches the coordinator. They read an API key from `MINIBRAIN_API_KEY` and call the
-coordinator at `--url`, else `MINIBRAIN_URL`, else `http://127.0.0.1:8000`.
+coordinator at `--url`, else `MINIBRAIN_URL`, else `http://127.0.0.1:8000`. Neither needs `MINIBRAIN_HOME`.
 
 ### minibrain run
+
+Makes a model match its `model.yaml`, scores it, and trains a version when the baseline misses the file's target.
+
+Runs on: anywhere with an API key on **All models** with **Agents (MCP)** set to **Builder**
+([Config as code](../install/config-as-code.md)).
 
 ```text
 minibrain run FILE [--url URL] [--breaking] [--timeout SECONDS] [--poll SECONDS]
 ```
 
-Makes a model match its `model.yaml`, scores it, and trains a version when the baseline misses the file's target
-([Config as code](../install/config-as-code.md)). The key covers all models with Builder MCP access.
+It prints the run's trace ID first; its jobs carry it ([Logs](../operate/logs.md#jobs)). A file whose target the
+live version misses:
+
+```sh
+minibrain run models/demo-travel-intents/model.yaml
+```
+
+```text
+demo-travel-intents: trace ad14b77d5f9598c0a9b496b64fe8aa79
+demo-travel-intents: target: label_accuracy >= 0.95
+demo-travel-intents: v1 misses the target: label_accuracy is 0.9018
+```
 
 | Option | Default | Does |
 |---|---|---|
@@ -236,8 +506,6 @@ Makes a model match its `model.yaml`, scores it, and trains a version when the b
 | `--breaking` | off | Confirms an answer format that removes labels or fields a live model returns |
 | `--timeout` | none | Stops waiting after this many seconds; the jobs keep running |
 | `--poll` | `10` | Seconds between checks on the jobs |
-
-It prints the run's trace ID first; its jobs carry it ([Logs](../operate/logs.md#jobs)).
 
 | Exit code | Means |
 |---|---|
@@ -248,32 +516,93 @@ It prints the run's trace ID first; its jobs carry it ([Logs](../operate/logs.md
 
 ### minibrain mcp
 
+Serves the [MCP server](../api/mcp.md) over stdio, for agents that start a command.
+
+Runs on: anywhere with an API key with MCP access, usually the agent's own machine.
+
 ```text
 minibrain mcp [--url URL]
 ```
 
-Serves the [MCP server](../api/mcp.md) over stdio, for agents that start a command. The key needs MCP access. It
-needs no `MINIBRAIN_HOME`. Exits 2 when `MINIBRAIN_API_KEY` is not set.
+The agent starts it and speaks MCP on its standard input and output, so it prints nothing of its own
+([Connect an agent](../api/mcp.md#connect-an-agent)). Without a key:
+
+```sh
+minibrain mcp
+```
+
+```text
+Set MINIBRAIN_API_KEY to a minibrain API key with MCP access.
+```
+
+| Option | Default | Does |
+|---|---|---|
+| `--url` | `MINIBRAIN_URL` | The coordinator's address |
+
+| Exit code | Means |
+|---|---|
+| `0` | The agent closed the connection |
+| `2` | `MINIBRAIN_API_KEY` is not set |
 
 ### minibrain openapi
+
+Prints the OpenAPI schema of `/api` and `/v1`, the one the UI's client is generated from.
+
+Runs on: any machine where minibrain is installed. It needs no running server, but opens the database in
+`MINIBRAIN_HOME`, and creates it when missing.
 
 ```text
 minibrain openapi [--output FILE]
 ```
 
-Prints the OpenAPI schema of the coordinator's API, or writes it to `--output`. Needs no running server.
+```sh
+minibrain openapi --output openapi.json
+```
+
+```json
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "minibrain",
+    "version": "0.1.2"
+  },
+  "paths": {
+    "/api/auth/session": {
+```
+
+| Option | Default | Does |
+|---|---|---|
+| `--output` | standard output | Writes the schema to this file instead |
+
+| Exit code | Means |
+|---|---|
+| `0` | Printed |
 
 ## Operate
 
 ### minibrain backup
 
+Writes one archive: a consistent copy of the database, the home folder's artifacts, `minibrain.yaml`, and a manifest
+with every file's SHA-256.
+
+Runs on: the coordinator's machine, which can keep running. The database is never migrated.
+
 ```text
 minibrain backup [--output FILE] [--with-master-key] [--with-base-models]
 ```
 
-Writes one archive: a consistent copy of the database (`pg_dump` with Postgres), the home folder's artifacts, local key
-and token files the database does not hold, `minibrain.yaml`, and a manifest with every file's SHA-256. The coordinator
-can keep running, and the database is never migrated.
+The database copy is made with `pg_dump` on Postgres. The archive also holds local key and token files the database
+does not hold. A name ending in `.gz` is compressed:
+
+```sh
+minibrain backup --output /backups/minibrain.tar.gz
+```
+
+```text
+minibrain v0.1.2 · backup · home /home/me/.minibrain
+Backed up minibrain 0.1.2 (schema 0071, SQLite): 1 files, 1.1 MB, to /backups/minibrain.tar.gz
+The master key is not in the archive: it is /home/me/.minibrain/keys/master.key, and a restore needs it.
+```
 
 | Option | Default | Does |
 |---|---|---|
@@ -283,27 +612,100 @@ can keep running, and the database is never migrated.
 
 Store the archive as carefully as the master key. More: [Where data lives](../install/backup.md#back-up).
 
+| Exit code | Means |
+|---|---|
+| `0` | Written |
+| `1` | It failed; the message names the error |
+
 ### minibrain restore
+
+Checks a backup and restores it into an empty home folder and database.
+
+Runs on: the coordinator's machine with the coordinator stopped, or a new machine
+([Restore](../install/backup.md#restore)).
 
 ```text
 minibrain restore ARCHIVE [--force]
 ```
 
-Restores into an empty home folder and database. `ARCHIVE` may be `-` for standard input.
-
 1. Checks the archive against its manifest and SHA-256 sums, and refuses a schema newer than this release.
 2. Unpacks it into a staging folder and checks that the master key opens every stored secret.
-3. Moves it into place, then checks the audit chain: exit code 1 when it is broken.
+3. Moves it into place, then checks the audit chain.
 
-A failed step removes the staging folder and names the step; nothing changed, so the same command runs again.
-`--force` restores over existing data: replaced parts move to `<home>/.before-restore-<time>`, and with Postgres every
-table is dropped first. More: [Where data lives](../install/backup.md#restore).
+A failed step removes the staging folder and names the step; nothing changed, so the same command runs again. Put the
+master key back first when the backup was made without it:
+
+```sh
+minibrain restore /backups/minibrain.tar.gz
+```
+
+```text
+minibrain v0.1.2 · restore · home /home/me/.minibrain
+Restored the backup of minibrain 0.1.2 from 2026-12-10T16:33:29+00:00 (schema 0071, SQLite): 1 files into /home/me/.minibrain
+Audit chain verified: no sealed events. 3 newer events are not sealed yet.
+Secrets: 3 stored, 3 open with the master key
+Start the coordinator with minibrain serve; minibrain keys status checks every file.
+```
+
+| Option | Default | Does |
+|---|---|---|
+| `ARCHIVE` | none | The archive `minibrain backup` wrote; `-` for standard input |
+| `--force` | off | Restores over existing data: replaced parts move to `<home>/.before-restore-<time>`, and with Postgres every table is dropped first |
+
+More: [Where data lives](../install/backup.md#restore).
+
+| Exit code | Means |
+|---|---|
+| `0` | Restored, and every check passed |
+| `1` | A step failed and nothing changed, the install already holds data, the audit chain is broken, or a secret does not open |
 
 ### minibrain audit
+
+Walks the audit chain and reports the first break.
+
+Runs on: the coordinator's machine; with `--file`, any machine.
 
 ```text
 minibrain audit verify [--file FILE] [--json]
 ```
 
-Walks the audit chain and reports the first break; exit code 1 on a break. `--file` checks a full JSONL export instead
-of the database; `--json` prints the report as JSON ([Check the chain](../operate/audit.md#check-the-chain)).
+```sh
+minibrain audit verify
+```
+
+```text
+Audit chain verified: no sealed events. 3 newer events are not sealed yet.
+```
+
+| Option | Default | Does |
+|---|---|---|
+| `--file` | the database | Checks a full JSONL export instead ([Check the chain](../operate/audit.md#check-the-chain)) |
+| `--json` | off | Prints the report as JSON |
+
+| Exit code | Means |
+|---|---|
+| `0` | The chain is whole |
+| `1` | The chain breaks; the report names the first break |
+
+## Environment variables
+
+The variables the commands read themselves. Every other setting:
+[Configuration](../install/configuration.md#environment-variables).
+
+| Variable | Read by | Does |
+|---|---|---|
+| `MINIBRAIN_HOME` | Every command but `run` and `mcp` | The home folder, `~/.minibrain` by default. Set but empty, the command stops |
+| `MINIBRAIN_DATABASE_URL` | Commands that open the database | Postgres instead of the SQLite file in the home folder |
+| `MINIBRAIN_API_KEY` | `run`, `mcp` | The API key, sent as a bearer token |
+| `MINIBRAIN_URL` | `run`, `mcp` | The coordinator's address when `--url` is not given; `http://127.0.0.1:8000` by default |
+| `MINIBRAIN_JOIN_TOKEN` | `worker` | The pool's join token ([Join tokens](../install/machines.md#join-tokens)) |
+| `MINIBRAIN_GATEWAY_TOKEN` | `gateway` | The token it presents to the coordinator; by default the file `secrets/gateway_token` in its home folder |
+| `MINIBRAIN_GATEWAY_URL` | `coordinator` | A gateway's address, for the Playground and for draining engines |
+| `MINIBRAIN_MASTER_KEY_FILE` | `keys`, `backup`, `restore` and the servers | The local master key, when it is not `keys/master.key` in the home folder |
+| `MINIBRAIN_DUCKDB_EXTENSION_REPOSITORY` | `extensions install` | Where extensions come from when `--from` is not given |
+| `MINIBRAIN_DUCKDB_EXTENSIONS` | `extensions` | The folder extensions go in, `duckdb/extensions` in the home folder by default |
+| `MINIBRAIN_OFFLINE` | `check` and the servers | `1` turns off every outbound call; `check` then skips its Access line |
+| `MINIBRAIN_TELEMETRY` | The servers | `0` turns off anonymous [usage statistics](../operate/usage-statistics.md) |
+| `MINIBRAIN_UPGRADE_BACKUP` | Commands that open the database | `0` migrates a SQLite database without copying it first ([Upgrades](../install/upgrades.md#the-backup-before-migrating)) |
+| `CUDA_VISIBLE_DEVICES` | `worker` | The NVIDIA GPUs it sees; use it or `--gpus device=…`, not both |
+| `NO_COLOR`, `TERM=dumb` | Every command | Plain output, with no colour or progress line |

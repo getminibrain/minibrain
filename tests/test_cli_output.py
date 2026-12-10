@@ -69,7 +69,11 @@ def test_the_cli_reference_follows_the_help_groups_in_order() -> None:
             found[line.removeprefix("## ")] = []
         elif line.startswith("### minibrain "):
             found[list(found)[-1]].append(line.removeprefix("### minibrain "))
-    assert found == {group: list(commands) for group, commands in cli_output.GROUPS.items()}
+    groups = [group for group, commands in found.items() if commands]
+    assert groups == list(cli_output.GROUPS)
+    assert {group: found[group] for group in groups} == {
+        group: list(commands) for group, commands in cli_output.GROUPS.items()
+    }
 
 
 def test_the_model_file_is_model_yaml_in_the_help() -> None:
