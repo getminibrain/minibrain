@@ -92,7 +92,8 @@ A person's role is the first of these that applies:
 4. For single sign-on and proxy people only: **Role for new people** under **Settings › Sign-in**, or
    `auth.default_role`. No role by default.
 
-Roles from `auth.admins` and `auth.roles` cannot be changed in the UI. The last Admin keeps the Admin role.
+Roles from `auth.admins` and `auth.roles` cannot be changed in the UI. The last Admin keeps the Admin role, counting
+the role each account holds now, groups and `auth.admins` included.
 
 The server checks the role on every `/api` route. `tests/test_access.py` calls every route as each lower role, with no
 session, with no role, and with keys that must not reach it (a `/v1`-only key, an expired, revoked or made-up key, a

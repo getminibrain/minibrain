@@ -1,4 +1,4 @@
-from collections.abc import Collection
+from collections.abc import Collection, Iterator
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
@@ -19,13 +19,13 @@ from minibrain.auth.accounts import (
     access_groups_of,
     clean_name,
     create_local,
-    enabled_admins,
     end_sessions,
     get_user,
     issue_reset,
     live_session_counts,
     person_for,
     person_of,
+    role_given,
     roles_for,
 )
 from minibrain.auth.config import AuthConfig
@@ -192,8 +192,21 @@ def password_link(
     return PasswordLink(account=account, path=f"{RESET_PATH}#token={token}", expires_at=expires)
 
 
-def is_last_admin(session: Session, user: User) -> bool:
-    return user.role == Role.ADMIN.value and not user.disabled and enabled_admins(session) <= 1
+def other_accounts(session: Session, user: User) -> Iterator[User]:
+    others = select(User).where(User.id != user.id, User.disabled.is_(False))
+    yield from session.scalars(others.where(User.role == Role.ADMIN.value))
+    yield from session.scalars(others.where(or_(User.role.is_(None), User.role != Role.ADMIN.value)))
+
+
+def is_last_admin(session: Session, config: AuthConfig, user: User) -> bool:
+    default = role_of(str(policy.value(session, "default_role")))
+
+    def held(found: User) -> Role | None:
+        return role_given(found, config, lambda: default)[0]
+
+    if user.disabled or held(user) != Role.ADMIN:
+        return False
+    return not any(held(found) == Role.ADMIN for found in other_accounts(session, user))
 
 
 def lowered_name() -> ColumnElement[str]:
@@ -318,20 +331,20 @@ def change_role(session: Session, config: AuthConfig, user: User, choice: RoleCh
         raise AccountError(ROLE_LOCKED)
     if value == user.role:
         return None
-    if wanted != Role.ADMIN and is_last_admin(session, user):
+    if wanted != Role.ADMIN and is_last_admin(session, config, user):
         raise AccountError(LAST_ADMIN)
     before = user.role
     user.role = value
     return before, value
 
 
-def change_disabled(session: Session, user: User, disabled: bool) -> tuple[Any, Any] | None:
+def change_disabled(session: Session, config: AuthConfig, user: User, disabled: bool) -> tuple[Any, Any] | None:
     if disabled == user.disabled:
         return None
     me = current_person()
     if disabled and me is not None and me.id == user.id:
         raise AccountError("You cannot turn off your own account")
-    if disabled and is_last_admin(session, user):
+    if disabled and is_last_admin(session, config, user):
         raise AccountError(LAST_ADMIN)
     user.disabled = disabled
     if disabled:
@@ -363,7 +376,7 @@ def update_account(account_id: int, body: AccountUpdate, session: SessionDep, co
         user.name = name
     if body.role is not None and (changed := change_role(session, config, user, body.role)):
         changes["role"] = changed
-    if body.disabled is not None and (changed := change_disabled(session, user, body.disabled)):
+    if body.disabled is not None and (changed := change_disabled(session, config, user, body.disabled)):
         changes["disabled"] = changed
     if body.access_groups is not None and (changed := change_access_groups(session, config, user, body.access_groups)):
         changes["access_groups"] = changed
@@ -391,7 +404,7 @@ def bulk_update(body: AccountsBulk, session: SessionDep, config: AuthDep) -> Bul
         try:
             if body.role is not None and (found := change_role(session, config, user, body.role)):
                 changes["role"] = found
-            if body.disabled is not None and (found := change_disabled(session, user, body.disabled)):
+            if body.disabled is not None and (found := change_disabled(session, config, user, body.disabled)):
                 changes["disabled"] = found
         except AccountError as error:
             refused.append(BulkRefusal(id=user.id, name=user.email or user.name, reason=str(error)))

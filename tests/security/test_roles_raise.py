@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from minibrain.auth.accounts import find_local
+from minibrain.auth.config import AuthConfig
 from minibrain.auth.roles import Role
 from minibrain.registry.models import ApiKey, User
 from tests.conftest import ADMIN_EMAIL, Harness
@@ -67,3 +68,25 @@ def test_the_last_admin_is_never_demoted_or_turned_off(harness: Harness) -> None
     bulk = admin.post("/api/accounts/bulk", json={"ids": [own.id], "role": "viewer"}).json()
     assert bulk["changed"] == 0 and len(bulk["refused"]) == 1
     assert me(admin)["role"] == "admin"
+
+
+def test_an_admin_whose_role_a_group_overrides_does_not_count_as_the_last_admin(harness: Harness) -> None:
+    other = harness.person(Role.ADMIN, "mapped@example.com")
+    with harness.sessions() as session:
+        user = session.scalar(select(User).where(User.email == "mapped@example.com"))
+        assert user is not None
+        user.source, user.subject, user.groups = "oidc", "mapped", ["readers"]
+        session.commit()
+    harness.app.state.auth = AuthConfig(roles={"readers": Role.VIEWER, "owners": Role.ADMIN})
+    assert me(other)["role"] == "viewer"
+    own = user_of(harness, ADMIN_EMAIL)
+    for body in ({"role": "builder"}, {"disabled": True}):
+        assert harness.client.patch(f"/api/accounts/{own.id}", json=body).status_code == 422, body
+    assert me(harness.client)["role"] == "admin"
+    with harness.sessions() as session:
+        user = session.scalar(select(User).where(User.email == "mapped@example.com"))
+        assert user is not None
+        user.groups = ["owners"]
+        session.commit()
+    assert me(other)["role"] == "admin"
+    assert harness.client.patch(f"/api/accounts/{own.id}", json={"role": "builder"}).status_code == 200
