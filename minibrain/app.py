@@ -97,7 +97,7 @@ from minibrain.connections.store import sync_declared
 from minibrain.data.dataset_versions import OverLimitError
 from minibrain.data.extensions import configure as configure_extensions
 from minibrain.data.feedback import FeedbackError, database_feedback
-from minibrain.data.runs import QueryCancelled, clear_spills
+from minibrain.data.runs import QueryCancelled, SavesBusy, clear_spills
 from minibrain.data.sources import SourceError
 from minibrain.data.splits import DatasetVersionError
 from minibrain.encryption.envelope import EnvelopeError
@@ -179,6 +179,7 @@ ERROR_STATUS: dict[type[Exception], int] = {
     FeedbackError: 422,
     ArtifactError: 422,
     EngineUnavailableError: 503,
+    SavesBusy: 503,
     PolicyError: 403,
     PlacementError: 422,
     WorkloadError: 422,

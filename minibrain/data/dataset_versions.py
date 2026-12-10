@@ -19,6 +19,7 @@ from minibrain.data.feedback import FeedbackRow, training_rows
 from minibrain.data.limits import load_limits
 from minibrain.data.mapping import ColumnMap, read_map
 from minibrain.data.personal import Recogniser, recognisers_of, scanner
+from minibrain.data.runs import saving
 from minibrain.data.schema_changes import (
     ANSWER,
     CONTEXT,
@@ -321,6 +322,11 @@ def refuse_lost_columns(
 def take_version(
     session: Session, settings: Settings, dataset: Dataset, sample: Sample | None = None
 ) -> DatasetVersion:
+    with saving():
+        return saved_version(session, settings, dataset, sample)
+
+
+def saved_version(session: Session, settings: Settings, dataset: Dataset, sample: Sample | None) -> DatasetVersion:
     limit = load_limits(session).row_limit
     require_sample_fits(sample, limit)
     sql = dataset_sql(dataset)

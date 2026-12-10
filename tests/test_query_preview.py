@@ -12,6 +12,7 @@ from minibrain.data.runs import (
     MIB,
     MIN_RUN_MEMORY_MIB,
     PREVIEW_MEMORY_SHARE,
+    PREVIEW_OUT_OF_MEMORY,
     PREVIEW_RUNS,
     PREVIEW_SLOTS,
     PREVIEW_THREAD_SHARE,
@@ -25,7 +26,7 @@ from minibrain.data.runs import (
     running,
     spill_root,
 )
-from minibrain.data.sources import PREVIEW_OUT_OF_MEMORY, ShapeLimits, SourceError, run_query, sandbox
+from minibrain.data.sources import ShapeLimits, SourceError, run_query, sandbox
 from tests.conftest import Harness, tickets_csv
 
 SLOW = "SELECT count(*) AS n FROM range(200000) a, range(200000) b"

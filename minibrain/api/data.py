@@ -92,7 +92,14 @@ from minibrain.data.names_models import names_model
 from minibrain.data.personal import checked_recognisers, scanner, stored_recognisers
 from minibrain.data.remote import REMOTE_KINDS
 from minibrain.data.removal import remove_dataset
-from minibrain.data.runs import PREVIEW_SLOTS, PREVIEW_WAIT_SECONDS, RUNS_PER_PAGE, PreviewsBusy, running
+from minibrain.data.runs import (
+    PREVIEW_SLOTS,
+    PREVIEW_WAIT_SECONDS,
+    RUNS_PER_PAGE,
+    PreviewsBusy,
+    preview_capped,
+    running,
+)
 from minibrain.data.schema_changes import (
     ColumnChange,
     SchemaChange,
@@ -165,8 +172,9 @@ Aliases = tuple[tuple[str, str], ...]
 
 @lru_cache(maxsize=512)
 def cached_shape(tables: tuple[Table, ...], aliases: Aliases, sql: str) -> tuple[tuple[ColumnInfo, ...], int]:
-    columns = output_columns(tables, sql, dict(aliases))
-    rows = count_rows(tables, sql, dict(aliases))
+    with under_preview_caps():
+        columns = output_columns(tables, sql, dict(aliases))
+        rows = count_rows(tables, sql, dict(aliases))
     return tuple(ColumnInfo(name=column.name, type=column.type) for column in columns), rows
 
 
@@ -326,8 +334,9 @@ def column_sources(session: Session, dataset: Dataset, body: MappingUpdate) -> l
 
 
 def check_mapping(tables: Sequence[Table], aliases: dict[str, str], sql: str) -> None:
-    require_mapping(output_columns(tables, sql, aliases))
-    run_query(tables, sql, 1, aliases)
+    with under_preview_caps():
+        require_mapping(output_columns(tables, sql, aliases))
+        run_query(tables, sql, 1, aliases)
 
 
 def requested_cleanup(body: MappingUpdate) -> dict[str, str] | None:
@@ -523,6 +532,15 @@ RUN_DESCRIPTION = (
     "at most a quarter of the server's memory, split evenly over every run that can be going at once, and half its "
     "cores, split over the slots; a run that needs more memory spills to disk, then answers 422."
 )
+
+
+@contextmanager
+def under_preview_caps() -> Iterator[None]:
+    try:
+        with preview_capped():
+            yield
+    except PreviewsBusy as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
 
 
 @contextmanager

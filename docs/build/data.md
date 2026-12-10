@@ -429,6 +429,10 @@ A version is a saved copy of the query's rows. Models train and are scored on a 
 - A version holds at most 200,000 rows by default. A larger query offers **Take a random sample of N rows**; the
   version records the sample and its seed, and **Save full version** in the dataset's menu saves every row once the
   limit allows. An admin changes the limit under Settings › Data › Most rows in one version.
+- At most two versions save at once; a third waits up to a minute for its turn. Each save may use a quarter of the
+  server's memory (at least 1 GiB), half its cores (at least 2) and a quarter of the free disk to spill to (at most
+  20 GiB), for 30 seconds a query. Checking a new dataset's query runs within the preview limits. A query that needs
+  more stops and says which limit it reached.
 - Versions a model version used are kept. Of the rest, the last 5 per dataset are kept and older ones are removed
   with their files (Settings › Data › Version retention).
 

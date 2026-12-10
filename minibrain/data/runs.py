@@ -17,6 +17,11 @@ from minibrain.data.extensions import home
 
 RunKey = tuple[str, str]
 
+PREVIEW_OUT_OF_MEMORY = (
+    "this preview needs more memory than previews are allowed; press Run on a smaller query, or save the dataset to "
+    "check the full data"
+)
+
 PREVIEW_MEMORY_SHARE = 0.25
 PREVIEW_THREAD_SHARE = 0.5
 PREVIEW_SLOTS = 2
@@ -26,6 +31,14 @@ MIN_RUN_MEMORY_MIB = 256
 PREVIEW_SPILL_SHARE = 1.0
 PREVIEW_WAIT_SECONDS = 5.0
 MIB = 1024 * 1024
+GIB = 1024 * MIB
+SAVE_SLOTS = 2
+SAVE_MEMORY_SHARE = 0.25
+SAVE_MIN_MEMORY = GIB
+SAVE_MIN_THREADS = 2
+SAVE_SPILL_SHARE = 0.25
+SAVE_MOST_SPILL = 20 * GIB
+SAVE_WAIT_SECONDS = 60.0
 
 
 class QueryCancelled(Exception):
@@ -36,6 +49,14 @@ class QueryCancelled(Exception):
 class PreviewsBusy(Exception):
     def __init__(self) -> None:
         super().__init__("Previews are busy. Press Run to try again.")
+
+
+class SavesBusy(Exception):
+    def __init__(self) -> None:
+        super().__init__(
+            f"{SAVE_SLOTS} dataset versions are being saved and this one waited {SAVE_WAIT_SECONDS:g} seconds for "
+            "its turn; try again in a minute"
+        )
 
 
 @dataclass(eq=False)
@@ -66,6 +87,8 @@ RUNS: dict[RunKey, Run] = {}
 SLOTS: dict[Hashable, int] = {}
 CURRENT: ContextVar[Run | None] = ContextVar("query_run", default=None)
 PREVIEWING: ContextVar[bool] = ContextVar("previewing", default=False)
+SAVING: ContextVar[bool] = ContextVar("saving", default=False)
+SAVE_SEATS = threading.BoundedSemaphore(SAVE_SLOTS)
 
 
 def caps_for(memory_bytes: int, cores: int) -> PreviewCaps:
@@ -80,8 +103,63 @@ def preview_caps() -> PreviewCaps:
     return caps_for(psutil.virtual_memory().total, os.cpu_count() or 1)
 
 
+def save_caps_for(memory_bytes: int, cores: int, free_disk: int) -> PreviewCaps:
+    memory = max(int(memory_bytes * SAVE_MEMORY_SHARE), SAVE_MIN_MEMORY) // MIB
+    spill = min(int(free_disk * SAVE_SPILL_SHARE), SAVE_MOST_SPILL) // MIB
+    return PreviewCaps(memory_mib=memory, threads=max(cores // 2, SAVE_MIN_THREADS), spill_mib=max(spill, 1))
+
+
+def save_caps() -> PreviewCaps:
+    root = spill_root(preview=False)
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    return save_caps_for(psutil.virtual_memory().total, os.cpu_count() or 1, shutil.disk_usage(root).free)
+
+
+def caps() -> PreviewCaps:
+    return preview_caps() if PREVIEWING.get() else save_caps()
+
+
 def previewing() -> bool:
     return PREVIEWING.get()
+
+
+@contextmanager
+def saving() -> Iterator[None]:
+    if SAVING.get():
+        yield
+        return
+    if not SAVE_SEATS.acquire(timeout=SAVE_WAIT_SECONDS):
+        raise SavesBusy
+    token = SAVING.set(True)
+    try:
+        yield
+    finally:
+        SAVING.reset(token)
+        SAVE_SEATS.release()
+
+
+@contextmanager
+def preview_capped() -> Iterator[None]:
+    if PREVIEWING.get():
+        yield
+        return
+    with running("", None):
+        yield
+
+
+def out_of_room(text: str) -> str:
+    found = caps()
+    if PREVIEWING.get():
+        return PREVIEW_OUT_OF_MEMORY
+    if "max_temp_directory_size" in text:
+        return (
+            f"this query needs more than the {found.spill} of temporary disk a dataset save may use (a quarter of "
+            f"the free disk, at most {SAVE_MOST_SPILL // GIB} GiB); filter or sample the query"
+        )
+    return (
+        f"this query needs more than the {found.memory} of memory a dataset save may use (a quarter of the "
+        "server's memory, at least 1 GiB); filter or sample the query"
+    )
 
 
 def spill_root(preview: bool = True) -> Path:
@@ -115,18 +193,14 @@ def spill_into(connection: duckdb.DuckDBPyConnection, spill: Path) -> None:
 
 
 def cap(connection: duckdb.DuckDBPyConnection, spill: Path | None) -> None:
-    if not PREVIEWING.get():
-        if spill is not None:
-            spill_into(connection, spill)
-        return
-    caps = preview_caps()
-    connection.execute(f"SET memory_limit = '{caps.memory}'")
-    connection.execute(f"SET threads = {caps.threads}")
+    found = caps()
+    connection.execute(f"SET memory_limit = '{found.memory}'")
+    connection.execute(f"SET threads = {found.threads}")
     if spill is None:
         connection.execute("SET temp_directory = ''")
         return
     spill_into(connection, spill)
-    connection.execute(f"SET max_temp_directory_size = '{caps.spill}'")
+    connection.execute(f"SET max_temp_directory_size = '{found.spill}'")
 
 
 def stop(run: Run) -> None:

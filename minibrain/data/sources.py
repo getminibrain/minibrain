@@ -14,7 +14,14 @@ from duckdb.sqltypes import BOOLEAN, VARCHAR
 
 from minibrain.data.extensions import ExtensionMissingError, load, offline_config
 from minibrain.data.patterns import has_personal_data, personal_data_masked
-from minibrain.data.runs import QueryCancelled, cancelled, cap, previewing, spill_space, watched
+from minibrain.data.runs import (
+    QueryCancelled,
+    cancelled,
+    cap,
+    out_of_room,
+    spill_space,
+    watched,
+)
 from minibrain.data.splits import HELD_OUT, SPLIT_COLUMN
 from minibrain.encryption.duck import register
 from minibrain.wording import listed
@@ -89,10 +96,6 @@ MAX_TREE_DEPTH = 500
 NOT_A_BRACKET = re.compile(r"[^()\[\]{}]+")
 OPENING_BRACKETS = frozenset("([{")
 TOO_NESTED = f"the query nests too deeply (more than {MAX_NESTING} levels); flatten it, for example with WITH"
-PREVIEW_OUT_OF_MEMORY = (
-    "this preview needs more memory than previews are allowed; press Run on a smaller query, or save the dataset to "
-    "check the full data"
-)
 
 
 class SourceError(Exception):
@@ -126,9 +129,9 @@ def without_context(text: str) -> str:
 
 
 def readable_error(error: duckdb.Error) -> str:
-    if isinstance(error, duckdb.OutOfMemoryException) and previewing():
-        return PREVIEW_OUT_OF_MEMORY
     text = str(error)
+    if isinstance(error, duckdb.OutOfMemoryException):
+        return out_of_room(text)
     binder = binder_message(text)
     if binder is not None:
         return binder
