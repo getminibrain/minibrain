@@ -82,7 +82,7 @@ def test_schemas_are_checked_before_use() -> None:
     assert "does not point inside" in str(schema_problem({"$ref": "https://example.com/schema.json"}))
     assert "regular expression" in str(schema_problem({"pattern": "("}))
     assert "anyOf[1] must be a schema object" in str(schema_problem({"anyOf": [{}, 3]}))
-    assert "non-negative integer" in str(schema_problem({"maxItems": -1}))
+    assert "an integer from 0 to 100,000" in str(schema_problem({"maxItems": -1}))
 
 
 def test_answers_are_validated_against_the_schema() -> None:

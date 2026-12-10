@@ -124,6 +124,8 @@ The cost of a check is bounded, so a schema cannot stall a gateway or an engine:
   with a 400 before the model runs. Recursive schemas such as a tree of `children` are fine.
 - Checking one answer stops after 1,000,000 steps; an answer it cannot finish checking is a 422 that says the schema
   is too complex to check.
+- `minLength`, `maxLength`, `minItems`, `maxItems` and `maxProperties` above 100,000, and a `pattern` that repeats
+  anything more than 1,000 times (such as `{5000}`), are refused with a 400, as engines turn them into grammars.
 
 ## Errors
 

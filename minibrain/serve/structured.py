@@ -11,6 +11,9 @@ MAX_DEPTH = 64
 MAX_STEPS = 1_000_000
 MAX_SPREAD = 10_000
 TOO_COMPLEX = "is too complex to check"
+MAX_COUNT = 100_000
+MAX_REPEAT = 1_000
+QUANTIFIER = re.compile(r"(?<!\\)\{(\d+)(?:,(\d*))?\}")
 JSON_OBJECT: dict[str, Any] = {"type": "object"}
 FENCE = re.compile(r"```[\w-]*[ \t]*\n(.*?)\n?```", re.DOTALL)
 ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
@@ -30,7 +33,7 @@ JSON_TYPES: dict[str, Callable[[Any], bool]] = {
 SINGLE_SUBSCHEMAS = ("additionalProperties", "additionalItems", "not")
 LISTED_SUBSCHEMAS = ("anyOf", "oneOf", "allOf", "prefixItems")
 NAMED_SUBSCHEMAS = ("properties", "$defs", "definitions")
-COUNTS = ("minLength", "maxLength", "minItems", "maxItems")
+COUNTS = ("minLength", "maxLength", "minItems", "maxItems", "maxProperties")
 BOUNDS = ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum")
 SAME_VALUE = ("allOf", "anyOf", "oneOf")
 
@@ -127,7 +130,12 @@ def is_mapping(value: Any) -> bool:
 
 
 def is_count(value: Any) -> bool:
-    return type(value) is int and value >= 0
+    return type(value) is int and 0 <= value <= MAX_COUNT
+
+
+def repeats_within_bound(pattern: str) -> bool:
+    found = (number for match in QUANTIFIER.finditer(pattern) for number in match.groups() if number)
+    return all(int(number) <= MAX_REPEAT for number in found)
 
 
 def compiles(value: Any) -> bool:
@@ -135,7 +143,7 @@ def compiles(value: Any) -> bool:
         re.compile(value)
     except (re.error, TypeError):
         return False
-    return True
+    return repeats_within_bound(value)
 
 
 ShapeRule = tuple[tuple[str, ...], Callable[[Any], bool], str]
@@ -145,12 +153,12 @@ SHAPE_RULES: tuple[ShapeRule, ...] = (
     (("enum",), non_empty_list, "a non-empty list"),
     (("required",), name_list, "a list of property names"),
     (("items",), lambda value: is_schema(value) or isinstance(value, list), "a schema"),
-    (("pattern",), compiles, "a valid regular expression"),
+    (("pattern",), compiles, f"a valid regular expression that repeats nothing more than {MAX_REPEAT:,} times"),
     (("$ref",), lambda value: isinstance(value, str), "a reference such as #/$defs/name"),
     (SINGLE_SUBSCHEMAS, is_schema, "a schema"),
     (LISTED_SUBSCHEMAS, non_empty_list, "a non-empty list of schemas"),
     (NAMED_SUBSCHEMAS, is_mapping, "an object of schemas"),
-    (COUNTS, is_count, "a non-negative integer"),
+    (COUNTS, is_count, f"an integer from 0 to {MAX_COUNT:,}"),
     (BOUNDS, JSON_TYPES["number"], "a number"),
 )
 SHAPES = {key: (fits, shape) for keys, fits, shape in SHAPE_RULES for key in keys}
