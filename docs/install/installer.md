@@ -10,6 +10,8 @@ image. It is the quickest native install on Linux (x86_64 or arm64, with glibc) 
 
 ## Run it
 
+Needs: `curl`, and internet access for the downloads ([Network access](requirements.md#network-access)).
+
 ```sh
 curl -LsSf https://getminibrain.com/install.sh | sh
 minibrain serve
@@ -48,7 +50,7 @@ curl -LsSf https://getminibrain.com/install.sh | MINIBRAIN_VERSION=0.1.2 sh
 | Option | Default | Does |
 |---|---|---|
 | `--version V`, `MINIBRAIN_VERSION=V` | the latest release | Installs release V |
-| `--docker` | off | Pulls the Docker image instead ([below](#pull-the-docker-image)) |
+| `--docker` | off | Pulls the Docker image instead ([Pull the Docker image](#pull-the-docker-image)) |
 | `--cpu`, `--cuda` | `cuda` when `nvidia-smi` sees a GPU, else `cpu` | The image `--docker` pulls |
 | `--no-install-uv` | off | Stops with instructions when uv is missing |
 | `--no-modify-path`, `MINIBRAIN_NO_MODIFY_PATH=1` | off | Leaves shell startup files alone |

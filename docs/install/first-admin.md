@@ -12,7 +12,7 @@ is the default; automated deploys and single sign-on have their own ways.
 |---|---|
 | [Setup link](#use-the-setup-link) | The default, native and Docker |
 | [Environment](#create-the-admin-from-the-environment) | Automated deploys: an email and a password file |
-| [Single sign-on](#use-single-sign-on-only) | OIDC or proxy headers with a group mapped to admin; no local admin |
+| [Single sign-on](#use-single-sign-on-only) | OIDC or proxy headers with a group mapped to the Admin role; no local admin account |
 | [Command line](#recover-access) | Recovery: a new password, or another admin |
 
 ## Use the setup link
@@ -28,10 +28,14 @@ On the first start with no admin, minibrain prints a one-time setup link once it
 ```
 
 1. Open the link. The page says **Welcome**.
+
+<img class="dark:sl-hidden" src="../assets/screenshots/setup-light.webp" alt="The setup page: Welcome, Create the admin account to get started, with Email, Password of at least 12 characters, Password again and the Create admin account button">
+<img class="light:sl-hidden" src="../assets/screenshots/setup-dark.webp" alt="The setup page: Welcome, Create the admin account to get started, with Email, Password of at least 12 characters, Password again and the Create admin account button">
+
 2. Enter an email, and a password of at least 12 characters twice.
 3. Click **Create admin account**.
 
-You are signed in as the admin.
+You are signed in as the first Admin.
 
 | Install | Find the link | Print a new one |
 |---|---|---|
@@ -96,10 +100,10 @@ On Kubernetes, the chart's `admin.email` and `admin.existingSecret` do the same 
 
 ## Use single sign-on only
 
-With `auth.oidc` or `auth.proxy` in `minibrain.yaml`, no local admin is needed when one of these names the admins:
-`auth.roles` maps a group to admin, `auth.admins` lists people by email or user name, or `auth.default_role` is
-`admin`. minibrain then issues no setup link, and whoever signs in as one of them is an admin. Each start until then
-says how:
+With `auth.oidc` or `auth.proxy` in `minibrain.yaml`, no local admin account is needed when one of these names the
+Admins: `auth.roles` maps a group to `admin`, `auth.admins` lists people by email or user name, or
+`auth.default_role` is `admin`. minibrain then issues no setup link, and whoever signs in as one of them is an Admin.
+Each start until then says how:
 
 ```text
   minibrain has no admin account yet, and needs no setup link: sign in with
@@ -111,9 +115,9 @@ says how:
   No way in through single sign-on? minibrain admin create adds a local admin.
 ```
 
-- With single sign-on but no admin named, the setup link is issued as usual. People who sign in without the admin
+- With single sign-on but no Admin named, the setup link is issued as usual. People who sign in without the Admin
   role do not use it up.
-- `minibrain admin create` still adds a local admin, such as a break-glass account.
+- `minibrain admin create` still adds a local admin account, such as a break-glass account.
 
 Setting it up: [Accounts and sign-in](../security/accounts.md) and [Configuration](configuration.md).
 
@@ -129,7 +133,7 @@ minibrain admin create --email ops@example.com
 | Command | Does |
 |---|---|
 | `admin reset-password` | Sets a new password for a local account, clears its lockout and ends its sessions |
-| `admin create` | Adds another admin; `--name` sets the display name. On an install with single sign-on only, this brings back the password form for that account ([Single sign-on only](../security/accounts.md#single-sign-on-only)) |
+| `admin create` | Adds another Admin with a password; `--name` sets the display name. On an install with single sign-on only, this brings back the password form for that account ([Single sign-on only](../security/accounts.md#single-sign-on-only)) |
 
 Both ask for the password twice, or read it from standard input with `--password-stdin`, and record `command line`
 as the actor in the [audit log](../security/audit.md).
