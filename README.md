@@ -12,7 +12,7 @@ On your own hardware or cloud, under your control.
 [![License](https://img.shields.io/github/license/getminibrain/minibrain)](https://github.com/getminibrain/minibrain/blob/main/LICENSE)
 
 [Docs](https://getminibrain.com/docs) · [Quickstart](https://getminibrain.com/docs/get-started/quickstart) ·
-[Install](https://getminibrain.com/docs/get-started/installation) · [API](https://getminibrain.com/docs/api/overview) ·
+[Install](https://getminibrain.com/docs/install/requirements#choose-how-to-install) · [API](https://getminibrain.com/docs/api/overview) ·
 [Changelog](https://github.com/getminibrain/minibrain/blob/main/CHANGELOG.md) ·
 [Roadmap](https://github.com/getminibrain/minibrain/blob/main/ROADMAP.md)
 

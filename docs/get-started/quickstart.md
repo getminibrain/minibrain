@@ -73,5 +73,5 @@ print(reply.choices[0].message.content)
 ## Next
 
 - [Your first model](first-model.md): the same path on your own data, with training.
-- [Installation](installation.md): every way to install.
+- [Choose how to install](../install/requirements.md#choose-how-to-install): every way to install.
 - [API overview](../api/overview.md): keys, endpoints and errors.

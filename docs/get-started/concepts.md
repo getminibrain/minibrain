@@ -2,7 +2,7 @@
 title: Concepts
 description: The terms minibrain uses, from base model and dataset to pool and engine, each linked to the page that covers it.
 sidebar:
-  order: 6
+  order: 5
 ---
 
 This page defines the terms minibrain uses, in the order you meet them. Each links to the page that covers it.

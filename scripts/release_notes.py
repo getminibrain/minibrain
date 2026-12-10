@@ -306,7 +306,7 @@ def changelog_link(version: str, repo: str) -> str:
 
 def install_lines(version: str, repo: str, image: str) -> list[str]:
     files = f"{SERVER}/{repo}/releases/download/v{version}"
-    guide = f"{DOCS}/get-started/installation"
+    guide = f"{DOCS}/install/requirements#choose-how-to-install"
     wheel_name = f"minibrain-{version}-py3-none-any.whl"
     wheel = f"{files}/{wheel_name}"
     identity = f"--certificate-identity {SERVER}/{repo}/.github/workflows/release.yml@refs/tags/v{version}"
