@@ -1,5 +1,6 @@
 import json
 import sys
+import threading
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -8,7 +9,7 @@ from typing import Any, cast
 import pytest
 
 from minibrain.base_models import QWEN3_0_6B, BaseModelSpec, MissingWeightsError
-from minibrain.ml import export, runtime, strategies, train
+from minibrain.ml import context, export, runtime, strategies, train
 from minibrain.ml.context import FINAL_EXIT, load_spec, run_child
 from minibrain.serve import sglang_backend, vllm_backend
 from minibrain.serve.weights import gguf_path, local_dir
@@ -53,6 +54,8 @@ def test_a_job_whose_base_is_incomplete_fails_for_good_with_the_repair_message(
     spec_path = tmp_path / "spec.json"
     spec_path.write_text(json.dumps({"result": str(tmp_path / "result.json"), "base_spec": QWEN3_0_6B.as_dict()}))
     monkeypatch.setattr(sys, "argv", ["job", str(spec_path)])
+    monkeypatch.setattr(context, "JOB_PROCESS", threading.Event())
+    monkeypatch.setattr(context, "leave_when_orphaned", lambda *_: None)
 
     def main(spec: Any) -> None:
         runtime.load_tokenizer(spec.base)
