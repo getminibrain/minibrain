@@ -29,8 +29,8 @@ On the first start with no admin, minibrain prints a one-time setup link once it
 
 1. Open the link. The page says **Welcome**.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/setup-light.webp" alt="The setup page: Welcome, Create the admin account to get started, with Email, Password of at least 12 characters, Password again and the Create admin account button">
-<img class="light:sl-hidden" src="../assets/screenshots/setup-dark.webp" alt="The setup page: Welcome, Create the admin account to get started, with Email, Password of at least 12 characters, Password again and the Create admin account button">
+<img class="dark:sl-hidden" src="../assets/screenshots/setup-light.webp" alt="The setup card under the minibrain logo: Welcome, Create the admin account to get started, with Email, Password of at least 12 characters, Password again and the Create admin account button marked">
+<img class="light:sl-hidden" src="../assets/screenshots/setup-dark.webp" alt="The setup card under the minibrain logo: Welcome, Create the admin account to get started, with Email, Password of at least 12 characters, Password again and the Create admin account button marked">
 
 2. Enter an email, and a password of at least 12 characters twice.
 3. Click **Create admin account**.

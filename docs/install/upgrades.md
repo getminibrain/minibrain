@@ -47,8 +47,8 @@ To check a release before you install it: [Verify a release](verify-release.md).
 
 ## Check the running version
 
-<img class="dark:sl-hidden" src="../assets/screenshots/this-install-light.webp" alt="Settings › This install: the install name, then minibrain 0.2.0rc1, its build commit and the versions of Python, DuckDB, PyTorch and the other libraries">
-<img class="light:sl-hidden" src="../assets/screenshots/this-install-dark.webp" alt="Settings › This install: the install name, then minibrain 0.2.0rc1, its build commit and the versions of Python, DuckDB, PyTorch and the other libraries">
+<img class="dark:sl-hidden" src="../assets/screenshots/this-install-light.webp" alt="The Software panel of Settings › This install: minibrain 0.2.0rc1, its build commit and the versions of Python, DuckDB, PyTorch and the other libraries">
+<img class="light:sl-hidden" src="../assets/screenshots/this-install-dark.webp" alt="The Software panel of Settings › This install: minibrain 0.2.0rc1, its build commit and the versions of Python, DuckDB, PyTorch and the other libraries">
 
 | Where | Shows |
 |---|---|

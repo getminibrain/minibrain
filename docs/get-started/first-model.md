@@ -56,8 +56,8 @@ Needs: the Builder role. Downloading a base needs the Admin role.
 7. **Instructions**: keep the default, which follows the output and its labels.
 8. Click **Create model**.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/add-model-light.webp" alt="Add model with Qwen3 0.6B as the base, Demo travel intents as the dataset, Labels as the output with the five labels found in the data, and the name Trip support, beside the memory and storage the base needs on the local pool">
-<img class="light:sl-hidden" src="../assets/screenshots/add-model-dark.webp" alt="Add model with Qwen3 0.6B as the base, Demo travel intents as the dataset, Labels as the output with the five labels found in the data, and the name Trip support, beside the memory and storage the base needs on the local pool">
+<img class="dark:sl-hidden" src="../assets/screenshots/add-model-light.webp" alt="Add model with Qwen3 0.6B as the base, the name Trip support, Demo travel intents as the dataset, Labels suggested as the output with the five labels found in the data, and the task's default instructions, beside the memory and storage the base needs on the local pool, above the Create model button, marked">
+<img class="light:sl-hidden" src="../assets/screenshots/add-model-dark.webp" alt="Add model with Qwen3 0.6B as the base, the name Trip support, Demo travel intents as the dataset, Labels suggested as the output with the five labels found in the data, and the task's default instructions, beside the memory and storage the base needs on the local pool, above the Create model button, marked">
 
 The model page opens. A base that downloads first shows its progress under the model's name.
 

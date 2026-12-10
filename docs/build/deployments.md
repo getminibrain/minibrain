@@ -8,8 +8,8 @@ sidebar:
 A deployment makes one version of a model the answer to its API name, on one pool of machines. Every other version
 stays callable by number.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/deploy-light.webp" alt="The Deploy dialog for Banking support: version v1, the automatic pool, which runs it on local in 2.2 of 48 GB, and one replica">
-<img class="light:sl-hidden" src="../assets/screenshots/deploy-dark.webp" alt="The Deploy dialog for Banking support: version v1, the automatic pool, which runs it on local in 2.2 of 48 GB, and one replica">
+<img class="dark:sl-hidden" src="../assets/screenshots/deploy-light.webp" alt="The Deploy dialog for Banking support: version v1, the automatic pool, which runs it on local in 2.2 of 48 GB, one replica, and the Deploy v1 button marked">
+<img class="light:sl-hidden" src="../assets/screenshots/deploy-dark.webp" alt="The Deploy dialog for Banking support: version v1, the automatic pool, which runs it on local in 2.2 of 48 GB, one replica, and the Deploy v1 button marked">
 
 ## Deploy a version
 

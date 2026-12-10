@@ -17,6 +17,9 @@ OpenAI-compatible API, all on your own machines. It is open source and runs mode
 <a href="https://getminibrain.com/llms.txt">llms.txt</a>
 </p>
 
+<img class="docs-hero dark:sl-hidden" src="../assets/screenshots/hero-light.webp" alt="Travel desk's Overview in minibrain: deployed v1 on local; 367 requests in 24 hours at p95 83 ms with no errors; v1 live at 90.2% label accuracy, 30.4 points above v0's 59.8%; and its latest activity">
+<img class="docs-hero light:sl-hidden" src="../assets/screenshots/hero-dark.webp" alt="Travel desk's Overview in minibrain: deployed v1 on local; 367 requests in 24 hours at p95 83 ms with no errors; v1 live at 90.2% label accuracy, 30.4 points above v0's 59.8%; and its latest activity">
+
 ## Start
 
 ```sh

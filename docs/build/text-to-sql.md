@@ -9,8 +9,8 @@ Text-to-SQL turns a question in plain words into one SQL query on your database:
 in total?" into a `SELECT` with the joins and the sum it needs. The model, a query writer, is shown your tables and
 columns, and is scored by running its query and the expected one and comparing their rows.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/sql-database-light.webp" alt="Add model with Demo shop questions: the output is SQL query, run read-only on the Demo shop SQLite database">
-<img class="light:sl-hidden" src="../assets/screenshots/sql-database-dark.webp" alt="Add model with Demo shop questions: the output is SQL query, run read-only on the Demo shop SQLite database">
+<img class="dark:sl-hidden" src="../assets/screenshots/sql-database-light.webp" alt="The Output row of Add model with Demo shop questions: SQL query suggested, run read-only on the Demo shop SQLite database">
+<img class="light:sl-hidden" src="../assets/screenshots/sql-database-dark.webp" alt="The Output row of Add model with Demo shop questions: SQL query suggested, run read-only on the Demo shop SQLite database">
 
 ## Add a query writer
 

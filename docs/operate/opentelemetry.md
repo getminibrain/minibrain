@@ -12,8 +12,8 @@ over OTLP/HTTP. It is off by default; once on, the collector you name is the onl
 
 Needs: the Admin role.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/observability-light.webp" alt="Settings › Observability: OpenTelemetry export, Prometheus metrics, the log format and usage statistics">
-<img class="light:sl-hidden" src="../assets/screenshots/observability-dark.webp" alt="Settings › Observability: OpenTelemetry export, Prometheus metrics, the log format and usage statistics">
+<img class="dark:sl-hidden" src="../assets/screenshots/observability-light.webp" alt="The OpenTelemetry export panel of Settings › Observability: export Off, then the collector endpoint, headers, service name and CA bundle">
+<img class="light:sl-hidden" src="../assets/screenshots/observability-dark.webp" alt="The OpenTelemetry export panel of Settings › Observability: export Off, then the collector endpoint, headers, service name and CA bundle">
 
 1. Open **Settings › Observability › OpenTelemetry export**.
 2. **OpenTelemetry export**: **OTLP over HTTP (protobuf)**.

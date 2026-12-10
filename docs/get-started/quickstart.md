@@ -46,8 +46,8 @@ the same held-out rows as v0, and its headline compares them, such as `+30.4 pts
 You should see one of the 5 intents, such as `lost_luggage`, and the dialog's status line reads "Connected: a request
 arrived".
 
-<img class="dark:sl-hidden" src="../assets/screenshots/connect-light.webp" alt="The Connect dialog for Travel desk: Create a key, the base URL http://127.0.0.1:8000/v1 and model travel-desk, and the call as curl">
-<img class="light:sl-hidden" src="../assets/screenshots/connect-dark.webp" alt="The Connect dialog for Travel desk: Create a key, the base URL http://127.0.0.1:8000/v1 and model travel-desk, and the call as curl">
+<img class="dark:sl-hidden" src="../assets/screenshots/connect-light.webp" alt="The Connect dialog for Travel desk: the Create a key button marked, the base URL http://127.0.0.1:8000/v1 and model travel-desk, and the call as curl">
+<img class="light:sl-hidden" src="../assets/screenshots/connect-dark.webp" alt="The Connect dialog for Travel desk: the Create a key button marked, the base URL http://127.0.0.1:8000/v1 and model travel-desk, and the call as curl">
 
 The same call by hand, with your key in place of `mb_…`:
 
