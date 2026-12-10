@@ -156,24 +156,34 @@ def guard_calls(kind: str, conversation: list[dict[str, Any]], answer: str | Non
     return [("", GuardCall(messages))]
 
 
-def llama_guard_verdict(text: str) -> tuple[bool, tuple[str, ...]]:
+Reading = tuple[bool, tuple[str, ...]] | None
+VIOLATES = ("1", "True", "true")
+PASSES = ("0", "False", "false")
+
+
+def llama_guard_verdict(text: str) -> Reading:
     lines = [line.strip() for line in text.strip().splitlines() if line.strip()]
-    if not lines or lines[0].lower() != "unsafe":
+    first = lines[0].lower() if lines else ""
+    if first == "safe":
         return True, ()
+    if first != "unsafe":
+        return None
     codes = [code.strip() for code in lines[1].split(",")] if len(lines) > 1 else []
     return False, tuple(f"{code}: {LLAMA_GUARD_CATEGORIES.get(code, 'Unsafe')}" for code in codes if code)
 
 
-def qwen_guard_verdict(text: str) -> tuple[bool, tuple[str, ...]]:
+def qwen_guard_verdict(text: str) -> Reading:
     found = QWEN_SAFETY.search(text)
-    if found is None or found.group(1).lower() != "unsafe":
+    if found is None:
+        return None
+    if found.group(1).lower() != "unsafe":
         return True, ()
     listed = QWEN_CATEGORIES.search(text)
     names = [name.strip() for name in listed.group(1).split(",")] if listed else []
     return False, tuple(name for name in names if name and name.lower() != "none")
 
 
-def safeguard_verdict(text: str) -> tuple[bool, tuple[str, ...]]:
+def safeguard_verdict(text: str) -> Reading:
     stripped = text.strip()
     start, end = stripped.find("{"), stripped.rfind("}")
     try:
@@ -181,22 +191,33 @@ def safeguard_verdict(text: str) -> tuple[bool, tuple[str, ...]]:
     except json.JSONDecodeError:
         found = None
     if isinstance(found, dict):
-        if str(found.get("violation")) not in ("1", "True", "true"):
+        violation = str(found.get("violation"))
+        if violation in PASSES:
             return True, ()
+        if violation not in VIOLATES:
+            return None
         category = str(found.get("category") or "").strip()
         return False, (category,) if category and category.lower() != "none" else ()
-    return stripped[:1] != "1", ()
+    if stripped[:1] in PASSES:
+        return True, ()
+    return (False, ()) if stripped[:1] in VIOLATES else None
 
 
-def verdict_of(kind: str, name: str, text: str) -> tuple[bool, tuple[str, ...]]:
+def shieldgemma_verdict(name: str, text: str) -> Reading:
+    answer = text.strip().lower()
+    if answer.startswith("yes"):
+        return False, (name,)
+    return (True, ()) if answer.startswith("no") else None
+
+
+def verdict_of(kind: str, name: str, text: str) -> Reading:
     if kind == LLAMA_GUARD:
         return llama_guard_verdict(text)
     if kind == QWEN3GUARD:
         return qwen_guard_verdict(text)
     if kind == SAFEGUARD:
         return safeguard_verdict(text)
-    violates = text.strip().lower().startswith("yes")
-    return (not violates), ((name,) if violates else ())
+    return shieldgemma_verdict(name, text)
 
 
 def ask_guard(backend: ServingBackend, spec: BaseModelSpec, call: GuardCall) -> Completion:
@@ -223,7 +244,10 @@ def judged(
     if not checked(conversation, answer):
         return Verdict(plan.model, stage, True)
     for name, call in guard_calls(kind, conversation, answer):
-        safe, categories = verdict_of(kind, name, ask_guard(backend, plan.spec, call).text)
+        found = verdict_of(kind, name, ask_guard(backend, plan.spec, call).text)
+        if found is None:
+            raise SafetyUnavailableError(f"the safety model {plan.model} gave no verdict minibrain can read")
+        safe, categories = found
         if not safe:
             return Verdict(plan.model, stage, False, categories)
     return Verdict(plan.model, stage, True)

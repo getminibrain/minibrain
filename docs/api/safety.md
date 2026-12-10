@@ -122,6 +122,6 @@ actor, the stage, the categories and the response ID, never the content ([Audit 
 | Status | When | Do |
 |---|---|---|
 | 400 | `safety.model` names another model than the one configured, or one that is not a safety model on the install (`param: safety.model`) | Leave `safety.model` out, or name a safety model |
-| 503 | The safety model cannot check the call; the call is not answered unchecked | Retry; check the safety model's engine |
+| 503 | The safety model cannot check the call, or answers without a verdict minibrain can read (such as one cut off by its token limit); the call is not answered unchecked | Retry; check the safety model's engine |
 
 Key, model, size and capacity errors are the same on every endpoint ([Errors](overview.md#errors)).
