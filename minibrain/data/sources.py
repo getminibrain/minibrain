@@ -84,6 +84,11 @@ READS_THE_SERVER = frozenset(
     }
 )
 INTERNAL_PREFIX = "__internal"
+MAX_NESTING = 100
+MAX_TREE_DEPTH = 500
+NOT_A_BRACKET = re.compile(r"[^()\[\]{}]+")
+OPENING_BRACKETS = frozenset("([{")
+TOO_NESTED = f"the query nests too deeply (more than {MAX_NESTING} levels); flatten it, for example with WITH"
 PREVIEW_OUT_OF_MEMORY = (
     "this preview needs more memory than previews are allowed; press Run on a smaller query, or save the dataset to "
     "check the full data"
@@ -419,11 +424,43 @@ def error_context(statement: str, position: int) -> str:
     return f"\n\n{prefix}{line}\n{' ' * (len(prefix) + len(before[-1]))}^"
 
 
+def too_nested(sql: str) -> bool:
+    depth = 0
+    for bracket in NOT_A_BRACKET.sub("", sql):
+        depth += 1 if bracket in OPENING_BRACKETS else -1
+        if depth > MAX_NESTING:
+            return True
+    return False
+
+
+def tree_depth(tree: dict[str, Any]) -> int:
+    deepest = 0
+    pending: list[tuple[dict[str, Any] | list[Any], int]] = [(tree, 1)]
+    while pending:
+        node, depth = pending.pop()
+        deepest = max(deepest, depth)
+        children = node.values() if isinstance(node, dict) else node
+        pending += [(child, depth + 1) for child in children if isinstance(child, dict | list)]
+    return deepest
+
+
+def serialized_sql(sql: str) -> dict[str, Any]:
+    if too_nested(sql):
+        raise SourceError(TOO_NESTED)
+    with duckdb.connect(config={"enable_external_access": False}) as connection:
+        found = connection.execute("SELECT json_serialize_sql(?)", [sql]).fetchone()
+    try:
+        tree = json.loads(found[0]) if found else {"error": True, "error_message": "empty query"}
+    except RecursionError as error:
+        raise SourceError(TOO_NESTED) from error
+    if tree_depth(tree) > MAX_TREE_DEPTH:
+        raise SourceError(TOO_NESTED)
+    return tree
+
+
 def statement_tables(sql: str) -> set[str]:
     statement = sql.strip().rstrip(";")
-    with duckdb.connect(config={"enable_external_access": False}) as connection:
-        found = connection.execute("SELECT json_serialize_sql(?)", [statement]).fetchone()
-    parsed = json.loads(found[0]) if found else {"error": True, "error_message": "empty query"}
+    parsed = serialized_sql(statement)
     if parsed.get("error"):
         message = str(parsed.get("error_message") or "the query could not be read")
         if "Only SELECT" in message:

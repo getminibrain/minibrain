@@ -357,9 +357,8 @@ holds that row out. Each source is a table named after it, listed beside the edi
 columns. Queries are read-only and cannot reach other files or the network. They call DuckDB's own functions for
 text, numbers, dates, lists and JSON, and only `range`, `generate_series`, `unnest`, `json_each` and `json_tree` in
 `FROM`; functions and views that read the server's settings or DuckDB's catalog, such as `current_setting()`,
-`duckdb_settings()`, `pg_settings` or `pragma_version()`, file readers and extension functions are refused. For a
-`tickets` source
-with `subject`, `body` and `category` columns:
+`duckdb_settings()`, `pg_settings` or `pragma_version()`, file readers and extension functions are refused, and so
+is a query nested more than 100 levels deep. For a `tickets` source with `subject`, `body` and `category` columns:
 
 ```sql
 SELECT subject || ' ' || body AS input, category AS label

@@ -1,9 +1,6 @@
-import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
-
-import duckdb
 
 from minibrain.data.cleanup import CHOICES, CLEANUP_KEYS, STEP_BUILDERS
 from minibrain.data.mapping import (
@@ -28,7 +25,7 @@ from minibrain.data.mapping import (
     answered_sql,
     mapping_sql,
 )
-from minibrain.data.sources import SourceError
+from minibrain.data.sources import SourceError, serialized_sql
 from minibrain.data.splits import HELD_OUT
 
 Node = dict[str, Any]
@@ -65,9 +62,10 @@ class Parsed:
 
 
 def serialized(sql: str) -> Node | None:
-    with duckdb.connect(config={"enable_external_access": False}) as connection:
-        found = connection.execute("SELECT json_serialize_sql(?)", [sql.strip().rstrip(";")]).fetchone()
-    parsed = json.loads(found[0]) if found else {}
+    try:
+        parsed = serialized_sql(sql.strip().rstrip(";"))
+    except SourceError:
+        return None
     statements = parsed.get("statements") or []
     return None if parsed.get("error") or len(statements) != 1 else statements[0]["node"]
 

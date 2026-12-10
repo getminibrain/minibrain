@@ -1,14 +1,11 @@
 import difflib
-import json
 import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-import duckdb
-
 from minibrain.data.mapping import PLACEHOLDER, ColumnMap, Condition, columns_in
-from minibrain.data.sources import Table, columns_of, quote_identifier, reserved_words
+from minibrain.data.sources import SourceError, Table, columns_of, quote_identifier, reserved_words, serialized_sql
 from minibrain.wording import listed
 
 Shape = dict[str, list[list[str]]]
@@ -150,9 +147,10 @@ def shape_of(tables: Sequence[Table]) -> Shape:
 
 
 def parsed(sql: str) -> list[Any] | None:
-    with duckdb.connect(config={"enable_external_access": False}) as connection:
-        found = connection.execute("SELECT json_serialize_sql(?)", [sql]).fetchone()
-    tree: dict[str, Any] = json.loads(found[0]) if found else {"error": True}
+    try:
+        tree = serialized_sql(sql)
+    except SourceError:
+        return None
     statements = tree.get("statements")
     return None if tree.get("error") or not isinstance(statements, list) else statements
 
