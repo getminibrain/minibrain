@@ -14,6 +14,7 @@ LABELS = {
     "checks_off": "Version checks",
     "majority_share": "The label share that warns",
     "min_label_rows": "The fewest rows per label",
+    "upload_gib": "Largest upload",
 }
 
 
@@ -24,6 +25,7 @@ class DataLimits:
     checks_off: tuple[str, ...] = ()
     majority_share: float = 0.9
     min_label_rows: int = 10
+    upload_gib: int = 10
 
     def checks(self) -> CheckLimits:
         return CheckLimits(

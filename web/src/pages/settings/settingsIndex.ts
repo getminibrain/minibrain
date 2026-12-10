@@ -860,6 +860,16 @@ export const DATA = {
             ),
         ),
     }),
+    uploadSize: section("Upload size", {
+        uploadGib: aka(
+            ["upload limit"],
+            setting(
+                "Largest upload, in GiB",
+                "A source file larger than this is refused while it uploads.",
+                ["upload size", "max upload", "file size", "size limit", "cap"],
+            ),
+        ),
+    }),
     versionSize: section("Version size", {
         rowLimit: aka(
             ["row limit"],

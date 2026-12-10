@@ -75,6 +75,7 @@ data:                                 # Settings › Data
   checks_off: [personal_data]         # duplicates, conflicts, balance, leakage, length, personal_data, near_duplicates
   majority_share: 0.9
   min_label_rows: 10
+  upload_gib: 10                      # the largest source upload, in GiB
 
 compute:                              # Settings › Compute
   currency: EUR

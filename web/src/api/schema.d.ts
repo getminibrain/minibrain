@@ -7440,6 +7440,12 @@ export interface components {
              * @default 10
              */
             min_label_rows?: number;
+            /**
+             * Upload Gib
+             * @description The largest file one upload sends, in GiB.
+             * @default 10
+             */
+            upload_gib?: number;
             /** Locked */
             locked?: {
                 [key: string]: string;
@@ -7470,6 +7476,8 @@ export interface components {
             majority_share?: number | null;
             /** Min Label Rows */
             min_label_rows?: number | null;
+            /** Upload Gib */
+            upload_gib?: number | null;
         };
         /** DatabaseSourceCreate */
         DatabaseSourceCreate: {

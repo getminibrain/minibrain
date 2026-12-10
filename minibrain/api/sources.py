@@ -2,7 +2,7 @@ from dataclasses import asdict
 from functools import lru_cache
 from typing import Any
 
-from fastapi import APIRouter, Depends, Path, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -90,6 +90,7 @@ from minibrain.data.transcoded import drop_fallbacks
 from minibrain.policy import PolicyError, locked_sources
 from minibrain.registry.models import AuditEvent, Source
 from minibrain.settings import Settings
+from minibrain.storage import upload_room
 from minibrain.upstream.calls import ROUTE_SOURCE
 
 router = APIRouter(prefix="/api")
@@ -256,6 +257,9 @@ def upload_source(
     store: StoreDep,
     name_taken: NameTaken = NameTaken.KEEP_BOTH,
 ) -> SourceAdded:
+    room = upload_room(store.root, file.size or 0)
+    if room is not None:
+        raise HTTPException(status_code=507, detail=room)
     added = add_source(session, store, safe_filename(file.filename or ""), file.file, name_taken)
     return added_source(session, settings, store, added, response)
 

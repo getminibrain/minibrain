@@ -81,6 +81,7 @@ from minibrain.api.key_reach import within_key_scope
 from minibrain.api.path_ids import ids_in_range
 from minibrain.api.problems import open_problems
 from minibrain.api.sections import tag_sections
+from minibrain.api.uploads import upload_folders, upload_limit
 from minibrain.artifacts import ArtifactError
 from minibrain.auth.accounts import AccountError, SignInError, WrongPassword, ensure_csrf_key
 from minibrain.auth.config import load_auth
@@ -384,7 +385,7 @@ def create_app(
         app.add_exception_handler(error, domain_error)
     app.add_exception_handler(OpenAIError, openai_error)
     app.add_exception_handler(RequestValidationError, invalid_body)
-    limit_bodies(app)
+    limit_bodies(app, uploads=upload_limit, folders=upload_folders)
     app.add_middleware(PeerAddress)
     app.add_middleware(Identify)
     app.add_middleware(TrustedProxy)

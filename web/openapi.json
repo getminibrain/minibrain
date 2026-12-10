@@ -23210,6 +23210,14 @@
             "title": "Min Label Rows",
             "default": 10
           },
+          "upload_gib": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Upload Gib",
+            "description": "The largest file one upload sends, in GiB.",
+            "default": 10
+          },
           "locked": {
             "additionalProperties": {
               "type": "string"
@@ -23317,6 +23325,19 @@
               }
             ],
             "title": "Min Label Rows"
+          },
+          "upload_gib": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Gib"
           }
         },
         "type": "object",

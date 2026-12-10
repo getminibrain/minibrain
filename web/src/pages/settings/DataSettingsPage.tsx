@@ -3,6 +3,7 @@ import {
     IconFolderLock,
     IconLayoutRows,
     IconListCheck,
+    IconUpload,
     IconUserShield,
 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -21,7 +22,7 @@ import { NamesLine, NamesModelControl, type NamesStatus } from "~/pages/settings
 import { PoliciesError, PolicySection, usePolicyMap } from "~/pages/settings/PolicySections";
 import { DATA, type Setting } from "~/pages/settings/settingsIndex";
 
-type NumberKey = "row_limit" | "keep_versions" | "min_label_rows";
+type NumberKey = "row_limit" | "keep_versions" | "min_label_rows" | "upload_gib";
 
 const WHOLE: Intl.NumberFormatOptions = { maximumFractionDigits: 0 };
 const PERCENT: Intl.NumberFormatOptions = { style: "percent", maximumFractionDigits: 0 };
@@ -195,12 +196,32 @@ export function DataSettingsPage() {
     return (
         <SettingsLayout
             title="Data"
-            caption="Personal data, how large dataset versions may be, how long they are kept, the checks they pass and the server folders sources may read."
+            caption="Personal data, how large uploads and dataset versions may be, how long they are kept, the checks they pass and the server folders sources may read."
         >
             <ErrorLine error={settings.error} onRetry={settings.refetch} />
             <PoliciesError policies={policies} />
             <SettingsSections>
                 <PersonalData names={data?.names} />
+                <SettingsSection
+                    icon={IconUpload}
+                    anchor={DATA.uploadSize.anchor}
+                    title={DATA.uploadSize.title}
+                    description="An upload stops when it passes this size, or when it would leave less than 1 GB free on the disk that holds uploads."
+                >
+                    <SettingsGroup>
+                        <NumberSetting
+                            id="upload-gib-field"
+                            anchor={DATA.uploadSize.settings.uploadGib.anchor}
+                            label={DATA.uploadSize.settings.uploadGib.label}
+                            description={`Default 10. ${DATA.uploadSize.settings.uploadGib.description}`}
+                            value={data?.upload_gib}
+                            field="upload_gib"
+                            locked={data?.locked?.upload_gib}
+                            min={1}
+                            max={100_000}
+                        />
+                    </SettingsGroup>
+                </SettingsSection>
                 <SettingsSection
                     icon={IconLayoutRows}
                     anchor={DATA.versionSize.anchor}

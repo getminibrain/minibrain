@@ -928,6 +928,7 @@ class DataSettings(BaseModel):
     checks_off: list[CheckName] = Field(default_factory=list)
     majority_share: float = Field(default=0.9, ge=0.5, le=1.0)
     min_label_rows: int = Field(default=10, ge=1, le=100_000)
+    upload_gib: int = Field(default=10, ge=1, le=100_000, description="The largest file one upload sends, in GiB.")
     locked: dict[str, str] = Field(default_factory=dict)
     long_tokens: int = Field(default=LONG_TOKENS, description="Inputs past this many tokens are long; not editable.")
     chars_per_token: int = Field(default=CHARS_PER_TOKEN, description="Characters a token, to estimate input length.")
@@ -940,6 +941,7 @@ class DataSettingsUpdate(BaseModel):
     checks_off: list[CheckName] | None = None
     majority_share: float | None = Field(default=None, ge=0.5, le=1.0)
     min_label_rows: int | None = Field(default=None, ge=1, le=100_000)
+    upload_gib: int | None = Field(default=None, ge=1, le=100_000)
 
 
 class DeviceTime(BaseModel):

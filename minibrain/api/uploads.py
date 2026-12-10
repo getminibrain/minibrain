@@ -1,10 +1,15 @@
+import tempfile
 from collections.abc import AsyncIterator
 from functools import partial
+from pathlib import Path
 
 import anyio
 from fastapi import Request
+from starlette.types import Scope
 
 from minibrain.artifacts import ArtifactStore, Stored, StreamReader
+from minibrain.data.limits import load_limits
+from minibrain.storage import GIB
 
 
 def body_reader(request: Request) -> StreamReader:
@@ -18,3 +23,13 @@ def body_reader(request: Request) -> StreamReader:
 
 async def store_body(store: ArtifactStore, request: Request, expected: str, replace: bool = False) -> Stored:
     return await anyio.to_thread.run_sync(store.put_stream, body_reader(request), expected, replace)
+
+
+def upload_limit(scope: Scope) -> int:
+    with scope["app"].state.sessions() as session:
+        return load_limits(session).upload_gib * GIB
+
+
+def upload_folders(scope: Scope) -> list[Path]:
+    store: ArtifactStore = scope["app"].state.store
+    return [store.root, Path(tempfile.gettempdir())]

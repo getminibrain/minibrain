@@ -83,3 +83,13 @@ def staging_room(folder: Path, files: list[dict[str, Any]]) -> str | None:
         f"{size_text(space.free)} "
         f"free ({folder}). Free up space on the coordinator."
     )
+
+
+def upload_room(folder: Path, size: int) -> str | None:
+    space = disk_space(folder)
+    if space is None or size + RESERVE_BYTES <= space.free:
+        return None
+    return (
+        f"Needs {size_text(size)}; {size_text(space.free)} free on the disk that holds uploads ({folder}), and "
+        f"minibrain keeps {size_text(RESERVE_BYTES)} free. Free up space and try again."
+    )

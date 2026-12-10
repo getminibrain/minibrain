@@ -48,6 +48,9 @@ Open **Data** and click **Add** (the + button, or press N). Each source becomes 
   is stored once; a different file with a name already taken asks whether to **Replace** it (the default) or **Keep
   both**. To refresh a dataset from a newer export, upload it again and **Replace**: the datasets reading it show
   **Update**, which saves their next version ([Dataset versions](#dataset-versions)).
+- An upload is at most 10 GiB by default (**Settings › Data › Upload size**, `data.upload_gib` in
+  [configuration](../install/configuration.md)). It stops when it passes that size, or when it would leave less than
+  1 GB free on the disk that holds uploads.
 - UTF-8, UTF-16 with a byte order mark and Windows-1252 text files are read.
 - Sources read in place are read again each time a dataset version is saved. A database table tells when it changed
   through its **Updated-at column**; without one, every read counts as new data. Database reads are read-only and stop
