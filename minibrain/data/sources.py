@@ -52,6 +52,7 @@ PERSONAL_DATA_MASKED = "personal_data_masked"
 TABLE_FUNCTIONS = frozenset({"range", "generate_series", "unnest", "json_each", "json_tree"})
 OWN_FUNCTIONS = frozenset({HAS_PERSONAL_DATA, PERSONAL_DATA_MASKED, "unnest"})
 CATALOG_KINDS = ("scalar", "aggregate", "macro", "window")
+CATALOG_SCHEMAS = ("main", "pg_catalog")
 READS_THE_SERVER = frozenset(
     {
         "current_setting",
@@ -222,7 +223,7 @@ def table_name_base(name: str) -> str:
     base = re.sub(r"[^a-z0-9]+", "_", stem.lower()).strip("_")[:TABLE_NAME_LENGTH].strip("_") or "data"
     if base[0].isdigit():
         base = f"t_{base}"
-    if base in reserved_words() or base == SOURCE_TABLE:
+    if base in reserved_words() or base in catalog_views() or base == SOURCE_TABLE:
         base = f"{base}_data"
     return base
 
@@ -351,15 +352,28 @@ def allowed_functions() -> frozenset[str]:
     return frozenset(built_in | OWN_FUNCTIONS)
 
 
+@lru_cache(maxsize=1)
+def catalog_views() -> frozenset[str]:
+    with duckdb.connect(config={"enable_external_access": False, "autoload_known_extensions": False}) as connection:
+        found = connection.execute(
+            "SELECT DISTINCT view_name FROM duckdb_views() WHERE internal AND list_contains(?, schema_name)",
+            [list(CATALOG_SCHEMAS)],
+        ).fetchall()
+    return frozenset(str(row[0]).lower() for row in found)
+
+
 def function_name(node: dict[str, Any]) -> str:
     return str(node.get("function_name") or "").lower()
 
 
 def check_table(node: dict[str, Any]) -> None:
     catalog, schema = str(node.get("catalog_name") or ""), str(node.get("schema_name") or "")
+    name = str(node.get("table_name") or "")
     if catalog or schema.lower() not in ("", "main"):
-        qualified = ".".join(part for part in (catalog, schema, str(node.get("table_name") or "")) if part)
+        qualified = ".".join(part for part in (catalog, schema, name) if part)
         raise SourceError(f"refer to sources by their table name alone, not {qualified}")
+    if name.lower() in catalog_views():
+        raise SourceError(f"{name} is DuckDB's own catalogue, which dataset SQL cannot read; read sources by name")
 
 
 def check_table_function(function: Any) -> None:

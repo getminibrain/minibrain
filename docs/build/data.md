@@ -356,8 +356,9 @@ returns a column named `input` and one named `label`, or a `messages` column. A 
 holds that row out. Each source is a table named after it, listed beside the editor. Versions keep only these
 columns. Queries are read-only and cannot reach other files or the network. They call DuckDB's own functions for
 text, numbers, dates, lists and JSON, and only `range`, `generate_series`, `unnest`, `json_each` and `json_tree` in
-`FROM`; functions that read the server's settings or DuckDB's catalog, such as `current_setting()`,
-`duckdb_settings()` or `pragma_version()`, file readers and extension functions are refused. For a `tickets` source
+`FROM`; functions and views that read the server's settings or DuckDB's catalog, such as `current_setting()`,
+`duckdb_settings()`, `pg_settings` or `pragma_version()`, file readers and extension functions are refused. For a
+`tickets` source
 with `subject`, `body` and `category` columns:
 
 ```sql
