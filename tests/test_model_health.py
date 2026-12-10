@@ -13,7 +13,7 @@ from minibrain.api.model_health import HealthContext, capability
 from minibrain.base_models import BaseModelSpec
 from minibrain.models.files import Progress
 from minibrain.models.health import content_hash
-from minibrain.models.transfer import fetch
+from minibrain.models.transfer import ChecksumError, fetch
 from minibrain.registry.models import AuditEvent, BaseModel, BaseModelStatus, CatalogModel, CatalogVariant
 from minibrain.serve.engine import create_engine_app, load_failure
 from minibrain.serve.select import NoEngineError
@@ -334,7 +334,7 @@ def test_interrupted_download_resumes_from_the_partial_file(tmp_path: Path) -> N
     (tmp_path / f"{WEIGHTS}.part").write_bytes(data[:3000])
     source = Halves(data)
     entry = {"path": WEIGHTS, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
-    digest = fetch(source, entry, tmp_path, Progress(len(data), "downloading"))
+    digest = fetch(source, entry, tmp_path, Progress(len(data), "downloading"), ChecksumError)
     assert source.offsets == [3000] and digest == entry["sha256"]
     assert (tmp_path / f"{WEIGHTS}.part").read_bytes() == data
 

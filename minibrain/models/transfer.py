@@ -100,19 +100,29 @@ def disk_full(out: Path, path: str) -> FinalError:
     )
 
 
-def fetch(source: FileSource, entry: dict[str, Any], out: Path, progress: Progress) -> str:
+def oversized(entry: dict[str, Any], partial: Path, fail: Fail) -> Exception:
+    partial.unlink(missing_ok=True)
+    return fail(f"{entry['path']} failed validation: the source sent more than the expected {entry['size']} bytes")
+
+
+def fetch(source: FileSource, entry: dict[str, Any], out: Path, progress: Progress, fail: Fail) -> str:
     target = out / entry["path"]
     partial = partial_of(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha256()
-    with source.opened(entry["path"], partial_size(target, int(entry["size"]))) as (start, chunks):
+    size = int(entry["size"])
+    with source.opened(entry["path"], partial_size(target, size)) as (start, chunks):
         if start:
             for chunk in file_chunks(partial):
                 digest.update(chunk)
             progress.add(start, entry["path"])
+        written = start
         try:
             with partial.open("ab" if start else "wb") as stream:
                 for chunk in chunks:
+                    written += len(chunk)
+                    if written > size:
+                        break
                     stream.write(chunk)
                     digest.update(chunk)
                     progress.add(len(chunk), entry["path"])
@@ -120,6 +130,8 @@ def fetch(source: FileSource, entry: dict[str, Any], out: Path, progress: Progre
             if error.errno == errno.ENOSPC:
                 raise disk_full(out, entry["path"]) from error
             raise
+        if written > size:
+            raise oversized(entry, partial, fail)
     return digest.hexdigest()
 
 
@@ -162,7 +174,7 @@ def install(
         ready(pending)
         check_room(out, pending, target.bucket)
     for entry in pending:
-        digest = fetch(source, entry, out, progress)
+        digest = fetch(source, entry, out, progress, fail)
         accept(entry, out / entry["path"], digest, fail)
         found = entry | {"sha256": digest}
         target.publish(found)

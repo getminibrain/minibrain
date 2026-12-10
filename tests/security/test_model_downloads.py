@@ -72,3 +72,12 @@ def test_a_download_never_writes_outside_the_models_folder(tmp_path: Path, path:
         install(source, [entry(path)], Target(out=out), "downloading", ChecksumError, lambda pending: None)
     assert source.sent == 0
     assert [found for found in tmp_path.rglob("*") if found.is_file()] == []
+
+
+def test_a_download_stops_once_a_file_passes_its_declared_size(tmp_path: Path) -> None:
+    source = Served([b"x" * (1 << 20)] * 64)
+    declared = {"path": "config.json", "size": 10, "sha256": None}
+    with pytest.raises(ChecksumError, match="more than the expected 10 bytes"):
+        install(source, [declared], Target(out=tmp_path / "tiny"), "downloading", ChecksumError, lambda pending: None)
+    assert source.sent == 1 << 20
+    assert [found for found in tmp_path.rglob("*") if found.is_file()] == []
