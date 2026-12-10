@@ -25,7 +25,7 @@ from minibrain.api.uploads import store_body
 from minibrain.artifacts import ArtifactError, Packing, is_artifact_id
 from minibrain.auth.engine_tokens import engine_token
 from minibrain.auth.join_requests import credential_caller
-from minibrain.auth.join_tokens import LOCAL_KEY_FILE, WORKER, Caller, address_of, admit, bearer, refuse
+from minibrain.auth.join_tokens import LOCAL_KEY_FILE, WORKER, Caller, address_of, admit, bearer, own_engine, refuse
 from minibrain.connections.s3 import job_env
 from minibrain.connections.spec import ConnectionProblem
 from minibrain.connections.store import get_connection, resolve
@@ -443,6 +443,7 @@ def engine_failed(
     failure = body.failure
     if (failure.pool, failure.host) != (body.worker.pool, body.worker.host):
         raise HTTPException(status_code=403, detail="a worker reports only the engines on its own machine")
+    own_engine(session, caller, failure.id, address_of(request))
     report = FailureReport(
         id=failure.id,
         base_model=failure.base_model,

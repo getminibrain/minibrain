@@ -19,7 +19,7 @@ from minibrain.auth.engine_calls import call_token
 from minibrain.auth.engine_certificates import GATEWAY_SOURCE, CertificateAsk, CertificateProblem, issue
 from minibrain.auth.engine_tokens import engine_caller as derived_caller
 from minibrain.auth.join_requests import credential_caller
-from minibrain.auth.join_tokens import ENGINE, Caller, address_of, admit, bearer, refuse
+from minibrain.auth.join_tokens import ENGINE, Caller, address_of, admit, bearer, own_engine, refuse
 from minibrain.data.feedback import Submission, record
 from minibrain.gateway.config import LocalConfig
 from minibrain.gateway.logs import CHAT_KIND, LogEntry, database_sink
@@ -183,6 +183,7 @@ def register_engine(
 ) -> EngineRegistered:
     if caller is not None:
         admit(session, caller, body.pool, body.host, ENGINE, address_of(request))
+        own_engine(session, caller, body.id, address_of(request))
     serves = caller is None or body.base_model in placed_keys(session, caller.pool, request.app.state.demand)
     replica = record_engine(session, EngineReport(**body.model_dump(exclude=ENGINE_EXTRAS)))
     if body.metrics is not None:

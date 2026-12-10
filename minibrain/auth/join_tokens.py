@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.models.hardware import LOCAL_POOL
-from minibrain.registry.models import SYSTEM_ACTOR, AuditEvent, JoinRequest, JoinToken, now
+from minibrain.registry.models import SYSTEM_ACTOR, AuditEvent, EngineReplica, JoinRequest, JoinToken, now
 from minibrain.registry.service import token_digest
 
 PREFIX = "mbj_"
@@ -24,6 +24,7 @@ JOINED = "join_token.joined"
 LOCAL_TARGET = "local worker token"
 QUIET = timedelta(minutes=10)
 NOTE_EVERY = timedelta(minutes=1)
+OTHER_POOL_ENGINE = "a machine reports only the engines of its own pool"
 LOCAL_ONLY = (
     "the local worker token joins the local pool only; run minibrain worker without it to ask an admin to approve "
     "this machine for pool {pool}, or set the pool's join token in MINIBRAIN_JOIN_TOKEN"
@@ -172,3 +173,12 @@ def admit(session: Session, caller: Caller, pool: str, host: str, role: str, add
         note_use(session, caller.token, host, role)
     if machine is not None:
         note_machine(machine)
+
+
+def own_engine(session: Session, caller: Caller, engine_id: str, address: str | None) -> None:
+    found = session.get(EngineReplica, engine_id)
+    if found is None or found.pool == caller.pool:
+        return
+    detail = {"pool": caller.pool, "reason": OTHER_POOL_ENGINE, "address": address}
+    refuse(session, caller.target, detail, {"engine": engine_id})
+    raise HTTPException(status_code=403, detail=OTHER_POOL_ENGINE)
