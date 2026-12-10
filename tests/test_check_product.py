@@ -112,11 +112,11 @@ def test_broken_links_and_headings_fail(tmp_path: Path) -> None:
 
 def test_frontmatter_the_site_cannot_read_fails(tmp_path: Path) -> None:
     pages = {
-        "guides/ok.md": "---\ntitle: Data\ndescription: \"Sources: files, buckets and databases.\"\n---\n\n# Data\n",
+        "guides/ok.md": '---\ntitle: Data\ndescription: "Sources: files, buckets and databases."\n---\n\n# Data\n',
         "guides/colon.md": "---\ntitle: Data\ndescription: Sources: files, buckets and databases.\n---\n",
         "guides/bare.md": "# Data\n",
         "guides/untitled.md": "---\ndescription: Sources.\n---\n",
-        "guides/blank.md": "---\ntitle: Data\ndescription: \"\"\n---\n",
+        "guides/blank.md": '---\ntitle: Data\ndescription: ""\n---\n',
     }
     for name, text in pages.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
