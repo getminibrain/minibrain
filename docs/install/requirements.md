@@ -6,7 +6,28 @@ sidebar:
 ---
 
 Most people need one answer: will minibrain run on this machine, and how big a model can it use? Start with the
-machine you have; the reference tables below cover the rest.
+machine you have; the reference tables below cover the rest. Once minibrain is installed, `minibrain check` answers for
+this machine:
+
+```sh
+minibrain check
+```
+
+```text
+System    Darwin arm64, Python 3.12.12
+Device    mps: Apple GPU (arm64)
+          11.8 GB unified memory usable by the GPU
+PyTorch   2.15.0 (MPS)
+Disk      120.6 GB free at /Users/me/.minibrain
+Access    Hugging Face answers
+          PyPI answers
+Serving   up to 1.7B on this machine (11.8 GB usable, 16-bit weights load in 32-bit here)
+Training  see Discover for each model
+
+Ready
+```
+
+What each line means: [minibrain check](../reference/cli.md#minibrain-check).
 
 ## Will it run here?
 
