@@ -17,7 +17,7 @@ file.
 | Docker | `/data/minibrain.yaml` |
 | Anywhere | The path in `MINIBRAIN_CONFIG` |
 
-Without the file, everything is set in the UI. A model's own `minibrain.yaml`, run with `minibrain run`, is a
+Without the file, everything is set in the UI. A model's own file, `model.yaml`, run with `minibrain run`, is a
 different file: [Config as code](../guides/config-as-code.md).
 
 ## Example
@@ -109,7 +109,7 @@ Every policy, its default and where the UI shows it: [Policies](../security/poli
   ignored.
 - What the file sets is locked in the UI, marked **Set by config file**; leave a setting out to keep it editable.
 - `storage:` is all or nothing: once it is in the file, the UI's storage settings no longer apply.
-- `auth.admins` names people who sign in with single sign-on or through the proxy: they are admins whatever their
+- `auth.admins` names people who sign in with single sign-on or through the proxy: they are Admins whatever their
   groups. Without `auth.oidc` or `auth.proxy` it is logged as a warning and ignored.
 - Connections from the file show **Set in minibrain.yaml** and cannot be edited or deleted in the UI. Each keeps its
   id while its name stays; renaming one makes a new one. One removed from the file stays while sources use it.
@@ -121,13 +121,13 @@ Every policy, its default and where the UI shows it: [Policies](../security/poli
 The file never holds a secret. Name where it is instead, with `secret_env` (an environment variable) or `secret_file`
 (a file, such as a Docker or Kubernetes secret).
 
-| Secret | Instead |
-|---|---|
-| `storage.secret`, `storage.password` and the like | `storage.secret_env` or `storage.secret_file`; the start stops with the reason |
-| `auth.oidc.client_secret` | `auth.oidc.client_secret_file` or `MINIBRAIN_OIDC_CLIENT_SECRET`; the start stops |
-| `metrics.token` | `metrics.token_file` or `MINIBRAIN_METRICS_TOKEN`; the start stops |
-| Header values in `policy.otel_headers` | `{secret_env: NAME}`, `{secret_file: /path}` or `OTEL_EXPORTER_OTLP_HEADERS`; the start stops |
-| A connection's `secret` or `password` | `secret_env` or `secret_file`; the connection is left out with a warning |
+| A secret written as | Name it with | If the file holds the secret itself |
+|---|---|---|
+| `storage.secret`, `storage.password` and the like | `storage.secret_env` or `storage.secret_file` | The start stops with the reason |
+| `auth.oidc.client_secret` | `auth.oidc.client_secret_file` or `MINIBRAIN_OIDC_CLIENT_SECRET` | The start stops |
+| `metrics.token` | `metrics.token_file` or `MINIBRAIN_METRICS_TOKEN` | The start stops |
+| Header values in `policy.otel_headers` | `{secret_env: NAME}`, `{secret_file: /path}` or `OTEL_EXPORTER_OTLP_HEADERS` | The start stops |
+| A connection's `secret` or `password` | `secret_env` or `secret_file` | The connection is left out, with a warning |
 
 ## Export the current settings
 

@@ -31,7 +31,7 @@ kubectl -n minibrain port-forward service/minibrain-coordinator 8000:8000
    key `password` holds the password ([First admin](first-admin.md)).
 2. The worker pod `minibrain-worker-gpu-0` asks to join the pool `gpu`. Find its code with
    `kubectl -n minibrain logs minibrain-worker-gpu-0 | grep Code`.
-3. Open **Infrastructure** › **Machines** › **Waiting for approval**, check the code and click **Approve**.
+3. Open **Infrastructure › Machines › Waiting for approval**, check the code and click **Approve**.
 
 The worker shows online in the pool `gpu`. Deploy a model there and call it through the gateways at
 `http://minibrain-gateway.minibrain:8100/v1` inside the cluster, or through the [Ingress](#ingress-and-tls).
@@ -118,8 +118,7 @@ pools:
 
 ### Join with a token
 
-Make the pool's token under **Infrastructure** › **Machines** › **Add machine**, then put it in the Secret the pool
-names:
+Make the pool's token under **Infrastructure › Machines › Add machine**, then put it in the Secret the pool names:
 
 ```sh
 kubectl -n minibrain create secret generic minibrain-join-gpu-h100 --from-literal=token=mbj_…
@@ -149,7 +148,7 @@ helm install minibrain ./minibrain/deploy/helm/minibrain -n minibrain -f my-valu
   ([More than one coordinator](production.md#more-than-one-coordinator)).
 - Keep a copy of `master.key` apart from the data. With Vault, an HSM or KMS, leave `masterKey` empty and set the
   provider ([Key providers](../security/key-providers.md)).
-- `storage.s3` sets the bucket through `MINIBRAIN_STORAGE_*` variables, which lock **Settings** › **Storage**. Set it
+- `storage.s3` sets the bucket through `MINIBRAIN_STORAGE_*` variables, which lock **Settings › Storage**. Set it
   before the first base model is added ([Keep artifacts in the bucket](production.md#4-keep-artifacts-in-the-bucket)).
 
 ## Ingress and TLS
@@ -176,8 +175,8 @@ turns off outbound calls and mounts a volume of model weights at `/models`:
 2. Create the pull Secret `registry-internal` and a volume claim `minibrain-models` that holds the weights
    ([Carry model weights](air-gapped.md#carry-model-weights)).
 3. Set `image.registry`, `image.repository` and `image.tag` to yours, and install with `-f values-airgapped.yaml`.
-4. Add each model under **Add model** › **Change** › **Your imports** › **Server folder**, such as
-   `/models/Qwen3-0.6B`.
+4. Add each model: in **Add model**, click **Pick a base model**, open **Your imports › Server folder** and give its
+   path, such as `/models/Qwen3-0.6B`.
 
 ## Metrics and alerts
 

@@ -48,7 +48,7 @@ docker load -i minibrain-0.1.2-cuda.tar.gz
 ```
 
 For an internal registry, use `cosign save` and `cosign load` instead, so the signatures come along
-([below](#verify-without-network-access)).
+([Verify without network access](#verify-without-network-access)).
 
 **Native.** On a connected machine with the target's operating system, CPU architecture and Python 3.12, in a checkout
 of the release tag with the release wheel beside it, collect the wheels:
@@ -110,8 +110,9 @@ Download them on a connected machine, pinned to a commit, and copy the folder ac
 hf download Qwen/Qwen3-0.6B --revision <commit> --local-dir Qwen3-0.6B
 ```
 
-In Docker, mount the folder, for example at `/models`. In **Add model**, click **Change** › **Your imports** ›
-**Server folder** and give its path on the server ([Import a model](../guides/models.md#import-a-model)).
+In Docker, mount the folder, for example at `/models`. In **Add model**, click **Pick a base model**, open
+**Your imports › Server folder** and give its path on the server
+([Import a model](../guides/models.md#import-a-model)).
 
 A model that answers from documents also needs its embedding model, carried and imported the same way:
 
@@ -126,16 +127,17 @@ Files that match the catalogue's pinned revision are recognised as the embedding
 ## Carry the names model
 
 Personal data checks find names and places with a spaCy model ([Personal data](../guides/data.md#personal-data)).
-Download it under **Settings** › **Data** › **Personal data** on a connected install, or from Hugging Face at the
-revision minibrain pins:
+Download it under **Settings › Data › Personal data** on a connected install, or from Hugging Face at the revision
+minibrain pins:
 
 ```sh
 hf download spacy/en_core_web_lg --revision 557bf758b8b070251eef3a62dd5442e72e72e2ce \
   --exclude '*.whl' --local-dir en_core_web_lg
 ```
 
-Copy the folder into `pii/` in the coordinator's home folder (`/data/pii/en_core_web_lg` in Docker). **Settings** ›
-**Data** shows it, with no restart. For `en_core_web_sm` the revision is `8fb6f8155286360bf5486fe399e2738d1df7ded2`.
+Copy the folder into `pii/` in the coordinator's home folder (`/data/pii/en_core_web_lg` in Docker).
+**Settings › Data** shows it, with no restart. For `en_core_web_sm` the revision is
+`8fb6f8155286360bf5486fe399e2738d1df7ded2`.
 `MINIBRAIN_PII_MODEL` can name a folder elsewhere.
 
 ## Carry the DuckDB extensions

@@ -30,8 +30,8 @@ You start and supervise each process with systemd, containers or your own toolin
 - **A bucket.** S3-compatible storage (AWS S3, MinIO, Ceph) with an access key for the coordinator, and versioning on.
 - **TLS.** Certificates and a proxy or load balancer for the coordinator's address and the gateways' address. Engines
   get their certificates from the coordinator ([Engine TLS](../security/network.md#engine-tls)).
-- **Network.** Workers and gateways reach the coordinator; the coordinator reaches the gateways; gateways reach engines
-  on 8300 to 8399; workers and engines reach the bucket. Nothing else reaches the GPU machines
+- **Network.** Workers and gateways reach the coordinator, and the coordinator reaches the gateways. Gateways reach
+  engines on ports 8300 to 8399. Workers and engines reach the bucket. Nothing else reaches the GPU machines
   ([Trust zones](../security/network.md#trust-zones)).
 - **Secrets.** Files, such as Docker or Kubernetes secrets, for the admin password, the bucket's secret key and a copy
   of the master key.
@@ -67,24 +67,24 @@ Point the proxy at port 8000 and give people, workers and gateways the `https://
 
 ### 3. Create the first admin
 
-One of ([First admin](first-admin.md)):
+Create it in one of three ways ([First admin](first-admin.md)):
 
 - the setup link the coordinator prints, or a new one with the public address:
   `minibrain admin setup-link --url https://minibrain.example.com`;
 - `MINIBRAIN_ADMIN_EMAIL` and `MINIBRAIN_ADMIN_PASSWORD_FILE`, set before step 1;
-- single sign-on with a group mapped to admin, in `minibrain.yaml`.
+- single sign-on with a group mapped to the Admin role, in `minibrain.yaml`.
 
 Then add people or map groups: [Accounts and sign-in](../security/accounts.md).
 
 ### 4. Keep artifacts in the bucket
 
-Before the first base model: base models added later keep their files in the bucket, and those already on the
-coordinator's disk stay there.
+Do this before you add the first base model. Base models added later keep their files in the bucket; those already
+on the coordinator's disk stay there.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/settings-storage-light.webp" alt="Settings › Storage with an S3-compatible bucket: endpoint https://minio.internal:9000, bucket ml-artifacts, prefix, region and keys">
 <img class="light:sl-hidden" src="../assets/screenshots/settings-storage-dark.webp" alt="Settings › Storage with an S3-compatible bucket: endpoint https://minio.internal:9000, bucket ml-artifacts, prefix, region and keys">
 
-1. Open **Settings** › **Storage**. Under **Where artifacts live**, choose **S3-compatible bucket**.
+1. Open **Settings › Storage**. Under **Where artifacts live**, choose **S3-compatible bucket**.
 2. Fill in **Endpoint**, **Bucket**, **Access key** and **Secret key**, and **Prefix** and **Region** when your store
    uses them.
 3. Click **Test connection**, then **Save**.
@@ -109,7 +109,7 @@ never hold its keys ([Where data lives](data-folder.md)).
 Encryption at rest is on by default: on its first start the coordinator makes `keys/master.key` in its home folder.
 
 - Keep a copy of the key apart from the data: data whose key is lost cannot be read.
-- Or keep it in HashiCorp Vault, a PKCS#11 HSM or AWS KMS, under **Settings** › **Encryption**
+- Or keep it in HashiCorp Vault, a PKCS#11 HSM or AWS KMS, under **Settings › Encryption**
   ([Key providers](../security/key-providers.md)).
 - The database is not encrypted by minibrain: use Postgres's storage encryption
   ([What is encrypted](../security/encryption.md#what-is-encrypted)).
@@ -137,8 +137,8 @@ All options: [CLI](../reference/cli.md#minibrain-gateway).
 
 ### 7. Join the GPU machines to pools
 
-Install the same release on each GPU machine. As an admin, open **Infrastructure** › **Machines**, click **Add
-machine**, pick or name a pool and run the command it shows:
+Install the same release on each GPU machine. As an Admin, open **Infrastructure › Machines**, click **Add machine**,
+pick or name a pool and run the command it shows:
 
 ```sh
 MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.example.com --pool gpu-a10
@@ -220,14 +220,14 @@ An install runs in one region: its coordinators share one Postgres primary, and 
 1. `curl -s https://minibrain.example.com/healthz` returns `{"status":"ok"}`, and `/readyz` returns
    `{"status":"ready"}` once the database answers.
 2. Each gateway answers `/readyz` on port 8100 once it holds a configuration.
-3. **Infrastructure** › **Setup** reads **Distributed**; the coordinator card shows **Database** Postgres and
-   **Files** S3 bucket. With several coordinators, **Background loops** reads "Runs here (leader)" on one and
-   "Standby" on the others.
-4. **Infrastructure** › **Machines** lists every GPU machine online in its pool, without **Version drift**.
-5. **Home** › **Health** shows no problem.
+3. **Infrastructure › Setup** reads **Distributed**; the coordinator card shows **Database** Postgres and **Files**
+   S3 bucket. With several coordinators, **Background loops** reads "Runs here (leader)" on one and "Standby" on the
+   others.
+4. **Infrastructure › Machines** lists every GPU machine online in its pool, without **Version drift**.
+5. **Home › Health** shows no problem.
 6. `minibrain keys status` on the coordinator shows the key provider and the key versions in use.
 7. Deploy a model to a GPU pool, call it through the gateways' address with an API key, and find the call under
-   **Monitoring** › **Requests**.
+   **Monitoring › Requests**.
 8. Restart the coordinator while calls run: the gateways keep answering.
 
 Keeping it current: [Upgrades](upgrades.md). When something is wrong:

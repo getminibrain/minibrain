@@ -44,7 +44,7 @@ without it. Postgres is for more than one coordinator
 ## Keep artifacts in a bucket
 
 With local storage, base models and artifacts stay in the home folder. For S3-compatible storage, set the bucket under
-**Settings** › **Storage**, or in the `storage:` section of `minibrain.yaml` ([Configuration](configuration.md)). Keep
+**Settings › Storage**, or in the `storage:` section of `minibrain.yaml` ([Configuration](configuration.md)). Keep
 versioning on in the bucket, so a restore can find objects deleted after a backup.
 
 ## Keep the master key apart
@@ -55,7 +55,7 @@ there ([Key providers](../security/key-providers.md)).
 
 ## See what uses space
 
-**Infrastructure** › **Storage** shows where the space goes, to every role; deleting is for admins.
+**Infrastructure › Storage** shows where the space goes. Every role can read it; only Admins delete.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/storage-light.webp" alt="Infrastructure › Storage: the coordinator's disks, what minibrain keeps on them by kind, and the disks of the other machines">
 <img class="light:sl-hidden" src="../assets/screenshots/storage-dark.webp" alt="Infrastructure › Storage: the coordinator's disks, what minibrain keeps on them by kind, and the disks of the other machines">
@@ -68,9 +68,9 @@ there ([Key providers](../security/key-providers.md)).
 | **Disks on other machines** | Each worker's and engine's disks as last reported, with copies it can fetch again |
 | **Locations** | Where the database, base models, dataset versions and artifacts live, folder or bucket, with a copy button |
 
-Each item is deleted on its own page, which refuses anything in use. **Settings** › **Storage** › **Job logs** ›
-**Keep job logs for** deletes the logs and checkpoints of finished jobs after that many days, 30 by default; 0 keeps
-them.
+Each item is deleted on its own page, which refuses anything in use.
+**Settings › Storage › Job logs › Keep job logs for** deletes the logs and checkpoints of finished jobs after that
+many days, 30 by default; 0 keeps them.
 
 ## Back up
 
@@ -114,8 +114,8 @@ running and serving. What happens after the snapshot is in the next backup.
 
 - Nothing in it is decrypted: artifacts, tokens and connection secrets stay encrypted. The database itself is not
   encrypted, as on disk ([What is encrypted](../security/encryption.md#what-is-encrypted)).
-- Not in it: the folders minibrain rebuilds ([above](#what-is-inside)), `backups/`, base models in a folder outside
-  the home folder (the summary names them), and everything in a bucket.
+- Not in it: the folders minibrain rebuilds ([What is inside](#what-is-inside)), `backups/`, base models in a folder
+  outside the home folder (the summary names them), and everything in a bucket.
 
 ### Postgres
 

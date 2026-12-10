@@ -69,7 +69,7 @@ pip install 'minibrain[postgres]'
 | `postgres` | psycopg, for metadata in Postgres with `MINIBRAIN_DATABASE_URL` ([Configuration](configuration.md)) |
 | `mlx` | The MLX engine (`mlx-lm`), Apple silicon only |
 | `llamacpp` | The llama.cpp engine, for GGUF models |
-| `qlora` | bitsandbytes, for QLoRA and 8-bit optimisers on NVIDIA, AMD and Intel GPUs (Linux and Windows) |
+| `qlora` | bitsandbytes, for QLoRA (training on a 4-bit copy of the base) and 8-bit optimisers on NVIDIA, AMD and Intel GPUs (Linux and Windows) |
 | `hsm` | The PKCS#11 client, for a master key in an HSM ([Key providers](../security/key-providers.md)) |
 
 ## Install the DuckDB extensions

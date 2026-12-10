@@ -13,23 +13,27 @@ the same minibrain package and needs only to reach the coordinator over HTTP.
 
 ## Add a machine
 
-Needs: the Admin role, and the coordinator's release installed on the machine. The installer takes the version and, on
-Linux with an NVIDIA driver, installs the CUDA build of PyTorch:
+Needs: the Admin role, and the coordinator's release installed on the machine.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/add-machine-light.webp" alt="The Add machine dialog for pool a100, with the minibrain worker command to run on the new machine">
-<img class="light:sl-hidden" src="../assets/screenshots/add-machine-dark.webp" alt="The Add machine dialog for pool a100, with the minibrain worker command to run on the new machine">
+Install the release on the machine first. The installer takes the version and, on Linux with an NVIDIA driver,
+installs the CUDA build of PyTorch:
 
 ```sh
 curl -LsSf https://getminibrain.com/install.sh | MINIBRAIN_VERSION=0.1.2 sh
 ```
 
-1. Open **Infrastructure** › **Machines** and click **Add machine**.
+Then join it:
+
+<img class="dark:sl-hidden" src="../assets/screenshots/add-machine-light.webp" alt="The Add machine dialog for pool a100, with the minibrain worker command to run on the new machine">
+<img class="light:sl-hidden" src="../assets/screenshots/add-machine-dark.webp" alt="The Add machine dialog for pool a100, with the minibrain worker command to run on the new machine">
+
+1. Open **Infrastructure › Machines** and click **Add machine**.
 2. Under **Pool**, pick a pool, or **A new pool** and type its name. Click **Continue**.
 3. Copy the command under **Run this on the machine**. For a pool without a join token, the dialog makes one and shows
    it this once:
 
    ```sh
-   MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.corp --pool gpu-a10
+   MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.example.com --pool gpu-a10
    ```
 
    For a pool that has a token, the command comes without it: set `MINIBRAIN_JOIN_TOKEN` to the token you kept, or
@@ -40,7 +44,7 @@ The dialog shows "gpu-01 joined pool gpu-a10"; click **Done**. The worker prints
 
 ```text
 minibrain v0.1.2 · worker · home /home/ml/.minibrain
-Connecting to the coordinator at https://minibrain.corp…
+Connecting to the coordinator at https://minibrain.example.com…
 Joined pool gpu-a10 as host gpu-01
 GPUs 0, 1: 2 x NVIDIA A10G, 22 GB each
 Engines: vLLM, Transformers
@@ -59,15 +63,15 @@ Serving engines at gpu-01; engine TLS on
 
 ## Join by approval
 
-The same command without `MINIBRAIN_JOIN_TOKEN` asks an admin to let the machine in. **Copy join command**, in the
+The same command without `MINIBRAIN_JOIN_TOKEN` asks an Admin to let the machine in. **Copy join command**, in the
 pool row's **…** menu, copies it. The worker prints a code and waits:
 
 ```text
 This machine asked the coordinator to join pool gpu-a10. Code K7QM2P: waiting for approval in Infrastructure, Machines (the request lasts an hour).
 ```
 
-1. Open **Infrastructure** › **Machines** › **Waiting for approval**. The request shows the machine's name, hardware,
-   code and the pool it asked for.
+1. Open **Infrastructure › Machines › Waiting for approval**. The request shows the machine's name, hardware, code
+   and the pool it asked for.
 2. If the code matches, click **Approve**, pick the pool and click **Approve**. Otherwise click **Deny**.
 
 The worker prints "Approved: this machine joins pool gpu-a10." and keeps its credential in `worker/approval.json` in
@@ -93,9 +97,9 @@ placed and priced alike in one pool, such as one per GPU type or rack.
 |---|---|
 | Where a deployment's replicas run, one per online machine where the model fits | The Deploy dialog ([Deployments](../guides/deployments.md)) |
 | Which workers run a model's training and scoring | The Train page, **Pool** |
-| Any work, serving only or training only | The pool row's **…** › **Pool settings** › **Used for** |
-| The price of an hour of its GPU time | **Settings** › **Compute** › **Compute prices**, or `compute.prices` in `minibrain.yaml` |
-| Who may join | The pool's join token, or an admin's approval |
+| Any work, serving only or training only | The pool row's **…** menu › **Pool settings › Used for** |
+| The price of an hour of its GPU time | **Settings › Compute › Compute prices**, or `compute.prices` in `minibrain.yaml` |
+| Who may join | The pool's join token, or an Admin's approval |
 
 Wherever the UI says where something runs or is stored, it names the pool, with the machine after it when one is
 known. Hover the pool's name for its machines, what they hold and **Open in Infrastructure**.
@@ -142,8 +146,8 @@ Warning: Pool local-2 shares studio with pool local, which can overcommit it; ru
 To split a machine with several NVIDIA GPUs between pools, give each worker its own GPUs:
 
 ```sh
-MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.corp --pool train --gpus device=0,1
-MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.corp --pool serve --gpus device=2,3
+MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.example.com --pool train --gpus device=0,1
+MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.example.com --pool serve --gpus device=2,3
 ```
 
 `CUDA_VISIBLE_DEVICES` does the same; use one or the other. The machine's sheet lists each worker's GPUs under
@@ -157,14 +161,14 @@ On a Linux host with NVIDIA GPUs and the NVIDIA Container Toolkit, from the coor
 docker run -d --name minibrain-worker --restart unless-stopped --no-healthcheck \
   --gpus all --shm-size 8g --network host \
   -e MINIBRAIN_JOIN_TOKEN=mbj_… -v minibrain-worker:/data \
-  ghcr.io/getminibrain/minibrain:0.1.2-cuda worker --coordinator https://minibrain.corp --pool gpu-a10
+  ghcr.io/getminibrain/minibrain:0.1.2-cuda worker --coordinator https://minibrain.example.com --pool gpu-a10
 ```
 
 - `--network host` lets gateways reach the engines on ports 8300 to 8399, and gives the worker the host's name.
 - `--no-healthcheck` turns off the image's check of port 8000, which only the coordinator serves.
 - Without the token, the approval code is in `docker logs minibrain-worker`. The volume keeps the approval and the
   working copies.
-- Not verified on an NVIDIA GPU yet.
+- This form has not been verified on an NVIDIA GPU yet.
 
 ## Network
 
@@ -189,8 +193,8 @@ Each worker connects to the coordinator; nothing connects to a worker. Gateways 
 In a region with several availability zones, start each worker and each gateway with its zone:
 
 ```sh
-minibrain worker --coordinator https://minibrain.corp --pool gpu --zone eu-west-1a
-minibrain gateway --coordinator-url https://minibrain.corp --zone eu-west-1a
+minibrain worker --coordinator https://minibrain.example.com --pool gpu --zone eu-west-1a
+minibrain gateway --coordinator-url https://minibrain.example.com --zone eu-west-1a
 ```
 
 - A model's replicas spread over as many zones as its pool has machines in, so losing one zone leaves it running.

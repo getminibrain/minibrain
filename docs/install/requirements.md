@@ -5,8 +5,9 @@ sidebar:
   order: 0
 ---
 
-What a machine needs before you install minibrain. A laptop runs it for trying; production runs on Linux machines with
-NVIDIA GPUs. The commands are on [Installer](installer.md), [Python and uv](python.md) and [Docker](docker.md).
+This page lists what a machine needs before you install minibrain. A laptop runs it for trying; production runs on
+Linux machines with NVIDIA GPUs. The commands are on [Installer](installer.md), [Python and uv](python.md) and
+[Docker](docker.md).
 
 ## Operating system
 
@@ -18,8 +19,8 @@ NVIDIA GPUs. The commands are on [Installer](installer.md), [Python and uv](pyth
 | Alpine and other musl distributions | No: PyTorch has no builds for them | Yes |
 | Windows | With pip, not tested yet, CPU only | Docker Desktop, or the installer in WSL |
 
-- Python 3.12 or 3.13, with uv or pip. The installer installs uv when it is missing. The UI is inside the package, so
-  no Node.
+- A native install needs Python 3.12 or 3.13, with uv or pip. The installer installs uv when it is missing. The UI
+  is inside the package, so it needs no Node.
 - Docker needs none of these: the image carries Python and every library, for linux/amd64 and linux/arm64.
 
 ## GPUs
@@ -68,12 +69,12 @@ in Docker ([Where data lives](data-folder.md)).
 | The CUDA image | About 7 GB |
 | A base model | Its download size, shown in **Discover**, plus 1 GB free on the disk that holds models |
 
-- Datasets, adapters, job logs and checkpoints add to the home folder as you work: **Infrastructure** › **Storage**
+- Datasets, adapters, job logs and checkpoints add to the home folder as you work. **Infrastructure › Storage**
   shows what uses the space.
 - Workers keep working copies of the models they train and serve in their own home folder.
 - With artifacts in an S3-compatible bucket, base models and artifacts live in the bucket.
 - Health warns when a disk minibrain uses has less free than **Free disk below**, 20 GB by default, under
-  **Settings** › **Compute** › **Resource alerts**. With large models, set it above the size of the largest one.
+  **Settings › Compute › Resource alerts**. With large models, set it above the size of the largest one.
 
 ## Network access
 
@@ -86,7 +87,7 @@ To install:
 | Docker | `ghcr.io` |
 
 - While it runs, minibrain reaches Hugging Face for base models when you add them, and the buckets and databases you
-  add as sources. These calls follow the Network policy under **Settings** › **Network**. Every outbound call:
+  add as sources. These calls follow the Network policy under **Settings › Network**. Every outbound call:
   [What leaves your network](../security/network.md#what-leaves-your-network).
 - Workers and gateways reach the coordinator, the coordinator reaches the gateways, and gateways reach the engines.
   Machines that join need no internet access ([Network](machines.md#network)).

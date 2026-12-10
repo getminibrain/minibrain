@@ -31,6 +31,10 @@ Open the setup link from the log to create the admin account ([First admin](firs
 http://127.0.0.1:8000. Run commands in the container with `docker compose exec minibrain minibrain <command>`, such as
 `admin setup-link` for a new link.
 
+To create the admin from a password file instead of the setup link, add `MINIBRAIN_ADMIN_EMAIL` and
+`MINIBRAIN_ADMIN_PASSWORD_FILE` to the service `minibrain`, or `coordinator` in the split layout:
+[First admin](first-admin.md#create-the-admin-from-the-environment).
+
 | The file sets | Value |
 |---|---|
 | Image | `ghcr.io/getminibrain/minibrain:cuda`, or `MINIBRAIN_IMAGE` |
@@ -85,7 +89,7 @@ docker compose logs coordinator | grep setup
 
 1. Open the setup link to create the admin account. The UI is at http://127.0.0.1:8000.
 2. The worker asks to join the pool `gpu` and waits. Find its code with `docker compose logs worker | grep Code`.
-3. Open **Infrastructure** › **Machines** › **Waiting for approval**. If the request from `gpu-01` shows the same code,
+3. Open **Infrastructure › Machines › Waiting for approval**. If the request from `gpu-01` shows the same code,
    click **Approve**, keep the pool `gpu` and click **Approve**.
 
 `gpu-01` appears online in the pool `gpu`, and `docker compose ps` shows `coordinator` and `gateway` as healthy. Apps
@@ -121,7 +125,7 @@ restarts and asks again with a new code.
 | `MINIBRAIN_METRICS_TOKEN` | empty: off | Turns on `/metrics` on the coordinator and the gateway; 16 characters or more ([Metrics](../observability/metrics.md)) |
 | `MINIBRAIN_OFFLINE`, `HF_HUB_OFFLINE` | `0` | `1` turns off outbound calls on the coordinator and the worker ([Air-gapped installs](air-gapped.md)) |
 | `COMPOSE_PROFILES` | empty | `postgres` starts Postgres as well |
-| `POSTGRES_PASSWORD`, `MINIBRAIN_DATABASE_URL` | empty | Postgres's password and the coordinator's database ([below](#keep-metadata-in-postgres)) |
+| `POSTGRES_PASSWORD`, `MINIBRAIN_DATABASE_URL` | empty | Postgres's password and the coordinator's database ([Keep metadata in Postgres](#keep-metadata-in-postgres)) |
 
 For any other setting, add it under the service's `environment:` in `compose.yaml`, or copy a `minibrain.yaml` into
 the coordinator's volume (`docker compose cp minibrain.yaml coordinator:/data/`) and restart the coordinator
@@ -129,7 +133,7 @@ the coordinator's volume (`docker compose cp minibrain.yaml coordinator:/data/`)
 
 ### Join with a token instead
 
-1. In **Infrastructure** › **Machines**, click **Add machine**, pick or name the pool and click **Continue**.
+1. In **Infrastructure › Machines**, click **Add machine**, pick or name the pool and click **Continue**.
 2. Copy the `mbj_…` token from the command it shows into `MINIBRAIN_JOIN_TOKEN`, and the pool's name into
    `MINIBRAIN_POOL`.
 3. Run `docker compose up -d worker`.
@@ -152,13 +156,9 @@ SQLite database to Postgres.
 
 ## Use model weights from a folder
 
-Put each model's folder under `./models`, or `MINIBRAIN_MODELS_DIR`. In **Add model**, click **Change** ›
-**Your imports** › **Server folder** and give the path inside the container, such as `/models/Qwen3-0.6B`
+Put each model's folder under `./models`, or `MINIBRAIN_MODELS_DIR`. In **Add model**, click **Pick a base model**,
+open **Your imports › Server folder** and give the path inside the container, such as `/models/Qwen3-0.6B`
 ([Import a model](../guides/models.md#import-a-model)).
-
-To create the admin from a password file instead of the setup link, add `MINIBRAIN_ADMIN_EMAIL` and
-`MINIBRAIN_ADMIN_PASSWORD_FILE` to the service `minibrain`, or `coordinator`:
-[First admin](first-admin.md#create-the-admin-from-the-environment).
 
 ## Back up
 

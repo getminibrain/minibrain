@@ -6,8 +6,8 @@ sidebar:
 ---
 
 An upgrade installs a new release on the coordinator, then on every machine that joined it. The coordinator migrates
-the database when it starts, after it copies a SQLite database on its own. Going back means putting that copy back and
-running the release you had.
+the database when it starts, and copies a SQLite database first, on its own. Going back means putting that copy back
+and running the release you had.
 
 - The coordinator stops for as long as the restart takes. On one machine, `minibrain serve` restarts every process,
   so inference stops too. Gateways on other machines keep answering from their saved configuration.
@@ -25,8 +25,9 @@ database.
 2. Stop the coordinator. With several coordinators on Postgres, stop all of them: two releases cannot share one
    database.
 3. With Postgres, back the database up with its own tools. With SQLite the coordinator copies it on start
-   ([below](#the-backup-before-migrating)). For a backup off the machine too: [Back up](data-folder.md#back-up).
-4. Install the new release the way you installed the old one (below).
+   ([The backup before migrating](#the-backup-before-migrating)). For a backup off the machine too:
+   [Back up](data-folder.md#back-up).
+4. Install the new release the way you installed the old one (the table below).
 5. Start the coordinator. With several, start one, wait until `/readyz` answers, then start the others.
 6. Check `curl -s http://127.0.0.1:8000/healthz`, the log, and the version beside **What's new** in the menu under
    your name. On a native install, run `minibrain extensions install` when the release has a new DuckDB.
@@ -46,13 +47,13 @@ To check a release before you install it: [Verify a release](verify-release.md).
 
 ## Check the running version
 
-<img class="dark:sl-hidden" src="../assets/screenshots/this-install-light.webp" alt="Settings › This install: the minibrain version, its build, the library versions, and where the home folder and database are">
-<img class="light:sl-hidden" src="../assets/screenshots/this-install-dark.webp" alt="Settings › This install: the minibrain version, its build, the library versions, and where the home folder and database are">
+<img class="dark:sl-hidden" src="../assets/screenshots/this-install-light.webp" alt="Settings › This install: the install name, then minibrain 0.2.0rc1, its build commit and the versions of Python, DuckDB, PyTorch and the other libraries">
+<img class="light:sl-hidden" src="../assets/screenshots/this-install-dark.webp" alt="Settings › This install: the install name, then minibrain 0.2.0rc1, its build commit and the versions of Python, DuckDB, PyTorch and the other libraries">
 
 | Where | Shows |
 |---|---|
 | The menu under your name | **What's new**, with the version, for anyone signed in |
-| **Settings** › **This install** › **Software** | The **minibrain** version and the **Build** commit (Admin) |
+| **Settings › This install › Software** | The **minibrain** version and the **Build** commit, for Admins |
 | A machine's sheet, **Versions** | Each library on that machine beside the coordinator's |
 
 From a shell: `uv tool list`, `pip show minibrain`, or in Docker
@@ -104,23 +105,15 @@ snapshot or rely on point-in-time recovery before you start the new release.
 - An older release refuses a database a newer one migrated: `Can't locate revision identified by '…'`.
 - The coordinator extends the leases of running jobs when it starts, so jobs on other machines carry on.
 
-While the coordinator is down:
-
-| Part | Does |
-|---|---|
-| UI, `/api`, new jobs, deploys, API key changes | Wait for the coordinator |
-| The gateway, worker and engines of `minibrain serve` | Keep running while it restarts the coordinator; the gateway answers from its last configuration |
-| Standalone gateways | Serve from their saved configuration, and keep up to 10,000 request log entries to send later |
-| Reference-model routes, `/v1/feedback`, document search | Need the coordinator: routes answer 502 and feedback 503; a model that must search its documents answers 503 with `Retry-After` |
-| Engines on other machines | Keep serving; an adapter not loaded yet waits |
-| Workers on other machines | Keep running their jobs, retry every 30 seconds at most, and send the jobs' events later |
-| Downloads, imports, SQL and reference-model jobs | Stop with the coordinator and are retried |
+While the coordinator is down, the UI, `/api`, new jobs and deploys wait. Gateways and engines keep answering and
+jobs on workers keep running; the exceptions are under
+[When the coordinator is down](../reference/how-serving-works.md#when-the-coordinator-is-down).
 
 ## See what's new
 
-The first start on a newer release sends admins one notification: "minibrain is updated to v0.2.1: see what's new".
-It comes once per release, not on a fresh install or a downgrade. Mute it under **Settings** › **Preferences** ›
-**Notifications** › **The install** › **Updates**.
+The first start on a newer release sends Admins one notification: "minibrain is updated to v0.2.1: see what's new".
+It comes once per release, not on a fresh install or a downgrade. Mute it under
+**Settings › Preferences › Notifications › The install › Updates**.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/whats-new-light.webp" alt="The What's new dialog: highlight cards, each with a screenshot and a short description">
 <img class="light:sl-hidden" src="../assets/screenshots/whats-new-dark.webp" alt="The What's new dialog: highlight cards, each with a screenshot and a short description">
@@ -157,7 +150,7 @@ not refused ([Version drift](machine-health.md#version-drift)).
 Upgrade the coordinator first, then each machine. Between the two, the coordinator refuses machines on the old
 release, so drain a machine first when it runs work you want to finish. For each worker machine:
 
-1. Open the machine's sheet in **Infrastructure** › **Machines** and click **Drain**.
+1. Open the machine's sheet in **Infrastructure › Machines** and click **Drain**.
 2. Wait for "Drained: nothing runs here and it takes no new work. Safe to remove."
 3. Stop `minibrain worker`, upgrade it the same way as the coordinator, and start it with the same command. It keeps
    its approval in `worker/approval.json`, or joins again with its token. A drained machine stays drained.

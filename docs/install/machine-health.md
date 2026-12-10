@@ -5,9 +5,9 @@ sidebar:
   order: 9
 ---
 
-**Infrastructure** › **Machines** lists every machine with its status, and **Home** › **Health** warns about the ones
-that need you. Click a machine for its sheet: problems with **How to fix**, hardware, what runs there, live usage,
-versions, how it joined and, for admins, **Drain** and **Remove from pool**.
+**Infrastructure › Machines** lists every machine with its status, and **Home › Health** warns about the ones that
+need you. Click a machine for its sheet: problems with **How to fix**, hardware, what runs there, live usage,
+versions, how it joined and, for Admins, **Drain** and **Remove from pool**.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/machine-light.webp" alt="The sheet of the machine a100-01: online with a worker and an engine, its two A100 GPUs, CPU, RAM, disk and installed engines, the GPU memory in use, the SGLang engine serving Invoice fields, and its live CPU and GPU">
 <img class="light:sl-hidden" src="../assets/screenshots/machine-dark.webp" alt="The sheet of the machine a100-01: online with a worker and an engine, its two A100 GPUs, CPU, RAM, disk and installed engines, the GPU memory in use, the SGLang engine serving Invoice fields, and its live CPU and GPU">
@@ -21,19 +21,19 @@ adds them up, counting a machine in two pools once.
 | Column | Shows |
 |---|---|
 | **Machine** | Its name, its cores and RAM, and what runs on it: **Coordinator · worker · gateway**, **Worker · jobs only** for `--no-serve`, or **Gateway** |
-| **Status** | Online, Offline, Draining or Drained, with problems such as **Version drift** |
+| **Status** | **Ready**, **Loading**, **Draining**, **Drained** or **Offline**, or its problems, such as **Version drift** |
 | **GPU**, **GPU memory** | The accelerator, and each GPU's memory in use against its size |
 | **CPU**, **RAM** | The latest load and memory in use |
 | **Running** | The engines and jobs on it now |
 
 - Bars turn amber at 85% and red at 95%. Busy pool machines raise nothing: only the coordinator's own machine raises
   a [resource alert](../guides/monitoring.md#resource-alerts).
-- **Group by** › **Model** lists each deployed model with the machines that serve it; **Pool** is the default.
+- **Group by › Model** lists each deployed model with the machines that serve it; **Pool** is the default.
 - A machine that runs only `minibrain gateway` shows under **Gateways** with its `/v1` address: **Healthy** while it
   checks in every 10 seconds, **Config behind** while it serves an older configuration, **Offline** after 90 seconds
   without one.
 - **Joined**, on the sheet, says how the machine got in: the pool's join token, or approved by whom and when, with
-  **View in audit log**.
+  a link to the event in the **Audit log**.
 
 ## Heartbeats and offline
 
@@ -45,7 +45,7 @@ is taken out of use in steps:
 | 30 seconds | Its engines leave gateway routing; replicas move to other online machines of the pool |
 | 60 seconds | A job it runs is queued again, while it has attempts left |
 | 2 minutes | Offline: Health warns "gpu-01 is offline" |
-| 24 hours | The warning offers admins **Remove** |
+| 24 hours | The warning offers Admins **Remove** |
 | 7 days | Forgotten, unless it joined by approval: those stay listed until removed |
 
 A drained machine raises no offline warning. A worker that loses the coordinator logs
@@ -55,7 +55,7 @@ no restart.
 
 ## Usage
 
-The sheet's **Live** section charts the last hour, one point a minute: CPU and GPU busy, and memory in use, each with
+The sheet's **Usage** section charts the last hour, one point a minute: CPU and GPU busy, and memory in use, each with
 its peak. A machine with several GPUs lists each one's memory and load. **Hardware** shows the disk under the home
 folder with its free space and, on NVIDIA, **Visible GPUs**: the GPUs its worker may use, or All.
 
@@ -86,7 +86,7 @@ uv tool install --python 3.12 minibrain==<version> \
 
 ## Drain and remove a machine
 
-On the machine's sheet (Admin, audited):
+Needs: the Admin role. Each action is on the machine's sheet, and each is audited.
 
 | Action | Effect |
 |---|---|
@@ -106,7 +106,7 @@ Problems show in a machine's Status and sheet, on its pool's row, and under Heal
 |---|---|---|
 | gpu-01 is offline | Offline 3h | Check the worker runs and reaches the coordinator; **How to fix** gives the command. After a day, **Remove** |
 | gpu-01 runs other library versions than the coordinator: … | Version drift | [Version drift](#version-drift) |
-| gpu-01's disk (/data) has only 6.2 GB free | Disk low | Free space, or change **Free disk below** (20 GB) under **Settings** › **Compute** › **Resource alerts**. **Infrastructure** › **Storage** shows what uses it |
+| gpu-01's disk (/data) has only 6.2 GB free | Disk low | Free space, or change **Free disk below** (20 GB) under **Settings › Compute › Resource alerts**. **Infrastructure › Storage** shows what uses it |
 | The engine for Qwen3-8B on gpu-01 failed: out of memory | Engine failed | The sheet shows the reason, the engine's last lines, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
 | Support triage v3 is down: no machine is running it | On the pool's row | No worker of its pool is online: start one, or deploy to another pool |
 | Support triage v3 is waiting for a free port on gpu-01 | Warning | Every port in that worker's `--engine-ports` is in use: undeploy a model there, or restart the worker with a wider range |
@@ -115,7 +115,7 @@ Problems show in a machine's Status and sheet, on its pool's row, and under Heal
 ## Shared machines
 
 Two online workers in different pools on one machine both count its GPUs and memory, so placement can overcommit it.
-Health warns for both pools, and admins get a notification:
+Health warns for both pools, and Admins get a notification:
 
 > Pool local-2 shares studio with pool local, which can overcommit it; run one worker per machine
 
@@ -144,7 +144,7 @@ when it has one. `minibrain worker` prints why it stopped after `minibrain worke
 | `5 machines from this address already wait for approval` | Approve or deny the waiting requests |
 | `This machine's name gpu-01 resolves to 127.0.1.1, …` | Pass `--advertise` with an address other machines reach |
 | `another worker named gpu-01 joined pool gpu-a10 at the same moment; …` | Give machines in a pool different names, and run one worker per machine |
-| `the coordinator at https://minibrain.corp answered 404 to POST /internal/worker/register: …` | `--coordinator` names another server: give the coordinator's address |
+| `the coordinator at https://minibrain.example.com answered 404 to POST /internal/worker/register: …` | `--coordinator` names another server: give the coordinator's address |
 | `--gpus device=0,1 found 1 of 2 NVIDIA GPUs on this machine (…); …` | Use the GPU ids `nvidia-smi` lists |
 | `CUDA_VISIBLE_DEVICES=4,5 already picks this worker's GPUs; …` | Pick the GPUs one way only |
 

@@ -43,8 +43,12 @@ cosign verify-attestation --type cyclonedx \
 
 - Each index (`0.1.2`, `0.1.2-cuda`) and each per-architecture image is signed, so a digest verifies too:
   `ghcr.io/getminibrain/minibrain@sha256:…`.
-- `latest` and `cuda` move between releases. To accept any release tag, replace `--certificate-identity` with
-  `--certificate-identity-regexp '^https://github\.com/getminibrain/minibrain/\.github/workflows/release\.yml@refs/tags/v'`.
+- `latest` and `cuda` move between releases. To accept any release tag, replace `--certificate-identity` with:
+
+  ```sh
+  --certificate-identity-regexp '^https://github\.com/getminibrain/minibrain/\.github/workflows/release\.yml@refs/tags/v'
+  ```
+
 - Each index carries the Python and web SBOMs, and each per-architecture image its own SBOM with the operating system
   packages. The same SBOMs are release files ([Supply chain](../security/supply-chain.md)).
 

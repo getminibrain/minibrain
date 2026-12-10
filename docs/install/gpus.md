@@ -51,8 +51,8 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install minibrain
 ```
 
-QLoRA and 8-bit optimisers need the `qlora` extra, on NVIDIA, AMD and Intel GPUs ([Add extras](python.md#add-extras));
-the Docker images include it.
+QLoRA, which trains on a 4-bit copy of the base, and 8-bit optimisers need the `qlora` extra, on NVIDIA, AMD and
+Intel GPUs ([Add extras](python.md#add-extras)). The Docker images include it.
 
 ## How minibrain picks a device
 
@@ -71,29 +71,32 @@ Training and serving use the first device PyTorch has: CUDA (NVIDIA, or AMD thro
 On a machine with NVIDIA GPUs, each engine and each training, scoring, judging or export job takes a whole idle GPU,
 so two never load onto the same memory:
 
-- It takes the first idle GPU its model fits on, counting 90% of each GPU's memory as usable.
-- With no idle GPU, a job stays queued and an engine waits; each says which GPU holds what, and starts when one frees.
+- Each takes the first idle GPU its model fits on, counting 90% of each GPU's memory as usable.
+- With no idle GPU, a job stays queued and an engine waits. Each says which GPU holds what, and starts when one
+  frees.
 - Engines of live models come first. An engine loaded only to try a model, in the Playground or as a version that is
   not live, stops when a live model on the machine waits for a GPU
   ([Try a base model](../guides/playground.md#try-a-base-model)).
-- Each sees only its GPU, through `CUDA_VISIBLE_DEVICES`. A worker started with `CUDA_VISIBLE_DEVICES` or
-  `--gpus device=0,1` hands out only those GPUs ([One worker per machine](machines.md#one-worker-per-machine)).
+- minibrain sets `CUDA_VISIBLE_DEVICES` for each engine and job, so each sees only its own GPU. A worker that is
+  itself started with `CUDA_VISIBLE_DEVICES` or `--gpus device=0,1` hands out only those GPUs
+  ([One worker per machine](machines.md#one-worker-per-machine)).
 
 One engine uses one GPU. Apple silicon, CPUs, and AMD and Intel GPUs do not split engines and jobs this way.
 
 ### Share GPUs
 
-**Settings** › **Compute** › **GPUs** › **GPU sharing** (Admin) lets engines and jobs share an NVIDIA GPU, so the next
-version trains beside the live one on a single GPU. `policy.gpu_sharing: true` in `minibrain.yaml` or
+**Settings › Compute › GPU sharing** lets engines and jobs share an NVIDIA GPU, so the next version trains beside the
+live one on a single GPU. An Admin turns it on there. `policy.gpu_sharing: true` in `minibrain.yaml` or
 `MINIBRAIN_POLICY_GPU_SHARING=true` turns it on and locks it.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/settings-compute-light.webp" alt="Settings › Compute: hourly prices of 1.10 for local and 3.40 for a100, GPU sharing, and the resource alerts">
 <img class="light:sl-hidden" src="../assets/screenshots/settings-compute-dark.webp" alt="Settings › Compute: hourly prices of 1.10 for local and 3.40 for a100, GPU sharing, and the resource alerts">
 
 - An engine or job takes an idle GPU first; with none, it shares the GPU with the most room, if its model fits there.
-- An engine alone on a GPU takes all of it for its KV cache, except on the machine's last idle GPU, where it leaves
-  room for the smallest training run of its own model. Beside other work, it takes what its model needs to serve plus
-  a KV cache of a quarter of its weights, at least 2 GB. SGLang and vLLM start sized to that share.
+- An engine alone on a GPU takes all of it for its KV cache, the memory that holds the prompts it is answering. On
+  the machine's last idle GPU it leaves room for the smallest training run of its own model. Beside other work, it
+  takes what its model needs to serve plus a KV cache of a quarter of its weights, at least 2 GB. SGLang and vLLM
+  start sized to that share.
 - A job takes what is left of its GPU, plans its training within it, and is held to it by PyTorch: a job that runs
   over fails itself, not the live model beside it.
 
