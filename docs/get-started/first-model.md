@@ -11,7 +11,7 @@ step 3 changes.
 
 Needs:
 
-- minibrain running ([Quickstart](quickstart.md#1-install)) at `http://127.0.0.1:8000`, the default.
+- minibrain running ([Quickstart](quickstart.md)) at `http://127.0.0.1:8000`, the default.
 - A CSV with a text column and a label column, at least 10 rows. Under 100 rows the scores are rough.
 - A machine that can train the base you pick: an NVIDIA, AMD or Intel GPU, Apple silicon, or a CPU for the smallest
   bases.

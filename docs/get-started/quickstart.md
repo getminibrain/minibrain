@@ -8,68 +8,43 @@ sidebar:
 From an empty machine to a trained model that beats its baseline and answers over the API, in about 15 minutes on a
 laptop. Needs Linux or a Mac with Apple silicon, and internet access for the downloads.
 
-## 1. Install
+<div class="docs-flow">
 
-<p class="docs-time">About 1 minute</p>
+1. Install minibrain:
 
-```sh
-curl -LsSf https://getminibrain.com/install.sh | sh
-```
+   ```sh
+   curl -LsSf https://getminibrain.com/install.sh | sh
+   ```
 
-Press **Y** to start minibrain, then create your admin account in the page that opens.
+2. Press **Y** to start it, and create your admin account in the page that opens. You land on **Home**:
 
-You land on **Home**, which offers the demo:
+   <img class="dark:sl-hidden" src="../assets/screenshots/home-first-light.webp" alt="Home on a new install: Get started with Try the demo and Use your own data, above the steps from data to an app, all at 0">
+   <img class="light:sl-hidden" src="../assets/screenshots/home-first-dark.webp" alt="Home on a new install: Get started with Try the demo and Use your own data, above the steps from data to an app, all at 0">
 
-<img class="dark:sl-hidden" src="../assets/screenshots/home-first-light.webp" alt="Home on a new install: Get started with Try the demo and Use your own data, above the steps from data to an app, all at 0">
-<img class="light:sl-hidden" src="../assets/screenshots/home-first-dark.webp" alt="Home on a new install: Get started with Try the demo and Use your own data, above the steps from data to an app, all at 0">
+3. Click **Add the demo model and data**. The dialog lists what it adds:
 
+   <img class="dark:sl-hidden" src="../assets/screenshots/demo-dialog-light.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
+   <img class="light:sl-hidden" src="../assets/screenshots/demo-dialog-dark.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
 
-## 2. Add the demo model
+4. Click **Add demo data and model**. You land on **Demo travel intents**, a classifier for travel support messages.
+   It downloads its base, Qwen3 0.6B (1.4 GB), and scores version 0, the untrained baseline, in about 3 minutes.
 
-<p class="docs-time">About 3 minutes</p>
+5. Click **Train**, keep the **Balanced** preset, and click **Train v1**. It trains and scores in about 6 minutes on
+   an Apple silicon Mac.
 
-On **Home**, click **Add the demo model and data**. The dialog lists what it adds: keep both ticked and click **Add
-demo data and model**. This accepts the licence of its base, Qwen3 0.6B (Apache 2.0), for the install.
+6. Read the result. v1 is scored on the same held-out rows as v0:
 
-<img class="dark:sl-hidden" src="../assets/screenshots/demo-dialog-light.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
-<img class="light:sl-hidden" src="../assets/screenshots/demo-dialog-dark.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
+   <img class="dark:sl-hidden" src="../assets/screenshots/version-headline-light.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
+   <img class="light:sl-hidden" src="../assets/screenshots/version-headline-dark.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
 
-You land on **Demo travel intents**, a classifier that sorts travel support messages into 5 intents, with 750 rows
-of data. It downloads its base (about 1.4 GB), then scores version 0, the base with instructions and no training, on
-held-out rows no version trains on.
+7. Click **Deploy**, then **Deploy v1**. The status under the model's name reads **Deployed v1 on local**.
 
-You should see v0's score on the **Evaluation** tab within a few minutes.
+8. Click **Use › Connect**, then **Create a key**, and run the call from the **API** tab. The answer is one of the 5
+   intents, such as `lost_luggage`.
 
-## 3. Train a version that beats v0
+</div>
 
-<p class="docs-time">About 6 minutes</p>
-
-1. Click **Train** in the model's header.
-2. Keep **Supervised (SFT)** and the **Balanced** preset, and click **Train v1**.
-
-The version page follows the run. On an Apple silicon Mac it trains and scores in about 6 minutes. v1 is scored on
-the same held-out rows as v0, and its headline compares them:
-
-<img class="dark:sl-hidden" src="../assets/screenshots/version-headline-light.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
-<img class="light:sl-hidden" src="../assets/screenshots/version-headline-dark.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
-
-## 4. Deploy and call it
-
-<p class="docs-time">About 2 minutes</p>
-
-1. Click **Deploy** in the model's header. **Version** picks the best-scoring one: check it reads v1, and click
-   **Deploy v1**. The status under the model's name reads **Deployed v1 on local**.
-2. Click **Use › Connect**, then **Create a key**.
-3. Copy the call from the **API** tab, which has your key filled in, and run it in a terminal.
-
-You should see one of the 5 intents, such as `lost_luggage`, and the dialog's status line reads "Connected: a request
-arrived".
-
-Or by hand, with your key:
-
-```sh
-export MINIBRAIN_API_KEY=mb_…
-```
+The same call by hand, with your key in `MINIBRAIN_API_KEY`:
 
 ```sh
 curl http://127.0.0.1:8000/v1/chat/completions \
