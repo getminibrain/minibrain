@@ -235,7 +235,7 @@ def test_setup_checks_the_password_and_email(install: Install) -> None:
         assert session.scalars(select(User)).all() == []
 
 
-@pytest.mark.parametrize("password", ["password1234", "QWERTYQWERTY", "１q2w3e4r5t6y", "iloveyou1234"])
+@pytest.mark.parametrize("password", ["password1234", "QWERTYQWERTY", "\uff11q2w3e4r5t6y", "iloveyou1234"])
 def test_a_common_password_is_refused_whatever_its_case_or_width(password: str) -> None:
     with pytest.raises(PasswordError, match=TOO_COMMON):
         check_strength(password)
@@ -260,9 +260,7 @@ def test_setup_and_a_reset_link_refuse_a_common_password(install: Install) -> No
     redeem(install, link)
 
 
-def test_a_common_password_is_refused_on_the_command_line(
-    home: Settings, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_common_password_is_refused_on_the_command_line(home: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(SystemExit, match="too common"):
         run_cli(monkeypatch, "admin", "create", "--email", ADMIN, "--password-stdin", stdin="password1234\n")
 
