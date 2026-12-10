@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Any, Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
@@ -535,6 +536,13 @@ def audit_export_download(session: Session, artifact: Artifact) -> None:
     session.commit()
 
 
+def attachment(filename: str) -> str:
+    plain = "".join(char for char in filename if char.isascii() and char.isprintable() and char not in '"\\').strip()
+    if plain == filename:
+        return f'attachment; filename="{plain}"'
+    return f"attachment; filename=\"{plain or 'download'}\"; filename*=UTF-8''{quote(filename, safe='')}"
+
+
 @router.get(
     "/artifacts/{artifact_id}",
     response_class=StreamingResponse,
@@ -547,5 +555,5 @@ def download(artifact_id: str, session: SessionDep, store: StoreDep) -> Streamin
         raise NotFoundError(f"artifact {artifact_id} not found")
     audit_export_download(session, artifact)
     filename = artifact.name if artifact.packing == "file" else f"{artifact.name}.tar"
-    headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
+    headers = {"Content-Disposition": attachment(filename)}
     return StreamingResponse(store.chunks(artifact_id), media_type="application/octet-stream", headers=headers)
