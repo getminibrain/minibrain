@@ -142,6 +142,8 @@ from the same host and address replaces the older one.
 - A worker downloads through its own routes only what its jobs need: the dataset version, adapter and base model named
   in a running job leased to a worker of the same pool. Anything else answers 403, including the same job's inputs
   after its lease ends.
+- A file a worker uploads, such as a trained adapter or a job log, is named with a plain file name; a name with a
+  folder in it answers 422, and a file is never unpacked outside the folder that receives it.
 - The worker `minibrain serve` starts beside the coordinator joins only the `local` pool, which takes no other machine.
   Its engines use the gateway token.
 - Making and rotating tokens, first joins, requests, approvals, denials, revocations and refusals are audited

@@ -23,7 +23,7 @@ from minibrain.api.internal_gateway import placed_here
 from minibrain.api.machine_release import refuse_other_release, reported_release, same_release
 from minibrain.api.problems import shared_warning
 from minibrain.api.uploads import store_body
-from minibrain.artifacts import ArtifactError, Packing, is_artifact_id
+from minibrain.artifacts import ArtifactError, Packing, is_artifact_id, plain_name
 from minibrain.auth.engine_tokens import engine_token
 from minibrain.auth.join_requests import credential_caller
 from minibrain.auth.join_tokens import LOCAL_KEY_FILE, WORKER, Caller, address_of, admit, bearer, own_engine, refuse
@@ -510,6 +510,8 @@ async def upload_artifact(
 ) -> StoredArtifact:
     if x_artifact_packing not in (Packing.FILE, Packing.TAR) or not is_artifact_id(artifact_id):
         raise HTTPException(status_code=422, detail="bad artifact id or packing")
+    if not plain_name(x_artifact_name):
+        raise HTTPException(status_code=422, detail="an artifact's name is a plain file name, without folders")
     if x_artifact_kind == WEIGHTS and not writes_bucket(store):
         raise HTTPException(status_code=422, detail="Storage is no longer a bucket; start the transfer again")
     try:

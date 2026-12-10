@@ -44,6 +44,10 @@ def is_artifact_id(value: str) -> bool:
     return len(value) == 64 and all(char in "0123456789abcdef" for char in value)
 
 
+def plain_name(name: str) -> bool:
+    return name not in ("", ".", "..") and "/" not in name and "\x00" not in name
+
+
 def normalized(info: tarfile.TarInfo) -> tarfile.TarInfo:
     info.uid = info.gid = 0
     info.uname = info.gname = ""
@@ -309,6 +313,8 @@ class ArtifactStore:
         return target
 
     def materialize(self, artifact_id: str, packing: str, name: str) -> Path:
+        if packing == Packing.FILE and not plain_name(name):
+            raise ArtifactError(f"artifact {artifact_id} is named {name!r}, which is not a plain file name")
         target = self.cache / artifact_id
         done = target / ".complete"
         result = target / name if packing == Packing.FILE else target / "tree"

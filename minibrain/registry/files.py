@@ -7,7 +7,7 @@ from typing import IO, Any
 
 from sqlalchemy.orm import Session
 
-from minibrain.artifacts import CHUNK, ArtifactStore, Packing
+from minibrain.artifacts import CHUNK, ArtifactError, ArtifactStore, Packing, plain_name
 from minibrain.encryption.keys import keys_for
 from minibrain.registry.models import Artifact, DatasetVersion
 from minibrain.settings import Settings
@@ -39,6 +39,8 @@ def store_for(settings: Settings) -> ArtifactStore:
 def register(session: Session, artifact_id: str, kind: str, packing: str, name: str, size: int) -> Artifact:
     artifact = session.get(Artifact, artifact_id)
     if artifact is None:
+        if not plain_name(name):
+            raise ArtifactError(f"{name!r} is not a plain file name for artifact {artifact_id}")
         artifact = Artifact(id=artifact_id, kind=kind, packing=packing, name=name, size=size)
         session.add(artifact)
         session.flush()
