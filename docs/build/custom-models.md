@@ -7,7 +7,7 @@ sidebar:
 
 A custom model is a base model with your data, instructions and graders, the checks that score its answers. It
 answers under one API name. Each prompt change or training run makes a version, and one version is live at a time.
-To create one: [Your first model](../get-started/first-model.md#3-add-the-model). To make versions:
+To create one: [Your first model](../get-started/first-model.md#add-the-model). To make versions:
 [Train a version](training.md).
 
 :::note[At a glance]

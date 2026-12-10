@@ -64,7 +64,7 @@ Needs: the Admin role.
 2. Tick **I accept the … licence for this install** and click **Download**.
 
 The row reads **Downloading · 42%**, then **Downloaded**. **Add model** downloads a base the same way when you create
-a model on it ([Your first model](../get-started/first-model.md#3-add-the-model)).
+a model on it ([Your first model](../get-started/first-model.md#add-the-model)).
 
 - A download is pinned to one repository revision, and every file gets a SHA-256.
 - It needs its download size free on the disk that holds model files

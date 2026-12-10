@@ -16,13 +16,15 @@ Needs:
 - A machine that can train the base you pick: an NVIDIA, AMD or Intel GPU, Apple silicon, or a CPU for the smallest
   bases.
 
-## 1. Create the admin
+<div class="docs-sections">
+
+## Create the admin
 
 Open the one-time setup link `minibrain serve` prints, enter an email and a password of at least 12 characters, and
 click **Create admin account**. Lost the link: `minibrain admin setup-link` prints a new one
 ([First admin](../install/first-admin.md)).
 
-## 2. Add data
+## Add data
 
 A dataset is rows of text the model reads, each with the answer it should give. Save this as `tickets.csv` and add
 rows until it has at least 10, or use your own file:
@@ -41,7 +43,7 @@ are picked as the input and the answer. To read rows from a database or a bucket
 Each dataset version sets aside held-out rows, 15% and at most 500, that no version trains on. Every version is scored
 on them, so scores stay comparable.
 
-## 3. Add the model
+## Add the model
 
 Needs: the Builder role. Downloading a base needs the Admin role.
 
@@ -76,7 +78,7 @@ The output decides the task and how it is scored:
 No data yet: pick **No data yet** under **Dataset**. v0 is then not scored until you add test examples or a dataset
 ([Start with no data](../build/evaluation.md#start-with-no-data)).
 
-## 4. Read the baseline
+## Read the baseline
 
 Creating the model makes **v0**: the base with the instructions and a few examples from the data, untrained. It is
 scored on the held-out rows as soon as the base is on the install.
@@ -90,7 +92,7 @@ scored on the held-out rows as soon as the base is on the install.
 When v0 meets the target, the tab reads **No training needed**: go to step 7 and deploy v0.
 :::
 
-## 5. Train version 1
+## Train version 1
 
 1. Click **Train** in the model header.
 2. **Method**: keep **Supervised (SFT)**. It trains a LoRA adapter, a small set of weights on top of the unchanged
@@ -102,7 +104,7 @@ The version page follows the run. When training ends, v1 is scored on the same h
 greyed out while the base downloads or when the dataset has too few rows; its tooltip says which
 ([Train a version](../build/training.md)).
 
-## 6. Compare on Evaluations
+## Compare on Evaluations
 
 Open **Evaluations** in the sidebar and click the model's row to list v0 and v1. Click v1. Its headline reads like
 `v1 90.2%, meets the 85% target; +30.4 pts vs v0`, above its latency, cost, scores per grader and up to 20 rows it
@@ -114,7 +116,7 @@ got wrong.
 A version deploys only when it passes the model's deploy rule. By default it must score at least as well as the live
 version; with nothing live, every scored version passes ([The deploy rule](../build/evaluation.md#the-deploy-rule)).
 
-## 7. Deploy
+## Deploy
 
 1. Click **Deploy** in the model header. **Version** picks the best-scoring one: check it reads v1.
 2. Leave **Pool** on **Automatic** and **Replicas** at 1.
@@ -123,7 +125,7 @@ version; with nothing live, every scored version passes ([The deploy rule](../bu
 The status under the model's name reads **Deployed v1 on local**. `support-triage` now answers with v1, and every
 version stays callable by number, such as `support-triage@0` ([Deployments](../build/deployments.md)).
 
-## 8. Create an API key
+## Create an API key
 
 An API key starts with `mb_` and names the models it may call.
 
@@ -139,7 +141,7 @@ The **API** tab now shows ready snippets with the key filled in, and **Send test
 own name, several models or an expiry, use **API keys › Create key**
 ([Create an API key](../api/overview.md#create-an-api-key)).
 
-## 9. Call the model
+## Call the model
 
 The endpoint is OpenAI's `/v1/chat/completions`. With the OpenAI Python SDK (`pip install openai`):
 
@@ -167,10 +169,12 @@ the request sets one, and holds the answer to the label set.
 
 Streaming, tool calling and the rest: [API overview](../api/overview.md).
 
-## 10. Watch it run
+## Watch it run
 
 **Monitoring › Requests** lists every `/v1` call, newest first. The model's **Monitoring** tab charts its requests,
 latency and errors by version ([Monitoring](../build/monitoring.md)).
+
+</div>
 
 ## Next
 
