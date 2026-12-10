@@ -14,6 +14,8 @@ OpenAI-compatible API, all on your own machines. It is open source and runs mode
 Using an AI agent? Give it [`llms.txt`](https://getminibrain.com/llms.txt), or let it drive minibrain through the
 [MCP quickstart](mcp-quickstart.md).
 
+New to training models? [Concepts](concepts.md) explains the ideas in plain words, in five minutes.
+
 ## Get a first answer
 
 ```sh
@@ -69,8 +71,7 @@ fairly.
 <li><a href="../build/feedback.md"><strong>Improve from use</strong></a><span>Reviewed feedback and new rows feed the next version, and the loop starts again.</span></li>
 </ol>
 
-Weights, data, scores and logs stay on your machines, and every trained version exports as safetensors. The terms are
-defined in [Concepts](concepts.md).
+Weights, data, scores and logs stay on your machines, and every trained version exports as safetensors.
 
 ## Already use OpenAI?
 
