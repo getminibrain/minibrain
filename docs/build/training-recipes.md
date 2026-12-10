@@ -29,28 +29,76 @@ Each method has its own presets. Each cell is the LoRA rank, the learning rate a
 | Preference (DPO) | rank 8, 1e-5, 1 epoch | rank 16, 5e-6, 1 epoch | rank 32, 5e-6, 2 epochs |
 | Reinforcement (GRPO) | rank 8, 1e-5, 1 epoch | rank 16, 1e-5, 1 epoch | rank 32, 5e-6, 2 epochs |
 
-Every preset shares the rest:
-
-| Setting | Default |
-|---|---|
-| Alpha | 2 × rank |
-| Dropout | 0.05 |
-| Warmup | 5% of the steps |
-| Schedule | Cosine |
-| Weight decay | 0 |
-| Max rows | All training rows |
-| Batch and Accumulation | Automatic: an effective batch of 16 rows |
-| Score every | Auto: held-out loss on up to 64 held-out rows, about every tenth of the run |
-| Seed | 7 |
+Every other field has the same default in every preset: [Training parameters](#training-parameters).
 
 - Full fine-tuning has no adapter, so no rank, alpha, dropout or LoRA type. DPO uses a beta of 0.1. GRPO samples 4
   answers per prompt by default (2, 4, 8 or 16), each up to 256 tokens.
 - A model's first run starts on Balanced. Later runs start from its last trained version with the same method: its
   preset when the values match one, otherwise **Custom**.
-- **Show parameters** opens the groups Adapter, Optimisation, Sequence, Memory, Evaluation and Reproducibility. Under
-  **Custom** every field is editable.
-- Rank goes up to 64, the largest the serving engines load. The schedule is cosine, linear or constant.
-- The same seed, data and settings train the same weights.
+- **Show parameters** opens every field, grouped as below. Under **Custom** every field is editable.
+
+## Training parameters
+
+**Show parameters** on the **Training** panel lists these fields in six groups. The defaults are the Balanced preset
+for supervised training (SFT); Fast and Best change only rank, learning rate and epochs ([Presets](#presets)). Full
+fine-tuning trains every weight, so it has no Adapter group and no LoRA type.
+
+Most runs need no change. When a run disappoints, the **Loss** chart on the version page says why, such as
+"Overfitting from step N: fewer epochs or more dropout may help" ([Follow the run](training.md#follow-the-run)).
+Change one field at a time, and compare the scores.
+
+### Adapter
+
+The adapter (LoRA) is the small set of weights a run trains on top of the base, which stays unchanged.
+
+| Field | Default | Range | What it does | When to change it |
+|---|---|---|---|---|
+| Rank | 16 | 1 to 64 | How much the adapter can learn. Higher holds more detail and needs more memory | Raise for a large, varied dataset the model still gets wrong; lower for a small one or to save memory. Above 64 the serving engines cannot load it |
+| Alpha | 2 × rank | 1 to 512 | How strongly the adapter's changes count against the base | Leave it following rank. Set it only to keep the same strength after changing rank by hand |
+| Dropout | 0.05 | 0 to 0.3 | Hides a random part of the adapter's input at each step, so it cannot lean on a few features | Raise to 0.1 or more when held-out loss rises while training loss falls, on a small dataset |
+
+### Optimisation
+
+The optimiser updates the weights a little at each step: one step reads Batch × Accumulation rows.
+
+| Field | Default | Range | What it does | When to change it |
+|---|---|---|---|---|
+| Learning rate | 2e-4 | 1e-6 to 1e-3, from a list | The size of each update | Lower, such as 1e-4, when the loss jumps around or rises. 1e-3 often diverges with LoRA. Full fine-tuning, DPO and GRPO need far lower rates: their presets set them |
+| Warmup | 5% of the steps | 0% to 50% | Ramps the learning rate up from 0 over the first steps, so early, noisy updates stay small | Raise a little when the loss jumps at the start. 0% turns it off |
+| Schedule | Cosine | Cosine, Linear, Constant | How the learning rate changes after warmup: cosine eases it down to near 0, linear lowers it in a straight line, constant keeps it fixed | Cosine suits most runs |
+| Weight decay | 0 | 0 to 0.2 | Pulls the adapter's weights slightly toward zero at each step | A small value, such as 0.01, when the run overfits |
+| Epochs | 2 | 1 to 10 | Passes over the training rows. More fits your data closer | Raise when the loss is still falling at the end. Past 4 the model starts to memorise its rows |
+| Max rows | All training rows | 10 to all | How many training rows the run reads | Lower for a quick trial. Under 200 rows is fine for a smoke test, weak for a release |
+| Batch | Automatic: the largest that fits; 1 on Apple GPUs | Automatic, 1, 2, 4, 8 | Rows the GPU reads at once | Lower when the run runs out of memory. It changes speed and memory; with Accumulation raised to match, the model learns about the same |
+| Accumulation | Automatic: 16 rows per step | Automatic, 1, 2, 4, 8, 16, 32 | Batches added up before each update | Raise for steadier, fewer steps; lower for more steps on a small dataset |
+
+### Sequence
+
+| Field | Default | Range | What it does | When to change it |
+|---|---|---|---|---|
+| Length | Automatic: the longest example, rounded up to 16 tokens | 32 tokens up to the base's context | The longest row the run reads, in tokens. Longer rows are cut, and the cut part is not learned | Lower to save memory when a few rows are far longer than the rest |
+
+### Memory
+
+These fields change how the run fits the machine, not what the model learns ([Memory planning](#memory-planning)).
+
+| Field | Default | Range | What it does | When to change it |
+|---|---|---|---|---|
+| Machine | Any: the online machine with the fastest plan | Any, or one machine of the pool | The machine the plan fits the run to | Pick one when the pool mixes GPUs and the run should fit a particular one |
+| LoRA type | Automatic: the fastest that fits | Automatic, LoRA, QLoRA | LoRA keeps the base in 16-bit on GPUs, 32-bit on Apple GPUs and CPUs; QLoRA holds it in 4 bits, in about a third of the memory, a little slower | QLoRA when the base does not fit otherwise. It needs an NVIDIA, AMD or Intel GPU |
+| Checkpointing | Automatic: off unless needed | Automatic, On, Off | Gradient checkpointing works out intermediate results again instead of storing them: less memory, about 25% slower | On when the run does not fit; Off when it fits and speed matters |
+
+### Evaluation
+
+| Field | Default | Range | What it does | When to change it |
+|---|---|---|---|---|
+| Score every | Auto: about every tenth of the run | Auto, or 10 to 5,000 steps | How often the run measures held-out loss, on up to 64 held-out rows, for the **Loss** chart. The version's score always uses every held-out row | Lower for a finer chart on a short run; each check costs a little time. Raise on a long run |
+
+### Reproducibility
+
+| Field | Default | Range | What it does | When to change it |
+|---|---|---|---|---|
+| Seed | 7 | 0 to 2,147,483,647 | Fixes the run's random choices. The same seed, data and settings train the same weights | Change it to check that a better score is not luck: train twice with two seeds and compare |
 
 ## Memory planning
 
@@ -109,19 +157,16 @@ The worker trains on the device PyTorch offers ([GPUs](../install/gpus.md)):
 
 ## Training API
 
-The Train page calls these endpoints. A script calls them with an API key whose **Agents (MCP)** is **Builder**, as a
-bearer token ([Create a key with MCP access](../api/mcp.md#create-a-key-with-mcp-access)):
+`POST /api/models/{name}/versions` with `"kind": "lora"` starts a run and returns the new version. A script calls it
+with an API key whose **Agents (MCP)** is **Builder**, as a bearer token
+([Start a training run](../api/management.md#start-a-training-run)). The Train page also reads
+`GET /api/models/{name}/training-plan` for the plan: `level` (`fits`, `insufficient`, …), `minutes`, each option's
+memory and the defaults. That route needs a signed-in session; a key gets 403.
 
-| Endpoint | Does |
-|---|---|
-| `GET /api/models/{name}/training-plan` | The plan: `level` (`fits`, `insufficient`, …), `minutes`, each option's memory, the defaults, and for DPO and GRPO what the method needs |
-| `POST /api/models/{name}/versions` | With `"kind": "lora"`, starts the run and returns the new version |
-| `GET /api/models/{name}/feedback/pairs` | Counts the preference pairs a DPO run would train on |
-
-The first two take `method` (`sft`, the default, `full`, `dpo` or `grpo`) and the recipe fields: `strategy` (`lora` or
+The body takes `method` (`sft`, the default, `full`, `dpo` or `grpo`) and the fields above: `strategy` (`lora` or
 `qlora`), `checkpointing`, `micro_batch`, `grad_accum`, `seq_len`, `rank` (1 to 64), `alpha`, `learning_rate`,
 `warmup` (0 to 0.5 of the steps), `scheduler`, `dropout`, `weight_decay`, `epochs`, `max_rows`, `eval_every`, `seed`,
-`machine` and `pool`; DPO and GRPO also take `start_version`, and GRPO `generations`. `POST` also takes
+`machine` and `pool`; DPO and GRPO also take `start_version`, and GRPO `generations`. It also takes
 `dataset_version_id` and `instructions`.
 
 :::caution
@@ -129,8 +174,8 @@ A field left out takes the API's own default, which is not the Balanced preset: 
 full fine-tuning and GRPO, 5e-6 for DPO), 1 epoch, at most 3,000 rows.
 :::
 
-When nothing fits, or DPO has too few pairs, `POST` answers `409` with the Train page's sentence. A run that changes
-the answers apps rely on answers `409` until sent again with `"breaking": true`.
+When nothing fits, or DPO has too few pairs, it answers `409` with the Train page's sentence. A run that changes the
+answers apps rely on answers `409` until sent again with `"breaking": true`.
 
 ```python title="train.py"
 import os
@@ -142,14 +187,10 @@ MODEL = "support-triage"
 RECIPE = {"rank": 32, "learning_rate": 1e-4, "epochs": 3}
 HEADERS = {"Authorization": f"Bearer {os.environ['MINIBRAIN_API_KEY']}"}
 
-plan = requests.get(f"{BASE}/api/models/{MODEL}/training-plan", params=RECIPE, headers=HEADERS)
-plan.raise_for_status()
-print(plan.json()["level"], plan.json()["minutes"], "minutes")
-
 run = requests.post(f"{BASE}/api/models/{MODEL}/versions", json={"kind": "lora", **RECIPE}, headers=HEADERS)
 run.raise_for_status()
 print("Training version", run.json()["number"])
 ```
 
-These paths can change between releases: pin scripts to a minibrain version. **API reference**, in the menu under
-your name, lists every endpoint.
+These paths can change between releases: pin scripts to a minibrain version
+([Management API](../api/management.md)).
