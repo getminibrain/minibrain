@@ -2,7 +2,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from minibrain.serve.sampling import MAX_STOPS
+from minibrain.serve.sampling import MAX_STOP_CHARACTERS, MAX_STOPS
 
 MAX_TOOLS = 128
 FORMAT_HELP = (
@@ -157,7 +157,10 @@ Seed = Annotated[
 ]
 Stop = Annotated[
     str | list[str] | None,
-    Field(description=f"Up to {MAX_STOPS} texts that end the answer; the text itself is not returned."),
+    Field(
+        description=f"Up to {MAX_STOPS} texts of at most {MAX_STOP_CHARACTERS:,} characters that end the answer; the "
+        "text itself is not returned."
+    ),
 ]
 Single = Annotated[int | None, Field(ge=1, le=1, description="How many answers; only 1 is supported.")]
 Stream = Annotated[bool, Field(description="Send the answer as server-sent events, ending with data: [DONE].")]

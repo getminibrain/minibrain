@@ -99,7 +99,7 @@ at temperature 0 unless the request sets one, as its scores were measured.
 | `seed` | integer | none | Same seed and inputs sample the same way, as far as the engine allows |
 | `max_tokens` | 1 or more | the context limit | The most tokens to answer with |
 | `max_completion_tokens` | 1 or more | the context limit | Same as `max_tokens`; wins when both are set |
-| `stop` | up to 4 texts | none | Each ends the answer where it appears and is not returned |
+| `stop` | up to 4 texts of at most 1,000 characters | none | Each ends the answer where it appears and is not returned |
 | `n` | 1 | 1 | One answer per request |
 
 The extensions are the ones vLLM and SGLang share. With the Python SDK they go in `extra_body`:

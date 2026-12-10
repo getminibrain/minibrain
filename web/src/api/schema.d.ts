@@ -6648,7 +6648,7 @@ export interface components {
             seed?: number | null;
             /**
              * Stop
-             * @description Up to 4 texts that end the answer; the text itself is not returned.
+             * @description Up to 4 texts of at most 1,000 characters that end the answer; the text itself is not returned.
              */
             stop?: string | string[] | null;
             /**
@@ -16387,7 +16387,7 @@ export interface components {
             seed?: number | null;
             /**
              * Stop
-             * @description Up to 4 texts that end the answer; the text itself is not returned.
+             * @description Up to 4 texts of at most 1,000 characters that end the answer; the text itself is not returned.
              */
             stop?: string | string[] | null;
             /**

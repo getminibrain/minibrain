@@ -584,7 +584,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   API: POST /v1/completions · Docs: api/text-completions.md · Tests: tests/test_completions.py::test_a_base_model_continues_the_prompt_without_its_chat_template, tests/test_completions.py::test_completions_stream_text_chunks_and_usage, tests/test_completions.py::test_raw_prompts_skip_the_chat_template_on_every_engine
 - **Sampling settings** · shipped · engineer
   Set temperature, top_p, top_k, min_p, penalties, seed and stops.
-  API: POST /v1/chat/completions, POST /v1/completions · Docs: api/chat-completions.md#sampling · Tests: tests/test_sampling.py::test_every_sampling_parameter_reaches_the_backend, tests/test_sampling.py::test_out_of_range_parameters_are_openai_400s, tests/test_completions.py::test_stop_sequences_and_length_reach_the_engine
+  API: POST /v1/chat/completions, POST /v1/completions · Docs: api/chat-completions.md#sampling · Tests: tests/test_sampling.py::test_every_sampling_parameter_reaches_the_backend, tests/test_sampling.py::test_out_of_range_parameters_are_openai_400s, tests/test_completions.py::test_stop_sequences_and_length_reach_the_engine, tests/security/test_stop_texts.py::test_a_stop_text_longer_than_the_limit_is_refused
 - **Tool calling** · shipped · engineer
   Call functions from Qwen, Granite, GLM, Llama, Mistral and gpt-oss, streamed too.
   API: POST /v1/chat/completions · Docs: api/tool-calling.md · Tests: tests/test_tools.py::test_the_openai_sdk_calls_tools_and_sends_results_back, tests/test_tools.py::test_mistral_and_harmony_calls_are_read_from_the_answer, tests/test_streaming.py::test_raw_chunks_become_reasoning_content_and_calls_as_they_arrive

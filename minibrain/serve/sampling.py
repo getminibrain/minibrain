@@ -3,6 +3,7 @@ from dataclasses import asdict, dataclass, fields, replace
 from typing import Any
 
 MAX_STOPS = 4
+MAX_STOP_CHARACTERS = 1_000
 GREEDY = 0.0
 PARAMETERS = (
     "temperature",

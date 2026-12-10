@@ -27,7 +27,7 @@ from minibrain.serve.backend import (
     ServingBackend,
 )
 from minibrain.serve.dialects import ALWAYS, AUTO, EFFORT, NONE, REQUIRED, ToolUse, reasoning_choices
-from minibrain.serve.sampling import MAX_STOPS, Sampling, UnsupportedParameterError
+from minibrain.serve.sampling import MAX_STOP_CHARACTERS, MAX_STOPS, Sampling, UnsupportedParameterError
 from minibrain.serve.structured import JSON_OBJECT, Constraint, schema_problem, unfenced, violation
 from minibrain.tasks.contracts import JSON, TEXT, Contract
 from minibrain.tasks.prompting import PromptError, Prompting
@@ -148,6 +148,8 @@ def stops_of(raw: str | list[str] | None) -> tuple[str, ...]:
         raise invalid("stop", f"stop takes at most {MAX_STOPS} texts.")
     if any(not text for text in found):
         raise invalid("stop", "Each stop text needs at least one character.")
+    if any(len(text) > MAX_STOP_CHARACTERS for text in found):
+        raise invalid("stop", f"Each stop text is at most {MAX_STOP_CHARACTERS:,} characters.")
     return tuple(found)
 
 
