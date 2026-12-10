@@ -33,20 +33,15 @@ The same settings in `minibrain.yaml` or the standard OpenTelemetry variables lo
 | Service name | `otel_service_name: minibrain-eu` | `OTEL_SERVICE_NAME` | `minibrain` |
 | Collector CA bundle | `otel_ca_bundle: /etc/minibrain/collector-ca.pem` | `OTEL_EXPORTER_OTLP_CERTIFICATE` | System CAs |
 
-- Traces go to `<endpoint>/v1/traces`, metrics to `<endpoint>/v1/metrics`. An endpoint variable turns export on;
-  `OTEL_SDK_DISABLED=true` turns it off.
-- minibrain exports only OTLP over HTTP with protobuf, not gRPC. Any other protocol leaves export off and logs why.
-- Headers are `name=value` pairs separated by commas, URL-decoded as OTLP specifies:
-  `Authorization=Bearer%20<token>`. Values are encrypted at rest and never shown again; the UI and audit log show names
-  only.
-- `minibrain.yaml` never holds header values: `otel_headers` names the variable or file that does. A value written in
-  the file, or a missing variable or file, stops minibrain at start with the reason.
-- The exporter ignores `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and `.netrc`, and follows no redirects. Like the SIEM,
-  the collector is reached whatever the network policy, Offline included.
-- Gateways send the `/v1` spans and request metrics; the coordinator sends job, worker, problem and resource metrics.
-  Gateways take these settings from the coordinator within a few seconds, so one collector covers every gateway. A
-  gateway's own `minibrain.yaml` or variables win. Gateways keep the headers in their configuration cache, mode 0600.
-- The last batch is flushed when minibrain stops.
+| Part | How it works |
+|---|---|
+| Endpoint | Traces go to `<endpoint>/v1/traces`, metrics to `<endpoint>/v1/metrics`. An endpoint variable turns export on; `OTEL_SDK_DISABLED=true` turns it off |
+| Protocol | minibrain exports only OTLP over HTTP with protobuf, not gRPC. Any other protocol leaves export off and logs why |
+| Headers | `name=value` pairs separated by commas, URL-decoded as OTLP specifies: `Authorization=Bearer%20<token>`. Values are encrypted at rest and never shown again; the UI and audit log show names only |
+| Headers in `minibrain.yaml` | The file never holds header values: `otel_headers` names the variable or file that does. A value written in the file, or a missing variable or file, stops minibrain at start with the reason |
+| Proxies and the network policy | The exporter ignores `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and `.netrc`, and follows no redirects. Like the SIEM, the collector is reached whatever the network policy, Offline included |
+| Gateways | Gateways send the `/v1` spans and request metrics; the coordinator sends job, worker, problem and resource metrics. Gateways take these settings from the coordinator within a few seconds, so one collector covers every gateway. A gateway's own `minibrain.yaml` or variables win. Gateways keep the headers in their configuration cache, mode 0600 |
+| On stop | The last batch is flushed when minibrain stops |
 
 ### Other variables
 

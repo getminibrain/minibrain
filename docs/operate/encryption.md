@@ -37,7 +37,10 @@ Training, evaluation and serving read plain files, and those machines hold no ma
 a worker or engine pulls, and the machine keeps plain working copies in `<home>/worker`, `<home>/worker/models`,
 `<home>/engines`, `<home>/gateway` and `<home>/models`.
 
-- Put those folders on an encrypted volume or tmpfs. They are caches and can be wiped at any time.
+:::caution
+Put those folders on an encrypted volume or tmpfs. They are caches and can be wiped at any time.
+:::
+
 - A worker's outputs are encrypted the moment the coordinator stores them.
 - Run the channel to the coordinator over HTTPS ([TLS](network.md#tls)). Prompts between gateways and engines on other
   machines travel over TLS ([Engine TLS](network.md#engine-tls)).
@@ -94,9 +97,11 @@ code of minibrain's own:
 
 ## Turn it off or on later
 
+:::caution
 Set the master key to Off (`MINIBRAIN_POLICY_ENCRYPTION=off`) only for several coordinators that do not share a key
 file yet. New files are then written unencrypted; connection secrets and other sealed settings still use the local key
 file.
+:::
 
 When encryption is turned on again, new files are encrypted and older ones stay readable. To encrypt the older ones
 without downtime, run `minibrain keys encrypt-existing` or click **Encrypt existing files**

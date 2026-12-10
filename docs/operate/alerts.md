@@ -10,6 +10,11 @@ minibrain ships Prometheus alert rules in
 [Kubernetes chart](../install/kubernetes.md#metrics-and-alerts) installs the same rules as a `PrometheusRule`. Each
 alert's `runbook_url` links to its section below.
 
+:::note[At a glance]
+- Eleven alerts, each with a section below: what it means, what to check and the fix.
+- Load `minibrain-alerts.yaml` under `rule_files` and route by `severity`.
+:::
+
 ## Load the rules
 
 1. Turn on `/metrics` on the coordinator and every standalone gateway, and scrape them as the jobs `minibrain` and
@@ -35,17 +40,17 @@ alert's `runbook_url` links to its section below.
 
 | Alert | Severity | Fires when |
 |---|---|---|
-| `MinibrainCoordinatorDown` | Critical; warning when other coordinators answer | No coordinator, or one of several, answers a scrape for 3 minutes |
-| `MinibrainGatewayDown` | Critical; warning when other gateways answer | No standalone gateway, or one of several, answers for 3 minutes |
-| `MinibrainModelWithoutReplica` | Critical | A live model has had no replica running for 10 minutes |
-| `MinibrainHighErrorRate` | Warning | Over 5% of a model's `/v1` calls end in a 5xx for 5 minutes, with at least 10 calls in 5 minutes |
-| `MinibrainHighLatency` | Warning | A model's p95 latency is over 30 seconds for 10 minutes, with at least 10 answered calls in 5 minutes |
-| `MinibrainDiskNearlyFull` | Warning | A disk minibrain uses has less free than **Free disk below** (20 GB by default) for 15 minutes |
-| `MinibrainCoordinatorBusy` | Warning | The coordinator's machine has used 90% or more of its CPU or memory for 5 minutes |
-| `MinibrainCoordinatorSlow` | Warning | The coordinator's `GET /api` p95 is over 1 second for 5 minutes |
-| `MinibrainMachineOffline` | Warning | A joined machine that is not drained has been offline for 5 minutes |
-| `MinibrainJobQueueBacklog` | Warning | The oldest job that could run has waited over 30 minutes, for 10 minutes |
-| `MinibrainAuditChainBroken` | Critical | The audit chain has a break nobody has acknowledged |
+| [`MinibrainCoordinatorDown`](#minibraincoordinatordown) | Critical; warning when other coordinators answer | No coordinator, or one of several, answers a scrape for 3 minutes |
+| [`MinibrainGatewayDown`](#minibraingatewaydown) | Critical; warning when other gateways answer | No standalone gateway, or one of several, answers for 3 minutes |
+| [`MinibrainModelWithoutReplica`](#minibrainmodelwithoutreplica) | Critical | A live model has had no replica running for 10 minutes |
+| [`MinibrainHighErrorRate`](#minibrainhigherrorrate) | Warning | Over 5% of a model's `/v1` calls end in a 5xx for 5 minutes, with at least 10 calls in 5 minutes |
+| [`MinibrainHighLatency`](#minibrainhighlatency) | Warning | A model's p95 latency is over 30 seconds for 10 minutes, with at least 10 answered calls in 5 minutes |
+| [`MinibrainDiskNearlyFull`](#minibraindisknearlyfull) | Warning | A disk minibrain uses has less free than **Free disk below** (20 GB by default) for 15 minutes |
+| [`MinibrainCoordinatorBusy`](#minibraincoordinatorbusy) | Warning | The coordinator's machine has used 90% or more of its CPU or memory for 5 minutes |
+| [`MinibrainCoordinatorSlow`](#minibraincoordinatorslow) | Warning | The coordinator's `GET /api` p95 is over 1 second for 5 minutes |
+| [`MinibrainMachineOffline`](#minibrainmachineoffline) | Warning | A joined machine that is not drained has been offline for 5 minutes |
+| [`MinibrainJobQueueBacklog`](#minibrainjobqueuebacklog) | Warning | The oldest job that could run has waited over 30 minutes, for 10 minutes |
+| [`MinibrainAuditChainBroken`](#minibrainauditchainbroken) | Critical | The audit chain has a break nobody has acknowledged |
 
 - Four alerts read `minibrain_problems`, so they agree with **Home › Health**
   ([Health](../build/monitoring.md#health)). The two coordinator alerts read the gauges the bell's
@@ -64,7 +69,7 @@ Prometheus gets no answer from a coordinator's `/metrics`. With none running, th
 wait; standalone gateways and engines on other machines keep answering
 ([When the coordinator is down](../reference/how-serving-works.md#when-the-coordinator-is-down)).
 
-Check:
+**Check:**
 
 - `curl -s https://minibrain.example.com/healthz` returns `{"status":"ok"}` while the coordinator runs; `/readyz`
   returns `{"status":"ready"}` while its database answers.
@@ -74,7 +79,7 @@ Check:
 - A scrape refused with 401, 403 or 404 reads as down too: the token or addresses changed, or `/metrics` is off
   ([Turn on /metrics](metrics.md#turn-on-metrics)).
 
-Fix:
+**Fix:**
 
 - Start the coordinator. With Postgres, check the database first: the coordinator listens only after migrating it.
 - A migration error after an upgrade: go back to the previous release and its backup
@@ -88,14 +93,14 @@ Prometheus gets no answer from a standalone gateway's `/metrics`. Critical: call
 Warning: the load balancer should already send calls to the others. The gateway inside `minibrain serve` counts as the
 coordinator.
 
-Check:
+**Check:**
 
 - `curl -s http://<gateway>:8100/healthz`, and `/readyz`, which answers 503 `no config yet` until the gateway has its
   configuration.
 - The gateway's log. It needs `--coordinator-url` and the coordinator's `MINIBRAIN_GATEWAY_TOKEN`.
 - The load balancer's health check is `/readyz` on port 8100.
 
-Fix:
+**Fix:**
 
 - Start the gateway. One that restarts while the coordinator is down has no configuration until the coordinator is
   back, unless its home folder kept the last one.
@@ -108,7 +113,7 @@ Fix:
 A model is live but no engine for it runs or starts in its pool, so its calls get 503. Home shows "… is down: no
 machine is running it" or "… is waiting for a free port on gpu-01".
 
-Check:
+**Check:**
 
 - **Home › Health** names the model; its page says where it runs or what it waits for.
 - **Infrastructure › Machines**: does the pool have online machines, and is it used for serving
@@ -116,7 +121,7 @@ Check:
 - The worker's log on the pool's machines says why an engine did not start, such as a model that does not fit or a GPU
   in use ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
 
-Fix:
+**Fix:**
 
 - Start or approve a machine in the pool ([Add machines](../install/machines.md)), or move the model to a pool with
   room ([Move to another pool](../build/deployments.md#move-to-another-pool)).
@@ -128,7 +133,7 @@ Fix:
 Over 5% of one model's `/v1` calls ended in a 5xx over 5 minutes. The rule waits for at least 10 calls, so one failure
 on a quiet model does not fire it.
 
-Check:
+**Check:**
 
 - **Monitoring › Overview** shows the error rate; **Monitoring › Requests**, filtered by the model and **Server error
   (5xx)**, lists the calls with their response IDs, which JSON logs carry too
@@ -136,7 +141,7 @@ Check:
 - A 503 is a busy gateway (`overloaded`), an engine still starting, or no engine for the model
   ([Errors](../api/overview.md#errors)). A 500 is an engine error.
 
-Fix:
+**Fix:**
 
 - Busy gateways: add gateways or replicas ([Replicas](../build/deployments.md#replicas)), or raise
   `MINIBRAIN_GATEWAY_CONCURRENCY` where engines have room.
@@ -149,13 +154,13 @@ Fix:
 A model's p95 for answered `/v1` calls is over 30 seconds for 10 minutes. A streamed call counts until its last token,
 so a model that writes long answers is slow by this measure.
 
-Check:
+**Check:**
 
 - **Monitoring › Overview** shows p50 and p95 per model; **Monitoring › Requests** shows each call's latency and
   tokens. Long answers point at `max_tokens`; slow short answers point at the engine.
 - **Infrastructure › Machines** shows GPU load and memory in the model's pool.
 
-Fix:
+**Fix:**
 
 - Add replicas, or move the model to faster GPUs ([Deployments](../build/deployments.md)).
 - Have apps set `max_tokens` when they need short answers.
@@ -167,10 +172,10 @@ A disk the coordinator or a joined machine uses has less free than **Free disk b
 under the coordinator's home folder, or under `MINIBRAIN_HOME` on a worker. Downloads, training checkpoints and dataset
 versions fail when it fills.
 
-Check: **Home › Health** names the disk, such as "gpu-01's disk (/data) has only 6.2 GB free".
+**Check:** **Home › Health** names the disk, such as "gpu-01's disk (/data) has only 6.2 GB free".
 **Infrastructure › Storage** shows what uses each disk.
 
-Fix:
+**Fix:**
 
 - **Infrastructure › Storage › Free up space**, or delete models you no longer use.
 - Shorten **Settings › Storage › Job logs** retention.
@@ -184,13 +189,13 @@ through standalone gateways, and engines and jobs on other machines, are not aff
 bell: "minibrain is short of resources: CPU 98% for 7 min on coordinator-01. The UI and API may be slow. Using it:
 training Fast Orchid v6."
 
-Check:
+**Check:**
 
 - The notification names the cause and what runs on the coordinator. The coordinator's sheet, under
   **Infrastructure › Machines**, shows its CPU and memory over the last hour, and its jobs and engines.
 - `minibrain_coordinator_cpu_utilization_ratio` and `minibrain_coordinator_memory_utilization_ratio` show the trend.
 
-Fix:
+**Fix:**
 
 - Move training off the coordinator: join a machine to a training pool and set the coordinator's pool to serving only
   ([Pool use](../build/deployments.md#pool-use)).
@@ -202,13 +207,13 @@ Fix:
 Over 5 minutes, 5% of the coordinator's `GET /api` requests took more than 1 second to start answering. The coordinator
 times its own requests in memory; uploads, `/v1` and `/metrics` do not count.
 
-Check:
+**Check:**
 
 - `minibrain_coordinator_api_duration_p95_seconds` shows the trend. A busy machine is the usual cause: check
   `MinibrainCoordinatorBusy` first.
 - With Postgres, a slow or distant database slows every request.
 
-Fix:
+**Fix:**
 
 - Free the coordinator's machine as for [MinibrainCoordinatorBusy](#minibraincoordinatorbusy).
 - Move the database closer, or give it more resources.
@@ -220,11 +225,11 @@ Fix:
 A joined machine has not checked in for over 2 minutes, and the alert waits 5 more. Its engines are out of routing and
 its jobs go back to the queue. Drained machines do not count.
 
-Check: **Infrastructure › Machines** shows it as **Offline** and for how long; its sheet says how to fix it. On the
+**Check:** **Infrastructure › Machines** shows it as **Offline** and for how long; its sheet says how to fix it. On the
 machine, check that `minibrain worker` runs and reaches the coordinator
 ([Heartbeats and offline](../install/machine-health.md#heartbeats-and-offline)).
 
-Fix:
+**Fix:**
 
 - Start the worker, or fix the network to the coordinator ([Network](../install/machines.md#network)).
 - A machine gone for good: drain or remove it
@@ -235,7 +240,7 @@ Fix:
 A job that could start has waited over 30 minutes for a worker: no online worker in its pool takes that kind, every GPU
 there is in use, or the pool serves only.
 
-Check:
+**Check:**
 
 - **Jobs** shows what waits and where. A queued job's page says why per pool, such as "Pool gpu-01: needs 38 GB, 12 GB
   free (live model Fast Orchid v3 holds 24 GB)"
@@ -243,7 +248,7 @@ Check:
 - **Infrastructure › Machines**: are the pool's machines online, and is the pool used for training
   ([Pool use](../build/deployments.md#pool-use))?
 
-Fix:
+**Fix:**
 
 - Start or add machines in the pool, or let it take training under **Pool settings › Used for**.
 - Cancel jobs nobody needs.
@@ -254,10 +259,10 @@ Fix:
 A check of the audit chain found an edited, deleted or inserted event, and nobody has acknowledged the break. Home
 shows "Audit log integrity broken at #…" to Admins.
 
-Check: **Settings › Audit log › Audit integrity** lists it under **Breaks**; `minibrain audit verify` reports the first
-break ([Check the chain](audit.md#check-the-chain)).
+**Check:** **Settings › Audit log › Audit integrity** lists it under **Breaks**; `minibrain audit verify` reports the
+first break ([Check the chain](audit.md#check-the-chain)).
 
-Fix:
+**Fix:**
 
 1. Treat it as a security incident: compare the events with your SIEM's copy or an earlier export.
 2. Click **Acknowledge…** and write what you found and did. The alert clears and the break stays in the list

@@ -82,8 +82,6 @@ answers** switch is on, under **Request content** on the model's **Settings** ta
 - Builders change the switch. Each change is audited as `model.request_bodies`, before and after.
 - Kept inputs and answers let apps send feedback by response ID alone, feed distillation and live scoring, and show on
   the **Requests** tab to Builders and Admins.
-- They are stored in the database next to the request log and deleted with it. The database is not encrypted by
-  minibrain ([What is encrypted](encryption.md#what-is-encrypted)).
 - **Request inputs and answers** is the value new models and upstream routes start with, and the value for base models
   served directly.
 - **Lock for every model** makes every model and route follow it; their switches show the value and a change is
@@ -91,6 +89,11 @@ answers** switch is on, under **Request content** on the model's **Settings** ta
   `request_bodies_locked: false` is set beside it.
 - Gateways, standalone ones included, apply a change within a second.
 - While the lock holds them off, Playground chats are not saved.
+
+:::caution
+Kept inputs and answers are stored in the database next to the request log and deleted with it. The database is not
+encrypted by minibrain ([What is encrypted](encryption.md#what-is-encrypted)).
+:::
 
 ## API key expiry
 

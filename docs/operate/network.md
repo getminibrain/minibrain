@@ -6,8 +6,12 @@ sidebar:
 ---
 
 This page says which zone each part of minibrain belongs in, which ports to open, how other machines prove who they
-are, and what minibrain sends outside your network. Admins see and set the outbound side under
-**Settings › Network**.
+are, and what minibrain sends outside your network.
+
+:::note[At a glance]
+- Put a TLS proxy or load balancer in front of the coordinator and gateways: they serve plain HTTP.
+- Admins set what leaves the network under **Settings › Network**. The Network policy is Open by default.
+:::
 
 <img class="dark:sl-hidden" src="../assets/screenshots/security-light.webp" alt="Settings › Network: the Network policy at Open, Allowed hosts, Engine TLS on, and the hosts this install reaches with whether each is allowed">
 <img class="light:sl-hidden" src="../assets/screenshots/security-dark.webp" alt="Settings › Network: the Network policy at Open, Allowed hosts, Engine TLS on, and the hosts this install reaches with whether each is allowed">
@@ -85,11 +89,13 @@ The coordinator is a small certificate authority for engines. There are no certi
   `transformers` and llama.cpp run inside it.
 - Engines that listen on localhost, such as those on the coordinator's machine, use plain HTTP.
 
-#### Turning it off
+### Turn engine TLS off
 
+:::caution
 Turn **Engine TLS** off under **Settings › Network** only where the network between gateways and GPU machines already
 encrypts traffic, such as a service mesh with mutual TLS. Engines then serve plain HTTP, and prompts, answers and the
 engine call token cross that network in the clear.
+:::
 
 - Engines on other machines restart within about 10 seconds and load their model again.
 - The change is audited as `policy.update`. `policy.engine_tls: false` or `MINIBRAIN_POLICY_ENGINE_TLS=false` sets
@@ -107,11 +113,13 @@ No setting lets machines join unchecked. Steps: [Add machines](../install/machin
 | Machine credential, after approval | `mbm_` and 256 random bits, handed out once, saved in `<home>/worker/approval.json` (mode 0600) | SHA-256, bound to one pool and host | An Admin removes the machine. Rotating the pool token does not end it |
 | Engine token | Given by the worker to each engine it starts | Signed by the coordinator over the pool and the credential that admitted the worker | Its pool token is rotated or its machine removed (401) |
 
-- A worker started without a token asks to join with its host name, hardware and wanted pool, and prints a 6-character
-  code. The request waits under **Infrastructure › Machines › Waiting for approval** for 1 hour. An Admin checks the
-  code and approves it into a pool, or denies it.
-- At most 5 requests wait per address and 50 in all (429). A new request from the same host and address replaces the
-  older one.
+A worker started without a token asks to join with its host name, hardware and wanted pool, and prints a 6-character
+code. The request waits under **Infrastructure › Machines › Waiting for approval** for 1 hour. An Admin checks the
+code and approves it into a pool, or denies it. At most 5 requests wait per address and 50 in all (429). A new request
+from the same host and address replaces the older one.
+
+### What each credential reaches
+
 - Each credential works for its own pool only. Using it for another pool, or an approved credential from another host,
   answers 403.
 - An engine token can announce in its pool, read base weights and read adapters of models in its pool. It never gets
@@ -162,8 +170,11 @@ Installs with no outside access: [Air-gapped installs](../install/air-gapped.md)
 The host is checked against the Network policy when the source is added and on every read. Redirects are not followed.
 A host that resolves to loopback, a link-local address such as a cloud metadata service (169.254.169.254), or an
 unspecified, multicast or reserved address is always refused. Private addresses are allowed: internal APIs are what
-these sources are for. With Open, a Builder can reach any HTTPS host the coordinator can, so use Allowlist to limit
-them. The header value is encrypted under the master key and never returned by the API.
+these sources are for. The header value is encrypted under the master key and never returned by the API.
+
+:::caution
+With Open, a Builder can reach any HTTPS host the coordinator can, so use Allowlist to limit them.
+:::
 
 ### Reference models
 

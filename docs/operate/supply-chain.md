@@ -10,6 +10,11 @@ format, known-vulnerability and licence checks on every build, third-party notic
 with SLSA build provenance, the record of which workflow built each file. Each model version gets its own AI bill of
 materials.
 
+:::note[At a glance]
+- Check a release's signatures: [Verify a release](../install/verify-release.md).
+- A build fails on a known high or critical vulnerability that has a fix, and on a licence outside the policy.
+:::
+
 ## Software bills of materials
 
 Every release carries these files, each signed:

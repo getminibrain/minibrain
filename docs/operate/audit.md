@@ -9,6 +9,11 @@ The audit log records who changed what on the install, and when: sign-ins, accou
 keys, machines and encryption. Events are append-only and hash-chained, so an edit or a deletion shows. Admins read it
 under **Settings › Audit log**.
 
+:::note[At a glance]
+- `minibrain audit verify` checks the hash chain.
+- Every event is kept by default.
+:::
+
 <img class="dark:sl-hidden" src="../assets/screenshots/audit-log-light.webp" alt="Settings › Audit log: search and filters above the events, each with its time, actor, action and target">
 <img class="light:sl-hidden" src="../assets/screenshots/audit-log-dark.webp" alt="Settings › Audit log: search and filters above the events, each with its time, actor, action and target">
 
@@ -57,11 +62,14 @@ The leader coordinator seals new events about once a second. Each gets the next 
 event's hash (`prev_hash`) and its own `hash`: SHA-256 over its fields and that previous hash. The chain follows commit
 order and skips nothing.
 
-- It shows any edit, deletion or insertion inside the retained log, and deletions at either end.
-- It uses no key, so on its own it cannot show someone with database write access rewriting every hash from the event
-  they changed onwards. A copy kept elsewhere is the witness: the copy in your SIEM (your security team's log
-  system), or an earlier export, stops matching from the rewritten event on. Turn on
-  [SIEM export](#send-events-to-a-siem) for that reason.
+It shows any edit, deletion or insertion inside the retained log, and deletions at either end.
+
+:::caution
+The chain uses no key, so on its own it cannot show someone with database write access rewriting every hash from the
+event they changed onwards. A copy kept elsewhere is the witness: the copy in your SIEM (your security team's log
+system), or an earlier export, stops matching from the rewritten event on. Turn on
+[SIEM export](#send-events-to-a-siem) for that reason.
+:::
 
 ### Check the chain
 
@@ -106,9 +114,12 @@ so every export and SIEM message can be checked on its own.
 
 ## Retention
 
-**Audit log retention**, under **Settings › Audit log › Audit retention**, keeps every event by default. A number of
-days deletes older events for good; most standards (PCI DSS, SOC 2, ISO 27001) expect at least 365. Export first if you
-need a copy.
+**Audit log retention**, under **Settings › Audit log › Audit retention**, keeps every event by default.
+
+:::caution
+A number of days deletes older events for good; most standards (PCI DSS, SOC 2, ISO 27001) expect at least 365.
+Export first if you need a copy.
+:::
 
 The hourly prune keeps the chain checkable:
 

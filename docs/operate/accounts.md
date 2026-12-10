@@ -9,6 +9,11 @@ Everyone who opens the UI or calls `/api` signs in, on `localhost` too; accounts
 with API keys, and workers and engines use machine credentials ([How machines join](network.md#how-machines-join)).
 The first account is the admin made at install ([First admin](../install/first-admin.md)).
 
+:::note[At a glance]
+- Invite people under **Settings › Accounts**. Single sign-on and proxies are set in `minibrain.yaml`.
+- A session ends after 480 idle minutes or 168 hours by default.
+:::
+
 ## Ways to sign in
 
 | Source | People sign in with | Set up in |
@@ -48,7 +53,11 @@ Hover a row for its actions:
 |---|---|
 | **Edit** | Name, role and access groups |
 | **New password link** | A new 24-hour link for a password account |
-| **Turn off and sign out** | Ends every session and deletes the keys the person created. **Turn on** does not bring the keys back |
+| **Turn off and sign out** | Ends every session and deletes the keys the person created |
+
+:::caution
+**Turn on** does not bring back the keys that turning an account off deleted.
+:::
 
 Tick rows for **Change role**, **Turn off** and **Turn on** on many at once. Your own account, the last Admin and roles
 set in `minibrain.yaml` stay as they were, and the message names them.
@@ -106,32 +115,24 @@ Access groups decide which documents in a model's index a person reads
 
 ## Passwords
 
-- 12 to 1,024 characters, not only spaces, NFKC-normalised. No rules about mixing letters, digits or symbols, and no
-  forced changes: a long passphrase is the strongest choice, and pasting from a password manager works everywhere.
-- A new password is checked against a list of 10,000 common passwords that ships with minibrain, ignoring case. One
-  on the list is refused with "This password is too common". The check runs on the server and sends nothing anywhere,
-  so it works on air-gapped installs. The list is the most common entries of 12 characters or more from
-  [Pwdb-Public](https://github.com/ignis-sec/Pwdb-Public) (MIT licence). Single sign-on and proxy accounts have no
-  password in minibrain, so the check does not apply to them.
-- Stored as PBKDF2-HMAC-SHA256, 600,000 iterations, random 16-byte salt. An unknown account costs the same time as a
-  wrong password.
-- One client address gets 30 sign-in attempts in 5 minutes, then 429 until the oldest ages out. Failed single
-  sign-ons count too.
-- 10 wrong passwords for one account from one address within 15 minutes lock that account from that address for 15
-  minutes. Guessing from one place cannot lock an Admin out everywhere. A new password clears the lockouts.
-- The client address is the connecting peer, or what a [trusted proxy](#sign-in-through-a-reverse-proxy) forwards.
+| Rule | Value |
+|---|---|
+| Length | 12 to 1,024 characters, not only spaces, NFKC-normalised. No rules about mixing letters, digits or symbols, and no forced changes: a long passphrase is the strongest choice, and pasting from a password manager works everywhere |
+| Common passwords | A new password is checked against a list of 10,000 common passwords that ships with minibrain, ignoring case. One on the list is refused with "This password is too common". The check runs on the server and sends nothing anywhere, so it works on air-gapped installs. The list is the most common entries of 12 characters or more from [Pwdb-Public](https://github.com/ignis-sec/Pwdb-Public) (MIT licence). Single sign-on and proxy accounts have no password in minibrain, so the check does not apply to them |
+| Storage | PBKDF2-HMAC-SHA256, 600,000 iterations, random 16-byte salt. An unknown account costs the same time as a wrong password |
+| Rate limit | One client address gets 30 sign-in attempts in 5 minutes, then 429 until the oldest ages out. Failed single sign-ons count too |
+| Lockout | 10 wrong passwords for one account from one address within 15 minutes lock that account from that address for 15 minutes. Guessing from one place cannot lock an Admin out everywhere. A new password clears the lockouts |
+| Client address | The connecting peer, or what a [trusted proxy](#sign-in-through-a-reverse-proxy) forwards |
 
 ## Sessions
 
-- Signing in sets a random 256-bit token in an HttpOnly, SameSite=Lax cookie. The database keeps only its SHA-256.
-- **Sign-in idle timeout**: 480 minutes by default; 0 turns it off. **Session lifetime**: 168 hours by default, 1 to
-  2,160. Both are under **Settings › Sign-in › Roles and sessions**.
-- Signing out, a new password and turning an account off end its sessions at once.
-- The cookie is Secure when the request is HTTPS, a trusted proxy says it was (`X-Forwarded-Proto`), or the page's
-  origin is HTTPS. Plain HTTP on `localhost`, `127.0.0.1` or `::1` gets no Secure flag. Plain HTTP on any other address
-  does, so the browser keeps no session and the sign-in page says to use TLS or localhost.
-- Every state-changing `/api` call carries `X-CSRF-Token`, an HMAC-SHA256 of the session under a per-install key. The
-  UI adds it.
+| Part | How it works |
+|---|---|
+| Token | Signing in sets a random 256-bit token in an HttpOnly, SameSite=Lax cookie. The database keeps only its SHA-256 |
+| Timeouts | **Sign-in idle timeout**: 480 minutes by default; 0 turns it off. **Session lifetime**: 168 hours by default, 1 to 2,160. Both are under **Settings › Sign-in › Roles and sessions** |
+| End | Signing out, a new password and turning an account off end its sessions at once |
+| Secure flag | Set when the request is HTTPS, a trusted proxy says it was (`X-Forwarded-Proto`), or the page's origin is HTTPS. Plain HTTP on `localhost`, `127.0.0.1` or `::1` gets no Secure flag. Plain HTTP on any other address does, so the browser keeps no session and the sign-in page says to use TLS or localhost |
+| CSRF | Every state-changing `/api` call carries `X-CSRF-Token`, an HMAC-SHA256 of the session under a per-install key. The UI adds it |
 
 ## Your account
 
@@ -179,14 +180,17 @@ auth:
 
 - The email is taken only when the provider marks it verified. Without it the person signs in with no email, and
   `auth.admins` emails do not match them.
-- `trust_email: true` is for providers that do not send `email_verified`, such as Entra ID. Turn it on only when people
-  cannot set their own email: anyone who can set theirs to an `auth.admins` address becomes an Admin. The first start
-  after it changes records `auth.trust_email` in the [audit log](audit.md).
 - A group change at the provider takes effect at the person's next sign-in; a role change is audited as
   `account.provider_role` ([Sign-in events](audit.md#sign-in-events)).
 - Signing out ends the minibrain session only. On shared computers, sign out at the provider too.
 - A wrong `issuer` or client secret shows "The identity provider's settings do not match this install"; the server
   log says which. A wrong client ID or redirect URI stops at the provider's own error page.
+
+:::caution
+`trust_email: true` is for providers that do not send `email_verified`, such as Entra ID. Turn it on only when people
+cannot set their own email: anyone who can set theirs to an `auth.admins` address becomes an Admin. The first start
+after it changes records `auth.trust_email` in the [audit log](audit.md).
+:::
 
 minibrain uses the authorisation code flow with PKCE (S256). State, nonce and verifier sit in a signed, HttpOnly
 cookie for 10 minutes. The ID token's issuer, audience, expiry, nonce and signature are checked against the provider's
@@ -267,9 +271,13 @@ auth:
   rename them.
 - The headers count only from the addresses or networks in `addresses`, which cannot be empty, and are ignored from
   anywhere else. So do `X-Forwarded-For` and `X-Forwarded-Proto`.
-- List the address minibrain sees the proxy connect from; the access log shows it. Anything else that connects from a
-  listed address can set the headers too, so run minibrain where only the proxy reaches it.
+- List the address minibrain sees the proxy connect from; the access log shows it.
 - People sign out at the proxy, such as oauth2-proxy's `/oauth2/sign_out`; minibrain shows no **Sign out** for them.
+
+:::caution
+Anything else that connects from a listed address can set the headers too, so run minibrain where only the proxy
+reaches it.
+:::
 
 oauth2-proxy sends all four headers with `--pass-user-headers` (on by default). Its `keycloak-oidc` provider adds
 Keycloak roles to the groups as `role:<name>`, which `auth.roles` maps too.

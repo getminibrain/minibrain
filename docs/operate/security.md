@@ -48,15 +48,13 @@ answers the questions a security review asks, each with the page that holds the 
 
 ## What minibrain leaves to you
 
-- **TLS at the edge.** The coordinator and gateways serve plain HTTP: put a TLS proxy or load balancer in front of them.
-- **Database encryption.** minibrain does not encrypt SQLite or Postgres: use an encrypted volume or your database's
-  storage encryption ([What is encrypted](encryption.md#what-is-encrypted)).
-- **Working copies on GPU machines.** Workers, engines and gateways keep plain copies of what they pull: put those
-  folders on an encrypted volume ([Workers, engines and gateways](encryption.md#workers-engines-and-gateways)).
-- **SAML.** minibrain speaks OpenID Connect only; a SAML provider goes through a broker
-  ([SAML providers](accounts.md#saml-providers)).
-- **A validated FIPS mode.** The algorithms are FIPS-approved, but a mode with validated modules is not part of this
-  release.
+| Left to you | What to do |
+|---|---|
+| TLS at the edge | The coordinator and gateways serve plain HTTP: put a TLS proxy or load balancer in front of them |
+| Database encryption | minibrain does not encrypt SQLite or Postgres: use an encrypted volume or your database's storage encryption ([What is encrypted](encryption.md#what-is-encrypted)) |
+| Working copies on GPU machines | Workers, engines and gateways keep plain copies of what they pull: put those folders on an encrypted volume ([Workers, engines and gateways](encryption.md#workers-engines-and-gateways)) |
+| SAML | minibrain speaks OpenID Connect only; a SAML provider goes through a broker ([SAML providers](accounts.md#saml-providers)) |
+| A validated FIPS mode | The algorithms are FIPS-approved, but a mode with validated modules is not part of this release |
 
 Report a vulnerability in private, on
 [GitHub](https://github.com/getminibrain/minibrain/security/advisories/new).
