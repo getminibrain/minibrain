@@ -55,14 +55,19 @@ Every step, with what you see after each: [Quickstart](quickstart.md).
 
 ## How it works
 
-[Data](../build/data.md) → [baseline, v0](../build/evaluation.md) → [train](../build/training.md) →
-[score against v0](../build/evaluation.md) → [deploy](../build/deployments.md) → [feedback](../build/feedback.md), and
-round again.
+Every model improves in the same loop, and every version is scored on the same held-out rows, so versions compare
+fairly.
 
-Version 0 is the base model with instructions and no training, scored on held-out rows no version trains on. You train
-only when that baseline falls short, and each new version is compared with it on the same rows. Weights, data, scores
-and logs stay on your machines, and every trained version exports as safetensors. The terms are defined in
-[Concepts](concepts.md).
+<ol class="docs-steps not-content">
+<li><a href="../build/data.md"><strong>Add data</strong></a><span>Upload a file or read rows from a database. Held-out rows are set aside: no version trains on them.</span></li>
+<li><a href="../build/evaluation.md"><strong>Read the baseline</strong></a><span>Version 0 is the base model with your instructions and no training, scored on the held-out rows.</span></li>
+<li><a href="../build/training.md"><strong>Train when it pays</strong></a><span>If v0 falls short, train. The new version is scored on the same rows and shown against v0, such as <code>+18.0 pts vs v0</code>.</span></li>
+<li><a href="../build/deployments.md"><strong>Deploy the best</strong></a><span>Its API name answers with that version. Earlier versions stay callable as <code>name@N</code>.</span></li>
+<li><a href="../build/feedback.md"><strong>Improve from use</strong></a><span>Reviewed feedback and new rows feed the next version, and the loop starts again.</span></li>
+</ol>
+
+Weights, data, scores and logs stay on your machines, and every trained version exports as safetensors. The terms are
+defined in [Concepts](concepts.md).
 
 ## Already use OpenAI?
 
