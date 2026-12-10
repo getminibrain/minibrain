@@ -123,7 +123,8 @@ from the same host and address replaces the older one.
 - Each credential works for its own pool only. Using it for another pool, or an approved credential from another host,
   answers 403.
 - An engine token can announce in its pool, read base weights and read adapters of models in its pool. It never gets
-  the gateway token, whose configuration carries routes and API key digests.
+  the gateway token, whose configuration carries routes and API key digests. An engine's report marks a model as
+  unable to load, or loaded again, only for a model deployed in, or asked for in, its own pool.
 - A worker downloads only what its jobs need: the dataset version, adapter and base model named in a running job leased
   to a worker of the same pool. Anything else answers 403, including the same job's inputs after its lease ends.
 - The worker `minibrain serve` starts beside the coordinator joins only the `local` pool, which takes no other machine.

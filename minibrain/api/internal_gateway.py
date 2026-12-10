@@ -183,15 +183,18 @@ def register_engine(
 ) -> EngineRegistered:
     if caller is not None:
         admit(session, caller, body.pool, body.host, ENGINE, address_of(request))
+    serves = caller is None or body.base_model in placed_keys(session, caller.pool, request.app.state.demand)
     replica = record_engine(session, EngineReport(**body.model_dump(exclude=ENGINE_EXTRAS)))
     if body.metrics is not None:
         metrics.record(node_id(body.pool, body.host), body.metrics)
     if body.state == FAILED:
-        record_load_failure(session, body.base_model, body.code, body.error, body.host)
+        if serves:
+            record_load_failure(session, body.base_model, body.code, body.error, body.host)
         note_failure(session, store, replica, reason_of(body.code), body.error, tail=body.tail, log=body.log)
     elif body.state == "ready":
-        record_loaded(session, body.base_model)
-        touch(session, body.base_model)
+        if serves:
+            record_loaded(session, body.base_model)
+            touch(session, body.base_model)
         clear_failure(session, store, replica)
     restart = take_restart(replica)
     session.commit()
@@ -314,8 +317,12 @@ def retrieve(body: RetrieveBody, request: Request) -> Retrieved:
     return Retrieved(hits=[hit_dict(hit) for hit in hits])
 
 
+def placed_keys(session: Session, pool: str, demand: Demand) -> set[str]:
+    return {key for _, key, where in deployments(session) if where == pool} | demand.placed(pool)
+
+
 def pool_bases(session: Session, pool: str, demand: Demand) -> set[str]:
-    placed = {key for _, key, where in deployments(session) if where == pool} | demand.placed(pool)
+    placed = placed_keys(session, pool, demand)
     return placed | {replica.base_model for replica in live_engines(session) if replica.pool == pool}
 
 
