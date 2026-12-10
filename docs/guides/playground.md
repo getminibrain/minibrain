@@ -14,8 +14,8 @@ open **Playground** in the sidebar.
 
 ## Chat with a model
 
-1. Pick a model in the picker beside the message box: **Your models**, each by its live version and its ready versions
-   ("Support triage · v2"), then **Base models**.
+1. Pick a model in the picker at the foot of the message box: **Your models**, each by its live version and its
+   ready versions ("Support triage · v2"), then **Base models**.
 2. Type a message and press Enter.
 
 The answer streams in. Under it: the model, the time it took, tokens in and out, the finish reason and a copy button.
@@ -67,19 +67,19 @@ Functions are tools the model may call. The Playground runs none itself: you typ
 4. Send a message. When the model calls a function, type its output in **Tool result** and click **Send result**.
 
 The model carries on once every call in its answer has a result. The base's chat template needs a tool-call format
-minibrain reads: Qwen, Qwen3 Coder, Hermes, Granite 4.2, Nemotron 3.5, GLM-4.5 and later, Llama 3.1 and later, Mistral
-and gpt-oss ([Tool calling](../api/tool-calling.md)).
+minibrain reads, as Qwen, Llama 3.1 to 3.3 and gpt-oss have. Every family:
+[Models that call tools](../api/tool-calling.md#models-that-call-tools).
 
 ## Presets
 
-A preset keeps every setting in the panel, not the model, under a name. Presets are yours alone.
+A preset keeps every setting in the panel under a name. It does not keep the model. Presets are yours alone.
 
-- **Save as preset** names the current settings. **Load it when the Playground opens** makes it the default; one
-  preset at a time is.
+- **Save as preset** names the current settings. **Load it when the Playground opens** makes it the default; only
+  one preset is the default at a time.
 - Pick a preset to load it. A change afterwards shows **Unsaved changes** with **Revert** and **Save**.
 - The "…" menu beside the list has **Save as new preset**, **Rename**, **Load by default** and **Delete**.
 
-API: `GET` and `POST /api/playground/presets`, `PUT` and `DELETE /api/playground/presets/{id}`.
+API: `GET` and `POST /api/playground/presets`, `PUT` and `DELETE /api/playground/presets/{preset_id}`.
 
 ## Recent chats
 
@@ -89,7 +89,7 @@ its model, settings and preset; `/playground?chat=N` opens it too. Its "…" men
 - Names and conversations are encrypted with the install's master key. No one else can open them, an Admin included
   ([What is encrypted](../security/encryption.md#what-is-encrypted)).
 - A chat with no new message for **Log retention**, 30 days by default, is deleted with the request logs.
-- No chat is saved while an admin keeps request content off for every model
+- No chat is saved while an Admin keeps request content off for every model
   ([Request logs](../security/policies.md#request-logs)).
 - A chat over 1,000 turns or about 4 MB is not saved: start a new one.
 
@@ -101,11 +101,11 @@ Any base on the install can be tried before building on it, deployed or not.
 
 - On **Models**, a base's "…" menu has **Try it**; a model page has **Use › Playground**, and a version page
   **Try in Playground**.
-- The first message starts an engine, which can take a while for a large model; it stops after 15 idle minutes, and
-  nothing is deployed. It starts on the pool **Automatic** would deploy to: `local` when the model fits there,
-  otherwise the serving pool with the most memory left ([Pools](deployments.md#pools)).
-- A model loaded for trying never takes a GPU from a live model: it stops and says "Waiting for a free GPU" until one
-  frees up.
+- The first message starts an engine, which can take a while for a large model. The engine stops after 15 idle
+  minutes, and nothing is deployed. It starts on the pool **Automatic** would deploy to: `local` when the model fits
+  there, otherwise the serving pool with the most memory left ([Pools](deployments.md#pools)).
+- A model loaded for trying never takes a GPU from a live model. When a live model needs its GPU, it stops and says
+  "Waiting for a free GPU" until one frees up.
 - **Deploy…**, in the header, keeps a model running for your apps.
 
 From a script, `POST /api/models/{name}/test` with `{"text": "…", "max_tokens": 128}` (up to 1,024) sends one prompt

@@ -5,18 +5,19 @@ sidebar:
   order: 3
 ---
 
-A custom model is a base model with your data, instructions and graders, answering under one API name. Each prompt
-change or training run makes a version; one version is live at a time. To create one:
-[Your first model](../get-started/first-model.md#3-add-the-model). To make versions: [Train a version](training.md).
+A custom model is a base model with your data, instructions and graders, the checks that score its answers. It
+answers under one API name. Each prompt change or training run makes a version, and one version is live at a time.
+To create one: [Your first model](../get-started/first-model.md#3-add-the-model). To make versions:
+[Train a version](training.md).
 
-Viewers read everything on this page. Changes need the Builder role; deleting a base model needs Admin.
+Viewers read everything on this page. Changes need the Builder role; deleting a base model needs the Admin role.
 
 ## The Models list
 
 **Models** lists **Your models**, then **Base models**, one row each; a base's formats share its row.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/models-list-light.webp" alt="Models: Travel desk, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the Qwen3 0.6B base">
-<img class="light:sl-hidden" src="../assets/screenshots/models-list-dark.webp" alt="Models: Travel desk, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the Qwen3 0.6B base">
+<img class="dark:sl-hidden" src="../assets/screenshots/models-list-light.webp" alt="Models: Travel desk, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the base models Granite Embedding 30M English and Qwen3 0.6B">
+<img class="light:sl-hidden" src="../assets/screenshots/models-list-dark.webp" alt="Models: Travel desk, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the base models Granite Embedding 30M English and Qwen3 0.6B">
 
 | Column | Shows |
 |---|---|
@@ -34,10 +35,16 @@ API names, bases, tags and versions: `v3` finds version 3.
 
 ### View options
 
-**View options**, right of the search, has **Filter** (**Status**, **Kind**, **Base model**), **Sort** (**Needs
-attention first**, the default, **Name**, **Score**, **Requests**, **Recently updated**) and **Display** (**Show
-versions**, **Columns**). Cost / 1M tokens and p95 are off by default. Filters and sort are kept in the page address;
-display choices and column widths are kept by the browser. **Reset to default** clears all three.
+**View options**, the button at the right of the column headings, has three groups:
+
+| Group | Options |
+|---|---|
+| **Filter** | **Status**, **Kind**, **Base model** |
+| **Sort** | **Needs attention first** (the default), **Name**, **Score**, **Requests**, **Recently updated** |
+| **Display** | **Show versions**, **Columns**. Cost / 1M tokens and p95 are off by default |
+
+Filters and sort are kept in the page address. Display choices and column widths are kept by the browser. **Reset to
+default** clears all three.
 
 ### Versions and formats
 
@@ -101,7 +108,7 @@ link opens every event ([Audit log](../security/audit.md)). API: `GET /api/model
 
 A free-text model whose data turns out to hold labels can become a classifier. Labels here means 2 to 256 distinct
 answers, each one line of up to 100 characters, with at least twice as many rows as answers. A Builder then sees
-"Answers look like labels: … Restrict answers to these?" above the tabs:
+"Answers look like labels: … Restrict answers to these?" under the tabs:
 
 - **Restrict answers** makes it a classifier on those labels and scores a prompt-only version with them. A model that
   has been live asks first, since apps may rely on free text.
@@ -142,21 +149,27 @@ API: `GET /api/models/{name}/versions`, `POST …/versions/{number}/retry`, `DEL
 - The API name comes from the name: lowercase letters, numbers and dashes, up to 48 characters. A taken one gets the
   next free suffix, `support-triage-2`. Renaming never changes it.
 - A deleted model's API name stays reserved. Calls to it get `404`, "support-triage was deleted on 2026-11-30".
-- Click a model's avatar, or **Settings › General › Avatar › Change**, to pick a style, a shape and a colour.
+- Click a model's avatar, or **General › Avatar › Change** on its **Settings** tab, to pick a style, a shape and a
+  colour.
 
 API: `GET /api/models/name?name=…` previews an API name; `POST /api/models` takes an `api_name`, and a taken one
 answers `409`.
 
 ## Duplicate a model
 
-**Duplicate**, in the row's "…" menu or **Settings › Base and copies**, asks for a name. The copy gets the same
-base, avatar, answers, instructions, graders, judge, deploy rule, tags and dataset; its own v0, scored at once; and
-v1, a copy of the source's live version (or newest ready one) with its scores, marked **Copied from**. Nothing is
-deployed and no keys are copied. API: `POST /api/models/{name}/duplicate` with `{"name": "…"}`.
+**Duplicate**, in the row's "…" menu or under **Base and copies** on the model's **Settings** tab, asks for a name.
+The copy gets:
+
+- the same base, avatar, answers, instructions, graders, judge, deploy rule, tags and dataset;
+- its own v0, scored at once;
+- v1, a copy of the source's live version (or its newest ready one) with its scores, marked **Copied from**.
+
+Nothing is deployed and no keys are copied. API: `POST /api/models/{name}/duplicate` with `{"name": "…"}`.
 
 ## Delete a model
 
-1. Pick **Delete model and all versions** in the row's "…" menu, or **Settings › Danger zone › Delete model**.
+1. Pick **Delete model and all versions** in the row's "…" menu, or **Danger zone › Delete model** on the model's
+   **Settings** tab.
 2. The dialog lists every version, data link, score and API key that goes. A live model needs **Undeploy … first**
    ticked; running jobs are listed to cancel, and their work is lost.
 3. Click **Delete 1 model**, or **Undeploy and delete 1 model** for a live one.

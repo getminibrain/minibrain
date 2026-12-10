@@ -5,9 +5,10 @@ sidebar:
   order: 6
 ---
 
-Every version of a custom model is scored on rows it never trained on, by the model's graders, before it can be
-deployed. v0 is scored as soon as there are rows to score it on, and each trained version when its run ends, so any two
-versions compare. Scores are on the model's **Evaluation** tab and on the **Evaluations** page.
+Every version of a custom model is scored on rows it never trained on, by the model's graders: checks, such as
+Label accuracy, that mark each answer. v0 is scored as soon as there are rows to score it on, and each trained
+version when its run ends, so any two versions compare. The scores decide what can be deployed. They are on the
+model's **Evaluation** tab and on the **Evaluations** page.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/evaluations-light.webp" alt="The Evaluations page with one row per model: its measure, the live version and its score, and for a model with nothing live its latest candidate's score, deploy rule result, status and Deploy button">
 <img class="light:sl-hidden" src="../assets/screenshots/evaluations-dark.webp" alt="The Evaluations page with one row per model: its measure, the live version and its score, and for a model with nothing live its latest candidate's score, deploy rule result, status and Deploy button">
@@ -25,16 +26,18 @@ versions compare. Scores are on the model's **Evaluation** tab and on the **Eval
 
 Click a version for its details:
 
-- The [headline](#the-headline), with this version, v0 and the best reference model side by side, then the held-out
-  score, **vs live**, **Data vs live**, **Test set**, **Invalid answers** (outside the labels or schema), **p50** and
-  **p95** latency, **GPU time / 1M tokens** and, when the pool has a price, **Cost / 1M tokens**.
+- The [headline](#the-headline), with this version, v0 and the best reference model side by side.
+- **Quality**: the held-out score, **vs live**, **Data vs live**, **Test set** and **Invalid answers** (outside the
+  labels or schema).
+- **Speed and cost**: **p50** and **p95** latency, **GPU time / 1M tokens** and, when the pool has a price,
+  **Cost / 1M tokens**.
 - Each grader's score, and **Can it go live?** with each check of the deploy rule.
 - Per task: recall and precision per label for a classifier, each field's share right for an extractor, each rewrite,
   query or answer beside the expected one for the others.
 - **Mistakes**: up to 20 held-out rows it got wrong. Then **Model details**, **Model card** and **Deploy vN**.
 
 Latency is measured on the test set, one request at a time. GPU time per 1M tokens is measured on the held-out rows,
-in batches. An admin sets each pool's price per hour under **Settings › Compute › Compute prices** to turn it into a
+in batches. An Admin sets each pool's price per hour under **Settings › Compute › Compute prices** to turn it into a
 cost ([Compute, memory and cost](training.md#compute-memory-and-cost)).
 
 ## The Evaluation tab
@@ -52,7 +55,9 @@ A model's **Evaluation** tab has:
 ## The target score
 
 The target is the score that is good enough: what the main metric should reach on the held-out rows and the golden
-set.
+set, the model's [test examples](#the-golden-set).
+
+Needs: the Builder role.
 
 1. On the **Evaluation** tab, click the pencil beside **How it's scored › Target**.
 2. Enter the score, such as 85%. Keep **Deploy only versions that meet it** on to make the deploy rule require it.
@@ -107,7 +112,7 @@ What it guarantees:
 
 - **Every version is scored on it.** Its examples join the held-out rows of every version.
 - **No version trains on it.** A run leaves out any dataset row with the same input, ignoring case and spacing, and
-  few-shot examples never come from it. A version trained before an example joined may have seen it.
+  the example rows in a prompt never come from it. A version trained before an example joined may have seen it.
 - **It is versioned.** Each change makes a new golden set version, and each version records the one it was scored
   on. When they differ, **How it's scored › Tested on** names the versions to **Score them again**.
 

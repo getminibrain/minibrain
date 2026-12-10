@@ -6,7 +6,7 @@ sidebar:
 ---
 
 Feedback is how a model gets better on the answers it gets wrong. People mark answers right or wrong, in the
-Playground or from your app; a reviewer accepts, edits or rejects each one; the accepted answers join the data of the
+Playground or from your app. A reviewer accepts, edits or rejects each one. The accepted answers join the data of the
 model's next version. Feedback is collected for custom models only.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/feedback-review-light.webp" alt="Review feedback on Travel desk: the input, the model's answer book_flight marked wrong, the suggested answer lost_luggage and the sender's comment, then Accept as book_flight (model) or book_hotel (often confused), Other…, Accept, Edit answer, Reject and Skip, each with its key">
@@ -36,8 +36,9 @@ Apps send ratings and corrections with `POST /v1/feedback` and the `id` of the a
 ([Send feedback on an answer](../api/chat-completions.md#send-feedback-on-an-answer)). The model's **Use › Connect**
 dialog has a ready call under "Rate answers from your app; corrections become training data".
 
-- The app sends the user's message as `input`, unless the model keeps request inputs and answers: **Keep request
-  inputs and answers** on the model's **Settings** tab ([Request logs](../security/policies.md#request-logs)).
+- The app sends the user's message as `input`, unless the model keeps request inputs and answers. The switch is
+  **Keep request inputs and answers** on the model's **Settings** tab
+  ([Request logs](../security/policies.md#request-logs)).
 - **Monitoring › Requests** marks rated requests in its **Feedback** column; a request's details list its feedback,
   with **Open review** for Builders.
 - Through a standalone gateway, feedback sent while the coordinator is unreachable gets a 503 and is not stored: send

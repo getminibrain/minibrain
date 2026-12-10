@@ -21,8 +21,8 @@ Needs: the Builder role, and a ready version that meets the model's [deploy rule
 3. **Replicas**: 1 unless you need more.
 4. Click **Deploy vN**.
 
-The model's status, right of its tabs, reads **Deployed vN on local** once it answers. A version with no score
-deploys too, unless the deploy rule needs one.
+The model's status, under its name, reads **Deployed vN on local** once it answers. A version with no score deploys
+too, unless the deploy rule needs one.
 
 **Deploy vN** on a version's page, or on an **Evaluations** row, does the same for that version. A base model deploys
 the same way under its own API name, from its "…" menu in **Models**.
@@ -63,7 +63,8 @@ A pool is a named group of machines. `minibrain serve` is the pool `local`; othe
 ## Replicas
 
 A model runs at most one replica per online machine of its pool where it fits. The **Replicas** row says how many
-fit; asking for more is refused. Change replicas on a live model under **Settings › Deployment › Replicas**.
+fit; asking for more is refused. Change replicas on a live model under **Deployment › Replicas** on its **Settings**
+tab.
 
 Start the pool's machines with `--zone` and replicas spread over zones, so losing one zone leaves the model up
 ([Zones](../install/machines.md#zones)).
@@ -104,7 +105,7 @@ Gateways spread each model's requests over its replicas. Nothing to configure:
 | Health | Ready replicas first, then loading ones. A failed request or health check takes a replica out for 10 seconds |
 | Zone | Among ready replicas, the gateway's own zone first, when machines and gateways run with `--zone` |
 | Least busy | New work goes to the replica with the fewest requests in flight |
-| Sticky | By adapter, so it stays loaded; by prompt prefix for base models, so the KV cache is reused |
+| Sticky | By adapter (a version's trained weights), so it stays loaded; by prompt prefix for base models, so the engine reuses its KV cache, the prefix it has already read |
 | Overflow | A sticky replica with 4 requests in flight hands new ones to a less busy replica |
 | Failover | A failed request is tried on another replica at once |
 
@@ -113,8 +114,8 @@ A deployed name goes only to its own pool. `NAME@N` and the Playground use any r
 
 ## Undeploy
 
-**Settings › Deployment › Undeploy** takes the model off its pool. Calls to its name fail at once; its versions and
-keys stay, and `NAME@N` still answers.
+**Undeploy**, in the model's header or under **Deployment** on its **Settings** tab, takes the model off its pool.
+Calls to its name fail at once; its versions and keys stay, and `NAME@N` still answers.
 
 ## Delete a version
 

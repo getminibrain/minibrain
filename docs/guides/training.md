@@ -46,7 +46,7 @@ Every trained version is compared with it.
 - Try instructions first: the method **Instructions only** saves new instructions as a prompt-only version
   (**Create vN**), scored in a minute.
 - Train when the best prompt-only version misses the [deploy rule](evaluation.md#the-deploy-rule) or the target. On
-  unchanged data a trained version is scored on v0's rows, so "+18 vs v0" is what training added.
+  unchanged data a trained version is scored on v0's rows, so "+18.0 pts vs v0" is what training added.
 - With fewer than 50 held-out rows, one row moves the score by several points, and the Train page warns. Add rows
   first.
 
@@ -80,9 +80,9 @@ DPO and GRPO can **Start from** a ready LoRA version, such as the live SFT one, 
 
 1. **Train vN** creates version N and a training job. The dataset cannot change or be deleted while the run lasts.
 2. A worker takes the job, fetches the dataset version and the base, and plans how the run fits its memory.
-3. It trains with TRL and PEFT. The loss is on the answer only; the prompt is built exactly as serving builds it.
-   DPO's reference is the base, or the version it started from. GRPO answers each prompt at temperature 1 and turns
-   each grader's score into a reward.
+3. It trains with Hugging Face's TRL and PEFT libraries. The loss is on the answer only; the prompt is built exactly
+   as serving builds it. DPO's reference is the base, or the version it started from. GRPO answers each prompt at
+   temperature 1 and turns each grader's score into a reward.
 4. The result is stored with the version, each file hashed with SHA-256: a LoRA adapter on every linear layer, or
    full weights in the base's precision.
 5. The version is scored on the held-out rows and the test set ([Evaluation](evaluation.md)), then reads **Ready**.
@@ -94,11 +94,12 @@ A model answers best on the prompt it was trained on, so each training row start
 the engine for the same conversation: instructions, examples, earlier turns and the base's chat template with its
 settings, such as thinking off. Then come the answer and the template's end of turn.
 
-Some templates lay out the prompt differently from history, and training follows serving:
+Some chat templates lay out a prompt that awaits an answer differently from a finished conversation. Training
+follows serving:
 
 - Gemma 4 opens an empty thought before the answer; training keeps it.
 - Mistral 7B v0.3 and Mistral Nemo show the instructions only on the last user turn; training keeps them there.
-- DeepSeek-R1 distills and OLMo 3 Think open a thought; training closes it with `</think>` before the answer.
+- DeepSeek-R1 distills and Olmo 3 Think open a thought; training closes it with `</think>` before the answer.
 
 minibrain's tests check every catalogue base whose template downloads without a licence (Llama 3 and Gemma 2 and 3
 need one) on transformers, MLX, llama.cpp, SGLang and vLLM. A [rebase](models.md#rebase-onto-a-newer-base) runs the
@@ -109,7 +110,7 @@ a version trained without them answers a prompt it was not trained on. `tool_cho
 
 ### Multimodal bases
 
-Gemma 4 and Gemma 3 from 4B up load with image or audio encoders. minibrain trains and serves them on text: the
+Gemma 4, and Gemma 3 from 4B up, load with image or audio encoders. minibrain trains and serves them on text: the
 adapter covers the language model's linear layers, and the encoders stay as they are. The encoders still load, so the
 memory plan counts them. Requests with images or audio are refused ([Chat completions](../api/chat-completions.md)).
 
@@ -136,7 +137,7 @@ against the plan, and where it runs: pool, machine and GPU.
 
 A training job's page has two panels once the run starts:
 
-- **Compute**: the pool, machine and GPU (such as "rack · gpu-01 · GPU 2"), elapsed time, time left, finish time,
+- **Compute**: the pool, machine and GPU (such as "gpu-a10 · gpu-01 · GPU 2"), elapsed time, time left, finish time,
   GPU-hours and cost. Elapsed time counts every attempt and leaves out time paused.
 - **GPU memory**: use now against the plan, such as "31.2 GB of 34.0 GB planned", with a chart of the last hour,
   measured about every 15 seconds. Above the plan it turns amber: the run may run out of memory. Apple GPUs and CPUs
@@ -159,7 +160,7 @@ free memory on the roomiest GPU, the memory the job needs, the jobs ahead and wh
 | No online worker takes this kind of job | The pool's workers were started for other kinds of jobs |
 | Used for serving only | The pool no longer takes training ([Pool use](deployments.md#pool-use)) |
 
-The version page repeats the line for the closest pool, such as "Waiting for a GPU in pool gpu-a100 · 1 job ahead".
+The version page repeats the line for the closest pool, such as "Waiting for a GPU in pool gpu-a10 · 1 job ahead".
 
 ## Pause, cancel and retry
 
@@ -174,9 +175,11 @@ The version page repeats the line for the closest pool, such as "Waiting for a G
 Each of these is audited; the MCP tools `pause_job` and `resume_job` do the same.
 
 An attempt that fails for a reason worth retrying, such as running out of memory, a crash or a restarted worker, runs
-again, up to 3 attempts. Checkpoints are saved every 50 steps and at least every 10 minutes; a retry continues from the
-last one on the machine that saved it, waiting up to 5 minutes for that machine before any machine starts it from
-step 1. An attempt that runs past 24 hours fails and is not retried.
+again, up to 3 attempts. An attempt that runs past 24 hours fails and is not retried.
+
+Checkpoints are saved every 50 steps and at least every 10 minutes. A retry continues from the last checkpoint, on
+the machine that saved it. When that machine does not take the job within 5 minutes, any machine starts it again
+from step 1.
 
 ## What a version keeps
 
@@ -193,18 +196,20 @@ step 1. An attempt that runs past 24 hours fails and is not retried.
 The version's **Model card** puts this on one page, as Markdown or JSON, beside an AI bill of materials
 ([Supply chain](../security/supply-chain.md)).
 
-**Export…**, in the version's menu, downloads the adapter, which loads on the same base in minibrain, vLLM or PEFT, or
-the merged model, the base with the adapter folded in, as safetensors. A full fine-tuned version exports its own
-weights.
+**Export…**, in the version's menu, downloads safetensors files: either the adapter, which loads on the same base in
+minibrain, vLLM or PEFT, or the merged model, which is the base with the adapter folded in. A full fine-tuned version
+exports its own weights.
 
 A full fine-tuned version serves on its own engine and holds a GPU's worth of memory of its own, where LoRA versions
 share their base's engine ([Engines](../reference/how-serving-works.md#engines)).
 
 ## Train on a new base
 
-**Settings › Base and copies › Switch base** moves a model to another base. Its next version there is a prompt-only
-version, scored at once; train from it as above. The live version keeps serving on the old base until a version on the
-new one is deployed; after that, versions made on the old base stay as history and cannot be deployed. A model on a
-quantized base shows **Move to** its full-precision format instead.
+**Switch base**, under **Base and copies** on the model's **Settings** tab, moves a model to another base. Its next
+version there is a prompt-only version, scored at once; train from it as above.
+
+The live version keeps serving on the old base until a version on the new one is deployed. After that, versions made
+on the old base stay as history and cannot be deployed. A model on a quantized base shows **Move to** its
+full-precision format instead.
 
 To move many models at once and compare each with its live version: [Rebase](models.md#rebase-onto-a-newer-base).

@@ -77,10 +77,11 @@ it. The model's **Overview** shows the same four figures under **Usage**.
 
 Request logs hold no content: only time, model, version, key, status, latency, tokens, finish reason and response ID.
 A call's last user message and the answer are kept only for models whose **Keep request inputs and answers** switch is
-on, under **Request content** on the model's **Settings** tab (Builder role).
+on. A Builder sets it under **Request content** on the model's **Settings** tab.
 
-- New models start with **Settings › Request logs › Request inputs and answers**, off by default, which base models
-  served directly also follow. **Lock for every model** there makes every model follow it.
+- A new model starts with the install's default, **Settings › Request logs › Request inputs and answers**, which is
+  off. Base models served directly follow that default too. **Lock for every model** there makes every model follow
+  it.
 - Click a request to read them, as **Input, the last user message** and **Answer**. Builders and Admins see them; a
   Viewer sees only that they are kept.
 - [Live scoring](#live-scoring) needs them.
@@ -91,7 +92,7 @@ What they are used for: [Request logs](../security/policies.md#request-logs).
 ## Live scoring
 
 Held-out scores say how a version did before it went live; live scoring says how it does now. On the model's
-**Monitoring** tab, **Live score** has a menu (Builder role) to score 1%, 5%, 10%, 25% or 100% of live answers, or
+**Monitoring** tab, **Live score** has a menu, for Builders, to score 1%, 5%, 10%, 25% or 100% of live answers, or
 none. It is off by default.
 
 - It needs **Keep request inputs and answers**: it cannot be turned on without it, and stops while it is off.
@@ -130,8 +131,8 @@ and [Health](#health).
 <img class="light:sl-hidden" src="../assets/screenshots/home-dark.webp" alt="Home: the seven steps from data to an app, all done, and Travel desk, Policy answers, Invoice fields and Banking support with their state, score, requests and next step">
 
 - **From data to an app** counts seven steps on this install: **Data**, **Models**, **Trained**, **Evaluated**,
-  **Live**, **Connected** and **Requests** (in the last 7 days). The first step not done has, for Builders, its
-  button, such as **Train** or **Deploy**, opening the most recently changed custom model.
+  **Live**, **Connected** and **Requests** (in the last 7 days). For Builders, the first step not done shows its
+  button, such as **Train** or **Deploy**, which opens the most recently changed custom model.
 - **Models** lists up to eight, live first: base, state, **Score** with its gain over v0, **Requests, 7 days** and
   **p50**. For Builders, **Next step** names the one thing each needs, such as "Deploy v4" or "Train v5 with 12 new
   answers"; it is empty while a job runs on the model.
@@ -162,7 +163,7 @@ line, worst first, with a link to the page that fixes it. **Show all** lists eve
 | "Support triage scores 18 points lower live than v4 held out" | Warning | Open its **Failure modes** and send them to review ([Live scoring](#live-scoring)) |
 
 Machine fixes: [Machine health](../install/machine-health.md#troubleshooting). A model's own problems also show in its
-status, right of its tabs ([The model page](custom-models.md#the-model-page)).
+status, under its name ([The model page](custom-models.md#the-model-page)).
 
 ## Notifications
 
@@ -172,9 +173,9 @@ v7**.
 
 - **Needs action** comes from the same checks as [Health](#health) and leaves on its own once fixed; it cannot be
   cleared, so it never hides a live problem.
-- **Outcomes** tell the person who started something how it ended: training scored or failed, scoring done, a deploy
+- Outcomes tell the person who started something how it ended: training scored or failed, scoring done, a deploy
   live, an export or download ready. Nothing is sent when a run starts or makes progress.
-- **Updates**: the first time the coordinator runs a newer release, Admins get "minibrain is updated to v0.1.3: see
+- Updates: the first time the coordinator runs a newer release, Admins get "minibrain is updated to v0.2.1: see
   what's new" ([See what's new](../install/upgrades.md#see-whats-new)).
 
 | Needs action | Who gets it |
@@ -214,8 +215,8 @@ To alert from your own monitoring instead, the same readings are Prometheus gaug
 
 ## Jobs
 
-**Jobs** (Builder role) lists every job on the install, newest first: training, scoring, judging, downloads, imports,
-exports and the rest. Kinds, states and retries: [How jobs run](../reference/jobs.md).
+**Jobs** lists every job on the install, newest first: training, scoring, judging, downloads, imports, exports and
+the rest. It needs the Builder role. Kinds, states and retries: [How jobs run](../reference/jobs.md).
 
 - Columns: **Job**, **Kind** (such as "Training v3"), **Model**, **Status**, **Pool**, **Started**, **Duration**, and
   **Attempt** from the column picker. Hover **Failed** for the error.

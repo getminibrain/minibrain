@@ -14,9 +14,9 @@ it when it falls short, and exits with a code CI can act on.
 
 ## Run a model file
 
-Needs: an API key on **All models** with **Agents (MCP)** set to **Builder**, which an Admin creates under **API
-keys** ([Create a key with MCP access](../api/mcp.md#create-a-key-with-mcp-access)). A file can add a model and pick
-any dataset, so a key with selected models is refused.
+Needs: an API key on **All models** with **Agents (MCP)** set to **Builder**, created under **API keys**
+([Create a key with MCP access](../api/mcp.md#create-a-key-with-mcp-access)). A file can add a model and pick any
+dataset, so a key with selected models is refused.
 
 1. Write the file:
 
@@ -44,6 +44,8 @@ any dataset, so a key with selected models is refused.
    export MINIBRAIN_API_KEY=mb_…
    minibrain run models/support-triage/model.yaml
    ```
+
+The run prints each step:
 
 ```text
 support-triage: trace 4bf92f3577b34da6a3ce929d0e0e4736
@@ -102,9 +104,9 @@ coordinator's workers; the CI machine only waits.
 
 ## Export a model
 
-**Settings › Config as code › Download model.yaml** on a model made in the UI gives its file: task, answers,
-database, instructions, source, steps, graders, judge, target, test examples, and the recipe of its newest trained
-version. The file round-trips: running it against the same install reports `no changes`.
+**Download model.yaml**, under **Config as code** on a model's **Settings** tab, gives the file of a model made in
+the UI: task, answers, database, instructions, source, steps, graders, judge, target, test examples, and the recipe
+of its newest trained version. The file round-trips: running it against the same install reports `no changes`.
 
 ```sh
 curl -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
@@ -190,7 +192,7 @@ target:
 `connection` names a PostgreSQL or MySQL connection, as under **Settings › Connections** or in `minibrain.yaml` under
 `connections`; the file never holds its address or secret. `demo: shop` is the bundled demo shop instead. Give one of
 the two. The schema is read when the model is created and when the file names another database. A connection that
-does not exist, is not a database, or an unknown demo is refused, and nothing is created.
+does not exist or is not a database, or an unknown demo, is refused, and nothing is created.
 
 ### Target
 
@@ -254,6 +256,6 @@ Each needs the Builder role, and each change is in the [audit log](../security/a
   (add an Answer model in the UI), and the steps `strip_html`, `chunk`, `dedupe_near` and `generate_qa`
   (`pii_scrub` is written `personal_data: mask`). Unknown fields are refused too, so a misspelt field never goes
   unnoticed.
-- A model never switches base or dataset from a file: switch the base under **Settings › Base and copies**, or
-  duplicate the model.
+- A model never switches base or dataset from a file: switch the base under **Base and copies** on the model's
+  **Settings** tab, or duplicate the model.
 - An answer format that removes labels or fields a live model returns needs `--breaking`.

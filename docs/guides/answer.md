@@ -18,8 +18,8 @@ again.
 
 Needs: the Builder role, and a dataset of questions with the answers you expect, or none yet.
 
-1. **Models › Add model**. Pick the base and the dataset.
-2. **Output › Change**, pick **Answers with citations** and click **Done**.
+1. Open **Models › Add model** and pick the base and the dataset.
+2. Under **Output**, click **Change**, pick **Answers with citations** and click **Done**.
 3. Name the model and click **Create model**.
 4. On the model's **Index** tab, click **Add source** and pick the documents ([The index](#the-index)).
 5. Click **Sync**.
@@ -42,10 +42,14 @@ The documents ship with minibrain, so this works offline once the embedding mode
 
 ## The data
 
-Each row is a question and the answer you expect, with its citations where you have them: two columns (names such as
-`question` and `answer` are picked up on their own), or chat JSON Lines whose last assistant message is the answer
-([Data](data.md)). Every row needs an answer. The rows are the questions every version is scored on, and what a
-trained version learns its answers' style from.
+Each row is a question and the answer you expect, with its citations where you have them, in one of two shapes
+([Data](data.md)):
+
+- Two columns. Names such as `question` and `answer` are picked up on their own.
+- Chat JSON Lines, whose last assistant message is the answer.
+
+Every row needs an answer. The rows are the questions every version is scored on, and a trained version learns the
+style of its answers from them.
 
 ## The index
 
@@ -56,7 +60,7 @@ trained version learns its answers' style from.
 | **Upload files** | Text, Markdown, reStructuredText or HTML up to 5 MB each; PDF and Word (`.docx`) up to 15 MB. Stored on this install |
 | **Server folder** | Every such file under a folder the Folder sources policy allows ([Policies](../security/policies.md)), read in place |
 | **Object storage** | Every such object under an `s3://` path, through an S3 connection ([Data](data.md)) |
-| **Data source** | One document a row of a source on **Data**: a text column, and optionally title, key and access columns |
+| **Data source** | One document per row of a source on **Data**: a text column, and optionally title, key and access columns |
 
 **Sync** runs an `index_sync` job, shown on **Jobs** and cancellable:
 
@@ -91,9 +95,10 @@ A file that cannot be read fails on its own, with its reason under **Documents**
 
 ### The embedding model
 
-Chunks and questions are embedded on this install's CPU by an embedding model from the catalogue: Granite Embedding
-30M English by default, or Granite Embedding 107M Multilingual, 97M Multilingual R2 or 311M Multilingual R2 for other
-languages. It is never downloaded at request time.
+An embedding model turns chunks and questions into vectors, so search can match by meaning. It runs on this
+install's CPU and comes from the catalogue: Granite Embedding 30M English by default, or Granite Embedding 107M
+Multilingual, 97M Multilingual R2 or 311M Multilingual R2 for other languages. It is never downloaded at request
+time.
 
 - An Admin downloads it from **Discover**, accepting its licence, or imports its files. When it is missing, an Admin's
   **Sync** on the **Index** tab accepts the licence and downloads it first; a Builder asks an Admin.
@@ -106,9 +111,9 @@ languages. It is never downloaded at request time.
 ## How it answers
 
 For every call, the gateway searches the index with the last user message. The search is hybrid: by meaning, with
-the embedding model, and by words, with BM25, the two rankings fused so a chunk that ranks well on both comes first.
-The best chunks go into the model's instructions under `Sources:`, numbered `[1]`, `[2]`, and come back in `citations`
-([Citations](../api/chat-completions.md#citations)).
+the embedding model, and by words, with BM25, a keyword ranking. The two rankings are fused, so a chunk that ranks
+well on both comes first. The best chunks go into the model's instructions under `Sources:`, numbered `[1]`, `[2]`,
+and come back in `citations` ([Citations](../api/chat-completions.md#citations)).
 
 | Setting | Default | Does |
 |---|---|---|
@@ -147,9 +152,10 @@ Training data never holds the index's documents, so documents in access groups s
 ## How it's scored
 
 Version 0 asks the base to answer from the sources in its instructions, cite them after each sentence as `[1]` or
-`[1, 3]`, say when the documents do not answer, and never answer from memory. It gets no few-shot examples. Scoring
-searches the index for each held-out question and keeps the chunks with the job, so a later sync does not change a
-version's score: score it again after a sync that matters.
+`[1, 3]`, say when the documents do not answer, and never answer from memory. It gets no example rows in its prompt.
+
+Scoring searches the index for each held-out question and keeps the chunks with the job, so a later sync does not
+change a version's score. Score the version again after a sync that matters.
 
 | Grader | Scores |
 |---|---|
@@ -163,30 +169,31 @@ that supports it). [Evaluation](evaluation.md) covers judges and rubrics.
 
 ## Read the results
 
-**Evaluations ›** a version › **Answers and their sources**: each held-out question, the chunks it got, the version's
-answer with its scores and the judge's reason, and the expected answer, lowest scores first. A cited chunk reads
-**Cited, supports** or **Cited, unsupported**. `GET /api/models/<name>/versions/<n>/answers` returns the same.
+**Evaluations** › a version › **Answers and their sources** lists each held-out question, the chunks it got, the
+version's answer with its scores and the judge's reason, and the expected answer, lowest scores first. A cited chunk
+reads **Cited, supports** or **Cited, unsupported**. `GET /api/models/{name}/versions/{number}/answers` returns the
+same.
 
 ## Training
 
-A trained version learns from the dataset's questions and answers, without the chunks, and is served and scored with
-them: training teaches tone, length and format, and the index keeps supplying the facts. Rows with passages in a
-Context column train with them ([Your own RAG](your-own-rag.md)).
+A trained version learns from the dataset's questions and answers, without the chunks. It is served and scored
+with them. So training teaches tone, length and format, and the index keeps supplying the facts. Rows with passages
+in a Context column train with them ([Your own RAG](your-own-rag.md)).
 
 ## API
 
 | Call | Does |
 |---|---|
-| `GET /api/models/<name>/index` | The index: retrieval, sources, documents, chunks, last sync, problems |
-| `PUT /api/models/<name>/index` | `retrieval` (`off`, `on`, `required`), `top_k`, `context_tokens`, `embedder` |
-| `POST /api/models/<name>/index/sources` | Add a folder, bucket or table source |
-| `POST /api/models/<name>/index/files` | Upload documents, with access groups |
-| `DELETE /api/models/<name>/index/sources/<id>` | Remove a source |
-| `POST /api/models/<name>/index/sync` | Sync |
-| `GET /api/models/<name>/index/documents` | The documents, a page at a time: `q`, `limit` (up to 200), `cursor` |
-| `POST /api/models/<name>/index/search` | Try a search, as anyone or as some groups |
-| `PUT /api/keys/<id>/documents` | The access groups a key reads |
-| `PATCH /api/accounts/<id>` | An account's `access_groups` |
+| `GET /api/models/{name}/index` | The index: retrieval, sources, documents, chunks, last sync, problems |
+| `PUT /api/models/{name}/index` | `retrieval` (`off`, `on`, `required`), `top_k`, `context_tokens`, `embedder` |
+| `POST /api/models/{name}/index/sources` | Add a folder, bucket or table source |
+| `POST /api/models/{name}/index/files` | Upload documents, with access groups |
+| `DELETE /api/models/{name}/index/sources/{source_id}` | Remove a source |
+| `POST /api/models/{name}/index/sync` | Sync |
+| `GET /api/models/{name}/index/documents` | The documents, a page at a time: `q`, `limit` (up to 200), `cursor` |
+| `POST /api/models/{name}/index/search` | Try a search, as anyone or as some groups |
+| `PUT /api/keys/{key_id}/documents` | The access groups a key reads |
+| `PATCH /api/accounts/{account_id}` | An account's `access_groups` |
 
 Changes to an index, a key's documents and an account's groups are in the audit log.
 

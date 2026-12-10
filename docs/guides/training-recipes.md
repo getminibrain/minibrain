@@ -5,16 +5,18 @@ sidebar:
   order: 5
 ---
 
-A recipe is a run's settings: the LoRA and optimiser values, and a memory plan that fits the run to the machine that
-trains it. The presets suit most runs; this page is for changing them. Starting a run: [Train a version](training.md).
+A recipe is a run's settings: the values for LoRA (the small adapter trained on top of the base) and the optimiser,
+and a memory plan that fits the run to the machine that trains it. The presets suit most runs; this page is for
+changing them. Starting a run: [Train a version](training.md).
 
 ## Presets
 
 The Train page's **Training** panel offers **Fast**, **Balanced** and **Best**, and **Custom** for your own values.
-Each method has its own presets:
 
 <img class="dark:sl-hidden" src="../assets/screenshots/train-parameters-light.webp" alt="The Training panel on Balanced with its parameters open: Adapter, Optimisation, Sequence, Memory, Evaluation and Reproducibility">
 <img class="light:sl-hidden" src="../assets/screenshots/train-parameters-dark.webp" alt="The Training panel on Balanced with its parameters open: Adapter, Optimisation, Sequence, Memory, Evaluation and Reproducibility">
+
+Each method has its own presets. Each cell is the LoRA rank, the learning rate and the epochs:
 
 | Method | Fast | Balanced | Best |
 |---|---|---|---|
@@ -23,7 +25,7 @@ Each method has its own presets:
 | Preference (DPO) | rank 8, 1e-5, 1 epoch | rank 16, 5e-6, 1 epoch | rank 32, 5e-6, 2 epochs |
 | Reinforcement (GRPO) | rank 8, 1e-5, 1 epoch | rank 16, 1e-5, 1 epoch | rank 32, 5e-6, 2 epochs |
 
-Each cell is the LoRA rank, the learning rate and the epochs. Every preset shares the rest:
+Every preset shares the rest:
 
 | Setting | Default |
 |---|---|
@@ -34,7 +36,7 @@ Each cell is the LoRA rank, the learning rate and the epochs. Every preset share
 | Weight decay | 0 |
 | Max rows | All training rows |
 | Batch and Accumulation | Automatic: an effective batch of 16 rows |
-| Score every | Automatic: held-out loss on up to 64 held-out rows, about every tenth of the run |
+| Score every | Auto: held-out loss on up to 64 held-out rows, about every tenth of the run |
 | Seed | 7 |
 
 - Full fine-tuning has no adapter, so no rank, alpha, dropout or LoRA type. DPO uses a beta of 0.1. GRPO samples 4
@@ -53,7 +55,7 @@ such as "Automatic (QLoRA)", and can be set under **Custom**:
 
 | Setting | Options | Automatic |
 |---|---|---|
-| LoRA type | LoRA: the base in bf16 on GPUs (fp16 where the GPU lacks bf16), fp32 on Apple GPUs and CPUs. QLoRA: the base in 4-bit NF4 | The fastest that fits |
+| LoRA type | LoRA: the base in 16-bit (bf16, or fp16 where the GPU lacks bf16) on GPUs, in 32-bit (fp32) on Apple GPUs and CPUs. QLoRA: the base in 4-bit NF4 | The fastest that fits |
 | Checkpointing | Gradient checkpointing: less memory, about 25% slower | Off unless needed |
 | Batch | 8, 4, 2 or 1 rows per forward pass; 1 on Apple GPUs | The largest that fits |
 | Accumulation | Batches per optimiser step | 16 rows per step |
@@ -112,7 +114,7 @@ bearer token ([Create a key with MCP access](../api/mcp.md#create-a-key-with-mcp
 | `POST /api/models/{name}/versions` | With `"kind": "lora"`, starts the run and returns the new version |
 | `GET /api/models/{name}/feedback/pairs` | Counts the preference pairs a DPO run would train on |
 
-Both take `method` (`sft`, the default, `full`, `dpo` or `grpo`) and the recipe fields: `strategy` (`lora` or
+The first two take `method` (`sft`, the default, `full`, `dpo` or `grpo`) and the recipe fields: `strategy` (`lora` or
 `qlora`), `checkpointing`, `micro_batch`, `grad_accum`, `seq_len`, `rank` (1 to 64), `alpha`, `learning_rate`,
 `warmup` (0 to 0.5 of the steps), `scheduler`, `dropout`, `weight_decay`, `epochs`, `max_rows`, `eval_every`, `seed`,
 `machine` and `pool`; DPO and GRPO also take `start_version`, and GRPO `generations`. `POST` also takes

@@ -16,11 +16,11 @@ columns, and is scored by running its query and the expected one and comparing t
 
 Needs: the Builder role, a dataset of questions with the query that answers each, and a database.
 
-1. **Models › Add model**. Pick the base and the dataset.
+1. Open **Models › Add model** and pick the base and the dataset.
 2. **Output**: when most of the dataset's answers are SQL, **SQL query** is suggested.
-3. In the **Output** card, pick the database its queries run on: a PostgreSQL or MySQL connection from **Settings ›
-   Connections** ([Data](data.md)), or **Demo shop**. minibrain reads its tables and columns at once; a database it
-   cannot reach is refused with the reason.
+3. In the **Output** card, pick the database its queries run on: a PostgreSQL or MySQL connection from
+   **Settings › Connections** ([Data](data.md)), or **Demo shop**. minibrain reads its tables and columns at once; a
+   database it cannot reach is refused with the reason.
 4. Name the model and click **Create model**.
 
 Version 0, the base with instructions that hold the schema and a few examples from the data, is scored on the
@@ -30,9 +30,9 @@ Through the API: `POST /api/models` with `"preset": "sql"` and a `database`, `{"
 `{"demo": "shop"}`. `GET /api/sql-databases` lists the databases on offer. In a model file: `task: sql` with a
 `database` ([Config as code](config-as-code.md#database)).
 
-To try it, **Demo shop** is a small SQLite database that ships with minibrain, an invented garden shop with customers,
-products, orders and their lines, and **Demo shop questions** ([Demo data](data.md#demo-data)) holds 233 questions
-about it with the SQLite query that answers each.
+To try it, use the demo data. **Demo shop** is a small SQLite database that ships with minibrain: an invented garden
+shop with customers, products, orders and their lines. **Demo shop questions** ([Demo data](data.md#demo-data)) holds
+233 questions about it, each with the SQLite query that answers it.
 
 ## The database
 
@@ -50,7 +50,7 @@ orders(id INTEGER, customer_id INTEGER, ordered_on DATE, status TEXT)
   remaining tables are listed by name only.
 - System schemas are left out; for MySQL only the connection's own database is read.
 - The schema is read when the database is picked. After the database changes, click the pencil beside **Evaluation ›
-  How it's scored › Answers**, then **Read the schema again** (`PUT /api/models/<name>/database`). The next version
+  How it's scored › Answers**, then **Read the schema again** (`PUT /api/models/{name}/database`). The next version
   sees it.
 
 Your own instructions (**Add model › Instructions › Edit**, or **Train › Instructions**) replace version 0's: write
@@ -59,9 +59,13 @@ end.
 
 ## The data
 
-Each row is a question and the query that answers it: two columns (a column whose values read as SQL is proposed as
-the answer, and a `schema` or `context` column as context, [Context columns](data.md#context-columns)), or chat JSON
-Lines whose last assistant message is the query. Write the expected queries in your database's dialect.
+Each row is a question and the query that answers it, in one of two shapes:
+
+- Two columns. A column whose values read as SQL is proposed as the answer, and a `schema` or `context` column as
+  context ([Context columns](data.md#context-columns)).
+- Chat JSON Lines, whose last assistant message is the query.
+
+Write the expected queries in your database's dialect.
 
 ## How it's scored
 
@@ -79,8 +83,8 @@ Execution match compares results, not SQL, so a different query that returns the
 - A query that fails, is refused or runs too long scores 0, and keeps its error for the results.
 
 The queries of each scoring run as their own job on the coordinator, after the version answers, so the version shows
-**Scoring** until they finish. Reinforcement fine-tuning rewards every grader but Execution match, since training never
-reaches your database.
+**Scoring** until they finish. Reinforcement training (GRPO) rewards every grader but Execution match, since training
+never reaches your database.
 
 ## Only one read-only SELECT runs
 
@@ -100,7 +104,7 @@ policy every time.
 
 ## Read the results
 
-- **Evaluations ›** a version **› Queries**: each held-out question with the expected query beside the version's,
+- **Evaluations** › a version › **Queries**: each held-out question with the expected query beside the version's,
   whether their rows match, each one's row count and the error when one failed. **Not matching** keeps the rows that
   failed or returned other rows, failures first.
 - The model's **Evaluation** tab, **Where it fails**: the rows below a full score, and **Changed vs vN** against the
@@ -108,10 +112,10 @@ policy every time.
 
 ## Checks on your data
 
-**Evaluation › How it's scored › Expected answers** lists **Expected queries that fail or return nothing**: with the
-first scoring on a data version, up to 2,000 of its expected queries run on the database, and the check names those
-that fail, return no rows or return more rows than can be compared. They teach wrong SQL and score every version 0:
-fix them or drop the rows. `GET /api/models/<name>/answer-checks` returns the same.
+**Evaluation › How it's scored › Expected answers** lists **Expected queries that fail or return nothing**. With the
+first scoring on a data version, up to 2,000 of its expected queries run on the database. The check names those that
+fail, return no rows or return more rows than can be compared. They teach wrong SQL, and every version scores 0 on
+them: fix them or drop the rows. `GET /api/models/{name}/answer-checks` returns the same.
 
 ## Serving
 

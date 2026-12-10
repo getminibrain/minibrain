@@ -7,10 +7,10 @@ sidebar:
 
 A reference model is a model you rent, such as GPT, Claude or Gemini, or Claude in your own AWS account on Amazon
 Bedrock, scored on the same rows as your own model. It answers the first question most people ask: is my model as good
-as theirs, and how much cheaper? The same reference model can answer your apps' calls through an
-[upstream route](#upstream-routes), to collect training data, and [label rows](labelling.md).
+as theirs, and how much cheaper? The same reference model can also answer your apps' calls through an
+[upstream route](#upstream-routes), which collects training data, and [label rows](labelling.md) that have no answer.
 
-Reference models are off until an admin turns them on, because scoring one sends rows of your data to the provider.
+Reference models are off until an Admin turns them on, because scoring one sends rows of your data to the provider.
 
 ## Turn them on
 
@@ -25,7 +25,9 @@ Needs: the Admin role.
 
 ## Add a reference model
 
-Needs: the Admin role. **Settings › Reference models › Add reference model** asks for:
+Needs: the Admin role.
+
+**Settings › Reference models › Add reference model** asks for:
 
 <img class="dark:sl-hidden" src="../assets/screenshots/reference-models-light.webp" alt="The New reference model dialog: name GPT-5 mini, provider OpenAI, model ID gpt-5-mini, base URL, API key and input and output prices">
 <img class="light:sl-hidden" src="../assets/screenshots/reference-models-dark.webp" alt="The New reference model dialog: name GPT-5 mini, provider OpenAI, model ID gpt-5-mini, base URL, API key and input and output prices">
@@ -33,7 +35,7 @@ Needs: the Admin role. **Settings › Reference models › Add reference model**
 | Field | What to give |
 |---|---|
 | Name | How it shows beside your versions, such as `GPT-5 mini` |
-| Provider | OpenAI, Anthropic, Google, Amazon Bedrock ([below](#claude-on-amazon-bedrock)), or OpenAI-compatible for any server that speaks the chat completions API |
+| Provider | OpenAI, Anthropic, Google, Amazon Bedrock ([Claude on Amazon Bedrock](#claude-on-amazon-bedrock)), or OpenAI-compatible for any server that speaks the chat completions API |
 | Model ID | The provider's name for the model |
 | Base URL | Empty for the provider's own API; required for OpenAI-compatible |
 | API key | Write-only: encrypted on this server and never shown again |
@@ -53,9 +55,9 @@ Needs: the Builder role.
 2. Pick one or more. The dialog says how many rows go to which provider.
 3. Click **Send N rows and score**. A background job sends them.
 
-Each reference model answers the rows v0 was scored on, with v0's instructions and few-shot examples, held to the same
-answer format: a label set or JSON schema is sent as the provider's structured output. The answers then go through
-the model's graders, judge included, like a version's.
+Each reference model answers the rows v0 was scored on, with v0's instructions and its few-shot examples, the example
+rows v0 carries in its prompt. It is held to the same answer format: a label set or JSON schema is sent as the
+provider's structured output. The answers then go through the model's graders, judge included, like a version's.
 
 - Jobs run on the coordinator's machine, 4 requests at a time. GPU machines never call a provider.
 - Rate limits (429), overloads (529) and server errors (5xx) are retried, 6 attempts in all, honouring `Retry-After`.
@@ -68,7 +70,7 @@ the model's graders, judge included, like a version's.
 Reference models sit beside your versions, never among them:
 
 - **Scores** draws each as a dashed line, and the [headline](evaluation.md#the-headline) adds the best one, such as
-  `v3 91.0%, GPT-5 mini 89.0%, at 1/40 of its cost`. The cost compares your GPU time at the pool's price with the
+  `+2.0 pts vs GPT-5 mini at 1/40 of its cost`. The cost compares your GPU time at the pool's price with the
   reference model's list price on the same rows.
 - **Reference models** lists each run: its score, how far your latest version is from it, its list price per 1M tokens,
   what the run cost, and how many rows it sent.
@@ -85,8 +87,9 @@ name.
 
 ### Add a route
 
-Needs: the Admin role, and the Reference models policy on. **Settings › Reference models › Upstream routes › Add
-route** asks for:
+Needs: the Admin role, and the Reference models policy on.
+
+**Settings › Reference models › Upstream routes › Add route** asks for:
 
 | Field | What to give |
 |---|---|

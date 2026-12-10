@@ -16,10 +16,10 @@ its parties and dates. The schema is the model's contract: every answer an app g
 
 Needs: the Builder role, and a dataset of texts with the object you expect from each.
 
-1. **Models › Add model**. Pick the base and the dataset.
+1. Open **Models › Add model** and pick the base and the dataset.
 2. **Output**: when nine in ten of the dataset's answers are JSON objects, **JSON fields** is suggested, with a schema
-   read from up to 200 of them: each field's type, nested objects and arrays, and `required` for fields every answer
-   has. Otherwise click **Change** and pick **JSON fields**.
+   read from up to 200 of them. The schema holds each field's type, nested objects and arrays, and `required` for
+   fields every answer has. Otherwise click **Change** and pick **JSON fields**.
 3. Edit the schema in the **Output** card. A `description` per field helps the model; an `enum` holds a field to a
    list of values.
 4. Name the model and click **Create model**.
@@ -63,15 +63,15 @@ Instructions**) replace version 0's: write `{schema}` where the schema belongs.
   `null`. An answer that is not a JSON object gets every field wrong.
 - The results also give each field's score and the share of rows with every field right.
 - **Evaluation › How it's scored › Graders** adds others, such as a judge ([Evaluation](evaluation.md#how-its-scored)).
-- The deploy rule starts as "at least as good as the deployed version on JSON field match". **Add threshold**, under
-  **Deploy rule** on the same panel, asks for more, such as JSON valid at 100%.
+- The deploy rule starts with one check: at least as good as the deployed version on JSON field match. **Add
+  threshold**, under **Deploy rule** on the same panel, asks for more, such as JSON valid at 100%.
 
 Scoring decodes freely, so JSON valid shows how often the model breaks the schema on its own. Serving holds it to the
 schema where the engine can.
 
 ## Read the results
 
-- **Evaluations ›** a version: **Fields** lists each field with the share of held-out rows it gets right. **Wrong
+- **Evaluations** › a version: **Fields** lists each field with the share of held-out rows it gets right. **Wrong
   fields** lists the rows with a field wrong, the expected value beside this version's and the live version's;
   **Every field** shows the right ones too.
 - The model's **Evaluation** tab, **Where it fails**: **Wrong** adds a **Wrong fields** column, and **By field** ranks
@@ -88,7 +88,7 @@ schema where the engine can.
 | Expected answers that break the schema | Rows whose answer is not a JSON object that matches it, with the problem, such as `$.total must be number` | Fix the data, or widen the schema |
 | Fields with values | How many rows give each field a value; warns on a field that never has one, and on fields the schema leaves out | Add data for the field, or drop it from the schema |
 
-`GET /api/models/<name>/answer-checks` returns the same.
+`GET /api/models/{name}/answer-checks` returns the same.
 
 ## Serving
 

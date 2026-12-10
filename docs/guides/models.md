@@ -6,11 +6,12 @@ sidebar:
 ---
 
 A base model is the open model every version of a custom model builds on: its weights, tokenizer and chat template.
-**Discover** lists a reviewed catalogue; an admin downloads a format from it, or imports a model from Hugging Face, a
-bucket or a folder on the server. Bases of any size run, from under a billion parameters to large mixtures of experts.
+**Discover** lists a reviewed catalogue. An Admin downloads a format from it, or imports a model from Hugging Face,
+a bucket or a folder on the server. Bases of any size run, from under a billion parameters to large mixtures of
+experts.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/discover-light.webp" alt="Discover listing catalogue models with their publisher, parameters, formats, the memory they need on the local pool, download size and licence">
-<img class="light:sl-hidden" src="../assets/screenshots/discover-dark.webp" alt="Discover listing catalogue models with their publisher, parameters, formats, the memory they need on the local pool, download size and licence">
+<img class="dark:sl-hidden" src="../assets/screenshots/discover-light.webp" alt="Discover listing 92 catalogue models, Qwen3.5 9B first, each with its formats, parameters, context length and the memory to run and to train it on the local pool, beside the filters">
+<img class="light:sl-hidden" src="../assets/screenshots/discover-dark.webp" alt="Discover listing 92 catalogue models, Qwen3.5 9B first, each with its formats, parameters, context length and the memory to run and to train it on the local pool, beside the filters">
 
 ## Browse the catalogue
 
@@ -25,17 +26,19 @@ architecture minibrain's engines serve, and safetensors weights.
   and access.
 - Tick up to 6 rows and click **Compare** to see them side by side.
 - A model runs on one GPU, so the memory to run it must fit the largest single GPU in the pool.
-- The memory to train is for the machine in the pool that would train it, one 512-token row at a time: QLoRA where
-  that GPU has bitsandbytes, else LoRA, which on a Mac or a CPU holds the base in 32-bit
+- The memory to train is for the machine in the pool that would train it, one 512-token row at a time. It is
+  labelled LoRA or QLoRA. LoRA trains a small adapter on top of the base. QLoRA does the same on a 4-bit copy of the
+  base, and is used where that GPU has bitsandbytes. On a Mac or a CPU, LoRA holds the base in 32-bit
   ([Memory planning](training-recipes.md#memory-planning)).
-- Task **Reasoning** marks hybrid reasoning models; their thinking stays off unless a request asks for it
+- Task **Reasoning** marks hybrid reasoning models. Their thinking stays off unless a request asks for it
   ([Reasoning](../api/reasoning.md)). Task **Tools** marks the models whose function calls minibrain reads
   ([Tool calling](../api/tool-calling.md)).
-- Gemma 4 and Gemma 3 from 4B up train and serve on text only ([Multimodal bases](training.md#multimodal-bases)).
-- Offline (`MINIBRAIN_OFFLINE=1`, the Offline network policy, or no connection to Hugging Face), the list stays
-  browsable and **Offline** shows beside the count. Downloads stop; importing from a bucket or a folder works.
+- Gemma 4, and Gemma 3 from 4B up, train and serve on text only ([Multimodal bases](training.md#multimodal-bases)).
+- When minibrain is offline (`MINIBRAIN_OFFLINE=1`, the Offline network policy, or no connection to Hugging Face),
+  the list stays browsable and **Offline** shows beside the count. Downloads stop; importing from a bucket or a
+  folder still works.
 
-The catalogue ships with each release. An admin checks for a newer one under **Settings › Models › Model catalogue**
+The catalogue ships with each release. An Admin checks for a newer one under **Settings › Models › Model catalogue**
 (**Check for updates**, or **Check every day**). The check reads `https://getminibrain.com/catalog.json`
 (`MINIBRAIN_CATALOG_URL` names another), never Hugging Face, and follows the Network policy. Entries that need a newer
 minibrain release are left out until you upgrade.
@@ -47,8 +50,8 @@ minibrain release are left out until you upgrade.
 | Full precision | Full precision · BF16 | Trains and serves. Marked **Trainable** |
 | Quantized | Quantized · Q8_0, Quantized · FP8 | Serves only: smaller and faster, slightly less accurate. Marked **Serve only** |
 
-A model on a quantized base, GGUF included, gets prompt-only versions; **Train** opens on **Instructions only**. GGUF
-formats serve on llama.cpp.
+A model on a quantized base gets prompt-only versions: **Train** opens on **Instructions only**. GGUF, llama.cpp's
+file format, is quantized too, and serves on llama.cpp.
 
 ## Download a catalogue model
 
@@ -68,17 +71,22 @@ a model on it ([Your first model](../get-started/first-model.md#3-add-the-model)
 
 ### Remove a download
 
-An admin frees the disk space from **Discover**: **Remove download** (the bin) on the row or in the side sheet. The
-dialog names the size and asks first.
+Needs: the Admin role.
 
-- It is refused while anything uses the base, and lists what: a deployment, custom models built on it, or running
-  jobs.
-- For an embedding model, it names the indexes that search with it; tick **Stop search in N indexes** to go ahead.
-  Downloading it again gives back its API name, and its indexes search again without a sync.
+In **Discover**, click **Remove download** (the bin) on the row or in the side sheet. The dialog names the size it
+frees and asks first.
+
+- The removal is refused while anything uses the base. The dialog lists what does: a deployment, custom models built
+  on it, or running jobs.
+- For an embedding model, the dialog names the indexes that search with it. Tick **Stop search in N indexes** to go
+  ahead. Downloading the model again gives back its API name, and its indexes search again without a sync.
 
 ## Import a model
 
-In **Add model**, click **Change** beside the base, open **Your imports** and pick the source:
+Needs: the Admin role.
+
+In **Add model**, click **Pick a base model** (**Change** once one is picked), open **Your imports** and pick the
+source:
 
 | Source | Enter | Notes |
 |---|---|---|
@@ -86,8 +94,8 @@ In **Add model**, click **Change** beside the base, open **Your imports** and pi
 | S3 or bucket | An `s3://` path to a folder of model files | Read with a connection from **Settings › Connections**, or the server's `AWS_*` credentials |
 | Server folder | An absolute path on the machine running minibrain | Not a path on your own computer |
 
-minibrain checks the files and shows the name, size, format, licence and the pools that run it. Click **Import and
-use**: the files are copied in, and the original stays as it was.
+minibrain checks the files and shows the name, size, format, licence and the pools that run the model. Click
+**Import and use**: the files are copied in, and the original stays as it was.
 
 - The folder must be in Hugging Face format: `config.json` for a causal language model, the tokenizer files, and
   `.safetensors` weights with every shard present.
@@ -102,7 +110,7 @@ use**: the files are copied in, and the original stays as it was.
 Each catalogue model shows its licence and whether commercial use is allowed, allowed with conditions, not allowed or
 not reviewed. An import reads its licence from its README.
 
-No download starts until an admin accepts the model's licence for the install. The base records who accepted it and
+No download starts until an Admin accepts the model's licence for the install. The base records who accepted it and
 when, and its model card and AI bill of materials carry both. Every way to download asks:
 
 | Where | How it asks |
@@ -120,11 +128,11 @@ policy (approved publishers, any, or imports only) and the Licences policy ([Pol
 
 - The base is listed under **Models**. Try it in the Playground ([Try a base model](playground.md#try-a-base-model)),
   or deploy it on its own from its "…" menu ([Deployments](deployments.md)).
-- **Integrity › Files**, on its **Overview**, lists each file with its SHA-256. An admin can **Verify files**, and
+- **Integrity › Files**, on its **Overview**, lists each file with its SHA-256. An Admin can **Verify files**, and
   **Download again** or **Import again**, which fetch only missing or damaged files.
 - When bases have missing files, such as after restoring a backup made without them, **Models** says so with
   **Download missing**.
-- An admin can delete a base with its files. The dialog offers to delete the models built on it too.
+- An Admin can delete a base with its files. The dialog offers to delete the models built on it too.
 - To move one model to another base: [Train on a new base](training.md#train-on-a-new-base).
 
 ## Rebase onto a newer base
@@ -158,7 +166,8 @@ A model is skipped, with the reason, when:
   and serving build the same prompt
   ([Same prompt in training and serving](training.md#same-prompt-in-training-and-serving));
 - the run fits no machine that trains, or the base fits no pool that serves;
-- the version continued another with DPO or GRPO: rebuild the one it started from, then continue it by hand.
+- the version continued another with DPO or GRPO, the preference and reinforcement methods
+  ([Pick a method](training.md#pick-a-method)): rebuild the one it started from, then continue it by hand.
 
 API: `GET /api/rebases/plan?base=<base>` previews, `POST /api/rebases` with
 `{"base_model": "<base>", "models": ["support-triage"]}` starts one (every custom model when `models` is left out),

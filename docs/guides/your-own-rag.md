@@ -30,10 +30,11 @@ Needs: the Builder role.
    {"question": "How many days of leave do staff get?", "passages": [{"title": "Leave policy", "text": "Staff get 25 days of paid annual leave each year."}, {"title": "Holiday calendar", "text": "The office closes between Christmas and New Year."}], "answer": "Staff get 25 days of paid annual leave each year [1]."}
    ```
 
-2. **Data › Add › Upload file**, then **New dataset**. Under **Pick columns**, map the question to **Input**, the
-   passages to **Context** and the answer to **Answer**. Columns named `passages`, `contexts`, `documents` or
-   `chunks` are proposed as **Context** on their own ([Context columns](data.md#context-columns)).
-3. **Models › Add model**: pick the dataset and **Output › Change › Answers with citations**.
+2. Upload it under **Data › Add › Upload file**, then click **New dataset**. Under **Pick columns**, map the question
+   to **Input**, the passages to **Context** and the answer to **Answer**. Columns named `passages`, `contexts`,
+   `documents` or `chunks` are proposed as **Context** on their own ([Context columns](data.md#context-columns)).
+3. Open **Models › Add model** and pick the dataset. Under **Output**, click **Change** and pick **Answers with
+   citations**.
 4. The Answer preset turns retrieval on. If you will not add documents to the index, turn it off with the switch on
    the **Index** tab.
 
@@ -121,8 +122,9 @@ this message.
 
 ## What the version page shows
 
-A version whose data carries passages has a **Prompt layout** section on its page (**Models ›** model **› Versions ›**
-version). It is built from the version's own data by the code the trainer uses, so it matches what the model saw:
+A version whose data carries passages has a **Prompt layout** section on its page (**Models** › the model ›
+**Versions** › the version). It is built from the version's own data by the code the trainer uses, so it matches
+what the model saw:
 
 - where the passages go and how they are marked, how many a message carried in training and, for people who may read
   rows, the most common titles;
@@ -132,7 +134,7 @@ version). It is built from the version's own data by the code the trainer uses, 
 
 When the layout differs from the version before, a note says so. "The message layout changed" means update how your
 app lays out passages before you deploy; a changed system prompt or examples needs nothing, since minibrain adds them.
-`GET /api/models/<name>/versions/<n>/prompt-layout` returns the same.
+`GET /api/models/{name}/versions/{number}/prompt-layout` returns the same.
 
 ## How citations are scored
 
@@ -152,15 +154,15 @@ wrong claim. A judge model, once set, scores how grounded the answer is ([Evalua
 - A number with no passage, such as `[7]` when there were two, is ignored.
 - A row with passages keeps them even when the model has an index; only rows without passages are searched.
 
-**Evaluations ›** a version **› Answers and their sources** lists each held-out question with its passages, the
-version's answer and the expected one, lowest scores first, each cited passage marked **Cited, supports** or **Cited,
-unsupported**.
+**Evaluations** › a version › **Answers and their sources** lists each held-out question with its passages, the
+version's answer and the expected one, lowest scores first. Each cited passage is marked **Cited, supports** or
+**Cited, unsupported**.
 
 ## API
 
 | Call | Does |
 |---|---|
 | `POST /api/datasets` | A dataset whose mapping names the passages under `context` |
-| `GET /api/models/<name>/versions/<n>/prompt-layout` | The version's prompt layout, a request body and how it changed |
-| `GET /api/models/<name>/versions/<n>/answers` | Each held-out answer with its passages and citation checks |
+| `GET /api/models/{name}/versions/{number}/prompt-layout` | The version's prompt layout, a request body and how it changed |
+| `GET /api/models/{name}/versions/{number}/answers` | Each held-out answer with its passages and citation checks |
 | `POST /v1/chat/completions` | The answer, with `citations` for the passages the message carried |

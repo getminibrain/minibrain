@@ -6,8 +6,8 @@ sidebar:
 ---
 
 Distillation trains a model of your own on another model's answers. If your app already calls GPT, Claude or Gemini,
-send those calls through minibrain, turn the logged calls into a dataset, train on it, and switch your app over by
-changing the model name once your model scores well enough against the one you call today.
+send those calls through minibrain, turn the logged calls into a dataset and train on it. Once your model scores well
+enough against the one you call today, switch your app over by changing the model name.
 
 ## Distil a model
 
@@ -19,16 +19,16 @@ Needs: an Admin for step 1, the Builder role for the rest.
 2. Create an API key that covers the route (**API keys › Create key**).
 3. In your app, set the base URL to your install's `/v1`, the key to the minibrain key, and `model` to the route's
    name, such as `support-gpt`. The answers are still the provider's.
-4. Once calls are logged, **Data › Add › Upstream route calls** turns them into a source
+4. Once calls are logged, turn them into a source with **Data › Add › Upstream route calls**
    ([Add the calls as a source](#add-the-calls-as-a-source)).
-5. **Create dataset** on the source: `input` maps to the input and `output` to the answer.
-6. **Models › Add model** on the dataset, with the preset that fits the answers: Classify for labels, Extract for
-   JSON, Chat assistant or Rewrite for text. Version 0 is scored at once.
-7. Train a version from the model's **Train** page ([Training](training.md)).
-8. On the model's **Evaluation** tab, **Score reference models** sends the same held-out rows to the reference model
-   ([Score one](reference-models.md#score-one)). Its score and list price sit beside your versions.
-9. Deploy the version that passes the deploy rule ([Deployments](deployments.md)), give the key the model, and change
-   `model` in your app from the route's name to the model's API name.
+5. Click **Create dataset** on the source. `input` maps to the input and `output` to the answer.
+6. Add a model on the dataset (**Models › Add model**), with the **Output** that fits the answers: **Labels**,
+   **JSON fields**, **Rewritten text** or **Free text**. Version 0 is scored at once.
+7. Train a version from the model's **Train** page ([Train a version](training.md)).
+8. On the model's **Evaluation** tab, click **Score reference models** to send the same held-out rows to the
+   reference model ([Score one](reference-models.md#score-one)). Its score and list price sit beside your versions.
+9. Deploy the version that passes the deploy rule ([Deployments](deployments.md)), add the model to the key, and
+   change `model` in your app from the route's name to the model's API name.
 
 The route can stay for other apps, or be deleted under **Settings › Reference models**.
 
