@@ -15,6 +15,7 @@ from minibrain.models.hardware import DISCRETE_GPUS, GIB, NodeReport, loaded_byt
 
 SUPPORTED_PYTHON = ((3, 12), (3, 13))
 LOW_DISK_BYTES = 20 * GIB
+MIN_DISK_BYTES = 5 * GIB
 PROBE_SECONDS = 4
 SIZES_BILLIONS = (0.6, 1.7, 4, 8, 14, 32)
 HALF_BYTES_PER_PARAMETER = 2
@@ -173,8 +174,10 @@ def disk_section(check: Check) -> None:
     home = home_path()
     free = free_bytes(home)
     check.disk = {"path": str(home), "free_bytes": free, "low": free < LOW_DISK_BYTES}
-    if check.disk["low"]:
-        check.blockers.append(f"Only {memory_text(free)} free where minibrain keeps its data: it needs 20 GB or more")
+    if free < MIN_DISK_BYTES:
+        check.blockers.append(f"Only {memory_text(free)} free where minibrain keeps its data: it needs 5 GB to install")
+    elif check.disk["low"]:
+        check.warnings.append(f"Only {memory_text(free)} free where minibrain keeps its data: models need 20 GB")
 
 
 def access_section(check: Check) -> None:

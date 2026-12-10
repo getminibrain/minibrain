@@ -150,7 +150,7 @@ no running server and no home folder, and creates none. It prints:
 
 Sixteen-bit weights count twice on the Apple GPU and the CPU, which load them in 32-bit, and one NVIDIA GPU counts 90%
 of its memory as usable. The last line is `Ready`, or `Blocked:` with the reasons: an unsupported Python or system, or
-less than 20 GB free. A service that does not answer is a warning. Exits 1 only when something blocks. `--json` prints
+less than 5 GB free. Under 20 GB free, or a service that does not answer, is a warning. Exits 1 only when something blocks. `--json` prints
 the same result as one JSON object, for scripts.
 
 ### minibrain admin

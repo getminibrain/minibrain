@@ -109,11 +109,18 @@ def test_a_service_that_does_not_answer_is_a_warning_not_a_blocker(machine: Mach
     assert len(machine.reached) == 2
 
 
-def test_low_disk_blocks_and_says_how_much_is_free(machine: Machine) -> None:
-    machine.disk(5 * GIB)
+def test_low_disk_warns_and_still_exits_zero(machine: Machine) -> None:
+    machine.disk(12 * GIB)
     result = check.run_check()
     assert result.disk["low"] is True
-    assert any("5.0 GB free" in blocker for blocker in result.blockers)
+    assert any("12.0 GB free" in warning for warning in result.warnings)
+    assert check.check_command(False) == 0
+
+
+def test_too_little_disk_to_install_blocks(machine: Machine) -> None:
+    machine.disk(3 * GIB)
+    result = check.run_check()
+    assert any("3.0 GB free" in blocker for blocker in result.blockers)
     assert check.check_command(False) == 1
 
 
