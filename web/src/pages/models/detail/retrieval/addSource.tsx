@@ -42,11 +42,11 @@ import { KIND_ICONS } from "./shared";
 
 type Kind = "files" | "folder" | "bucket" | "table";
 
-const CHOICES: { kind: Kind; title: string; description: string }[] = [
-    { kind: "files", title: "Upload files", description: "From this computer, stored here." },
-    { kind: "folder", title: "Server folder", description: "Read in place at each sync." },
-    { kind: "bucket", title: "Object storage", description: "An S3 path, read at each sync." },
-    { kind: "table", title: "Data source", description: "One document a row of a source on Data." },
+const CHOICES: { kind: Kind; title: string }[] = [
+    { kind: "files", title: "Upload files" },
+    { kind: "folder", title: "Server folder" },
+    { kind: "bucket", title: "Object storage" },
+    { kind: "table", title: "Data source" },
 ];
 
 const SOURCES_DOCS = `${DOCS_URL}/guides/answer#the-index`;
@@ -526,11 +526,7 @@ export function AddSourceDialog({
                                     icon={<Icon />}
                                     title={choice.title}
                                     description={
-                                        missing ? (
-                                            <span className="text-warning">{missing}</span>
-                                        ) : (
-                                            choice.description
-                                        )
+                                        missing && <span className="text-warning">{missing}</span>
                                     }
                                 />
                             );
