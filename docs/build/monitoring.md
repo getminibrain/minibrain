@@ -150,21 +150,87 @@ Viewers see neither the **Data** step nor the buttons.
 **Training** and, for Admins, **Audit log** (the chain, and the SIEM when one is set). A problem replaces its area's
 line, worst first, with a link to the page that fixes it. **Show all** lists every problem.
 
-| Problem | Level | Do |
-|---|---|---|
-| "Support triage v3 · Out of memory" | Critical | Follow the advice on the model's page, read the engine log, then **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
-| "Support triage v3 is down: no machine is running it" | Critical | Start a machine in its pool, or deploy it to another |
-| "Support triage v3 is waiting for a free port on gpu-01" | Warning | Undeploy a model in its pool, or widen that worker's `--engine-ports` |
-| "Qwen3-8B on gpu-01 · Weights missing" | Critical | One engine failed while another replica runs; fix it as above |
-| "Audit log integrity broken at #…" | Critical, Admins | [When the chain breaks](../operate/audit.md#when-the-chain-breaks) |
-| "Audit events are not reaching the SIEM: …" | Warning, Admins | [Send events to a SIEM](../operate/audit.md#send-events-to-a-siem) |
-| "gpu-01's disk (/data) has only 6.2 GB free" | Warning | Free space under **Infrastructure › Storage**. The threshold is **Free disk below**, 20 GB by default ([Resource alerts](#resource-alerts)) |
-| "gpu-01 runs other library versions than the coordinator: …" | Warning | [Version drift](../install/machine-health.md#version-drift) |
-| "Training Support triage v3 failed" | Warning | Open the run, read its logs and retry. Shown for 24 hours unless a later run started |
-| "gpu-01 is offline" | Warning | Check its worker; after a day Admins get **Remove** |
-| "Pool local-2 shares studio with pool local: …" | Warning | [Shared machines](../install/machine-health.md#shared-machines) |
-| "coordinator-01 is short of resources: CPU 98% for 7 min" | Warning | [Resource alerts](#resource-alerts) |
-| "Support triage scores 18 points lower live than v4 held out" | Warning | Open its **Failure modes** and send them to review ([Live scoring](#live-scoring)) |
+<div class="docs-problems">
+
+- "Support triage v3 · Out of memory"
+
+  **Level:** Critical
+
+  **Fix:** Follow the advice on the model's page, read the engine log, then **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails))
+
+- "Support triage v3 is down: no machine is running it"
+
+  **Level:** Critical
+
+  **Fix:** Start a machine in its pool, or deploy it to another
+
+- "Support triage v3 is waiting for a free port on gpu-01"
+
+  **Level:** Warning
+
+  **Fix:** Undeploy a model in its pool, or widen that worker's `--engine-ports`
+
+- "Qwen3-8B on gpu-01 · Weights missing"
+
+  **Level:** Critical
+
+  **Fix:** One engine failed while another replica runs; fix it as above
+
+- "Audit log integrity broken at #…"
+
+  **Level:** Critical, Admins
+
+  **Fix:** [When the chain breaks](../operate/audit.md#when-the-chain-breaks)
+
+- "Audit events are not reaching the SIEM: …"
+
+  **Level:** Warning, Admins
+
+  **Fix:** [Send events to a SIEM](../operate/audit.md#send-events-to-a-siem)
+
+- "gpu-01's disk (/data) has only 6.2 GB free"
+
+  **Level:** Warning
+
+  **Fix:** Free space under **Infrastructure › Storage**. The threshold is **Free disk below**, 20 GB by default ([Resource alerts](#resource-alerts))
+
+- "gpu-01 runs other library versions than the coordinator: …"
+
+  **Level:** Warning
+
+  **Fix:** [Version drift](../install/machine-health.md#version-drift)
+
+- "Training Support triage v3 failed"
+
+  **Level:** Warning
+
+  **Fix:** Open the run, read its logs and retry. Shown for 24 hours unless a later run started
+
+- "gpu-01 is offline"
+
+  **Level:** Warning
+
+  **Fix:** Check its worker; after a day Admins get **Remove**
+
+- "Pool local-2 shares studio with pool local: …"
+
+  **Level:** Warning
+
+  **Fix:** [Shared machines](../install/machine-health.md#shared-machines)
+
+- "coordinator-01 is short of resources: CPU 98% for 7 min"
+
+  **Level:** Warning
+
+  **Fix:** [Resource alerts](#resource-alerts)
+
+- "Support triage scores 18 points lower live than v4 held out"
+
+  **Level:** Warning
+
+  **Fix:** Open its **Failure modes** and send them to review ([Live scoring](#live-scoring))
+
+</div>
 
 Machine fixes: [Machine health](../install/machine-health.md#troubleshooting). A model's own problems also show in its
 status, under its name ([The model page](custom-models.md#the-model-page)).

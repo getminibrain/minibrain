@@ -246,13 +246,38 @@ The resource list holds the card of each custom model with a ready version.
 
 ## Troubleshooting
 
-| Message | Do |
-|---|---|
-| `invalid API key` | The key is wrong or revoked: check it, or create another |
-| `API key expired` | Create a new key |
-| `This API key calls models on /v1 only` | Create a key with **Agents (MCP)** set |
-| `… needs a Builder key; a Builder or Admin creates one under API keys` | The key, or the person who created it, is a Viewer |
-| `This API key does not cover …` | The model is outside the key's **Models**: edit its scope |
-| `… needs an API key for all models` | `add_model` and `list_datasets` need a key on **All models** |
-| `… is not on this install; an admin downloads it in Discover` | An Admin downloads the base in **Discover** |
-| Tools are missing | A Viewer key lists only the Viewer tools ([MCP tools](../reference/mcp-tools.md)) |
+<div class="docs-problems">
+
+- `invalid API key`
+
+  **Fix:** The key is wrong or revoked: check it, or create another
+
+- `API key expired`
+
+  **Fix:** Create a new key
+
+- `This API key calls models on /v1 only`
+
+  **Fix:** Create a key with **Agents (MCP)** set
+
+- `… needs a Builder key; a Builder or Admin creates one under API keys`
+
+  **Fix:** The key, or the person who created it, is a Viewer
+
+- `This API key does not cover …`
+
+  **Fix:** The model is outside the key's **Models**: edit its scope
+
+- `… needs an API key for all models`
+
+  **Fix:** `add_model` and `list_datasets` need a key on **All models**
+
+- `… is not on this install; an admin downloads it in Discover`
+
+  **Fix:** An Admin downloads the base in **Discover**
+
+- Tools are missing
+
+  **Fix:** A Viewer key lists only the Viewer tools ([MCP tools](../reference/mcp-tools.md))
+
+</div>

@@ -102,15 +102,51 @@ that joined by approval needs a new approval. The coordinator cannot be drained 
 
 Problems show in a machine's Status and sheet, on its pool's row, and under Health:
 
-| Problem | Shown as | Fix |
-|---|---|---|
-| gpu-01 is offline | Offline 3h | Check the worker runs and reaches the coordinator; **How to fix** gives the command. After a day, **Remove** |
-| gpu-01 runs other library versions than the coordinator: … | Version drift | [Version drift](#version-drift) |
-| gpu-01's disk (/data) has only 6.2 GB free | Disk low | Free space, or change **Free disk below** (20 GB) under **Settings › Compute › Resource alerts**. **Infrastructure › Storage** shows what uses it |
-| The engine for Qwen3-8B on gpu-01 failed: out of memory | Engine failed | The sheet shows the reason, the engine's last lines, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)) |
-| Support triage v3 is down: no machine is running it | On the pool's row | No worker of its pool is online: start one, or deploy to another pool |
-| Support triage v3 is waiting for a free port on gpu-01 | Warning | Every port in that worker's `--engine-ports` is in use: undeploy a model there, or restart the worker with a wider range |
-| Pool local-2 shares studio with pool local, … | Shared machine | [Shared machines](#shared-machines) |
+<div class="docs-problems">
+
+- gpu-01 is offline
+
+  **Shown as:** Offline 3h
+
+  **Fix:** Check the worker runs and reaches the coordinator; **How to fix** gives the command. After a day, **Remove**
+
+- gpu-01 runs other library versions than the coordinator: …
+
+  **Shown as:** Version drift
+
+  **Fix:** [Version drift](#version-drift)
+
+- gpu-01's disk (/data) has only 6.2 GB free
+
+  **Shown as:** Disk low
+
+  **Fix:** Free space, or change **Free disk below** (20 GB) under **Settings › Compute › Resource alerts**. **Infrastructure › Storage** shows what uses it
+
+- The engine for Qwen3-8B on gpu-01 failed: out of memory
+
+  **Shown as:** Engine failed
+
+  **Fix:** The sheet shows the reason, the engine's last lines, **View engine log** and **Retry** ([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails))
+
+- Support triage v3 is down: no machine is running it
+
+  **Shown as:** On the pool's row
+
+  **Fix:** No worker of its pool is online: start one, or deploy to another pool
+
+- Support triage v3 is waiting for a free port on gpu-01
+
+  **Shown as:** Warning
+
+  **Fix:** Every port in that worker's `--engine-ports` is in use: undeploy a model there, or restart the worker with a wider range
+
+- Pool local-2 shares studio with pool local, …
+
+  **Shown as:** Shared machine
+
+  **Fix:** [Shared machines](#shared-machines)
+
+</div>
 
 ## Shared machines
 
@@ -132,21 +168,61 @@ going offline, or at once when you remove it.
 A worker's engines and jobs stop with it. A stopped job runs again when its lease runs out, from its last checkpoint
 when it has one. `minibrain worker` prints why it stopped after `minibrain worker:`:
 
-| Message | Fix |
-|---|---|
-| `this join token was revoked` | The token was rotated: use the new one |
-| `invalid worker token; check MINIBRAIN_JOIN_TOKEN: …` | Copy the token again, or rotate it |
-| `…; this machine's approval is forgotten: run minibrain worker again to ask for a new one` | Run it again and approve the new code |
-| `this join token joins pool gpu-a10 only, not local` | Add `--pool gpu-a10` |
-| `the local pool is the coordinator's own machine; name another pool with --pool` | Name another pool |
-| `an admin denied this machine`, `nobody approved this machine within an hour; …` | Run it again and approve the new code |
-| `this approval is for gpu-01 only, not gpu-02` | The machine was renamed: delete `worker/approval.json` in its home folder and ask again |
-| `5 machines from this address already wait for approval` | Approve or deny the waiting requests |
-| `This machine's name gpu-01 resolves to 127.0.1.1, …` | Pass `--advertise` with an address other machines reach |
-| `another worker named gpu-01 joined pool gpu-a10 at the same moment; …` | Give machines in a pool different names, and run one worker per machine |
-| `the coordinator at https://minibrain.example.com answered 404 to POST /internal/worker/register: …` | `--coordinator` names another server: give the coordinator's address |
-| `--gpus device=0,1 found 1 of 2 NVIDIA GPUs on this machine (…); …` | Use the GPU ids `nvidia-smi` lists |
-| `CUDA_VISIBLE_DEVICES=4,5 already picks this worker's GPUs; …` | Pick the GPUs one way only |
+<div class="docs-problems">
+
+- `this join token was revoked`
+
+  **Fix:** The token was rotated: use the new one
+
+- `invalid worker token; check MINIBRAIN_JOIN_TOKEN: …`
+
+  **Fix:** Copy the token again, or rotate it
+
+- `…; this machine's approval is forgotten: run minibrain worker again to ask for a new one`
+
+  **Fix:** Run it again and approve the new code
+
+- `this join token joins pool gpu-a10 only, not local`
+
+  **Fix:** Add `--pool gpu-a10`
+
+- `the local pool is the coordinator's own machine; name another pool with --pool`
+
+  **Fix:** Name another pool
+
+- `an admin denied this machine`, `nobody approved this machine within an hour; …`
+
+  **Fix:** Run it again and approve the new code
+
+- `this approval is for gpu-01 only, not gpu-02`
+
+  **Fix:** The machine was renamed: delete `worker/approval.json` in its home folder and ask again
+
+- `5 machines from this address already wait for approval`
+
+  **Fix:** Approve or deny the waiting requests
+
+- `This machine's name gpu-01 resolves to 127.0.1.1, …`
+
+  **Fix:** Pass `--advertise` with an address other machines reach
+
+- `another worker named gpu-01 joined pool gpu-a10 at the same moment; …`
+
+  **Fix:** Give machines in a pool different names, and run one worker per machine
+
+- `the coordinator at https://minibrain.example.com answered 404 to POST /internal/worker/register: …`
+
+  **Fix:** `--coordinator` names another server: give the coordinator's address
+
+- `--gpus device=0,1 found 1 of 2 NVIDIA GPUs on this machine (…); …`
+
+  **Fix:** Use the GPU ids `nvidia-smi` lists
+
+- `CUDA_VISIBLE_DEVICES=4,5 already picks this worker's GPUs; …`
+
+  **Fix:** Pick the GPUs one way only
+
+</div>
 
 A coordinator it cannot reach does not stop it: before it joins it says
 `Waiting for the coordinator: cannot reach the coordinator at …` once, and after it joined it logs the line under

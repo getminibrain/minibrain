@@ -134,11 +134,21 @@ which have run on real hardware: [How serving works](../reference/how-serving-wo
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---|---|
-| `nvidia-smi` lists the GPUs, but PyTorch fails with CUDA error 802 ("system not yet initialized") and minibrain finds no GPU | NVSwitch machines (A100 and H100 SXM, HGX) need the NVIDIA Fabric Manager at the driver's version: `systemctl status nvidia-fabricmanager`. If it stopped on a failed NVLink, set `ACCESS_LINK_FAILURE_MODE`, `TRUNK_LINK_FAILURE_MODE` and `NVSWITCH_FAILURE_MODE` to `1` in `fabricmanager.cfg` and tell your provider |
-| SGLang stops with "CUDA compiler and CUDA toolkit headers are incompatible" | Its environment's `nvcc` does not match the machine's CUDA toolkit. Point `MINIBRAIN_SGLANG_PYTHON` at the script below |
-| The Docker container sees no GPU | The CUDA image needs `--gpus all`, a driver that supports CUDA 13.2 and the NVIDIA Container Toolkit ([Docker](docker.md#run-on-nvidia-gpus)) |
+<div class="docs-problems">
+
+- `nvidia-smi` lists the GPUs, but PyTorch fails with CUDA error 802 ("system not yet initialized") and minibrain finds no GPU
+
+  **Fix:** NVSwitch machines (A100 and H100 SXM, HGX) need the NVIDIA Fabric Manager at the driver's version: `systemctl status nvidia-fabricmanager`. If it stopped on a failed NVLink, set `ACCESS_LINK_FAILURE_MODE`, `TRUNK_LINK_FAILURE_MODE` and `NVSWITCH_FAILURE_MODE` to `1` in `fabricmanager.cfg` and tell your provider
+
+- SGLang stops with "CUDA compiler and CUDA toolkit headers are incompatible"
+
+  **Fix:** Its environment's `nvcc` does not match the machine's CUDA toolkit. Point `MINIBRAIN_SGLANG_PYTHON` at the script below
+
+- The Docker container sees no GPU
+
+  **Fix:** The CUDA image needs `--gpus all`, a driver that supports CUDA 13.2 and the NVIDIA Container Toolkit ([Docker](docker.md#run-on-nvidia-gpus))
+
+</div>
 
 ```sh
 #!/bin/sh
