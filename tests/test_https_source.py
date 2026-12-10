@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from minibrain import pinned_http
 from minibrain.connections import vault
 from minibrain.data import https_json, remote
 from minibrain.known_secrets import known_secrets
@@ -46,7 +47,7 @@ def api(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeApi]:
     monkeypatch.setattr(
         https_json, "http_client", lambda: httpx.Client(transport=transport, follow_redirects=False, timeout=30)
     )
-    monkeypatch.setattr(https_json, "addresses_of", lambda host: ["203.0.113.10"])
+    monkeypatch.setattr(pinned_http, "addresses_of", lambda host: ["203.0.113.10"])
     remote.STATES.clear()
     yield found
     remote.STATES.clear()
@@ -210,6 +211,7 @@ def test_a_slow_server_stops_at_the_timeout(harness: Harness, monkeypatch: pytes
 
     transport = httpx.MockTransport(slow)
     monkeypatch.setattr(https_json, "http_client", lambda: httpx.Client(transport=transport))
+    monkeypatch.setattr(pinned_http, "addresses_of", lambda host: ["203.0.113.10"])
     remote.STATES.clear()
     found = add(harness, json_path="data.items")
     assert found.status_code == 422 and "did not answer within 30 s" in found.json()["detail"]
@@ -277,7 +279,7 @@ def test_a_script_pushes_rows_with_an_all_models_builder_key(harness: Harness) -
 def test_sources_on_this_machine_or_a_metadata_service_are_refused_and_private_networks_are_not(
     harness: Harness, api: FakeApi, monkeypatch: pytest.MonkeyPatch, address: str, refused: bool
 ) -> None:
-    monkeypatch.setattr(https_json, "addresses_of", lambda host: [address])
+    monkeypatch.setattr(pinned_http, "addresses_of", lambda host: [address])
     response = add(harness, json_path="data.items")
     if refused:
         assert response.status_code >= 400, response.text

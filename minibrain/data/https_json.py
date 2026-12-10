@@ -1,8 +1,6 @@
 import hashlib
-import ipaddress
 import json
 import re
-import socket
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -15,6 +13,7 @@ import httpx
 
 from minibrain.data.remote import RemoteState, plain_message
 from minibrain.data.sources import QUERY_TIMEOUT_SECONDS, READERS, SourceError, stage_files
+from minibrain.pinned_http import AddressRefused, pinned_client, reachable, refusal_of
 
 HTTPS_SOURCE = "https"
 JSON_FORMAT = ".json"
@@ -105,35 +104,19 @@ def check_json_path(path: str | None) -> str | None:
     return cleaned
 
 
-def addresses_of(host: str) -> list[str]:
-    try:
-        return sorted({str(info[4][0]) for info in socket.getaddrinfo(host, None)})
-    except (OSError, UnicodeError):
-        return []
-
-
-def off_limits(address: str) -> bool:
-    try:
-        found = ipaddress.ip_address(address.split("%", 1)[0])
-    except ValueError:
-        return False
-    if isinstance(found, ipaddress.IPv6Address) and found.ipv4_mapped is not None:
-        found = found.ipv4_mapped
-    return found.is_loopback or found.is_link_local or found.is_unspecified or found.is_multicast or found.is_reserved
+def reachability_error(refused: AddressRefused) -> SourceError:
+    return SourceError(f"{refused}; minibrain never reads sources there. Private network addresses are fine")
 
 
 def check_reachable(url: str) -> None:
-    host = host_of(url)
-    for address in addresses_of(host):
-        if off_limits(address):
-            raise SourceError(
-                f"{host} resolves to {address}, an address on this machine or a cloud metadata service; "
-                "minibrain never reads sources there. Private network addresses are fine"
-            )
+    try:
+        reachable(host_of(url))
+    except AddressRefused as refused:
+        raise reachability_error(refused) from refused
 
 
 def http_client() -> httpx.Client:
-    return httpx.Client(timeout=QUERY_TIMEOUT_SECONDS, follow_redirects=False)
+    return pinned_client(QUERY_TIMEOUT_SECONDS)
 
 
 @dataclass(frozen=True)
@@ -186,6 +169,9 @@ def fetch(request: HttpsRequest) -> Response:
     except httpx.TimeoutException as error:
         raise SourceError(f"{host_of(request.url)} did not answer within {QUERY_TIMEOUT_SECONDS} s") from error
     except httpx.HTTPError as error:
+        address = refusal_of(error)
+        if address is not None:
+            raise reachability_error(address) from error
         raise SourceError(f"could not reach {origin_of(request.url)}: {plain_message(error)}") from error
 
 

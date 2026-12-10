@@ -169,7 +169,8 @@ Installs with no outside access: [Air-gapped installs](../install/air-gapped.md)
 
 The host is checked against the Network policy when the source is added and on every read. Redirects are not followed.
 A host that resolves to loopback, a link-local address such as a cloud metadata service (169.254.169.254), or an
-unspecified, multicast or reserved address is always refused. Private addresses are allowed: internal APIs are what
+unspecified, multicast or reserved address is always refused, and so is one that resolves to nothing. The host is
+resolved once per connection and minibrain connects to the address it checked, directly: proxy variables are ignored. Private addresses are allowed: internal APIs are what
 these sources are for. The header value is encrypted under the master key and never returned by the API.
 
 :::caution
