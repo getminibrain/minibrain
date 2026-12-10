@@ -9,6 +9,11 @@ Gateways check API keys and route each request; engines run the models. The coor
 they use but is not on the request path, so a request never touches the database and serving carries on while the
 coordinator restarts.
 
+:::note[At a glance]
+- A failed engine shows its reason on the model's status, with its log and **Retry**.
+- Each gateway answers at most 64 completions at once by default; one more gets a 503.
+:::
+
 ## Control and serving planes
 
 ```mermaid
@@ -22,8 +27,8 @@ flowchart LR
 
 - The coordinator publishes a versioned snapshot: routes, current versions, API key hashes and expiry, each model's
   engine replicas, and which models keep request inputs.
-- Gateways keep the last good snapshot on disk and serve from it. A coordinator outage or upgrade pauses the UI and new
-  jobs, not inference.
+- Gateways keep the last good snapshot on disk and serve from it
+  ([When the coordinator is down](#when-the-coordinator-is-down)).
 - Deploying or rolling back a version publishes a new snapshot; gateways pick it up within about a second.
 
 ## The request path
@@ -145,11 +150,16 @@ has the engine's log and, while the failed engine still runs, **Retry**, which r
 | Stopped responding | No sign of life for 2 minutes, so minibrain stopped it | Nothing: it starts again. If it repeats, read the log's last lines |
 | Crashed | The process exited with another code or signal | Read the log, fix the cause, then **Retry** |
 
+### What is kept
+
 - minibrain keeps the exit code or signal, one line saying what happened, and the last 50 lines printed; the last line
   that names a cause decides the reason. It keeps the last 5 failures per model and pool, for 7 days.
 - The whole output is the engine's log, up to 1 MB plus the 1 MB before it, under `worker/engine-logs/` in the
   machine's `MINIBRAIN_HOME`. It goes to the coordinator on failure; `GET /api/compute/engines/{engine_id}/log` reads
   it.
+
+### Restarts and health checks
+
 - An engine whose process exits starts again after 1 to 30 seconds, reading "Restarting after a failure" meanwhile. One
   that cannot load its model stays failed until **Retry**, so a model that does not fit is not loaded again and again.
 - Every engine marks a file every 5 seconds; its worker stops it after 2 minutes without a mark.
@@ -193,7 +203,6 @@ sequenceDiagram
     Note over MA,GW: No announcement for 30 s: out of routing
 ```
 
-Engines answer only gateways, with a call token for their pool, and engines on other machines answer over TLS with a
-certificate from the coordinator's engine CA. An engine that has not heard from the coordinator yet answers 503.
-Details: [Engines answer only gateways](../operate/network.md#engines-answer-only-gateways) and
+An engine that has not heard from the coordinator yet answers 503. The call token and the certificate:
+[Engines answer only gateways](../operate/network.md#engines-answer-only-gateways) and
 [Engine TLS](../operate/network.md#engine-tls). How machines join: [Add machines](../install/machines.md).

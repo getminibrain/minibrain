@@ -58,12 +58,17 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
+### Leases
+
 - A free worker asks for work in its check-in and waits up to 10 seconds for a job it can run. It gets a 60-second
   lease and renews it every 15 seconds; each renewal carries progress and brings back a cancel or a pause.
 - A lease that runs out, because the worker stopped or lost the coordinator, puts the job back in the queue while it
   has attempts left. A worker that reports after its lease ran out is turned away, so two workers never finish the
   same job.
 - Results count only when the coordinator records them, all at once.
+
+### Resuming, making way and waiting
+
 - Training resumes from its last checkpoint on the machine that saved it. A retry waits up to 5 minutes for that
   machine, when it is online in a pool still used for training, then starts from step 1 on any machine
   ([Pause, cancel and retry](../build/training.md#pause-cancel-and-retry)).

@@ -5,9 +5,13 @@ sidebar:
   order: 1
 ---
 
-minibrain is one package with one command. You start three kinds of process: the coordinator, gateways and workers.
-Workers start engines and jobs. `minibrain serve` runs them all on one machine; in a distributed install, each runs
-on its own machines. The processes are the same in both.
+minibrain is one package with one command. The processes are the same on one machine and in a distributed install.
+
+:::note[At a glance]
+- You start three kinds of process: the coordinator, gateways and workers. Workers start engines and jobs.
+- `minibrain serve` runs them all on one machine; in a distributed install, each runs on its own machines.
+- One install serves one region. High availability needs Postgres and two or more coordinators.
+:::
 
 ## Processes
 
@@ -96,25 +100,18 @@ coordinator directly. Ports and zones: [Network and ports](../operate/network.md
 
 ## Design decisions
 
-- **One source of truth.** One coordinator and one database keep operations simple. Changes need the coordinator; high
-  availability needs Postgres and two or more coordinators.
-- **The same processes in both shapes.** One machine runs exactly what a distributed install runs, so there is one
-  gateway and one worker to build and test.
-- **One agent per machine.** The worker owns everything on its machine, as a node agent does in Kubernetes, Nomad or
-  Slurm. A GPU machine connects out to the coordinator and the file store only and never holds database credentials or
-  your keys.
-- **Whole GPUs.** An engine or a job holds a whole GPU, unless **Settings › Compute › GPU sharing** is on.
-- **Zones.** With `--zone` on workers and gateways, replicas spread across zones and each gateway prefers its own
-  ([Zones](../install/machines.md#zones)). One install serves one region.
-- **Files by content.** Uploads, dataset versions, adapters, checkpoints, results and logs are stored once under their
-  SHA-256 and never changed. Workers keep local copies and check each file's hash.
-- **Jobs in the database.** Leases and retries sit in one table, with no message broker, and work on SQLite. A job that
-  loses its lease is stopped, and each attempt writes its own output.
-- **Configuration up to a second stale.** Gateways never read the database for a request, so a revoked key works for
-  up to a second.
-- **HTTP, not gRPC.** Check-ins carry a few requests a second and inference is bound by the GPU; HTTP streaming serves
-  both.
-- **One package for every process.** One install and one version on every machine, at the cost of a large install.
+| Decision | What it means |
+|---|---|
+| One source of truth | One coordinator and one database keep operations simple. Changes need the coordinator; high availability needs Postgres and two or more coordinators |
+| The same processes in both shapes | One machine runs exactly what a distributed install runs, so there is one gateway and one worker to build and test |
+| One agent per machine | The worker owns everything on its machine, as a node agent does in Kubernetes, Nomad or Slurm. A GPU machine connects out to the coordinator and the file store only and never holds database credentials or your keys |
+| Whole GPUs | An engine or a job holds a whole GPU, unless **Settings › Compute › GPU sharing** is on |
+| Zones | With `--zone` on workers and gateways, replicas spread across zones and each gateway prefers its own ([Zones](../install/machines.md#zones)). One install serves one region |
+| Files by content | Uploads, dataset versions, adapters, checkpoints, results and logs are stored once under their SHA-256 and never changed. Workers keep local copies and check each file's hash |
+| Jobs in the database | Leases and retries sit in one table, with no message broker, and work on SQLite. A job that loses its lease is stopped, and each attempt writes its own output |
+| Configuration up to a second stale | Gateways never read the database for a request, so a revoked key works for up to a second |
+| HTTP, not gRPC | Check-ins carry a few requests a second and inference is bound by the GPU; HTTP streaming serves both |
+| One package for every process | One install and one version on every machine, at the cost of a large install |
 
 ## Read next
 
