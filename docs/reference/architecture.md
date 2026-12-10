@@ -71,7 +71,7 @@ Start each process with systemd, Compose, Helm or your own tooling; workers and 
 | From | To | For | How often |
 |---|---|---|---|
 | Apps | Gateway | `/v1` requests | Each call |
-| Gateway | Engine | Inference and health checks | Each call; HTTP on one machine, HTTPS across machines ([Engine TLS](../security/network.md#engine-tls)), ports 8300 to 8399 |
+| Gateway | Engine | Inference and health checks | Each call; HTTP on one machine, HTTPS across machines ([Engine TLS](../operate/network.md#engine-tls)), ports 8300 to 8399 |
 | Engine | Worker | Its state, and requests for weights, adapters and its certificate, passed on to the coordinator | Every 10 seconds and when it loads; Unix socket |
 | Gateway | Coordinator | Configuration, request logs, upstream route calls, `/v1/feedback`, retrieval, and asking for an engine a call needs; on one machine also the UI and `/api` | Configuration within about a second of a change; logs every 2 seconds |
 | Coordinator | Gateway | Playground calls, `POST /api/models/{name}/test`, draining an engine before a model stops | When they happen |
@@ -81,14 +81,14 @@ Start each process with systemd, Compose, Helm or your own tooling; workers and 
 | Coordinator | Database and files | Everything it stores | SQL; a folder or an S3 bucket |
 
 Nothing connects to a worker. Engines accept connections from gateways only, and engines and jobs never connect to the
-coordinator directly. Ports and zones: [Network and ports](../security/network.md).
+coordinator directly. Ports and zones: [Network and ports](../operate/network.md).
 
 ## When a part fails
 
 | Fails | Effect | Keep it running with |
 |---|---|---|
 | Coordinator | The UI, `/api` and new jobs wait; gateways, engines and running jobs carry on ([When the coordinator is down](how-serving-works.md#when-the-coordinator-is-down)) | A restart takes seconds and job leases get a grace period; two or more coordinators on Postgres ([More than one coordinator](../install/production.md#more-than-one-coordinator)) |
-| Database | The same as the coordinator | Backups ([Back up](../install/data-folder.md#back-up)); Postgres with replication |
+| Database | The same as the coordinator | Backups ([Back up](../install/backup.md#back-up)); Postgres with replication |
 | File storage | New jobs and models not loaded yet wait | A replicated S3-compatible bucket; machines keep local copies |
 | One gateway | Nothing, with two or more | Copies behind a load balancer |
 | One engine | Nothing, with another copy of the model | Gateways send calls to the other copies ([When an engine fails](how-serving-works.md#when-an-engine-fails)) |
@@ -120,5 +120,5 @@ coordinator directly. Ports and zones: [Network and ports](../security/network.m
 
 - [How serving works](how-serving-works.md): the request path and engines.
 - [How jobs run](jobs.md): job kinds, states and retries.
-- [Add machines](../install/machines.md) and [Network and ports](../security/network.md).
+- [Add machines](../install/machines.md) and [Network and ports](../operate/network.md).
 - [CLI](cli.md): every command and its options.

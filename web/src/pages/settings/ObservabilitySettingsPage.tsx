@@ -222,7 +222,7 @@ function MetricsAndLogs({ info }: { info: InstallInfo }) {
         <SettingsSection
             icon={IconChartLine}
             anchor={OBSERVABILITY.metrics.anchor}
-            docs={`${DOCS_URL}/observability/metrics`}
+            docs={`${DOCS_URL}/operate/metrics`}
             title={OBSERVABILITY.metrics.title}
             description={
                 <ConfigText text="Set in minibrain.yaml on the server, so they cannot be changed here." />
@@ -267,7 +267,7 @@ export function ObservabilitySettingsPage() {
                         icon={IconRadar}
                         section={OBSERVABILITY.otel}
                         description="Traces and metrics of /v1 requests, jobs and workers, sent only to your collector."
-                        docs={`${DOCS_URL}/observability/opentelemetry`}
+                        docs={`${DOCS_URL}/operate/opentelemetry`}
                         byName={byName}
                     />
                 )}

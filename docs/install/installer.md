@@ -2,7 +2,7 @@
 title: Installer
 description: Install the latest minibrain release, or pull its Docker image, with one command that checks the download.
 sidebar:
-  order: 1
+  order: 2
 ---
 
 The installer is a shell script that installs a minibrain release from GitHub Releases with uv, or pulls the Docker

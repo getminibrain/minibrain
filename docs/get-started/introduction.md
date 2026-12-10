@@ -48,7 +48,7 @@ the menu under your name, opens the release highlights at any time
 ([See what's new](../install/upgrades.md#see-whats-new)).
 
 **Send feedback**, in the same menu, reaches the people who build minibrain. So does a GitHub issue or discussion
-([Request a feature or report a problem](../reference/troubleshooting.md#request-a-feature-or-report-a-problem)).
+([Request a feature or report a problem](../operate/troubleshooting.md#request-a-feature-or-report-a-problem)).
 
 ## Next
 

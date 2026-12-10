@@ -15,8 +15,8 @@ from tests.test_observability import TOKEN, scraped
 ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "deploy" / "prometheus" / "minibrain-alerts.yaml"
 CHART = ROOT / "deploy" / "helm" / "minibrain"
-RUNBOOK = ROOT / "docs" / "observability" / "alerts.md"
-RUNBOOK_URL = "https://getminibrain.com/docs/observability/alerts#"
+RUNBOOK = ROOT / "docs" / "operate" / "alerts.md"
+RUNBOOK_URL = "https://getminibrain.com/docs/operate/alerts#"
 METRIC = re.compile(r"\b((?:minibrain|gen_ai)_[a-z0-9_]+)")
 KIND = re.compile(r'minibrain_problem_kind="([a-z_]+)"')
 LABEL_PARTS = re.compile(r"\{[^}]*\}|\b(?:by|on|without|ignoring)\s*\([^)]*\)")

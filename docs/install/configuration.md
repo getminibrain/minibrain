@@ -2,7 +2,7 @@
 title: Configuration
 description: Provision an install from minibrain.yaml, and the environment variables minibrain reads.
 sidebar:
-  order: 6
+  order: 8
 ---
 
 Everything can be set in the UI. `minibrain.yaml` sets it from a file instead, so a new server starts with the same
@@ -18,7 +18,7 @@ file.
 | Anywhere | The path in `MINIBRAIN_CONFIG` |
 
 Without the file, everything is set in the UI. A model's own file, `model.yaml`, run with `minibrain run`, is a
-different file: [Config as code](../guides/config-as-code.md).
+different file: [Config as code](config-as-code.md).
 
 ## Example
 
@@ -99,8 +99,8 @@ connections:                          # Settings › Connections
     secret_file: /run/secrets/warehouse
 ```
 
-Every policy, its default and where the UI shows it: [Policies](../security/policies.md). Sign-in sections:
-[Accounts and sign-in](../security/accounts.md).
+Every policy, its default and where the UI shows it: [Policies](../operate/policies.md). Sign-in sections:
+[Accounts and sign-in](../operate/accounts.md).
 
 ## How the file applies
 
@@ -152,7 +152,7 @@ what to provide on the new server. Starting on the exported file gives the same 
 | `MINIBRAIN_STORAGE_S3_SECRET` | The artifact bucket's secret key, when `storage` names no other |
 | `MINIBRAIN_HF_ENDPOINT` | An internal Hugging Face mirror; with the Allowlist network policy, allow its host |
 | `MINIBRAIN_CATALOG_URL` | Where **Check for updates** and the daily check read the model catalogue; `https://getminibrain.com/catalog.json` by default |
-| `MINIBRAIN_MODELS_S3_URL`, `AWS_*` | Base model imports from an S3-compatible bucket ([Import a model](../guides/models.md#import-a-model)) |
+| `MINIBRAIN_MODELS_S3_URL`, `AWS_*` | Base model imports from an S3-compatible bucket ([Import a model](../build/models.md#import-a-model)) |
 | `MINIBRAIN_TRAIN_DEVICE` | Forces `cuda`, `xpu`, `mps` or `cpu` for training ([GPUs](gpus.md)) |
 | `MINIBRAIN_SGLANG_PYTHON`, `MINIBRAIN_VLLM_PYTHON` | The Python of a separate SGLang or vLLM environment ([GPUs](gpus.md#sglang-and-vllm)) |
 | `MINIBRAIN_GATEWAY_CONCURRENCY` | The `/v1` calls each gateway answers at once, 64 by default; one more gets a 503 with `Retry-After` ([Errors](../api/overview.md#errors)). On the coordinator, it caps the calls gateways pass to it |
@@ -161,14 +161,14 @@ what to provide on the new server. Starting on the exported file gives the same 
 | `MINIBRAIN_WORKER_TOKEN` | On a coordinator, the worker token, in place of the file in the home folder |
 | `MINIBRAIN_JOIN_TOKEN` | On a worker, its pool's join token ([Join tokens](machines.md#join-tokens)) |
 | `MINIBRAIN_ADMIN_EMAIL`, `MINIBRAIN_ADMIN_PASSWORD_FILE` | The first admin, created on the first start ([First admin](first-admin.md)) |
-| `MINIBRAIN_OIDC_CLIENT_SECRET` | The single sign-on client secret ([Accounts and sign-in](../security/accounts.md)) |
-| `MINIBRAIN_LOG_FORMAT` | `json` for one JSON object per log line ([Logs](../observability/logs.md)) |
-| `MINIBRAIN_METRICS_TOKEN`, `MINIBRAIN_METRICS_ADDRESSES` | Turn on `/metrics` for Prometheus ([Metrics](../observability/metrics.md)) |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME` | Export to your OpenTelemetry collector ([OpenTelemetry](../observability/opentelemetry.md)) |
+| `MINIBRAIN_OIDC_CLIENT_SECRET` | The single sign-on client secret ([Accounts and sign-in](../operate/accounts.md)) |
+| `MINIBRAIN_LOG_FORMAT` | `json` for one JSON object per log line ([Logs](../operate/logs.md)) |
+| `MINIBRAIN_METRICS_TOKEN`, `MINIBRAIN_METRICS_ADDRESSES` | Turn on `/metrics` for Prometheus ([Metrics](../operate/metrics.md)) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME` | Export to your OpenTelemetry collector ([OpenTelemetry](../operate/opentelemetry.md)) |
 | `MINIBRAIN_UPGRADE_BACKUP` | `0` migrates a SQLite database without copying it first ([Upgrades](upgrades.md#the-backup-before-migrating)) |
-| `MINIBRAIN_PII_MODEL` | The spaCy model that finds names and places: a downloaded one, such as `en_core_web_sm`, or a folder; `none` turns names off ([Personal data](../guides/data.md#personal-data)) |
+| `MINIBRAIN_PII_MODEL` | The spaCy model that finds names and places: a downloaded one, such as `en_core_web_sm`, or a folder; `none` turns names off ([Personal data](../build/data.md#personal-data)) |
 | `MINIBRAIN_OFFLINE`, `HF_HUB_OFFLINE`, `HF_DATASETS_OFFLINE` | `1` turns off every outbound call ([Air-gapped installs](air-gapped.md)) |
-| `MINIBRAIN_TELEMETRY` | `0` turns off anonymous [usage statistics](../observability/usage-statistics.md) and locks the switch; `telemetry: false` in the file does the same |
+| `MINIBRAIN_TELEMETRY` | `0` turns off anonymous [usage statistics](../operate/usage-statistics.md) and locks the switch; `telemetry: false` in the file does the same |
 | `MINIBRAIN_USAGE_URL` | Where usage statistics go, `https://getminibrain.com/usage` by default; for testing a receiver of your own |
 
-Key providers have their own variables: [Key providers](../security/key-providers.md).
+Key providers have their own variables: [Key providers](../operate/key-providers.md).

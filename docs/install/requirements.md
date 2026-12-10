@@ -2,7 +2,7 @@
 title: Requirements
 description: "What a machine needs before you install minibrain: system, Python, GPU, memory, disk and network access."
 sidebar:
-  order: 0
+  order: 1
 ---
 
 This page lists what a machine needs before you install minibrain. A laptop runs it for trying; production runs on
@@ -54,8 +54,8 @@ without a GPU.
 | One NVIDIA GPU | 90% of its memory as usable; each engine and job takes a whole GPU unless GPU sharing is on |
 
 **Discover** shows the memory to run and to train each model, and the pools it fits, before anything downloads
-([Base models](../guides/models.md#browse-the-catalogue)). The Deploy dialog shows each pool's fit, such as
-"Runs · 2.2 of 24 GB". Plans: [Memory planning](../guides/training-recipes.md#memory-planning).
+([Base models](../build/models.md#browse-the-catalogue)). The Deploy dialog shows each pool's fit, such as
+"Runs · 2.2 of 24 GB". Plans: [Memory planning](../build/training-recipes.md#memory-planning).
 
 ## Disk
 
@@ -88,11 +88,11 @@ To install:
 
 - While it runs, minibrain reaches Hugging Face for base models when you add them, and the buckets and databases you
   add as sources. These calls follow the Network policy under **Settings › Network**. Every outbound call:
-  [What leaves your network](../security/network.md#what-leaves-your-network).
+  [What leaves your network](../operate/network.md#what-leaves-your-network).
 - Workers and gateways reach the coordinator, the coordinator reaches the gateways, and gateways reach the engines.
   Machines that join need no internet access ([Network](machines.md#network)).
 - Sign-in needs HTTPS anywhere but `localhost`: put a TLS proxy in front of the coordinator before others use it
-  ([TLS](../security/network.md#tls)).
+  ([TLS](../operate/network.md#tls)).
 - Without internet access, `MINIBRAIN_OFFLINE=1` turns off every outbound call, and you carry minibrain, model weights
   and the DuckDB extensions in on disk ([Air-gapped installs](air-gapped.md)).
 

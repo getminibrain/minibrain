@@ -2,7 +2,7 @@
 title: Verify a release
 description: Check that a minibrain wheel, file or image came unchanged from minibrain's release workflow.
 sidebar:
-  order: 12
+  order: 18
 ---
 
 Every release is signed by minibrain's release workflow. Verify it before you install a release by hand, mirror it, or
@@ -50,7 +50,7 @@ cosign verify-attestation --type cyclonedx \
   ```
 
 - Each index carries the Python and web SBOMs, and each per-architecture image its own SBOM with the operating system
-  packages. The same SBOMs are release files ([Supply chain](../security/supply-chain.md)).
+  packages. The same SBOMs are release files ([Supply chain](../operate/supply-chain.md)).
 
 ## Verify the wheel from PyPI
 

@@ -7,7 +7,7 @@ import { DOCS_URL } from "~/components/navigation";
 import { plural } from "~/lib/format";
 import { Fact, FactList } from "./versionSummary";
 
-const GUIDE = `${DOCS_URL}/guides/your-own-rag`;
+const GUIDE = `${DOCS_URL}/build/your-own-rag`;
 
 type Change = NonNullable<PromptLayout["changed"]>;
 

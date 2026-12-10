@@ -49,7 +49,7 @@ const CHOICES: { kind: Kind; title: string }[] = [
     { kind: "table", title: "Data source" },
 ];
 
-const SOURCES_DOCS = `${DOCS_URL}/guides/answer#the-index`;
+const SOURCES_DOCS = `${DOCS_URL}/build/answer#the-index`;
 
 const FILE_LIMITS =
     "PDF, Word (.docx), Markdown, reStructuredText, HTML or text. PDF and Word up to 15 MB and 2,000 pages, the rest up to 5 MB. Scanned PDFs need OCR first.";

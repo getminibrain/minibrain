@@ -216,7 +216,7 @@ GitHub Release `v0.1.0`, with notes and these files:
 | `minibrain-0.1.0-py3-none-any.whl` | The wheel, with the built web UI in `minibrain/web`, the commit in `minibrain/build.json`, the changelog **What's new** reads in `minibrain/CHANGELOG.md` with the screenshots its entries show in `minibrain/docs/assets/screenshots/`, and the [third-party notices](#third-party-notices) in `minibrain/THIRD_PARTY_NOTICES.md` |
 | `minibrain-0.1.0.tar.gz` | The sdist, with the built UI in `web/dist` and `THIRD_PARTY_NOTICES.md`, so a wheel built from it needs no Node and no network |
 | `THIRD_PARTY_NOTICES.md` | The [third-party notices](#third-party-notices), the same file the wheel carries |
-| `minibrain-python.cdx.json` | CycloneDX 1.5 SBOM of the Python dependencies, from `uv.lock` ([Supply chain](../docs/security/supply-chain.md#software-bills-of-materials)) |
+| `minibrain-python.cdx.json` | CycloneDX 1.5 SBOM of the Python dependencies, from `uv.lock` ([Supply chain](../docs/operate/supply-chain.md#software-bills-of-materials)) |
 | `minibrain-web.cdx.json` | CycloneDX 1.6 SBOM of the web dependencies, from `web/pnpm-lock.yaml` |
 | `minibrain-image-{cpu,cuda}-{amd64,arm64}.cdx.json` | CycloneDX 1.6 SBOM of each of the four images, from syft against the built image, operating system packages included |
 | `minibrain-image-{cpu,cuda}-{amd64,arm64}.vulns.json` | Grype's report of known vulnerabilities in each image ([Vulnerability checks](#vulnerability-checks)) |

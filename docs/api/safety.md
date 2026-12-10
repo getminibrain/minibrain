@@ -90,7 +90,7 @@ A request can add the answer check to a configured safety model, but cannot chan
 
 ## Safety models
 
-Install one like any base model ([Base models](../guides/models.md)). minibrain recognises these by name:
+Install one like any base model ([Base models](../build/models.md)). minibrain recognises these by name:
 
 | Safety model | Reports |
 |---|---|
@@ -114,7 +114,7 @@ through the Management API: an Admin calls `PUT /api/settings/safety` for the in
 
 A blocked call keeps its request log, with `finish_reason: content_filter`. **Monitoring › Requests** shows
 **Blocked by** with the safety model and categories. The audit log gets a `safety.block` event with the API key as
-actor, the stage, the categories and the response ID, never the content ([Audit log](../security/audit.md)).
+actor, the stage, the categories and the response ID, never the content ([Audit log](../operate/audit.md)).
 
 ## Errors
 

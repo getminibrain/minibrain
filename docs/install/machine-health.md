@@ -2,7 +2,7 @@
 title: Machine health
 description: See whether joined machines are online and current, drain and remove them, and fix what Infrastructure reports.
 sidebar:
-  order: 9
+  order: 15
 ---
 
 **Infrastructure › Machines** lists every machine with its status, and **Home › Health** warns about the ones that
@@ -27,7 +27,7 @@ adds them up, counting a machine in two pools once.
 | **Running** | The engines and jobs on it now |
 
 - Bars turn amber at 85% and red at 95%. Busy pool machines raise nothing: only the coordinator's own machine raises
-  a [resource alert](../guides/monitoring.md#resource-alerts).
+  a [resource alert](../build/monitoring.md#resource-alerts).
 - **Group by › Model** lists each deployed model with the machines that serve it; **Pool** is the default.
 - A machine that runs only `minibrain gateway` shows under **Gateways** with its `/v1` address: **Healthy** while it
   checks in every 10 seconds, **Config behind** while it serves an older configuration, **Offline** after 90 seconds

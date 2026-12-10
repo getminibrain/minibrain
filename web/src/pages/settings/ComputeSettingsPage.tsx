@@ -155,7 +155,7 @@ function ComputePrices() {
             anchor={PRICES.anchor}
             title={PRICES.title}
             description="Turns GPU time into cost. A pool without a price shows time."
-            docs={`${DOCS_URL}/guides/training#compute-memory-and-cost`}
+            docs={`${DOCS_URL}/build/training#compute-memory-and-cost`}
         >
             <ErrorLine error={prices.error} onRetry={prices.refetch} />
             <SettingsGroup>
@@ -177,7 +177,7 @@ function ResourceAlerts() {
             anchor={ALERTS.anchor}
             title={ALERTS.title}
             description="Notify admins when the coordinator's machine runs short."
-            docs={`${DOCS_URL}/guides/monitoring#resource-alerts`}
+            docs={`${DOCS_URL}/build/monitoring#resource-alerts`}
         >
             <ErrorLine error={policies.error} onRetry={policies.refetch} />
             <SettingsGroup>

@@ -35,7 +35,7 @@ Needs: the Builder role.
 3. **Models**: **All models**, or the models it may see and change. `add_model` and `list_datasets` reach data
    beyond one model, so they need **All models**.
 4. **Documents**: the access groups whose documents it reads, as for any key.
-5. **Agents (MCP)**: **Viewer** or **Builder** ([what each role may do](../security/accounts.md#roles)).
+5. **Agents (MCP)**: **Viewer** or **Builder** ([what each role may do](../operate/accounts.md#roles)).
 6. **Expires**, then click **Create key**.
 
 **Connect** opens with the key, shown once. Its **Agent (MCP)** tab holds the setup for each agent below, with your
@@ -228,18 +228,18 @@ The resource list holds the card of each custom model with a ready version.
 - A version's scored answers carry text from the model's index, so a key sees them only when it reads every document
   there.
 - A key with MCP access also works as a bearer token, without a CSRF token, on the `/api` routes the tools and
-  `minibrain run` call ([Config as code](../guides/config-as-code.md)). Every other `/api` route answers 403 to a
+  `minibrain run` call ([Config as code](../install/config-as-code.md)). Every other `/api` route answers 403 to a
   key. The routes it reaches:
   - reading models, versions, cards, `model.yaml` and jobs;
   - adding versions, rescoring, deploying and undeploying;
   - pausing and resuming training, and calling a model;
   - on **All models**: listing datasets, adding a model, applying a model file and uploading a data file
-    ([Send rows from a script](../guides/data.md#send-rows-from-a-script)).
-- Every change is in the [audit log](../security/audit.md) under the person, with the key's ID (`mb_` and the next 7
+    ([Send rows from a script](../build/data.md#send-rows-from-a-script)).
+- Every change is in the [audit log](../operate/audit.md) under the person, with the key's ID (`mb_` and the next 7
   characters), its name, **Through** MCP (or Management API for direct `/api` calls) and **Signed in with** API key.
 - `/mcp` answers 401 without a valid key and 403 for a key without MCP access. A revoked or expired key is refused on
   its next call.
-- Put `/mcp` behind the same TLS reverse proxy as the UI ([Network and ports](../security/network.md)): the key travels
+- Put `/mcp` behind the same TLS reverse proxy as the UI ([Network and ports](../operate/network.md)): the key travels
   in the `Authorization` header.
 
 ## Troubleshooting

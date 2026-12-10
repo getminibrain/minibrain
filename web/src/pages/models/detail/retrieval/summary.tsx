@@ -27,7 +27,7 @@ import { Clipped, Group, GroupColumns, Muted, Row } from "../facts";
 import { downloadsEmbedder, useIndexChange } from "./shared";
 import { SourceList } from "./sources";
 
-const INDEX_DOCS = `${DOCS_URL}/guides/answer#the-index`;
+const INDEX_DOCS = `${DOCS_URL}/build/answer#the-index`;
 
 type Status = {
     tone: StatusDotTone;

@@ -59,7 +59,7 @@ SCHEMA = 1
 DESTINATION = "https://getminibrain.com/usage"
 URL_ENV = "MINIBRAIN_USAGE_URL"
 STATE_FILE = "usage.json"
-DOCS = "https://getminibrain.com/docs/observability/usage-statistics"
+DOCS = "https://getminibrain.com/docs/operate/usage-statistics"
 NOTICE = (
     "minibrain sends anonymous usage counts once a day. Turn them off with MINIBRAIN_TELEMETRY=0, "
     "telemetry: false in minibrain.yaml or the switch under Settings, Observability."

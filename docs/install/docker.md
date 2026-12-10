@@ -30,7 +30,7 @@ admin account ([First admin](first-admin.md)).
 |---|---|
 | `--shm-size 8g` | Shared memory for PyTorch data loading; Docker's default of 64 MB is too small |
 | `--stop-timeout 30` | Time to finish open requests on `docker stop`; Docker's default kills the container after 10 seconds |
-| `-p 127.0.0.1:8000:8000` | Keeps the port on the host's loopback. Before you open it wider: [Network and ports](../security/network.md) |
+| `-p 127.0.0.1:8000:8000` | Keeps the port on the host's loopback. Before you open it wider: [Network and ports](../operate/network.md) |
 | `-v /srv/models:/models:ro` | Optional: a folder of model weights, read-only ([Use model weights from a folder](#use-model-weights-from-a-folder)) |
 
 ## Try the CPU image
@@ -86,7 +86,7 @@ Base models download from Hugging Face as on a native install; to turn off outbo
 
 Mount the folder read-only, as `/srv/models:/models:ro` above. In **Add model**, click **Pick a base model**, open
 **Your imports › Server folder** and give the path inside the container, such as `/models/Qwen3-0.6B`. minibrain
-copies the files in ([Import a model](../guides/models.md#import-a-model)).
+copies the files in ([Import a model](../build/models.md#import-a-model)).
 
 ## DuckDB extensions
 
@@ -104,7 +104,7 @@ docker exec minibrain minibrain extensions
 - `mysql_scanner` is left out: it links the MySQL client library (GPLv2 with the Universal FOSS Exception), whose
   licence review is not done. `--build-arg INCLUDE_MYSQL=true` adds it to an image you build.
 - Licences: `THIRD_PARTY_NOTICES.md`, in each [GitHub release](https://github.com/getminibrain/minibrain/releases) and
-  inside the image ([Third-party notices](../security/supply-chain.md#third-party-notices)).
+  inside the image ([Third-party notices](../operate/supply-chain.md#third-party-notices)).
 
 ## Build your own image
 

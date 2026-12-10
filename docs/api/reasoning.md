@@ -2,7 +2,7 @@
 title: Reasoning
 description: Turn a model's reasoning on or off with reasoning_effort, and read it apart from the answer.
 sidebar:
-  order: 6
+  order: 7
 ---
 
 Some models reason before they answer. `reasoning_effort` on `/v1/chat/completions` turns that on or off, and the

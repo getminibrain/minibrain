@@ -36,7 +36,7 @@ Please send my money back,refund
 
 Step 3 uploads it. Columns named like `text` and `label` (or `question`, `message`, `intent`, `category`, `answer`)
 are picked as the input and the answer. To read rows from a database or a bucket, or to edit the dataset first:
-[Data](../guides/data.md).
+[Data](../build/data.md).
 
 Each dataset version sets aside held-out rows, 15% and at most 500, that no version trains on. Every version is scored
 on them, so scores stay comparable.
@@ -66,15 +66,15 @@ The output decides the task and how it is scored:
 | Output | Makes | Guide |
 |---|---|---|
 | Labels | A classifier, scored by label accuracy | This page |
-| JSON fields | An extractor that pulls fields out of text | [Extract](../guides/extract.md) |
-| Rewritten text | A rewriter that puts text in your house style | [Rewrite](../guides/rewrite.md) |
-| SQL query | A query writer for a database you pick | [Text-to-SQL](../guides/text-to-sql.md) |
-| Answers with citations | An answerer over your documents | [Answer](../guides/answer.md) |
-| Free text | A chat assistant | [Evaluation](../guides/evaluation.md) |
-| Custom JSON | Answers held to your own JSON schema | [Evaluation](../guides/evaluation.md) |
+| JSON fields | An extractor that pulls fields out of text | [Extract](../build/extract.md) |
+| Rewritten text | A rewriter that puts text in your house style | [Rewrite](../build/rewrite.md) |
+| SQL query | A query writer for a database you pick | [Text-to-SQL](../build/text-to-sql.md) |
+| Answers with citations | An answerer over your documents | [Answer](../build/answer.md) |
+| Free text | A chat assistant | [Evaluation](../build/evaluation.md) |
+| Custom JSON | Answers held to your own JSON schema | [Evaluation](../build/evaluation.md) |
 
 No data yet: pick **No data yet** under **Dataset**. v0 is then not scored until you add test examples or a dataset
-([Start with no data](../guides/evaluation.md#start-with-no-data)).
+([Start with no data](../build/evaluation.md#start-with-no-data)).
 
 ## 4. Read the baseline
 
@@ -82,9 +82,9 @@ Creating the model makes **v0**: the base with the instructions and a few exampl
 scored on the held-out rows as soon as the base is on the install.
 
 - The **Evaluation** tab shows the score under **Scores** and the rows v0 gets wrong under **Where it fails**.
-- **Use › Playground** tries it on your own text ([Playground](../guides/playground.md)).
+- **Use › Playground** tries it on your own text ([Playground](../build/playground.md)).
 - Set **How it's scored › Target** to the score that is good enough, such as 85%. When v0 meets it, the tab reads
-  **No training needed**: go to step 7 and deploy v0 ([The target score](../guides/evaluation.md#the-target-score)).
+  **No training needed**: go to step 7 and deploy v0 ([The target score](../build/evaluation.md#the-target-score)).
 
 ## 5. Train version 1
 
@@ -96,7 +96,7 @@ scored on the held-out rows as soon as the base is on the install.
 
 The version page follows the run. When training ends, v1 is scored on the same held-out rows as v0. **Train** is
 greyed out while the base downloads or when the dataset has too few rows; its tooltip says which
-([Train a version](../guides/training.md)).
+([Train a version](../build/training.md)).
 
 ## 6. Compare on Evaluations
 
@@ -108,7 +108,7 @@ got wrong.
 <img class="light:sl-hidden" src="../assets/screenshots/version-results-dark.webp" alt="Travel desk v1 opened from Evaluations: 90.2%, meets the 85% target, 30.4 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, its quality, speed and cost, and each check of the deploy rule, met">
 
 A version deploys only when it passes the model's deploy rule. By default it must score at least as well as the live
-version; with nothing live, every scored version passes ([The deploy rule](../guides/evaluation.md#the-deploy-rule)).
+version; with nothing live, every scored version passes ([The deploy rule](../build/evaluation.md#the-deploy-rule)).
 
 ## 7. Deploy
 
@@ -117,7 +117,7 @@ version; with nothing live, every scored version passes ([The deploy rule](../gu
 3. Click **Deploy v1**.
 
 The status under the model's name reads **Deployed v1 on local**. `support-triage` now answers with v1, and every
-version stays callable by number, such as `support-triage@0` ([Deployments](../guides/deployments.md)).
+version stays callable by number, such as `support-triage@0` ([Deployments](../build/deployments.md)).
 
 ## 8. Create an API key
 
@@ -166,11 +166,11 @@ Streaming, tool calling and the rest: [API overview](../api/overview.md).
 ## 10. Watch it run
 
 **Monitoring › Requests** lists every `/v1` call, newest first. The model's **Monitoring** tab charts its requests,
-latency and errors by version ([Monitoring](../guides/monitoring.md)).
+latency and errors by version ([Monitoring](../build/monitoring.md)).
 
 ## Next
 
 - Improve it: rate or correct answers in the Playground, accept them under **Feedback**, then train again
-  ([Feedback](../guides/feedback.md)).
+  ([Feedback](../build/feedback.md)).
 - Add GPU machines: [Add machines](../install/machines.md).
-- Invite your team: [Accounts and sign-in](../security/accounts.md).
+- Invite your team: [Accounts and sign-in](../operate/accounts.md).

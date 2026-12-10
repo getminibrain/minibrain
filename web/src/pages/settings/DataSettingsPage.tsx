@@ -110,7 +110,7 @@ function PersonalData({ names }: { names: NamesStatus | undefined }) {
             anchor={DATA.personalData.anchor}
             title={DATA.personalData.title}
             description="Names and places need a names model; emails, phones, cards and IBANs do not."
-            docs="https://getminibrain.com/docs/guides/data#personal-data"
+            docs="https://getminibrain.com/docs/build/data#personal-data"
         >
             <SettingsGroup>
                 <SettingsRow
@@ -250,7 +250,7 @@ export function DataSettingsPage() {
                         icon={IconFolderLock}
                         section={DATA.folders}
                         description="Folders data sources may read."
-                        docs={`${DOCS_URL}/guides/data#add-a-source`}
+                        docs={`${DOCS_URL}/build/data#add-a-source`}
                         byName={byName}
                     />
                 )}

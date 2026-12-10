@@ -5,7 +5,7 @@ the Docker image and the web UI carry or install, with their licences: the DuckD
 and the general ability set the wheel carries, then every Python and web dependency with its licence text. Each build
 writes it from the lockfiles of the commit it builds. The wheel carries it as `minibrain/THIRD_PARTY_NOTICES.md`, the
 Docker image has it inside the installed wheel, and each GitHub release has it attached. CI checks the dependency
-licences against the project's policy ([supply chain](https://getminibrain.com/docs/security/supply-chain)).
+licences against the project's policy ([supply chain](https://getminibrain.com/docs/operate/supply-chain)).
 
 ## DuckDB extensions
 
@@ -59,7 +59,7 @@ network I/O and cryptography, found in the v2.0.0 binaries:
 | aws-lc-rs | 1.16.2 | ISC AND (Apache-2.0 OR ISC) |
 
 minibrain keeps that code off the network: Delta tables are read from folders on the server only
-([network and ports](https://getminibrain.com/docs/security/network)).
+([network and ports](https://getminibrain.com/docs/operate/network)).
 
 ## General ability set
 

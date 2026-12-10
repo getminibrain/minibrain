@@ -130,7 +130,7 @@ GGUF models run with a 4,096-token context, shared by the prompt and the answer.
 A custom model with retrieval on (the Answer preset, or the switch on its **Index** tab) searches its index with the
 last user message before it answers. The best chunks, within the index's chunk count and token budget, go into the
 model's instructions under `Sources:`, numbered `[1]`, `[2]`, and come back in `citations`
-([How it answers](../guides/answer.md#how-it-answers)):
+([How it answers](../build/answer.md#how-it-answers)):
 
 ```json
 {
@@ -175,7 +175,7 @@ model's instructions under `Sources:`, numbered `[1]`, `[2]`, and come back in `
 A streamed answer carries `citations` on the chunk with `finish_reason`.
 
 The caller gets only the chunks its key may read
-([Who sees which documents](../guides/answer.md#who-sees-which-documents)). An app answering for a person narrows the
+([Who sees which documents](../build/answer.md#who-sees-which-documents)). An app answering for a person narrows the
 search to that person's groups; this never widens what the key reads:
 
 ```json
@@ -209,12 +209,12 @@ a blank line between passages:
 
 The model's index is not searched for that call. `citations` lists your passages, with `document` empty and `chunk`
 and `score` 0. A message that does not follow the layout exactly is read as plain text
-([Your own RAG](../guides/your-own-rag.md)).
+([Your own RAG](../build/your-own-rag.md)).
 
 ## Send feedback on an answer
 
 `POST /v1/feedback` rates or corrects an answer from a custom model. It waits on the **Feedback** page for review;
-accepted answers join the model's next training data ([Feedback](../guides/feedback.md)).
+accepted answers join the model's next training data ([Feedback](../build/feedback.md)).
 
 ```sh
 curl http://127.0.0.1:8000/v1/feedback \

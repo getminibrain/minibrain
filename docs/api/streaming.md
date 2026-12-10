@@ -2,7 +2,7 @@
 title: Streaming
 description: Receive an answer token by token as server-sent events with stream set to true.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 With `"stream": true`, `/v1/chat/completions` sends the answer as server-sent events while the model generates it:

@@ -2,7 +2,7 @@
 title: Tool calling
 description: Let a model call your functions with tools and tool_choice, and send the results back.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 `/v1/chat/completions` takes OpenAI's `tools`. The model answers with calls to your functions instead of text; your

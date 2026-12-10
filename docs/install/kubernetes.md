@@ -2,7 +2,7 @@
 title: Kubernetes
 description: Install minibrain on Kubernetes with its Helm chart, with gateways behind an Ingress and GPU workers by pool.
 sidebar:
-  order: 15
+  order: 6
 ---
 
 The Helm chart in [`deploy/helm/minibrain`](../../deploy/helm/minibrain) runs minibrain's roles as Kubernetes
@@ -147,7 +147,7 @@ helm install minibrain ./minibrain/deploy/helm/minibrain -n minibrain -f my-valu
   `MINIBRAIN_MASTER_KEY_FILE` and the same bucket secret through `MINIBRAIN_STORAGE_S3_SECRET`
   ([More than one coordinator](production.md#more-than-one-coordinator)).
 - Keep a copy of `master.key` apart from the data. With Vault, an HSM or KMS, leave `masterKey` empty and set the
-  provider ([Key providers](../security/key-providers.md)).
+  provider ([Key providers](../operate/key-providers.md)).
 - `storage.s3` sets the bucket through `MINIBRAIN_STORAGE_*` variables, which lock **Settings › Storage**. Set it
   before the first base model is added ([Keep artifacts in the bucket](production.md#4-keep-artifacts-in-the-bucket)).
 
@@ -156,14 +156,14 @@ helm install minibrain ./minibrain/deploy/helm/minibrain -n minibrain -f my-valu
 `coordinator.ingress` sends `/` to the coordinator and `gateway.ingress` sends `/v1` to the gateways, on one host or
 two. Name the TLS Secret under `tls` and your controller's settings under `annotations`.
 
-- Sign-in needs HTTPS ([TLS](../security/network.md#tls)).
+- Sign-in needs HTTPS ([TLS](../operate/network.md#tls)).
 - Uploads to the coordinator stream with no size limit, and `/v1` bodies go up to 32 MiB: raise the controller's body
   limit, and its read timeout above your longest answer.
 - The coordinator sees the controller as the client of every request. Before you set `config.auth.proxy.addresses`,
-  read [Sign in through a reverse proxy](../security/accounts.md#sign-in-through-a-reverse-proxy).
+  read [Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy).
 - The chart has no NetworkPolicy. One you add must let gateway pods reach worker pods on 8300 to 8399, gateway and
   worker pods reach the coordinator on 8000, and the coordinator reach gateway pods on 8100
-  ([Network and ports](../security/network.md#trust-zones)).
+  ([Network and ports](../operate/network.md#trust-zones)).
 
 ## Air-gapped clusters
 
@@ -184,13 +184,13 @@ turns off outbound calls and mounts a volume of model weights at `/models`:
 |---|---|
 | `metrics.enabled` | Turns on `/metrics` on the coordinator and the gateways, with the token in `minibrain-tokens` |
 | `metrics.serviceMonitor.enabled` | Two ServiceMonitors that scrape with that token, as the jobs `minibrain` and `minibrain-gateways` |
-| `metrics.prometheusRule.enabled` | A PrometheusRule with minibrain's [alert rules](../observability/alerts.md) |
+| `metrics.prometheusRule.enabled` | A PrometheusRule with minibrain's [alert rules](../operate/alerts.md) |
 | `metrics.serviceMonitor.labels`, `metrics.prometheusRule.labels` | Labels your Prometheus selects them by |
 
 ServiceMonitors and PrometheusRules need the Prometheus Operator. Without it, scrape the coordinator and the gateways
 yourself with the token from
 `kubectl -n minibrain get secret minibrain-tokens -o jsonpath='{.data.metrics-token}' | base64 -d`
-([Metrics](../observability/metrics.md)).
+([Metrics](../operate/metrics.md)).
 
 ## Upgrade
 

@@ -24,7 +24,7 @@ export function RequestLogsSettingsPage() {
                         icon={IconFileText}
                         section={REQUEST_LOGS.requestLogs}
                         description="Every /v1 call's time, model, version, key, status, latency, tokens and response ID are always logged; they hold no content."
-                        docs={`${DOCS_URL}/security/policies#request-logs`}
+                        docs={`${DOCS_URL}/operate/policies#request-logs`}
                         byName={byName}
                     />
                 )}

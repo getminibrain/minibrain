@@ -2,7 +2,7 @@
 title: Structured output
 description: Get JSON that matches a schema with response_format, and know what is checked before your app sees it.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 `response_format` on `/v1/chat/completions` asks for JSON: any JSON object, or JSON that matches a schema you send.

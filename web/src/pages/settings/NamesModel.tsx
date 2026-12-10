@@ -28,7 +28,7 @@ export type NamesStatus = components["schemas"]["NamesStatus"];
 type NamesChoice = components["schemas"]["NamesChoiceInfo"];
 
 const LARGE = "en_core_web_lg";
-const DOCS = "https://getminibrain.com/docs/guides/data#personal-data";
+const DOCS = "https://getminibrain.com/docs/build/data#personal-data";
 const ACTIVE = new Set(["queued", "running", "paused"]);
 
 const CHOICE_DETAIL: Record<string, string> = {

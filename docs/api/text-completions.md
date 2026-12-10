@@ -2,7 +2,7 @@
 title: Text completions
 description: Continue a raw prompt without the chat template with POST /v1/completions, for code completion and base models.
 sidebar:
-  order: 7
+  order: 3
 ---
 
 `POST /v1/completions` is OpenAI's legacy Completions API. The prompt goes to the model as it is, without the chat

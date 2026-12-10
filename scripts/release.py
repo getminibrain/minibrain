@@ -42,7 +42,7 @@ EXAMPLES = (
     "docs/install/machines.md",
     "docs/install/python.md",
     "docs/install/verify-release.md",
-    "docs/observability/usage-statistics.md",
+    "docs/operate/usage-statistics.md",
     "docs/reference/cli.md",
 )
 

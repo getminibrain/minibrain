@@ -2,7 +2,7 @@
 title: Upgrades
 description: Install a new minibrain release on the coordinator and every machine that joined it, keep the data, and roll back.
 sidebar:
-  order: 11
+  order: 16
 ---
 
 An upgrade installs a new release on the coordinator, then on every machine that joined it. The coordinator migrates
@@ -26,7 +26,7 @@ database.
    database.
 3. With Postgres, back the database up with its own tools. With SQLite the coordinator copies it on start
    ([The backup before migrating](#the-backup-before-migrating)). For a backup off the machine too:
-   [Back up](data-folder.md#back-up).
+   [Back up](backup.md#back-up).
 4. Install the new release the way you installed the old one (the table below).
 5. Start the coordinator. With several, start one, wait until `/readyz` answers, then start the others.
 6. Check `curl -s http://127.0.0.1:8000/healthz`, the log, and the version beside **What's new** in the menu under

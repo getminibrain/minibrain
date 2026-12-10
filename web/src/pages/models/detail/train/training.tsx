@@ -16,8 +16,8 @@ import { timeText } from "./parts";
 import { QUALITIES, presetText } from "./recipe";
 import type { TrainRun } from "./useTrainRun";
 
-const RECIPE_DOCS = `${DOCS_URL}/guides/training-recipes`;
-const SPLITS_DOCS = `${DOCS_URL}/guides/data#splits`;
+const RECIPE_DOCS = `${DOCS_URL}/build/training-recipes`;
+const SPLITS_DOCS = `${DOCS_URL}/build/data#splits`;
 
 function DocsLink({ href, children }: { href: string; children: ReactNode }) {
     return (

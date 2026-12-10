@@ -1,7 +1,7 @@
 # Docs style
 
 How every page under `docs/` reads. Unpublished. The other files in this folder hold the internals per section; this
-one is the voice and the shape. `docs/guides/deployments.md` is the reference page: when in doubt, read it.
+one is the voice and the shape. `docs/build/deployments.md` is the reference page: when in doubt, read it.
 
 ## Voice
 
@@ -65,6 +65,13 @@ Settled once, the same on every page:
 - **Scores.** As the UI prints them, with one decimal: `v1 90.2%`, `+30.4 pts vs v0`.
 - **Pointers.** A topic owned by another page is one line, "Topic: [Page](page.md)", or a link in brackets at the
   end of the sentence.
+
+## Where a page goes
+
+One folder per section of the website's navigation: `get-started`, `install` (Install and run), `build`, `api` (Use the
+API), `operate` (security, observability, troubleshooting) and `reference`. Sub-groups such as Presets or Security live
+only in the site's navigation (`src/data/docs-nav.mjs` in getminibrain.com): a new page is added there too, and a moved
+page gets a redirect in the site's `public/_redirects`.
 
 ## Shape
 

@@ -113,13 +113,13 @@ air-gapped installs, upgrades and signature checks are in the
 
 | | |
 |---|---|
-| [Data](https://getminibrain.com/docs/guides/data) | CSV, TSV, JSON, JSON Lines and Parquet files, server folders, S3, PostgreSQL, MySQL, Iceberg and Delta Lake tables, and the logged calls of an [upstream route](https://getminibrain.com/docs/guides/distillation), shaped with SQL into versioned datasets, with quality and personal-data checks |
-| [Base models](https://getminibrain.com/docs/guides/models) | A reviewed catalogue of open models, or any model from Hugging Face, an S3 bucket or a folder, with the fit on your machines shown before you download |
-| [Training](https://getminibrain.com/docs/guides/training) | LoRA, QLoRA and full fine-tuning, DPO on feedback pairs and GRPO with your graders as rewards, planned to fit the memory of the machine that trains |
-| [Evaluation](https://getminibrain.com/docs/guides/evaluation) | A scored baseline, every version on the same held-out rows, built-in graders and a judge model, reference models side by side, and a model card for each version |
-| [Serving](https://getminibrain.com/docs/guides/deployments) | SGLang, vLLM, MLX, transformers or llama.cpp behind one OpenAI-compatible API, with replicas across pools of machines and rollback to any version |
-| [Feedback](https://getminibrain.com/docs/guides/feedback) | Ratings and corrections from the Playground or your app, and rows [labelled by a reference model](https://getminibrain.com/docs/guides/labelling), reviewed, then trained into the next version |
-| [Operations](https://getminibrain.com/docs/guides/monitoring) | A request log, Prometheus metrics, OpenTelemetry and JSON logs, Docker Compose and Helm, and several coordinators on Postgres |
+| [Data](https://getminibrain.com/docs/build/data) | CSV, TSV, JSON, JSON Lines and Parquet files, server folders, S3, PostgreSQL, MySQL, Iceberg and Delta Lake tables, and the logged calls of an [upstream route](https://getminibrain.com/docs/build/distillation), shaped with SQL into versioned datasets, with quality and personal-data checks |
+| [Base models](https://getminibrain.com/docs/build/models) | A reviewed catalogue of open models, or any model from Hugging Face, an S3 bucket or a folder, with the fit on your machines shown before you download |
+| [Training](https://getminibrain.com/docs/build/training) | LoRA, QLoRA and full fine-tuning, DPO on feedback pairs and GRPO with your graders as rewards, planned to fit the memory of the machine that trains |
+| [Evaluation](https://getminibrain.com/docs/build/evaluation) | A scored baseline, every version on the same held-out rows, built-in graders and a judge model, reference models side by side, and a model card for each version |
+| [Serving](https://getminibrain.com/docs/build/deployments) | SGLang, vLLM, MLX, transformers or llama.cpp behind one OpenAI-compatible API, with replicas across pools of machines and rollback to any version |
+| [Feedback](https://getminibrain.com/docs/build/feedback) | Ratings and corrections from the Playground or your app, and rows [labelled by a reference model](https://getminibrain.com/docs/build/labelling), reviewed, then trained into the next version |
+| [Operations](https://getminibrain.com/docs/build/monitoring) | A request log, Prometheus metrics, OpenTelemetry and JSON logs, Docker Compose and Helm, and several coordinators on Postgres |
 | [Security](https://getminibrain.com/security) | Single sign-on, roles, encryption at rest with your own key manager, a tamper-evident audit log, network policies and signed releases |
 
 ## The API
@@ -156,7 +156,7 @@ every outbound call. The steps for a production layout are in
 - **Found a vulnerability?** Report it in private: see
   [SECURITY.md](https://github.com/getminibrain/minibrain/blob/main/SECURITY.md).
 - **Check a release** before you install it: [Verify a release](https://getminibrain.com/docs/install/verify-release).
-- **Stuck?** Start with [Troubleshooting](https://getminibrain.com/docs/reference/troubleshooting), then open an
+- **Stuck?** Start with [Troubleshooting](https://getminibrain.com/docs/operate/troubleshooting), then open an
   [issue](https://github.com/getminibrain/minibrain/issues).
 - **Want a first model built with you, on your own data?** [Talk to us](https://getminibrain.com/#talk), or write to
   hello@getminibrain.com.

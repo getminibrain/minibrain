@@ -2,7 +2,7 @@
 title: Python and uv
 description: Install minibrain from PyPI or a release wheel with uv, uvx or pip, and start it.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 minibrain is the `minibrain` package on [PyPI](https://pypi.org/project/minibrain/), for Python 3.12 or 3.13, with the
@@ -70,7 +70,7 @@ pip install 'minibrain[postgres]'
 | `mlx` | The MLX engine (`mlx-lm`), Apple silicon only |
 | `llamacpp` | The llama.cpp engine, for GGUF models |
 | `qlora` | bitsandbytes, for QLoRA (training on a 4-bit copy of the base) and 8-bit optimisers on NVIDIA, AMD and Intel GPUs (Linux and Windows) |
-| `hsm` | The PKCS#11 client, for a master key in an HSM ([Key providers](../security/key-providers.md)) |
+| `hsm` | The PKCS#11 client, for a master key in an HSM ([Key providers](../operate/key-providers.md)) |
 
 ## Install the DuckDB extensions
 
@@ -115,6 +115,6 @@ a worker, restarted if one stops. The UI, `/api` and `/v1` share one port.
 | `--no-browser` | off | Never opens the setup link in a browser |
 
 - Data goes to `~/.minibrain`, or the folder `MINIBRAIN_HOME` names ([Where data lives](data-folder.md)).
-- Before you listen on anything but loopback, read [Network and ports](../security/network.md).
+- Before you listen on anything but loopback, read [Network and ports](../operate/network.md).
 - On a machine without GPUs, `minibrain coordinator` runs the coordinator alone and leaves jobs to workers on other
   machines ([Production setup](production.md)).

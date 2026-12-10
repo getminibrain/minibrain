@@ -154,7 +154,7 @@ export function SignInSettingsPage() {
                         icon={IconClock}
                         section={SIGN_IN.rolesAndSessions}
                         description="Applies when accounts are on."
-                        docs={`${DOCS_URL}/security/accounts#sessions`}
+                        docs={`${DOCS_URL}/operate/accounts#sessions`}
                         byName={byName}
                     />
                 )}
@@ -163,7 +163,7 @@ export function SignInSettingsPage() {
                         icon={IconKey}
                         section={SIGN_IN.apiKeys}
                         description="Applies to keys made from now on."
-                        docs={`${DOCS_URL}/security/policies#api-key-expiry`}
+                        docs={`${DOCS_URL}/operate/policies#api-key-expiry`}
                         byName={byName}
                     />
                 )}

@@ -122,7 +122,7 @@ restarts and asks again with a new code.
 | `MINIBRAIN_WORKER_NAME` | `gpu-01` | The worker's machine name. Keep it across restarts: an approval is bound to it |
 | `MINIBRAIN_JOIN_TOKEN` | empty: wait for approval | The pool's join token |
 | `MINIBRAIN_MODELS_DIR` | `./models` | The host folder mounted read-only at `/models` in the coordinator |
-| `MINIBRAIN_METRICS_TOKEN` | empty: off | Turns on `/metrics` on the coordinator and the gateway; 16 characters or more ([Metrics](../observability/metrics.md)) |
+| `MINIBRAIN_METRICS_TOKEN` | empty: off | Turns on `/metrics` on the coordinator and the gateway; 16 characters or more ([Metrics](../operate/metrics.md)) |
 | `MINIBRAIN_OFFLINE`, `HF_HUB_OFFLINE` | `0` | `1` turns off outbound calls on the coordinator and the worker ([Air-gapped installs](air-gapped.md)) |
 | `COMPOSE_PROFILES` | empty | `postgres` starts Postgres as well |
 | `POSTGRES_PASSWORD`, `MINIBRAIN_DATABASE_URL` | empty | Postgres's password and the coordinator's database ([Keep metadata in Postgres](#keep-metadata-in-postgres)) |
@@ -158,7 +158,7 @@ SQLite database to Postgres.
 
 Put each model's folder under `./models`, or `MINIBRAIN_MODELS_DIR`. In **Add model**, click **Pick a base model**,
 open **Your imports › Server folder** and give the path inside the container, such as `/models/Qwen3-0.6B`
-([Import a model](../guides/models.md#import-a-model)).
+([Import a model](../build/models.md#import-a-model)).
 
 ## Back up
 
@@ -182,7 +182,7 @@ docker compose start coordinator
 ```
 
 The gateway's and the worker's volumes hold copies they fetch again, and the worker's approval: without it, approve the
-machine again. What a backup holds and how to restore it: [Where data lives](data-folder.md#back-up).
+machine again. What a backup holds and how to restore it: [Where data lives](backup.md#back-up).
 
 ## Upgrade
 

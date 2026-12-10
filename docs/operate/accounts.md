@@ -1,0 +1,269 @@
+---
+title: Accounts and sign-in
+description: Sign people in with a password, single sign-on or a trusted proxy, give them roles, and how sessions work.
+sidebar:
+  order: 1
+---
+
+Everyone who opens the UI or calls `/api` signs in, on `localhost` too; accounts cannot be turned off. Apps call `/v1`
+with API keys, and workers and engines use machine credentials ([How machines join](network.md#how-machines-join)).
+The first account is the admin made at install ([First admin](../install/first-admin.md)).
+
+## Ways to sign in
+
+| Source | People sign in with | Set up in |
+|---|---|---|
+| Password | Their email and a password they choose | **Settings › Accounts**, or `minibrain admin create` |
+| Single sign-on | OpenID Connect: Entra ID, Okta, ADFS, Keycloak and others | `auth.oidc` in `minibrain.yaml` |
+| Reverse proxy | The user, email and groups headers of a proxy you trust | `auth.proxy` in `minibrain.yaml` |
+
+- Several can be on at once. **Settings › Sign-in › Sign-in sources** shows them; they change only in the file.
+- Single sign-on and proxy accounts have no password in minibrain.
+- **Install name**, under **Settings › This install**, shows under the logo on the sign-in page and in its tab, at most
+  60 characters, so people tell production from staging. Anyone who can reach the page sees it.
+- **Forgot password?** tells the person to ask an Admin, who sends a [new password link](#manage-people).
+
+## Invite people
+
+Needs: the Admin role.
+
+1. Open **Settings › Accounts** and click **Invite person**.
+2. Enter their **Email**, **Name** and **Role**, and click **Invite**.
+3. Copy the link and send it to them. It sets their password, works once and expires after 24 hours. It is not shown
+   again.
+
+The person shows as Invited until they set a password.
+
+## Manage people
+
+**Settings › Accounts** lists every account, 50 at a time as you scroll. **Search by name or email**, **Any role** and
+**Any status** (Active, Invited, No role, Off) narrow it.
+
+<img class="dark:sl-hidden" src="../assets/screenshots/settings-accounts-light.webp" alt="Settings › Accounts: Alex Morgan, active, and four invited people with their role, access groups, sign-in method and status">
+<img class="light:sl-hidden" src="../assets/screenshots/settings-accounts-dark.webp" alt="Settings › Accounts: Alex Morgan, active, and four invited people with their role, access groups, sign-in method and status">
+
+Hover a row for its actions:
+
+| Action | Does |
+|---|---|
+| **Edit** | Name, role and access groups |
+| **New password link** | A new 24-hour link for a password account |
+| **Turn off and sign out** | Ends every session and deletes the keys the person created. **Turn on** does not bring the keys back |
+
+Tick rows for **Change role**, **Turn off** and **Turn on** on many at once. Your own account, the last Admin and roles
+set in `minibrain.yaml` stay as they were, and the message names them.
+
+On the server:
+
+```sh
+minibrain admin create --email ops@example.com
+minibrain admin reset-password --email ops@example.com
+```
+
+`create` adds an Admin with a password. `reset-password` sets a new password, clears lockouts and ends the account's
+sessions. Both prompt for the password, or read it with `--password-stdin`, and are audited with `command line` as
+the actor. Locked out entirely: [Recover access](../install/first-admin.md#recover-access).
+
+## Roles
+
+| Role | May |
+|---|---|
+| Viewer | See models, scores, deployments, versions and jobs, without data rows |
+| Builder | Also work with data, train, evaluate, deploy and manage API keys |
+| Admin | Also run accounts, security, infrastructure and settings |
+| No role | Sign in and see "Ask an admin for access" |
+
+A person's role is the first of these that applies:
+
+1. `auth.admins`: emails or user names that are always Admin. The user name is the proxy's user header, or the `sub`
+   claim for single sign-on.
+2. `auth.roles`: identity provider groups mapped to roles. Several matching groups give the highest; names match
+   regardless of case.
+3. The role an Admin gives in **Settings › Accounts**.
+4. For single sign-on and proxy people only: **Role for new people** under **Settings › Sign-in**, or
+   `auth.default_role`. No role by default.
+
+Roles from `auth.admins` and `auth.roles` cannot be changed in the UI. The last Admin keeps the Admin role.
+
+The server checks the role on every `/api` route. `tests/test_access.py` calls every route as each lower role, with no
+session, with no role, and with keys that must not reach it (a `/v1`-only key, an expired, revoked or made-up key, a
+key whose owner is off or holds a lower role, a key for other models), and fails the build unless each gets 401 or 403.
+
+API keys reach `/api` only when they have MCP access, and then only the routes that MCP tools, `minibrain run` and file
+uploads use, within the key's own models and documents. They act as the person who created them, with the key's role
+or the person's, whichever is lower ([MCP security model](../api/mcp.md#security-model)).
+
+## Access groups
+
+Access groups decide which documents in a model's index a person reads
+([Who sees which documents](../build/answer.md#who-sees-which-documents)).
+
+- Admins type groups, such as `hr`, in a person's **Edit** dialog. Groups already in use are one click away.
+- With single sign-on or a proxy, the groups the identity provider sends count too. **Access groups** in the list
+  shows given groups outlined and provider groups grey.
+- Admins read every document whatever their groups.
+- Removing a group from a person also removes it from the keys they created. Both are audited.
+
+## Passwords
+
+- 12 to 1,024 characters, not only spaces, NFKC-normalised.
+- Stored as PBKDF2-HMAC-SHA256, 600,000 iterations, random 16-byte salt. An unknown account costs the same time as a
+  wrong password.
+- One client address gets 30 sign-in attempts in 5 minutes, then 429 until the oldest ages out. Failed single
+  sign-ons count too.
+- 10 wrong passwords for one account from one address within 15 minutes lock that account from that address for 15
+  minutes. Guessing from one place cannot lock an Admin out everywhere. A new password clears the lockouts.
+- The client address is the connecting peer, or what a [trusted proxy](#sign-in-through-a-reverse-proxy) forwards.
+
+## Sessions
+
+- Signing in sets a random 256-bit token in an HttpOnly, SameSite=Lax cookie. The database keeps only its SHA-256.
+- **Sign-in idle timeout**: 480 minutes by default; 0 turns it off. **Session lifetime**: 168 hours by default, 1 to
+  2,160. Both are under **Settings › Sign-in › Roles and sessions**.
+- Signing out, a new password and turning an account off end its sessions at once.
+- The cookie is Secure when the request is HTTPS, a trusted proxy says it was (`X-Forwarded-Proto`), or the page's
+  origin is HTTPS. Plain HTTP on `localhost`, `127.0.0.1` or `::1` gets no Secure flag. Plain HTTP on any other address
+  does, so the browser keeps no session and the sign-in page says to use TLS or localhost.
+- Every state-changing `/api` call carries `X-CSRF-Token`, an HMAC-SHA256 of the session under a per-install key. The
+  UI adds it.
+
+## Your account
+
+**Settings › Profile** and **Settings › Preferences**, under **Your account**, are open to everyone signed in, with no
+role needed.
+
+- **Profile**: your name, your password (password accounts only) and your sessions, each with a sign-out. A password
+  change needs the current one, counts wrong ones toward the sign-in lockout, and ends every other session.
+- **Preferences**: **Light**, **Dark** or **System** theme for this browser, and, once you have a role, what the bell
+  shows under **Notifications**.
+- **Search settings**, at the top of the Settings sidebar, finds a setting by name or a word for it. Press `/`, Cmd-K or
+  Ctrl-K. It lists only what your role opens.
+
+## Single sign-on with OIDC
+
+```yaml title="minibrain.yaml"
+auth:
+  oidc:
+    issuer: https://keycloak.corp/realms/corp
+    client_id: minibrain
+    client_secret_file: /run/secrets/oidc
+    label: Keycloak
+    groups_claim: groups
+  roles:
+    minibrain-admins: admin
+    ml-team: builder
+```
+
+1. Register `https://<minibrain address>/api/auth/oidc/callback` as the redirect URI at the provider, or set
+   `redirect_url` to the one you registered.
+2. Put the client secret in `MINIBRAIN_OIDC_CLIENT_SECRET` or the file `client_secret_file` names. A `client_secret`
+   in `minibrain.yaml` is refused. Leave both out for a public client.
+3. Restart minibrain. The sign-in page shows **Sign in with Keycloak**.
+
+| Key | Default | Does |
+|---|---|---|
+| `issuer` | | Must equal the provider's discovery `issuer`, apart from a trailing slash |
+| `client_id` | | The client registered at the provider |
+| `label` | `single sign-on` | The button text: **Sign in with** `label` |
+| `scopes` | `openid`, `email`, `profile` | Must include `openid` |
+| `groups_claim` | `groups` | The ID token claim that lists groups, such as `roles` for [Entra app roles](#microsoft-entra-id) |
+| `redirect_url` | the callback above | The redirect URI registered at the provider |
+| `ca_bundle` | system CAs | A PEM file, for a provider behind an internal CA |
+| `trust_email` | `false` | Take `email` without `email_verified` |
+
+- The email is taken only when the provider marks it verified. Without it the person signs in with no email, and
+  `auth.admins` emails do not match them.
+- `trust_email: true` is for providers that do not send `email_verified`, such as Entra ID. Turn it on only when people
+  cannot set their own email: anyone who can set theirs to an `auth.admins` address becomes an Admin. The first start
+  after it changes records `auth.trust_email` in the [audit log](audit.md).
+- A group change at the provider takes effect at the person's next sign-in; a role change is audited as
+  `account.provider_role` ([Sign-in events](audit.md#sign-in-events)).
+- Signing out ends the minibrain session only. On shared computers, sign out at the provider too.
+- A wrong `issuer` or client secret shows "The identity provider's settings do not match this install"; the server
+  log says which. A wrong client ID or redirect URI stops at the provider's own error page.
+
+minibrain uses the authorisation code flow with PKCE (S256). State, nonce and verifier sit in a signed, HttpOnly
+cookie for 10 minutes. The ID token's issuer, audience, expiry, nonce and signature are checked against the provider's
+published keys; only RSA, RSA-PSS and ECDSA signatures are accepted. The coordinator calls the provider directly,
+outside the [network policy](network.md#what-leaves-your-network).
+
+### Single sign-on only
+
+With `auth.oidc` set and no account that has a password, the sign-in page shows only **Sign in with**, and
+**Settings › Sign-in › Sign-in sources** shows Passwords as Hidden. The password form comes back once any account has
+a password. A proxy alone does not hide it.
+
+When single sign-on stops letting Admins in, run `minibrain admin create --email ops@example.com` on the server. The
+form comes back and that Admin signs in with the password.
+
+### Keycloak
+
+1. In the realm, create a client: OpenID Connect, client ID `minibrain`, **Client authentication** on, **Standard
+   flow** on, the callback as a valid redirect URI. Copy the secret from **Credentials**.
+2. In the client's **Client scopes**, open **minibrain-dedicated › Add mapper › By configuration › Group
+   Membership**: token claim name `groups`, **Add to ID token** on, **Full group path** off. With the full path on,
+   the claim says `/minibrain-admins` and matches no `auth.roles` entry.
+3. Set `issuer` to `https://<keycloak>/realms/<realm>`. Run Keycloak with `KC_HOSTNAME` set to its public address, so
+   the issuer is the same whatever address minibrain reaches it at.
+
+### Microsoft Entra ID
+
+Map roles from Entra app roles, not groups. Entra's groups claim lists object IDs, not names, and is left out for
+someone in more than 200 groups. App roles come by name in the `roles` claim.
+
+1. **App registrations › New registration**: **Accounts in this organizational directory only**, with the callback as
+   a **Web** redirect URI.
+2. **Certificates & secrets**: add a client secret.
+3. **App roles**: one per minibrain role, **Allowed member types** Users/Groups, **Value** such as `minibrain.admin`.
+4. **Token configuration › Add optional claim**: `email` in the ID token.
+5. **Enterprise applications** › the app › **Users and groups**: give people or groups an app role. Groups need Entra
+   ID P1 or P2.
+
+```yaml title="minibrain.yaml"
+auth:
+  oidc:
+    issuer: https://login.microsoftonline.com/<tenant ID>/v2.0
+    client_id: <application (client) ID>
+    client_secret_file: /run/secrets/oidc
+    label: Microsoft
+    groups_claim: roles
+    trust_email: true
+  roles:
+    minibrain.admin: admin
+    minibrain.builder: builder
+    minibrain.viewer: viewer
+```
+
+- Use your tenant's issuer, never `common` or `organizations`, so only your tenant signs in.
+- `trust_email: true` is safe in a single tenant where people cannot set their own email.
+- Entra's `sub` differs per app: list `auth.admins` by email.
+
+### SAML providers
+
+minibrain speaks OpenID Connect only. Broker a SAML provider through Keycloak, which turns it into OIDC:
+
+1. Add the SAML provider under **Identity providers**, with **Trust email** on and **Sync mode** Force. Without
+   **Trust email**, brokered emails arrive unverified and minibrain drops them.
+2. Have the SAML provider send groups as an attribute, such as `groups`. Add mappers: **Attribute Importer** for
+   `email`, `firstName` and `lastName`, and one **Advanced Attribute to Group** per group you map.
+3. The Group Membership mapper from [Keycloak](#keycloak) puts those groups in the token.
+
+## Sign in through a reverse proxy
+
+```yaml title="minibrain.yaml"
+auth:
+  proxy:
+    addresses: [10.0.0.10/32]
+```
+
+- minibrain reads `X-Forwarded-User`, `X-Forwarded-Email`, `X-Forwarded-Groups` (comma-separated) and
+  `X-Forwarded-Preferred-Username` (the name shown). `user_header`, `email_header`, `groups_header` and `name_header`
+  rename them.
+- The headers count only from the addresses or networks in `addresses`, which cannot be empty, and are ignored from
+  anywhere else. So do `X-Forwarded-For` and `X-Forwarded-Proto`.
+- List the address minibrain sees the proxy connect from; the access log shows it. Anything else that connects from a
+  listed address can set the headers too, so run minibrain where only the proxy reaches it.
+- People sign out at the proxy, such as oauth2-proxy's `/oauth2/sign_out`; minibrain shows no **Sign out** for them.
+
+oauth2-proxy sends all four headers with `--pass-user-headers` (on by default). Its `keycloak-oidc` provider adds
+Keycloak roles to the groups as `role:<name>`, which `auth.roles` maps too.

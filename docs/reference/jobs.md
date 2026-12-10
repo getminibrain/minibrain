@@ -7,7 +7,7 @@ sidebar:
 
 Every long task is a job: training, scoring, downloads, imports, exports and the rest. The coordinator keeps each job in
 its database and workers run it. A job is stored before it runs, so the API answers with its ID at once, and **Jobs**
-lists every one ([Jobs](../guides/monitoring.md#jobs)).
+lists every one ([Jobs](../build/monitoring.md#jobs)).
 
 <img class="dark:sl-hidden" src="../assets/screenshots/jobs-light.webp" alt="Jobs: training, scoring and download jobs for Travel desk and Banking support with their status, pool and time">
 <img class="light:sl-hidden" src="../assets/screenshots/jobs-dark.webp" alt="Jobs: training, scoring and download jobs for Travel desk and Banking support with their status, pool and time">
@@ -30,12 +30,12 @@ lists every one ([Jobs](../guides/monitoring.md#jobs)).
 | `export` | Export | Merges a version into full weights for download | 2 | 6 hours |
 | `catalog_sync` | Catalogue sync | Reads the model catalogue from getminibrain.com, or `MINIBRAIN_CATALOG_URL`. An unreachable address ends the job quietly with the bundled catalogue in use | 2 | 10 minutes |
 | `index_sync` | Index sync | Syncs a model's retrieval index with its sources | 2 | 6 hours |
-| `names_model` | Names model | Downloads the spaCy model Presidio finds names and places with, for personal data checks ([Personal data](../guides/data.md#personal-data)) | 3 | 2 hours |
+| `names_model` | Names model | Downloads the spaCy model Presidio finds names and places with, for personal data checks ([Personal data](../build/data.md#personal-data)) | 3 | 2 hours |
 
 - `train`, `eval`, `judge`, `general` and `export` take a GPU on NVIDIA machines
   ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
 - Training and scoring run only in pools used for training; downloads, imports, checks, repairs and exports run in
-  any pool ([Pool use](../guides/deployments.md#pool-use)).
+  any pool ([Pool use](../build/deployments.md#pool-use)).
 
 ## States
 
@@ -66,12 +66,12 @@ stateDiagram-v2
 - Results count only when the coordinator records them, all at once.
 - Training resumes from its last checkpoint on the machine that saved it. A retry waits up to 5 minutes for that
   machine, when it is online in a pool still used for training, then starts from step 1 on any machine
-  ([Pause, cancel and retry](../guides/training.md#pause-cancel-and-retry)).
+  ([Pause, cancel and retry](../build/training.md#pause-cancel-and-retry)).
 - A running `general` job makes way for a job that has waited 30 seconds behind it on the same machine, and for a
   deployed model whose engine waits for a GPU there. It goes back in the queue and later carries on from the rows it
   answered, on that machine; on another machine it starts over. Its page says what it made way for.
 - A queued job's page says, for each pool that could run it, why it waits there
-  ([Why a queued job waits](../guides/training.md#why-a-queued-job-waits)). `GET /api/jobs/{job_id}` returns the same
+  ([Why a queued job waits](../build/training.md#why-a-queued-job-waits)). `GET /api/jobs/{job_id}` returns the same
   in `wait`.
 
 ## When an attempt fails
@@ -89,4 +89,4 @@ stateDiagram-v2
   page says "Retrying in 40 s".
 - Each attempt is kept with its worker, times, error and log. **Attempt** on the job page reads "1 of 3".
 - A failed job stays failed. Read its error and log, then **Retry**, which queues a new job linked to it, or
-  **Delete** it ([Jobs](../guides/monitoring.md#jobs)).
+  **Delete** it ([Jobs](../build/monitoring.md#jobs)).

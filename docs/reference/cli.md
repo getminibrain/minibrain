@@ -147,7 +147,7 @@ printf '%s\n' "$ADMIN_PASSWORD" | minibrain admin create --email admin@example.c
 ```
 
 `create` and `reset-password` write an audit event with `command line` as the actor
-([Accounts and sign-in](../security/accounts.md)).
+([Accounts and sign-in](../operate/accounts.md)).
 
 ### minibrain config
 
@@ -189,7 +189,7 @@ minibrain keys encrypt-existing
 | `rotate` | Makes a new master key version and re-wraps every data key. Old local versions stay until unused and the new key is 1 hour old; `--retire-now` drops them at once, only when no server runs |
 | `encrypt-existing` | Encrypts files written before encryption at rest, in place |
 
-More: [Key providers](../security/key-providers.md#rotate-check-and-encrypt-older-files).
+More: [Key providers](../operate/key-providers.md#rotate-check-and-encrypt-older-files).
 
 ## Automate
 
@@ -203,7 +203,7 @@ minibrain run FILE [--url URL] [--breaking] [--timeout SECONDS] [--poll SECONDS]
 ```
 
 Makes a model match its `model.yaml`, scores it, and trains a version when the baseline misses the file's target
-([Config as code](../guides/config-as-code.md)). The key covers all models with Builder MCP access.
+([Config as code](../install/config-as-code.md)). The key covers all models with Builder MCP access.
 
 | Option | Default | Does |
 |---|---|---|
@@ -212,7 +212,7 @@ Makes a model match its `model.yaml`, scores it, and trains a version when the b
 | `--timeout` | none | Stops waiting after this many seconds; the jobs keep running |
 | `--poll` | `10` | Seconds between checks on the jobs |
 
-It prints the run's trace ID first; its jobs carry it ([Logs](../observability/logs.md#jobs)).
+It prints the run's trace ID first; its jobs carry it ([Logs](../operate/logs.md#jobs)).
 
 | Exit code | Means |
 |---|---|
@@ -256,7 +256,7 @@ can keep running, and the database is never migrated.
 | `--with-master-key` | off | Puts the local master key in the archive. Without it, the last line says where the key is: a restore needs it |
 | `--with-base-models` | off | Copies downloaded base models, which are otherwise downloaded again after a restore |
 
-Store the archive as carefully as the master key. More: [Where data lives](../install/data-folder.md#back-up).
+Store the archive as carefully as the master key. More: [Where data lives](../install/backup.md#back-up).
 
 ### minibrain restore
 
@@ -272,7 +272,7 @@ Restores into an empty home folder and database. `ARCHIVE` may be `-` for standa
 
 A failed step removes the staging folder and names the step; nothing changed, so the same command runs again.
 `--force` restores over existing data: replaced parts move to `<home>/.before-restore-<time>`, and with Postgres every
-table is dropped first. More: [Where data lives](../install/data-folder.md#restore).
+table is dropped first. More: [Where data lives](../install/backup.md#restore).
 
 ### minibrain audit
 
@@ -281,4 +281,4 @@ minibrain audit verify [--file FILE] [--json]
 ```
 
 Walks the audit chain and reports the first break; exit code 1 on a break. `--file` checks a full JSONL export instead
-of the database; `--json` prints the report as JSON ([Check the chain](../security/audit.md#check-the-chain)).
+of the database; `--json` prints the report as JSON ([Check the chain](../operate/audit.md#check-the-chain)).

@@ -32,7 +32,7 @@ import { PRODUCT_NAME } from "~/components/brand/mark";
 import { ACCOUNT_PATH, DOCS_URL } from "~/components/navigation";
 
 const MIN_PASSWORD = 12;
-const USAGE_STATISTICS_DOCS = `${DOCS_URL}/observability/usage-statistics`;
+const USAGE_STATISTICS_DOCS = `${DOCS_URL}/operate/usage-statistics`;
 
 function DocsLink({
     href,

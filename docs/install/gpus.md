@@ -2,7 +2,7 @@
 title: GPUs
 description: Install the PyTorch build for your GPU, and see how minibrain picks a device and shares GPUs between engines and jobs.
 sidebar:
-  order: 3
+  order: 13
 ---
 
 minibrain trains and serves with PyTorch, so the PyTorch build you install decides which GPU it uses. Production runs
@@ -76,7 +76,7 @@ so two never load onto the same memory:
   frees.
 - Engines of live models come first. An engine loaded only to try a model, in the Playground or as a version that is
   not live, stops when a live model on the machine waits for a GPU
-  ([Try a base model](../guides/playground.md#try-a-base-model)).
+  ([Try a base model](../build/playground.md#try-a-base-model)).
 - minibrain sets `CUDA_VISIBLE_DEVICES` for each engine and job, so each sees only its own GPU. A worker that is
   itself started with `CUDA_VISIBLE_DEVICES` or `--gpus device=0,1` hands out only those GPUs
   ([One worker per machine](machines.md#one-worker-per-machine)).

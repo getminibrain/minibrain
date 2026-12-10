@@ -75,7 +75,7 @@ function ModelCatalogue() {
             anchor={CATALOGUE.anchor}
             title={CATALOGUE.title}
             description={`Models Discover lists. Updates come from ${catalogueHost(data?.catalog_url)}.`}
-            docs={`${DOCS_URL}/guides/models#browse-the-catalogue`}
+            docs={`${DOCS_URL}/build/models#browse-the-catalogue`}
         >
             <SettingsGroup>
                 <SettingsRow
@@ -156,7 +156,7 @@ function JudgeModel() {
             anchor={JUDGE.anchor}
             title={JUDGE.title}
             description="Scores free-text answers 1 to 5 against a rubric, on this install."
-            docs={`${DOCS_URL}/guides/evaluation#how-its-scored`}
+            docs={`${DOCS_URL}/build/evaluation#how-its-scored`}
         >
             <SettingsGroup>
                 <SettingsRow
@@ -204,7 +204,7 @@ export function ModelsSettingsPage() {
                         icon={IconCube}
                         section={MODELS.downloads}
                         description="Which models may be downloaded or imported."
-                        docs={`${DOCS_URL}/guides/models#licences-and-policies`}
+                        docs={`${DOCS_URL}/build/models#licences-and-policies`}
                         byName={byName}
                     />
                 )}

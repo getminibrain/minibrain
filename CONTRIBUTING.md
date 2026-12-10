@@ -28,7 +28,7 @@ mise run check    # tests, ruff, pyright, biome, tsc
   `tests/security/`. They run with the rest of the suite on every pull request.
 - A change people will notice updates the pages under `docs/` that describe it and adds a line to `CHANGELOG.md`, in
   the same pull request.
-- A new dependency needs a licence the policy allows ([Supply chain](docs/security/supply-chain.md#dependency-licences)).
+- A new dependency needs a licence the policy allows ([Supply chain](docs/operate/supply-chain.md#dependency-licences)).
   `THIRD_PARTY_NOTICES.md` is written at build time and not committed; to build a wheel or image locally, write it
   first with `uv run --no-project python -m scripts.third_party_notices`.
 

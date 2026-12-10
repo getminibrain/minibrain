@@ -303,7 +303,7 @@ export function InstallSettingsPage() {
                         icon={IconLogin}
                         section={INSTALL.signInPage}
                         description="Shown before anyone signs in."
-                        docs={`${DOCS_URL}/security/accounts#ways-to-sign-in`}
+                        docs={`${DOCS_URL}/operate/accounts#ways-to-sign-in`}
                         byName={byName}
                     />
                 )}

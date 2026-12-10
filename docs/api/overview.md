@@ -78,7 +78,7 @@ Needs: the Builder role.
 3. **Models**: **All models**, which includes models and upstream routes added later, or **Selected models**.
 4. **Documents**, for models that answer from documents: **Open documents** reads documents with no access group,
    and **Access groups** adds groups you are in, such as `hr`. Admins can also pick **All documents**
-   ([Who sees which documents](../guides/answer.md#who-sees-which-documents)).
+   ([Who sees which documents](../build/answer.md#who-sees-which-documents)).
 5. **Agents (MCP)**: **None** for an app. **Viewer** or **Builder** lets agents use the key through the
    [MCP server](mcp.md).
 6. **Expires**: **Install default**, 30, 90 or 180 days, or 1 year.
@@ -88,7 +88,7 @@ Needs: the Builder role.
 in curl, Python, JavaScript and common frameworks; **Agent (MCP)** has the setup for each agent.
 
 - A Builder's key for all models, or with MCP access, expires within 90 days. The API key expiry policy caps every
-  new key ([Policies](../security/policies.md)); with no cap, **Install default** never expires.
+  new key ([Policies](../operate/policies.md)); with no cap, **Install default** never expires.
 - **Use › Connect** on a model creates a key for that model alone in one click. The model's **API keys** tab lists
   the keys that can call it.
 - **Edit scope** and **Revoke** are in each key's row menu. Gateways get the change within a second.
@@ -101,9 +101,9 @@ Send the key as a bearer token on every request: `Authorization: Bearer mb_…`.
 | `model` | Calls |
 |---|---|
 | `support-triage` | A custom model's live version. Deploying another version moves the name to it |
-| `support-triage@2` | Version 2, deployed or not ([Deployments](../guides/deployments.md#call-a-version-by-number)) |
+| `support-triage@2` | Version 2, deployed or not ([Deployments](../build/deployments.md#call-a-version-by-number)) |
 | `qwen3-0.6b` | A base model deployed on its own, by its key |
-| `support-gpt` | An upstream route: forwarded to a reference model such as GPT, Claude or Gemini, whose answer comes back unchanged ([Upstream routes](../guides/reference-models.md#upstream-routes)) |
+| `support-gpt` | An upstream route: forwarded to a reference model such as GPT, Claude or Gemini, whose answer comes back unchanged ([Upstream routes](../build/reference-models.md#upstream-routes)) |
 
 A custom model's API name never changes and is never reused. `GET /v1/models` lists every name the key can call:
 
@@ -168,7 +168,7 @@ minibrain itself does not rate-limit keys.
 - A call to a model whose engine is starting or fetching weights waits up to 5 seconds, then gets a 503 with
   `Retry-After: 10`. The engine keeps starting.
 - `NAME@N` for a version that is not live starts its engine on first call, on the pool **Automatic** would pick
-  ([Pools](../guides/deployments.md#pools)). Calls get the same 503 until it is up. It stops after 15 idle minutes.
+  ([Pools](../build/deployments.md#pools)). Calls get the same 503 until it is up. It stops after 15 idle minutes.
 - When no pool can start it, the 503 says why, such as "support-triage@2 cannot load now: no machine that serves
   models is online".
 - The OpenAI SDKs retry a 503 twice and honour `Retry-After`. Raise `max_retries` for models that take longer than
@@ -190,4 +190,4 @@ Requests and responses follow OpenAI's Chat Completions and legacy Completions A
 
 Every call is logged with its model, version, key, status, latency and token counts. Its content is kept only when the
 model's **Keep request inputs and answers** switch is on
-([Kept inputs and answers](../guides/monitoring.md#kept-inputs-and-answers)).
+([Kept inputs and answers](../build/monitoring.md#kept-inputs-and-answers)).

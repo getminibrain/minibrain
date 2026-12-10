@@ -62,7 +62,7 @@ sequenceDiagram
   past the 8 gets a 503 at once; a test waits. Both wait for an engine that is starting, rather than answering 503
   after 5 seconds as `/v1` does.
 - To scale out, add gateways behind a load balancer, then engines. GPUs are the bottleneck long before gateways or the
-  database. How a gateway picks a replica: [Routing](../guides/deployments.md#routing).
+  database. How a gateway picks a replica: [Routing](../build/deployments.md#routing).
 
 ## Engines
 
@@ -92,7 +92,7 @@ machine and the weight format:
 A call to a version that is not deployed, a base in the Playground, or a safety model, asks the coordinator for an
 engine when no replica serves it anywhere.
 
-- The coordinator places it where **Automatic** would ([Pools](../guides/deployments.md#pools)); that pool's worker
+- The coordinator places it where **Automatic** would ([Pools](../build/deployments.md#pools)); that pool's worker
   starts it. A `/v1` call gets a 503 after 5 seconds; the Playground and tests wait up to a minute for the engine to
   appear.
 - It takes only a free GPU, gives it up when a live model on the same machine waits for one, and stops after 15 idle
@@ -195,5 +195,5 @@ sequenceDiagram
 
 Engines answer only gateways, with a call token for their pool, and engines on other machines answer over TLS with a
 certificate from the coordinator's engine CA. An engine that has not heard from the coordinator yet answers 503.
-Details: [Engines answer only gateways](../security/network.md#engines-answer-only-gateways) and
-[Engine TLS](../security/network.md#engine-tls). How machines join: [Add machines](../install/machines.md).
+Details: [Engines answer only gateways](../operate/network.md#engines-answer-only-gateways) and
+[Engine TLS](../operate/network.md#engine-tls). How machines join: [Add machines](../install/machines.md).

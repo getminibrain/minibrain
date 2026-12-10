@@ -2,7 +2,7 @@
 title: Air-gapped installs
 description: Run minibrain with no outbound calls, and carry minibrain, model weights and DuckDB extensions into a closed network.
 sidebar:
-  order: 13
+  order: 7
 ---
 
 By default minibrain downloads base models from Hugging Face when you add them. In a closed network, turn outbound
@@ -34,7 +34,7 @@ Offline (MINIBRAIN_OFFLINE=1): no outbound calls, so model downloads, catalogue 
   `environment:` in `compose.yaml` ([Docker Compose](compose.md)).
 - Kubernetes: `offline: true` sets all three ([Air-gapped clusters](kubernetes.md#air-gapped-clusters)).
 - With an internal Hugging Face mirror instead of no network, set `MINIBRAIN_HF_ENDPOINT` and use the Allowlist
-  network policy ([Policies](../security/policies.md)).
+  network policy ([Policies](../operate/policies.md)).
 
 ## Carry minibrain across
 
@@ -112,7 +112,7 @@ hf download Qwen/Qwen3-0.6B --revision <commit> --local-dir Qwen3-0.6B
 
 In Docker, mount the folder, for example at `/models`. In **Add model**, click **Pick a base model**, open
 **Your imports › Server folder** and give its path on the server
-([Import a model](../guides/models.md#import-a-model)).
+([Import a model](../build/models.md#import-a-model)).
 
 A model that answers from documents also needs its embedding model, carried and imported the same way:
 
@@ -122,11 +122,11 @@ hf download ibm-granite/granite-embedding-30m-english --revision 9b5b096411652ec
 ```
 
 Files that match the catalogue's pinned revision are recognised as the embedding model
-([The embedding model](../guides/answer.md#the-embedding-model)).
+([The embedding model](../build/answer.md#the-embedding-model)).
 
 ## Carry the names model
 
-Personal data checks find names and places with a spaCy model ([Personal data](../guides/data.md#personal-data)).
+Personal data checks find names and places with a spaCy model ([Personal data](../build/data.md#personal-data)).
 Download it under **Settings › Data › Personal data** on a connected install, or from Hugging Face at the revision
 minibrain pins:
 

@@ -661,7 +661,7 @@ function ReferencePolicy() {
                     icon={IconShieldCheck}
                     section={REFERENCE_MODELS.policy}
                     description="Whether held-out rows may go to OpenAI, Anthropic, Google, Amazon Bedrock or another API to compare."
-                    docs={`${DOCS_URL}/guides/reference-models`}
+                    docs={`${DOCS_URL}/build/reference-models`}
                     byName={byName}
                 />
             )}

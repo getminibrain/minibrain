@@ -23,7 +23,7 @@ SURFACE = Surface(
     policies=frozenset({"network"}),
     roadmap=frozenset({"Recipes", "Retrieval"}),
     docs={
-        "guides/data.md": frozenset({"dataset-versions", "splits"}),
+        "build/data.md": frozenset({"dataset-versions", "splits"}),
         "api/overview.md": frozenset({"base-url"}),
         "internal.md": frozenset({"database"}),
     },
@@ -37,7 +37,7 @@ SURFACE = Surface(
 DATA = """\
 - **Dataset versions** · shipped · product, ml
   Train on exactly the rows you checked.
-  API: GET /api/datasets, POST /api/datasets/{slug}/versions · Config: data.row_limit · Docs: guides/data.md#splits \
+  API: GET /api/datasets, POST /api/datasets/{slug}/versions · Config: data.row_limit · Docs: build/data.md#splits \
 · Tests: tests/test_datasets.py::test_versions_are_saved, tests/test_datasets.py::test_splits
 - **Recipes** · planned · product
   Start a model from a worked use case.
@@ -93,7 +93,7 @@ LINKING_PAGE = [
 
 def test_broken_links_and_headings_fail(tmp_path: Path) -> None:
     files = {
-        "docs/guides/data.md": "\n".join(LINKING_PAGE),
+        "docs/build/data.md": "\n".join(LINKING_PAGE),
         "docs/api/overview.md": "\n".join(["# API", "", "## Base URL"]),
         "README.md": "[Docs](https://getminibrain.com/docs) [API](https://getminibrain.com/docs/api/overview#errors)",
         "compose.yaml": "services: {}",
@@ -102,38 +102,38 @@ def test_broken_links_and_headings_fail(tmp_path: Path) -> None:
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(text)
     assert link_problems(tmp_path) == [
-        "docs/guides/data.md:5: #nope: guides/data.md has no heading for #nope",
-        "docs/guides/data.md:6: missing.md: no such file",
-        "docs/guides/data.md:7: https://getminibrain.com/docs/api/nothing: no docs page api/nothing.md",
-        "docs/guides/data.md:13: ../diagrams/none.svg: no such file",
+        "docs/build/data.md:5: #nope: build/data.md has no heading for #nope",
+        "docs/build/data.md:6: missing.md: no such file",
+        "docs/build/data.md:7: https://getminibrain.com/docs/api/nothing: no docs page api/nothing.md",
+        "docs/build/data.md:13: ../diagrams/none.svg: no such file",
         "README.md:1: https://getminibrain.com/docs/api/overview#errors: api/overview.md has no heading for #errors",
     ]
 
 
 def test_frontmatter_the_site_cannot_read_fails(tmp_path: Path) -> None:
     pages = {
-        "guides/ok.md": '---\ntitle: Data\ndescription: "Sources: files, buckets and databases."\n---\n\n# Data\n',
-        "guides/colon.md": "---\ntitle: Data\ndescription: Sources: files, buckets and databases.\n---\n",
-        "guides/bare.md": "# Data\n",
-        "guides/untitled.md": "---\ndescription: Sources.\n---\n",
-        "guides/blank.md": '---\ntitle: Data\ndescription: ""\n---\n',
+        "build/ok.md": '---\ntitle: Data\ndescription: "Sources: files, buckets and databases."\n---\n\n# Data\n',
+        "build/colon.md": "---\ntitle: Data\ndescription: Sources: files, buckets and databases.\n---\n",
+        "build/bare.md": "# Data\n",
+        "build/untitled.md": "---\ndescription: Sources.\n---\n",
+        "build/blank.md": '---\ntitle: Data\ndescription: ""\n---\n',
     }
     for name, text in pages.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(text)
     assert frontmatter_problems(tmp_path) == [
-        "docs/guides/bare.md: no frontmatter: open the page with --- title and description ---",
-        "docs/guides/blank.md: frontmatter needs description",
-        "docs/guides/colon.md: frontmatter is not YAML (mapping values are not allowed here): "
+        "docs/build/bare.md: no frontmatter: open the page with --- title and description ---",
+        "docs/build/blank.md: frontmatter needs description",
+        "docs/build/colon.md: frontmatter is not YAML (mapping values are not allowed here): "
         "quote a value that holds ': '",
-        "docs/guides/untitled.md: frontmatter needs title",
+        "docs/build/untitled.md: frontmatter needs title",
     ]
 
 
 def test_pages_outside_the_published_groups_fail(tmp_path: Path) -> None:
     files = (
-        "guides/data.md",
-        "guides/data.webp",
+        "build/data.md",
+        "build/data.webp",
         "assets/evaluation.webp",
         "diagrams/one-machine.svg",
         "grafana/minibrain.json",
@@ -147,13 +147,13 @@ def test_pages_outside_the_published_groups_fail(tmp_path: Path) -> None:
     for name in files:
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text("x")
-    page = "docs/ is the website; put the page under get-started, install, guides, api, security, observability, "
+    page = "docs/ is the website; put the page under get-started, install, build, api, operate, reference, "
     other = "docs/ is the website; keep files other than pages in assets, diagrams, grafana"
     assert website_problems(tmp_path) == [
-        f"docs/assets/readme.md: {page}reference, or in handbook/",
+        f"docs/assets/readme.md: {page}or in handbook/",
         f"docs/drafts/plan.txt: {other}",
-        f"docs/notes/api.md: {page}reference, or in handbook/",
-        f"docs/product.md: {page}reference, or in handbook/",
+        f"docs/notes/api.md: {page}or in handbook/",
+        f"docs/product.md: {page}or in handbook/",
         f"docs/topology.html: {other}",
     ]
 
@@ -196,7 +196,7 @@ def test_features_keep_the_shape() -> None:
   UI: Models
 - **Index** · partial · product
   Answer from documents.
-  Docs: guides/data.md#splits · Tests: tests/test_gateway.py · Roadmap: Indexing
+  Docs: build/data.md#splits · Tests: tests/test_gateway.py · Roadmap: Indexing
 """
     assert check(inventory({"Data": data}), SURFACE) == [
         "7: Dataset versions: status done is not one of shipped, partial, planned",
@@ -238,13 +238,13 @@ def test_shipped_and_partial_features_name_their_docs() -> None:
 
 def test_docs_name_a_user_page_and_one_of_its_headings() -> None:
     lines = [
-        "guides/data.md#splits",
+        "build/data.md#splits",
         "api/overview.md",
         "none (internal plumbing)",
         "none",
-        "guides/gone.md#splits",
+        "build/gone.md#splits",
         "internal.md#database",
-        "guides/data.md#gone",
+        "build/data.md#gone",
     ]
     data = "".join(
         f"- **Feature {index}** · shipped · ml\n  Hold rows out for scoring.\n"
@@ -254,10 +254,10 @@ def test_docs_name_a_user_page_and_one_of_its_headings() -> None:
     found = [problem for problem in check(inventory({"Data": data}), SURFACE) if "Docs" in problem]
     assert found == [
         "16: Feature 3: Docs: none needs a reason, as in Docs: none (<reason>)",
-        "19: Feature 4: Docs guides/gone.md: no such page under docs/",
+        "19: Feature 4: Docs build/gone.md: no such page under docs/",
         "22: Feature 5: Docs internal.md: not a user docs page; name one under "
-        "get-started, install, guides, api, security, observability, reference",
-        "25: Feature 6: Docs guides/data.md#gone: no heading in guides/data.md has the anchor #gone",
+        "get-started, install, build, api, operate, reference",
+        "25: Feature 6: Docs build/data.md#gone: no heading in build/data.md has the anchor #gone",
     ]
 
 
@@ -311,10 +311,10 @@ def test_shipped_and_partial_features_name_their_tests() -> None:
     data = """\
 - **Dataset versions** · shipped · product, ml
   Train on exactly the rows you checked.
-  API: GET /api/datasets, POST /api/datasets/{slug}/versions · Config: data.row_limit · Docs: guides/data.md#splits
+  API: GET /api/datasets, POST /api/datasets/{slug}/versions · Config: data.row_limit · Docs: build/data.md#splits
 - **Recipes** · partial · product
   Start a model from a worked use case.
-  Docs: guides/data.md · Roadmap: Recipes
+  Docs: build/data.md · Roadmap: Recipes
 - **Splits** · planned · ml
   Hold rows out for scoring.
   Roadmap: Recipes
@@ -335,12 +335,12 @@ def test_tests_name_an_existing_file_and_test_function() -> None:
         "none",
         "tests/test_gone.py::test_splits",
         "tests/test_datasets.py::test_gone",
-        "tests/test_datasets.py::test_splits, docs/guides/data.md",
+        "tests/test_datasets.py::test_splits, docs/build/data.md",
         "web/e2e/core-journey.spec.ts::test_chat",
     ]
     data = "".join(
         f"- **Feature {index}** · shipped · ml\n  Hold rows out for scoring.\n"
-        f"  Docs: guides/data.md#splits · Tests: {tests}\n"
+        f"  Docs: build/data.md#splits · Tests: {tests}\n"
         for index, tests in enumerate(lines)
     )
     found = [problem for problem in check(inventory({"Data": data}), SURFACE) if "Tests" in problem]
@@ -349,7 +349,7 @@ def test_tests_name_an_existing_file_and_test_function() -> None:
         "22: Feature 5: Tests tests/test_gone.py: no such test file; name a file under tests/ or web/e2e/",
         "25: Feature 6: Tests tests/test_datasets.py::test_gone: tests/test_datasets.py has no def test_gone(; "
         "name a test function in that file",
-        "28: Feature 7: Tests docs/guides/data.md: no such test file; name a file under tests/ or web/e2e/",
+        "28: Feature 7: Tests docs/build/data.md: no such test file; name a file under tests/ or web/e2e/",
         "31: Feature 8: Tests web/e2e/core-journey.spec.ts::test_chat: web/e2e/core-journey.spec.ts has no "
         "def test_chat(; name a test function in that file",
     ]

@@ -1,0 +1,127 @@
+---
+title: Deployments
+description: Put a version live on a pool, call versions by number, scale, move between pools and roll back.
+sidebar:
+  order: 17
+---
+
+A deployment makes one version of a model the answer to its API name, on one pool of machines. Every other version
+stays callable by number.
+
+<img class="dark:sl-hidden" src="../assets/screenshots/deploy-light.webp" alt="The Deploy dialog for Banking support: version v1, the automatic pool, which runs it on local in 2.2 of 48 GB, and one replica">
+<img class="light:sl-hidden" src="../assets/screenshots/deploy-dark.webp" alt="The Deploy dialog for Banking support: version v1, the automatic pool, which runs it on local in 2.2 of 48 GB, and one replica">
+
+## Deploy a version
+
+Needs: the Builder role, and a ready version that meets the model's [deploy rule](evaluation.md#the-deploy-rule).
+
+1. Open the model and click **Deploy**. The dialog picks the best-scoring version.
+2. **Pool**: leave **Automatic**, or pick one. Each pool says whether the model fits: "Runs · 2.2 of 24 GB",
+   "Too small", "No machine online".
+3. **Replicas**: 1 unless you need more.
+4. Click **Deploy vN**.
+
+The model's status, under its name, reads **Deployed vN on local** once it answers. A version with no score deploys
+too, unless the deploy rule needs one.
+
+**Deploy vN** on a version's page, or on an **Evaluations** row, does the same for that version. A base model deploys
+the same way under its own API name, from its "…" menu in **Models**.
+
+## Call a version by number
+
+`NAME` calls the live version. `NAME@N` calls version N, deployed or not:
+
+```sh
+curl http://127.0.0.1:8000/v1/chat/completions \
+  -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "support-triage@1", "messages": [{"role": "user", "content": "I was charged twice"}]}'
+```
+
+Pin an app to a version this way, or try a version before deploying it. A model that is not deployed answers its
+plain name with `404` and names a version to call instead. Keys and calls: [API overview](../api/overview.md).
+
+## Roll back
+
+Deploy the earlier version: **Versions** › the version › **Deploy vN**. A version that was live before always
+deploys again, whatever the deploy rule says. The one it replaces stays callable as `NAME@N`.
+
+## Pools
+
+A pool is a named group of machines. `minibrain serve` is the pool `local`; other machines join one with
+`minibrain worker --pool NAME` ([Add machines](../install/machines.md)).
+
+- **Automatic** picks `local` when the model fits there, otherwise the serving pool with the most memory left.
+- A worker in the pool runs the model's engine. A worker started with `--no-serve` only runs jobs.
+- A model stays on its machines while they are up, and moves only when one goes away.
+- Each engine takes a port from its worker's `--engine-ports`. When no machine of the pool has one free, the status
+  reads "Waiting for a free port on gpu-01": undeploy a model there or widen the range. The model starts on its own
+  once a port frees.
+- A model that is not deployed still answers the Playground and `NAME@N`: it loads on first call, takes only a free
+  GPU, and unloads after 15 idle minutes ([Try a base model](playground.md#try-a-base-model)).
+
+## Replicas
+
+A model runs at most one replica per online machine of its pool where it fits. The **Replicas** row says how many
+fit; asking for more is refused. Change replicas on a live model under **Deployment › Replicas** on its **Settings**
+tab.
+
+Start the pool's machines with `--zone` and replicas spread over zones, so losing one zone leaves the model up
+([Zones](../install/machines.md#zones)).
+
+## Move to another pool
+
+In **Deploy**, pick another pool and click **Move to POOL**. The old pool keeps serving while the new one starts;
+traffic switches once every new engine is ready, and the old engines stop about 10 seconds later.
+
+- A new engine that fails to start, or a pool with no machine online for 5 minutes, rolls the move back. The status
+  says why, and the model stays where it was.
+- Deploying back to the old pool cancels the move; deploying to a third pool retargets it.
+- A pool with less room keeps as many replicas as fit. Replicas cannot change until the move ends.
+
+## Pool use
+
+Each pool is used for **Any** work (the default), **Serving** or **Training**. Admins set it under
+**Infrastructure › Machines** › the pool's menu › **Pool settings › Used for**, with an optional one-line
+**Description** shown wherever the pool is picked.
+
+| Used for | Deployments | Training and scoring jobs |
+|---|---|---|
+| Any | Placed here | Run here |
+| Serving | Placed here | Never start here |
+| Training | Never placed here | Run here |
+
+- **Automatic** skips pools not used for serving; the Deploy dialog and the Train page grey them out and say why.
+- Changing the use never stops work in progress: running engines keep serving and running jobs finish.
+- A pool with queued jobs held to it keeps taking training until they start or are cancelled.
+- Downloads, imports, checks, repairs and exports run on any pool.
+
+## Routing
+
+Gateways spread each model's requests over its replicas. Nothing to configure:
+
+| Rule | What it does |
+|---|---|
+| Health | Ready replicas first, then loading ones. A failed request or health check takes a replica out for 10 seconds |
+| Zone | Among ready replicas, the gateway's own zone first, when machines and gateways run with `--zone` |
+| Least busy | New work goes to the replica with the fewest requests in flight |
+| Sticky | By adapter (a version's trained weights), so it stays loaded; by prompt prefix for base models, so the engine reuses its KV cache, the prefix it has already read |
+| Overflow | A sticky replica with 4 requests in flight hands new ones to a less busy replica |
+| Failover | A failed request is tried on another replica at once |
+
+A deployed name goes only to its own pool. `NAME@N` and the Playground use any replica of the base.
+[How serving works](../reference/how-serving-works.md) covers gateways and engines.
+
+## Undeploy
+
+**Undeploy**, in the model's header or under **Deployment** on its **Settings** tab, takes the model off its pool.
+Calls to its name fail at once; its versions and keys stay, and `NAME@N` still answers.
+
+## Delete a version
+
+**Delete vN**, in a version's "…" menu, removes its adapter, exports, scores and card, and cancels its running jobs.
+Its jobs and request logs stay as history. Tick several on **Versions** to delete them together. v0 cannot be deleted:
+every version is scored against it.
+
+Deleting the live version undeploys the model first; the button reads **Undeploy and delete vN**. Over the API,
+`DELETE /api/models/{name}/versions/{number}` answers `409` for the live version unless you pass `undeploy=true`.

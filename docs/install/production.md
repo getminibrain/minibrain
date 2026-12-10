@@ -2,7 +2,7 @@
 title: Production setup
 description: Run the coordinator, gateways and GPU workers on separate machines with Postgres, a bucket, TLS and backups.
 sidebar:
-  order: 14
+  order: 11
 ---
 
 In production, minibrain's roles run as separate services: the coordinator on Postgres with a bucket, gateways behind
@@ -29,10 +29,10 @@ You start and supervise each process with systemd, containers or your own toolin
 - **Postgres.** A database and a user for minibrain, reachable from the coordinators only.
 - **A bucket.** S3-compatible storage (AWS S3, MinIO, Ceph) with an access key for the coordinator, and versioning on.
 - **TLS.** Certificates and a proxy or load balancer for the coordinator's address and the gateways' address. Engines
-  get their certificates from the coordinator ([Engine TLS](../security/network.md#engine-tls)).
+  get their certificates from the coordinator ([Engine TLS](../operate/network.md#engine-tls)).
 - **Network.** Workers and gateways reach the coordinator, and the coordinator reaches the gateways. Gateways reach
   engines on ports 8300 to 8399. Workers and engines reach the bucket. Nothing else reaches the GPU machines
-  ([Trust zones](../security/network.md#trust-zones)).
+  ([Trust zones](../operate/network.md#trust-zones)).
 - **Secrets.** Files, such as Docker or Kubernetes secrets, for the admin password, the bucket's secret key and a copy
   of the master key.
 
@@ -58,12 +58,12 @@ The coordinator creates and migrates its tables, then listens on `127.0.0.1:8000
 ### 2. Put TLS in front of the coordinator
 
 Point the proxy at port 8000 and give people, workers and gateways the `https://` address
-([TLS](../security/network.md#tls)).
+([TLS](../operate/network.md#tls)).
 
 - Sign-in needs HTTPS anywhere but `localhost`. The workers' channel carries tokens, data, adapters and data keys.
 - The coordinator sees the proxy as the client of every request, so the sign-in limit of 30 attempts in 5 minutes per
   address counts everyone together. `auth.proxy.addresses` trusts the proxy's `X-Forwarded-For` and its identity
-  headers: read [Sign in through a reverse proxy](../security/accounts.md#sign-in-through-a-reverse-proxy) first.
+  headers: read [Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy) first.
 
 ### 3. Create the first admin
 
@@ -74,7 +74,7 @@ Create it in one of three ways ([First admin](first-admin.md)):
 - `MINIBRAIN_ADMIN_EMAIL` and `MINIBRAIN_ADMIN_PASSWORD_FILE`, set before step 1;
 - single sign-on with a group mapped to the Admin role, in `minibrain.yaml`.
 
-Then add people or map groups: [Accounts and sign-in](../security/accounts.md).
+Then add people or map groups: [Accounts and sign-in](../operate/accounts.md).
 
 ### 4. Keep artifacts in the bucket
 
@@ -110,9 +110,9 @@ Encryption at rest is on by default: on its first start the coordinator makes `k
 
 - Keep a copy of the key apart from the data: data whose key is lost cannot be read.
 - Or keep it in HashiCorp Vault, a PKCS#11 HSM or AWS KMS, under **Settings › Encryption**
-  ([Key providers](../security/key-providers.md)).
+  ([Key providers](../operate/key-providers.md)).
 - The database is not encrypted by minibrain: use Postgres's storage encryption
-  ([What is encrypted](../security/encryption.md#what-is-encrypted)).
+  ([What is encrypted](../operate/encryption.md#what-is-encrypted)).
 
 ### 6. Start the gateways
 
@@ -147,20 +147,20 @@ MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.ex
 - `--advertise` sets the address gateways reach the engines at, which each engine's certificate names. Open ports 8300
   to 8399 to the gateways.
 - Workers keep plain working copies of the models they run: put their home folder on an encrypted volume
-  ([Workers, engines and gateways](../security/encryption.md#workers-engines-and-gateways)).
+  ([Workers, engines and gateways](../operate/encryption.md#workers-engines-and-gateways)).
 - `minibrain coordinator` runs no worker, so the `local` pool serves nothing: **Automatic** places models on your GPU
-  pools. A pool can serve only or train only ([Pool use](../guides/deployments.md#pool-use)).
+  pools. A pool can serve only or train only ([Pool use](../build/deployments.md#pool-use)).
 
 Pools, approval and the Docker form: [Add machines](machines.md).
 
 ### 8. Set policies and monitoring
 
 - Policies: the Network policy, model sources, sessions, log retention and API key expiry
-  ([Policies](../security/policies.md)).
-- Audit events to your SIEM ([Send events to a SIEM](../security/audit.md#send-events-to-a-siem)).
-- Metrics, traces and JSON logs from the coordinator and each gateway ([Metrics](../observability/metrics.md),
-  [OpenTelemetry](../observability/opentelemetry.md), [Logs](../observability/logs.md)).
-- Prometheus alert rules, each with a runbook ([Alerts](../observability/alerts.md)).
+  ([Policies](../operate/policies.md)).
+- Audit events to your SIEM ([Send events to a SIEM](../operate/audit.md#send-events-to-a-siem)).
+- Metrics, traces and JSON logs from the coordinator and each gateway ([Metrics](../operate/metrics.md),
+  [OpenTelemetry](../operate/opentelemetry.md), [Logs](../operate/logs.md)).
+- Prometheus alert rules, each with a runbook ([Alerts](../operate/alerts.md)).
 
 ### 9. Plan backups
 
@@ -178,7 +178,7 @@ minibrain backup --output /backups/minibrain-$(date +%F).tar
 | The master key | Apart from the data, or in Vault, an HSM or KMS; not in the archive unless `--with-master-key` |
 | The bucket | In the bucket, with versioning on |
 
-What the archive holds and how to restore it: [Back up](data-folder.md#back-up).
+What the archive holds and how to restore it: [Back up](backup.md#back-up).
 
 ## More than one coordinator
 
@@ -197,7 +197,7 @@ Several coordinators can share one Postgres database behind the coordinator's lo
   coordinator takes over; TCP keepalives bound how long a cut-off leader keeps it. Leader work is safe to run twice.
 - Give every coordinator the same `MINIBRAIN_DATABASE_URL` and `minibrain.yaml`, and keep artifacts in the bucket.
 - Give every coordinator the same master key: mount one key file and set `MINIBRAIN_MASTER_KEY_FILE`, or use Vault, an
-  HSM or KMS ([Local key file](../security/key-providers.md#local-key-file)).
+  HSM or KMS ([Local key file](../operate/key-providers.md#local-key-file)).
 - The first coordinator to start keeps the gateway and worker tokens and the bucket key in the database, encrypted under
   the master key, and the others read them there. `MINIBRAIN_GATEWAY_TOKEN` and `MINIBRAIN_WORKER_TOKEN` still win on
   a coordinator that sets them.
@@ -231,4 +231,4 @@ An install runs in one region: its coordinators share one Postgres primary, and 
 8. Restart the coordinator while calls run: the gateways keep answering.
 
 Keeping it current: [Upgrades](upgrades.md). When something is wrong:
-[Troubleshooting](../reference/troubleshooting.md).
+[Troubleshooting](../operate/troubleshooting.md).

@@ -2,7 +2,7 @@
 title: First admin
 description: Create the first admin account with the setup link, from the environment or through single sign-on, and recover access.
 sidebar:
-  order: 7
+  order: 9
 ---
 
 Everyone signs in to minibrain, on loopback too, so a new install starts by creating its first admin. The setup link
@@ -119,7 +119,7 @@ Each start until then says how:
   role do not use it up.
 - `minibrain admin create` still adds a local admin account, such as a break-glass account.
 
-Setting it up: [Accounts and sign-in](../security/accounts.md) and [Configuration](configuration.md).
+Setting it up: [Accounts and sign-in](../operate/accounts.md) and [Configuration](configuration.md).
 
 ## Recover access
 
@@ -133,7 +133,7 @@ minibrain admin create --email ops@example.com
 | Command | Does |
 |---|---|
 | `admin reset-password` | Sets a new password for a local account, clears its lockout and ends its sessions |
-| `admin create` | Adds another Admin with a password; `--name` sets the display name. On an install with single sign-on only, this brings back the password form for that account ([Single sign-on only](../security/accounts.md#single-sign-on-only)) |
+| `admin create` | Adds another Admin with a password; `--name` sets the display name. On an install with single sign-on only, this brings back the password form for that account ([Single sign-on only](../operate/accounts.md#single-sign-on-only)) |
 
 Both ask for the password twice, or read it from standard input with `--password-stdin`, and record `command line`
-as the actor in the [audit log](../security/audit.md).
+as the actor in the [audit log](../operate/audit.md).

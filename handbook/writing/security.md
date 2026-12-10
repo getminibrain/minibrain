@@ -1,7 +1,7 @@
 # Security: contributor notes
 
 Unpublished. Details from the old `docs/security.md` that are true but too internal for the published Security pages
-(`docs/security/`). Kept verbatim or lightly edited.
+(`docs/operate/`). Kept verbatim or lightly edited.
 
 ## Accounts and sign-in
 

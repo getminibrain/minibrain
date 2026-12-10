@@ -9,7 +9,7 @@ groups:
         annotations:
           summary: No minibrain coordinator answers
           description: Prometheus has reached no coordinator for 3 minutes. The UI, the API and new jobs wait; gateways keep answering from their last configuration.
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatordown
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibraincoordinatordown
       - alert: MinibrainCoordinatorDown
         expr: up{job="minibrain"} == 0 and on () (max(up{job="minibrain"}) == 1)
         for: 3m
@@ -18,7 +18,7 @@ groups:
         annotations:
           summary: A minibrain coordinator is down
           description: The coordinator {{ $labels.instance }} has not answered for 3 minutes; the other coordinators carry on.
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatordown
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibraincoordinatordown
       - alert: MinibrainGatewayDown
         expr: max(up{job="minibrain-gateways"}) == 0
         for: 3m
@@ -27,7 +27,7 @@ groups:
         annotations:
           summary: No minibrain gateway answers
           description: Prometheus has reached no standalone gateway for 3 minutes, so calls to /v1 through them fail.
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraingatewaydown
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibraingatewaydown
       - alert: MinibrainGatewayDown
         expr: up{job="minibrain-gateways"} == 0 and on () (max(up{job="minibrain-gateways"}) == 1)
         for: 3m
@@ -36,7 +36,7 @@ groups:
         annotations:
           summary: A minibrain gateway is down
           description: Gateway {{ $labels.instance }} has not answered for 3 minutes; the other gateways carry on.
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraingatewaydown
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibraingatewaydown
       - alert: MinibrainModelWithoutReplica
         expr: max(minibrain_problems{minibrain_problem_kind="model_down"}) > 0
         for: 10m
@@ -45,7 +45,7 @@ groups:
         annotations:
           summary: A live model has no running replica
           description: "{{ $value }} live model(s) have had no replica running for 10 minutes, so their calls fail."
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmodelwithoutreplica
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibrainmodelwithoutreplica
       - alert: MinibrainHighErrorRate
         expr: |
           (
@@ -61,7 +61,7 @@ groups:
         annotations:
           summary: Model {{ $labels.gen_ai_request_model }} answers with server errors
           description: "{{ $value | humanizePercentage }} of /v1 calls to {{ $labels.gen_ai_request_model }} ended in a 5xx over the last 5 minutes."
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainhigherrorrate
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibrainhigherrorrate
       - alert: MinibrainHighLatency
         expr: |
           histogram_quantile(0.95,
@@ -75,7 +75,7 @@ groups:
         annotations:
           summary: Model {{ $labels.gen_ai_request_model }} answers slowly
           description: "p95 latency of {{ $labels.gen_ai_request_model }} is {{ $value | humanizeDuration }}, over 30 seconds, for 10 minutes."
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainhighlatency
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibrainhighlatency
       - alert: MinibrainDiskNearlyFull
         expr: max(minibrain_problems{minibrain_problem_kind="disk_low"}) > 0
         for: 15m
@@ -84,7 +84,7 @@ groups:
         annotations:
           summary: A disk minibrain uses is nearly full
           description: "{{ $value }} disk(s) on the coordinator or on joined machines have less free than the Free disk below setting."
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraindisknearlyfull
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibraindisknearlyfull
       - alert: MinibrainCoordinatorBusy
         expr: |
           max by (instance) (minibrain_coordinator_cpu_utilization_ratio) >= 0.9
@@ -96,7 +96,7 @@ groups:
         annotations:
           summary: The coordinator's machine is short of CPU or memory
           description: "The coordinator {{ $labels.instance }} has used {{ $value | humanizePercentage }} of its CPU or memory for 5 minutes, so the UI and the API may be slow."
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatorbusy
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibraincoordinatorbusy
       - alert: MinibrainCoordinatorSlow
         expr: max by (instance) (minibrain_coordinator_api_duration_p95_seconds) > 1
         for: 5m
@@ -105,7 +105,7 @@ groups:
         annotations:
           summary: The coordinator's API answers slowly
           description: "The coordinator {{ $labels.instance }} took {{ $value | humanizeDuration }} at p95 to start answering GET /api requests, for 5 minutes."
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibraincoordinatorslow
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibraincoordinatorslow
       - alert: MinibrainMachineOffline
         expr: max(minibrain_problems{minibrain_problem_kind="machine_offline"}) > 0
         for: 5m
@@ -114,7 +114,7 @@ groups:
         annotations:
           summary: A joined machine is offline
           description: "{{ $value }} machine(s) have not checked in with the coordinator for over 7 minutes and are not drained."
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainmachineoffline
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibrainmachineoffline
       - alert: MinibrainJobQueueBacklog
         expr: max(minibrain_jobs_queued_oldest_age_seconds) > 1800
         for: 10m
@@ -123,7 +123,7 @@ groups:
         annotations:
           summary: Jobs wait for a worker
           description: "The oldest job that could run has waited {{ $value | humanizeDuration }}."
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainjobqueuebacklog
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibrainjobqueuebacklog
       - alert: MinibrainAuditChainBroken
         expr: max(minibrain_problems{minibrain_problem_kind="audit_chain_broken"}) > 0
         labels:
@@ -131,4 +131,4 @@ groups:
         annotations:
           summary: The audit log's hash chain is broken
           description: "{{ $value }} break(s) in the audit chain wait to be acknowledged: an event was edited, deleted or inserted."
-          runbook_url: https://getminibrain.com/docs/observability/alerts#minibrainauditchainbroken
+          runbook_url: https://getminibrain.com/docs/operate/alerts#minibrainauditchainbroken
