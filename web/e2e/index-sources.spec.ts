@@ -111,9 +111,11 @@ test("an index syncs a folder into its documents, mirrors deletions and drops a 
     await test.step("an upload while minibrain restarts says so, and the next one works", async () => {
         await page.getByRole("button", { name: "Add source" }).click();
         const dialog = page.getByRole("dialog", { name: "Add a source" });
-        await dialog.locator('input[type="file"]').setInputFiles([
-            { name: "hr-policy.md", mimeType: "text/markdown", buffer: Buffer.from(HR_POLICY) },
-        ]);
+        await dialog
+            .locator('input[type="file"]')
+            .setInputFiles([
+                { name: "hr-policy.md", mimeType: "text/markdown", buffer: Buffer.from(HR_POLICY) },
+            ]);
         await page.route(FILES_API, (route) => route.fulfill({ status: 502, body: "" }), {
             times: 1,
         });
