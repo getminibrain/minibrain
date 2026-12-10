@@ -47,6 +47,13 @@ under **Settings › Audit log**.
 - Attempts beyond 30 per address in 5 minutes are refused without an event, so nobody fills the log from outside
   ([Passwords](accounts.md#passwords)).
 
+## Download events
+
+| Action | When | Detail |
+|---|---|---|
+| `artifact.download` | Someone downloads a stored file from `GET /api/artifacts/{id}`: an adapter, full weights, a dataset version, a source file or a job log. At most once an hour per person and file | `kind`, `name`, `size_bytes`; the target is the file's SHA-256 |
+| `version.export_download` | Someone downloads a version's merged export, every time | `name`, `format`, `sha256`, `size_bytes` |
+
 ## Browse and export
 
 1. Open **Settings › Audit log**.

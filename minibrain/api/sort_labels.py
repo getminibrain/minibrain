@@ -30,6 +30,7 @@ ACTION_LABELS = {
     "account.session_end": "Session ended",
     "account.sessions_end": "Other sessions ended",
     "account.update": "Account changed",
+    "artifact.download": "File downloaded",
     "audit.chain_break_acknowledged": "Audit chain break acknowledged",
     "audit.chain_broken": "Audit chain broken",
     "audit.export": "Audit log exported",

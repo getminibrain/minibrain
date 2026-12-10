@@ -3,9 +3,12 @@ import re
 from urllib.parse import unquote
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from minibrain.artifacts import Packing
+from minibrain.auth.roles import Role
 from minibrain.registry.files import ArtifactKind, register
+from minibrain.registry.models import AuditEvent
 from tests.conftest import Harness
 
 OUTSIDE = "not-for-the-web.txt"
@@ -60,3 +63,26 @@ def test_a_download_keeps_its_name_inside_its_header(harness: Harness) -> None:
         reply = builder.get(f"/api/artifacts/{stored.id}")
         assert reply.status_code == 200, name
         assert saved_as(reply.headers["content-disposition"]) == (plain, name), name
+
+
+def downloads(harness: Harness) -> list[tuple[str, str, dict]]:
+    with harness.sessions() as session:
+        found = session.scalars(select(AuditEvent).where(AuditEvent.action == "artifact.download"))
+        return [(event.actor, event.target, dict(event.detail)) for event in found]
+
+
+def test_every_artifact_download_is_audited_once_an_hour_per_person(harness: Harness) -> None:
+    store = harness.app.state.store
+    stored = store.put_stream(io.BytesIO(b"adapter weights"))
+    with harness.sessions() as session:
+        register(session, stored.id, ArtifactKind.ADAPTER, Packing.FILE, "adapter.tar", stored.size)
+        session.commit()
+    builder = harness.person(Role.BUILDER)
+    for _ in range(2):
+        assert builder.get(f"/api/artifacts/{stored.id}").content == b"adapter weights"
+        assert harness.client.get(f"/api/artifacts/{stored.id}").status_code == 200
+    detail = {"kind": "adapter", "name": "adapter.tar", "size_bytes": stored.size, "sign_in": "local"}
+    assert sorted(downloads(harness)) == [
+        ("admin@example.com", stored.id, detail),
+        ("builder@example.com", stored.id, detail),
+    ]

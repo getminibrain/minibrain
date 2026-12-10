@@ -78,6 +78,7 @@ const ACTIONS: Record<string, string> = {
     "account.reset": "Password link created",
     "account.update": "Account changed",
     "account.provider_role": "Role changed by the identity provider",
+    "artifact.download": "File downloaded",
     "audit.chain_break_acknowledged": "Audit chain break acknowledged",
     "audit.chain_broken": "Audit chain broken",
     "audit.export": "Audit log exported",
@@ -566,6 +567,7 @@ const SUMMARIES: Record<string, (detail: Detail) => string> = {
         detail.to === true
             ? "Emails taken without email_verified, from minibrain.yaml"
             : "Emails taken only when marked verified, from minibrain.yaml",
+    "artifact.download": (detail) => `${plainValue(detail.name)} (${plainValue(detail.kind)})`,
     "audit.chain_broken": (detail) =>
         `At seq ${plainValue(detail.seq)}: ${plainValue(detail.reason)}`,
     "audit.chain_break_acknowledged": (detail) =>

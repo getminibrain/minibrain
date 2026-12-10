@@ -3,7 +3,7 @@ import json
 import time
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
@@ -63,6 +63,7 @@ from minibrain.registry.models import (
     Version,
     VersionExport,
     Worker,
+    now,
 )
 from minibrain.registry.service import NotFoundError
 from minibrain.settings import Settings
@@ -358,6 +359,8 @@ def retry(session: Session, queue: SqlJobQueue, job: Job) -> Job:
     return again
 
 
+DOWNLOADED = "artifact.download"
+DOWNLOAD_QUIET = timedelta(hours=1)
 ADMIN_KINDS = frozenset(
     {JobKind.DOWNLOAD, JobKind.IMPORT, JobKind.REPAIR, JobKind.VERIFY, JobKind.CATALOG_SYNC, JobKind.NAMES_MODEL}
 )
@@ -539,9 +542,25 @@ def delete_jobs(
     return results
 
 
+def audit_artifact_download(session: Session, artifact: Artifact) -> None:
+    actor = current_actor()
+    recent = select(AuditEvent.id).where(
+        AuditEvent.action == DOWNLOADED,
+        AuditEvent.actor == actor,
+        AuditEvent.target == artifact.id,
+        AuditEvent.at >= now() - DOWNLOAD_QUIET,
+    )
+    if session.scalar(recent.limit(1)) is not None:
+        return
+    facts = {"kind": artifact.kind, "name": artifact.name, "size_bytes": artifact.size}
+    session.add(AuditEvent(actor=actor, action=DOWNLOADED, target=artifact.id, detail=facts))
+    session.commit()
+
+
 def audit_export_download(session: Session, artifact: Artifact) -> None:
     export = session.scalar(select(VersionExport).where(VersionExport.artifact_id == artifact.id).limit(1))
     if export is None:
+        audit_artifact_download(session, artifact)
         return
     version = export.version
     facts = {"name": version.model.name, "format": export.format, "sha256": artifact.id, "size_bytes": artifact.size}
