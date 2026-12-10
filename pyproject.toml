@@ -6,7 +6,7 @@ readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "accelerate",
+    "accelerate>=1.0.0",
     "alembic>=1.20.1",
     "authlib>=1.9.1",
     "botocore>=1.43.117",
@@ -21,7 +21,7 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-http>=1.45.1",
     "opentelemetry-sdk>=1.45.1",
     "packaging",
-    "peft",
+    "peft>=0.21.0",
     "presidio-analyzer>=2.2.366",
     "psutil",
     "pyarrow>=26.0.0",
@@ -32,9 +32,9 @@ dependencies = [
     "s3fs>=2026.7.0",
     "spacy>=3.8.17,<3.8.19",
     "sqlalchemy>=2.1.6",
-    "torch",
-    "transformers",
-    "trl",
+    "torch>=2.6.0",
+    "transformers>=5.0.0",
+    "trl>=1.0.0",
     "uvicorn",
 ]
 
@@ -120,6 +120,7 @@ ignore = ["S311"]
 "scripts/gates/hsm_check.py" = ["S603", "S108"]
 "tests/test_installer.py" = ["S603"]
 "minibrain/models/machine_metrics.py" = ["S603"]
+"minibrain/serve/select.py" = ["S603"]
 "minibrain/ml/train.py" = ["S606"]
 "minibrain/data/sources.py" = ["S608"]
 "minibrain/data/remote.py" = ["S608"]

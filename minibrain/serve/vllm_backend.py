@@ -26,7 +26,7 @@ from minibrain.serve.openai_server import (
     Command,
     OpenAIServerBackend,
 )
-from minibrain.serve.select import vllm_python
+from minibrain.serve.select import require_version, vllm_python
 from minibrain.serve.weights import local_dir
 
 TOOL_PARSERS = {
@@ -70,6 +70,12 @@ def launch_command(spec: BaseModelSpec, port: int) -> list[str]:
     ]
 
 
+def started_command(spec: BaseModelSpec, port: int) -> list[str]:
+    command = launch_command(spec, port)
+    require_version(command[0], "vllm")
+    return command
+
+
 class VllmBackend(OpenAIServerBackend):
     engine = "vLLM"
     device = "vllm"
@@ -77,7 +83,7 @@ class VllmBackend(OpenAIServerBackend):
     def __init__(
         self,
         materialize: Callable[[dict[str, Any]], Path],
-        command: Command = launch_command,
+        command: Command = started_command,
         startup_seconds: float = STARTUP_SECONDS,
     ) -> None:
         super().__init__(materialize, command, startup_seconds)

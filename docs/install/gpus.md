@@ -129,6 +129,10 @@ instead. Each pins its own PyTorch, so install it in its own virtual environment
 | `MINIBRAIN_SGLANG_PYTHON` | SGLang |
 | `MINIBRAIN_VLLM_PYTHON` | vLLM |
 
+minibrain starts vLLM 0.11.1 or later and SGLang 1.0.0 or later. An older one is refused when its engine starts, with
+a message that names the minimum; with **Automatic** the engine then serves with `transformers` instead. Older vLLM
+releases load `.bin` weights with pickle and can run code a model's `config.json` points to.
+
 Both compile some kernels the first time an engine starts, which adds a minute or two. How engines are chosen and
 which have run on real hardware: [How serving works](../reference/how-serving-works.md#engines).
 
