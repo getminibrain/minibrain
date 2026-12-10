@@ -70,7 +70,7 @@ wait_for 240 "the worker pod to be online in the pool gpu" worker_online "$coord
 kctl get pod minibrain-worker-gpu-0 -o json | jq -e '.status.phase == "Running"' || fail "minibrain-worker-gpu-0 is not Running"
 
 key=$(api "$coordinator" POST /api/keys -d '{"name":"helm gate","all_models":true,"expires_in_days":1}' | jq -r .secret)
-[ -n "$key" ] && [ "$key" != null ] || fail "could not make an API key"
+if [ -z "$key" ] || [ "$key" = null ]; then fail "could not make an API key"; fi
 wait_for 120 "the gateways to answer /v1/models with the key" has_status 200 -H "Authorization: Bearer $key" "$gateway/v1/models"
 expect_status 401 "$gateway/v1/models"
 

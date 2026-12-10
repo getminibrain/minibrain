@@ -78,7 +78,10 @@ def signed_in(first: bool) -> httpx.Client:
         deadline = time.monotonic() + 60
         while not TOKEN.search(LOG.read_text()) and time.monotonic() < deadline:
             time.sleep(1)
-        found = http.post("/api/auth/setup", json={"token": TOKEN.search(LOG.read_text()).group(1)} | ADMIN)
+        match = TOKEN.search(LOG.read_text())
+        if match is None:
+            raise GateError("no setup link in the log")
+        found = http.post("/api/auth/setup", json={"token": match.group(1)} | ADMIN)
     else:
         found = http.post("/api/auth/login", json=ADMIN)
     require(found.status_code == 200, f"signed in as the admin ({found.status_code})")

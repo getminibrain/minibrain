@@ -128,7 +128,7 @@ YAML
     [ "$host" = gpu-01 ] || fail "the worker in the pool gpu is '$host', expected gpu-01"
 
     key=$(api "$base" POST /api/keys -d '{"name":"compose gate","all_models":true,"expires_in_days":1}' | jq -r .secret)
-    [ -n "$key" ] && [ "$key" != null ] || fail "could not make an API key"
+    if [ -z "$key" ] || [ "$key" = null ]; then fail "could not make an API key"; fi
     wait_for 120 "the gateway to accept the new key" has_status 200 -H "Authorization: Bearer $key" "http://127.0.0.1:$gateway/v1/models"
     expect_status 401 "http://127.0.0.1:$gateway/v1/models"
 
