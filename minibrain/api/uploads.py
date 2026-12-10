@@ -7,7 +7,7 @@ import anyio
 from fastapi import Request
 from starlette.types import Scope
 
-from minibrain.artifacts import ArtifactStore, Stored, StreamReader
+from minibrain.artifacts import INCOMING, ArtifactStore, Stored, StreamReader
 from minibrain.data.limits import load_limits
 from minibrain.storage import GIB
 
@@ -33,3 +33,8 @@ def upload_limit(scope: Scope) -> int:
 def upload_folders(scope: Scope) -> list[Path]:
     store: ArtifactStore = scope["app"].state.store
     return [store.root, Path(tempfile.gettempdir())]
+
+
+def artifact_folders(scope: Scope) -> list[Path]:
+    store: ArtifactStore = scope["app"].state.store
+    return [store.root, store.root / INCOMING]

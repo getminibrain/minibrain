@@ -147,6 +147,8 @@ from the same host and address replaces the older one.
 - A joined worker uploads only while it holds a job's lease, and only what that job makes: the adapter or weights of a
   training job, the file of an export, any job's log. Anything else answers 403 and is audited as a refusal, and a job
   completes only with outputs of those kinds. Base model weights are stored only by the coordinator's own transfers.
+- Each upload states its size: one without `Content-Length` answers 411, one that sends more stops at the size it
+  stated (413), and one that would leave less than 1 GB free on the disk that holds the artifact store answers 507.
 - The worker `minibrain serve` starts beside the coordinator joins only the `local` pool, which takes no other machine.
   Its engines use the gateway token.
 - Making and rotating tokens, first joins, requests, approvals, denials, revocations and refusals are audited

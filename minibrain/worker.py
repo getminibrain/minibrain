@@ -273,6 +273,7 @@ class CoordinatorClient:
 
     def upload(self, store: ArtifactStore, artifact_id: str, kind: str, packing: str, name: str) -> str:
         headers = {"X-Artifact-Kind": kind, "X-Artifact-Packing": packing, "X-Artifact-Name": name}
+        headers |= {"Content-Length": str(store.plain_size(artifact_id))}
         self.call(
             "PUT",
             f"/internal/worker/artifacts/{artifact_id}",
@@ -285,6 +286,7 @@ class CoordinatorClient:
     def upload_file(self, path: Path, artifact_id: str, name: str, replace: bool) -> None:
         headers = {"X-Artifact-Kind": WEIGHTS, "X-Artifact-Packing": Packing.FILE, "X-Artifact-Name": name}
         headers |= {"X-Artifact-Replace": "1"} if replace else {}
+        headers |= {"Content-Length": str(path.stat().st_size)}
         self.call(
             "PUT",
             f"/internal/worker/artifacts/{artifact_id}",

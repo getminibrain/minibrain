@@ -16,6 +16,7 @@ UPLOAD_PATHS = frozenset({"/api/sources"})
 DEFAULT_UPLOAD_LIMIT = 10 * GIB
 ROOM_EVERY = 64 * MIB
 STREAMED_PREFIXES = ("/internal/worker/artifacts/",)
+BODY_METHODS = frozenset({"PUT", "POST", "PATCH"})
 OPENAI_PREFIX = "/v1/"
 
 UploadLimit = Callable[[Scope], int]
@@ -23,6 +24,8 @@ UploadFolders = Callable[[Scope], Sequence[Path]]
 
 
 def amount(limit: int) -> str:
+    if limit < MIB:
+        return f"{limit} bytes"
     return f"{limit // GIB} GiB" if limit >= GIB and limit % GIB == 0 else f"{limit // MIB} MiB"
 
 
@@ -40,6 +43,17 @@ class NoRoom(BodyTooLarge):
             f"The upload would leave less than {size_text(RESERVE_BYTES)} free on the disk that holds {folder}; "
             "free up space and try again"
         )
+
+
+class LengthRequired(BodyTooLarge):
+    def __init__(self, path: str) -> None:
+        super().__init__(path, DEFAULT_LIMIT)
+        self.status_code = 411
+        self.detail = "An artifact upload states its size in Content-Length"
+
+
+def streamed(scope: Scope) -> bool:
+    return scope["path"].startswith(STREAMED_PREFIXES) and scope.get("method") in BODY_METHODS
 
 
 def limit_for(path: str) -> int | None:
@@ -78,24 +92,41 @@ async def too_large(_request: Request, error: Exception) -> JSONResponse:
 
 
 class BodyLimit:
-    def __init__(self, app: ASGIApp, uploads: UploadLimit | None = None, folders: UploadFolders | None = None) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        uploads: UploadLimit | None = None,
+        folders: UploadFolders | None = None,
+        stored: UploadFolders | None = None,
+    ) -> None:
         self.app = app
         self.uploads = uploads
         self.folders = folders
+        self.stored = stored
 
     def limit_of(self, scope: Scope) -> int | None:
         path = scope["path"]
+        if streamed(scope):
+            return declared_length(scope)
         if path in UPLOAD_PATHS and self.uploads is not None:
             return self.uploads(scope)
         return limit_for(path)
 
+    def folders_of(self, scope: Scope) -> Sequence[Path]:
+        if streamed(scope):
+            return self.stored(scope) if self.stored is not None else ()
+        return self.folders(scope) if scope["path"] in UPLOAD_PATHS and self.folders is not None else ()
+
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and streamed(scope) and declared_length(scope) is None:
+            await too_large_response(LengthRequired(scope["path"]))(scope, receive, send)
+            return
         limit = self.limit_of(scope) if scope["type"] == "http" else None
         if limit is None:
             await self.app(scope, receive, send)
             return
         path = scope["path"]
-        folders = self.folders(scope) if path in UPLOAD_PATHS and self.folders is not None else ()
+        folders = self.folders_of(scope)
         declared = declared_length(scope)
         if declared is not None and declared > limit:
             await too_large_response(BodyTooLarge(path, limit))(scope, receive, send)
@@ -123,6 +154,11 @@ class BodyLimit:
         await self.app(scope, counted, send)
 
 
-def limit_bodies(app: FastAPI, uploads: UploadLimit | None = None, folders: UploadFolders | None = None) -> None:
+def limit_bodies(
+    app: FastAPI,
+    uploads: UploadLimit | None = None,
+    folders: UploadFolders | None = None,
+    stored: UploadFolders | None = None,
+) -> None:
     app.add_exception_handler(BodyTooLarge, too_large)
-    app.add_middleware(BodyLimit, uploads=uploads, folders=folders)
+    app.add_middleware(BodyLimit, uploads=uploads, folders=folders, stored=stored)
