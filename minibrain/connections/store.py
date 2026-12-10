@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlsplit
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -25,6 +26,7 @@ from minibrain.settings import Settings
 UI = "ui"
 CONFIG = "config"
 REMOVED = "no longer declared in minibrain.yaml"
+SAVED_HOST_ONLY = "the saved secret goes only to {saved}; give the secret again to save {draft}"
 
 
 @dataclass(frozen=True)
@@ -194,6 +196,11 @@ def require_editable(connection: Connection) -> None:
         raise LockedError(f"{connection.name} is set in minibrain.yaml and cannot be changed here")
 
 
+def host_of(config: ConnectionConfig) -> tuple[str, str]:
+    where = urlsplit(config.endpoint_url).hostname if config.kind == S3 else config.host
+    return config.kind, (where or "").lower()
+
+
 def update_connection(
     session: Session,
     settings: Settings,
@@ -209,13 +216,16 @@ def update_connection(
         raise ConflictError(f"{connection.name} is used by sources, so its kind cannot change")
     require_free_name(session, name, connection)
     check_policy(session, name, config)
-    before = config_of(connection).as_dict() | {"name": connection.name}
+    saved = config_of(connection)
+    replaced = bool((secret or "").strip())
+    if not replaced and connection.secret is not None and host_of(config) != host_of(saved):
+        raise ConnectionProblem(SAVED_HOST_ONLY.format(saved=saved.summary, draft=config.summary))
+    before = saved.as_dict() | {"name": connection.name}
     after = config.as_dict() | {"name": name}
     changed = sorted(key for key in after if before.get(key) != after[key])
     connection.name = name
     connection.kind = config.kind
     connection.config = config.as_dict()
-    replaced = bool((secret or "").strip())
     if replaced:
         connection.secret = seal(settings, (secret or "").strip(), context(connection))
     connection.updated_at = now()
