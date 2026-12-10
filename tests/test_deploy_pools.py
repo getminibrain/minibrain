@@ -21,6 +21,7 @@ from minibrain.serve.engines import Demand, DemandBackend, Demanded, EngineBacke
 from minibrain.serve.host import EngineHost, PortsTakenError, ports_taken
 from minibrain.worker import CoordinatorClient, WorkerConfig
 from tests.conftest import GATEWAY_TOKEN, FakeBackend, Harness, fake_adapter
+from tests.placed import place_trial
 from tests.test_compute import RACK
 from tests.test_engines import wait_until
 from tests.test_flow import SLUG, add_version, create_model, create_on_data, create_with_dataset, finish
@@ -226,6 +227,7 @@ def test_engine_token_reaches_only_what_engines_need(harness: Harness) -> None:
     create_with_dataset(harness)
     add_version(harness, "lora")
     finish(harness, "train")
+    place_trial(harness, BASE, "rack")
     token = harness.internal("/check-in", worker_body("rack")).json()["engine_token"]
     engine = bearer(token)
     announce = {"id": "e", "host": "h", "url": "http://h:1", "base_model": BASE, "engine": "sglang", "state": "ready"}
@@ -258,6 +260,7 @@ def test_engines_learn_their_call_token_from_coordinator_and_gateways_reach_them
     harness: Harness, tmp_path: Path, pool: str
 ) -> None:
     gateway = harness.settings.secret("gateway_token")
+    place_trial(harness, BASE, pool)
     credential = gateway if pool == "local" else harness.internal("/check-in", worker_body(pool)).json()["engine_token"]
     fake = FakeBackend(output=pool)
     url = "http://testserver"

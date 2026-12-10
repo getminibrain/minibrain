@@ -27,13 +27,12 @@ from minibrain.models.deployments import engine_key
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.health import record_load_failure, record_loaded
 from minibrain.models.machine_metrics import MachineSample
-from minibrain.models.placement import deployments
+from minibrain.models.trial_placements import placed_in
 from minibrain.models.usage import touch
 from minibrain.policy import load as load_policy
 from minibrain.registry.compute import (
     EngineReport,
     GatewayReport,
-    live_engines,
     node_id,
     record_engine,
     record_gateway,
@@ -43,7 +42,6 @@ from minibrain.registry.files import ArtifactKind
 from minibrain.registry.models import Artifact, Version
 from minibrain.retrieval.service import Plan, access_of, hit_dict
 from minibrain.serve.engine_output import LOG_LIMIT, TAIL_LINES
-from minibrain.serve.engines import Demand
 
 MAX_WAIT_SECONDS = 30.0
 ENGINE_EXTRAS = {"error", "code", "metrics", "tail", "log"}
@@ -184,18 +182,16 @@ def register_engine(
     if caller is not None:
         admit(session, caller, body.pool, body.host, ENGINE, address_of(request))
         own_engine(session, caller, body.id, address_of(request))
-    serves = caller is None or body.base_model in placed_keys(session, caller.pool, request.app.state.demand)
+        placed_here(request, session, caller, body.base_model)
     replica = record_engine(session, EngineReport(**body.model_dump(exclude=ENGINE_EXTRAS)))
     if body.metrics is not None:
         metrics.record(node_id(body.pool, body.host), body.metrics)
     if body.state == FAILED:
-        if serves:
-            record_load_failure(session, body.base_model, body.code, body.error, body.host)
+        record_load_failure(session, body.base_model, body.code, body.error, body.host)
         note_failure(session, store, replica, reason_of(body.code), body.error, tail=body.tail, log=body.log)
     elif body.state == "ready":
-        if serves:
-            record_loaded(session, body.base_model)
-            touch(session, body.base_model)
+        record_loaded(session, body.base_model)
+        touch(session, body.base_model)
         clear_failure(session, store, replica)
     restart = take_restart(replica)
     session.commit()
@@ -234,15 +230,25 @@ def report_gateway(body: GatewayBody, session: SessionDep) -> None:
 
 
 @router.get("/bases")
-def bases(session: SessionDep) -> LiveBases:
-    return live(session)
+def bases(session: SessionDep, caller: EngineCaller) -> LiveBases:
+    found = live(session)
+    if caller is None:
+        return found
+    placed = placed_in(session, caller.pool)
+    return LiveBases(bases={key: value for key, value in found.bases.items() if key in placed})
+
+
+def placed_here(request: Request, session: Session, caller: Caller, key: str) -> None:
+    if key in placed_in(session, caller.pool):
+        return
+    detail = {"pool": caller.pool, "reason": NOT_PLACED, "address": address_of(request)}
+    refuse(session, caller.target, detail, {"base_model": key})
+    raise HTTPException(status_code=403, detail=f"{NOT_PLACED} {caller.pool}")
 
 
 def placed_in_pool(key: str, request: Request, session: SessionDep, caller: EngineCaller) -> None:
-    if caller is not None and key not in pool_bases(session, caller.pool, request.app.state.demand):
-        detail = {"pool": caller.pool, "reason": NOT_PLACED, "address": address_of(request)}
-        refuse(session, caller.target, detail, {"base_model": key})
-        raise HTTPException(status_code=403, detail=f"{NOT_PLACED} {caller.pool}")
+    if caller is not None:
+        placed_here(request, session, caller, key)
 
 
 ForPool = [Depends(placed_in_pool)]
@@ -292,6 +298,7 @@ class DemandAnswer(BaseModel):
 @router.post("/demand", dependencies=GatewayOnly)
 def demand(body: DemandBody, request: Request, session: SessionDep) -> DemandAnswer:
     found = standings(request, session).asked(body.base).demanded(body.base)
+    session.commit()
     return DemandAnswer(starts=found.starts, reason=found.reason)
 
 
@@ -318,20 +325,11 @@ def retrieve(body: RetrieveBody, request: Request) -> Retrieved:
     return Retrieved(hits=[hit_dict(hit) for hit in hits])
 
 
-def placed_keys(session: Session, pool: str, demand: Demand) -> set[str]:
-    return {key for _, key, where in deployments(session) if where == pool} | demand.placed(pool)
-
-
-def pool_bases(session: Session, pool: str, demand: Demand) -> set[str]:
-    placed = placed_keys(session, pool, demand)
-    return placed | {replica.base_model for replica in live_engines(session) if replica.pool == pool}
-
-
-def served_in(session: Session, pool: str, artifact_id: str, demand: Demand) -> bool:
+def served_in(session: Session, pool: str, artifact_id: str) -> bool:
     found = session.get(Artifact, artifact_id)
     if found is None or found.kind not in (ArtifactKind.ADAPTER, ArtifactKind.TRAINED_WEIGHTS):
         return False
-    placed = pool_bases(session, pool, demand)
+    placed = placed_in(session, pool)
     versions = session.scalars(select(Version).where(Version.adapter_artifact_id == artifact_id))
     return any(version.base_model in placed or engine_key(version.model, version) in placed for version in versions)
 
@@ -342,7 +340,7 @@ def artifact(
 ) -> StreamingResponse:
     if not is_artifact_id(artifact_id):
         raise HTTPException(status_code=404, detail=f"artifact {artifact_id} not found")
-    if caller is not None and not served_in(session, caller.pool, artifact_id, request.app.state.demand):
+    if caller is not None and not served_in(session, caller.pool, artifact_id):
         detail = {"pool": caller.pool, "reason": NOT_SERVED, "address": address_of(request)}
         refuse(session, caller.target, detail, {"artifact": artifact_id})
         raise HTTPException(status_code=403, detail=f"{NOT_SERVED} {caller.pool}")

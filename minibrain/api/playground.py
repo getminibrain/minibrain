@@ -39,6 +39,7 @@ from minibrain.gateway.schema import CHAT_RESPONSES, ChatCompletionRequest
 from minibrain.ml.completion import Completion
 from minibrain.models.registry import base_config, base_publisher, require_usable, spec_for
 from minibrain.models.safety import install_safety
+from minibrain.models.trial_placements import forget as forget_trial
 from minibrain.models.trials import IDLE_MINUTES, Standing, Standings, State, WaitingFor
 from minibrain.models.usage import touch
 from minibrain.policy import load as load_policy
@@ -294,7 +295,8 @@ def unload(body: UnloadBody, request: Request, session: SessionDep) -> None:
     key = route.base_model if route is not None else body.model
     if key in config.placements:
         raise HTTPException(status_code=409, detail=f"{body.model} is deployed; undeploy it from its model page")
-    if not request.app.state.demand.forget(key):
+    forgotten = forget_trial(session, key)
+    if not request.app.state.demand.forget(key) and not forgotten:
         raise HTTPException(status_code=404, detail=f"{body.model} is not loaded for trying")
     session.add(AuditEvent(actor=current_actor(), action="playground.unload", target=key, detail={"model": body.model}))
     session.commit()

@@ -8,6 +8,7 @@ from minibrain.gateway.config import GatewayConfig
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.hardware import NodeReport
 from minibrain.models.placement import PoolOption, automatic, engine_hosts, pool_options, weights_of
+from minibrain.models.trial_placements import place, trial_pool
 from minibrain.registry.compute import live_engines
 from minibrain.registry.engine_failures import FAILED, label_of
 from minibrain.registry.models import BaseModel, BaseModelStatus, EngineReplica
@@ -128,7 +129,7 @@ class Standings:
             return Standing(LOADING, best.pool, fetching=best.state == FETCHING, kept=kept)
         if best is not None and best.state == FAILED:
             return Standing(UNAVAILABLE, best.pool, failed_text(best), kept=kept)
-        where = pool or placed_pool(self.config, key) or self.demand.pool_of(key)
+        where = pool or placed_pool(self.config, key) or trial_pool(self.session, key) or self.demand.pool_of(key)
         if where is not None:
             return self.pending(key, where, kept)
         chosen, reason = self.choose(key)
@@ -148,8 +149,9 @@ class Standings:
         if key in self.config.placements or not servable(self.session, self.config, key):
             self.demand.ask(key)
             return self.of(key)
-        current = self.demand.pool_of(key)
+        current = trial_pool(self.session, key) or self.demand.pool_of(key)
         pool = current if current is not None and self.serving(current) else self.choose(key)[0]
         if pool is not None:
+            place(self.session, key, pool)
             self.demand.ask(key, pool)
         return self.of(key)

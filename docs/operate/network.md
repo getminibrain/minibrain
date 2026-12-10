@@ -122,12 +122,23 @@ from the same host and address replaces the older one.
 
 - Each credential works for its own pool only. Using it for another pool, or an approved credential from another host,
   answers 403.
-- An engine token can announce in its pool, read base weights and read adapters of models in its pool. It never gets
-  the gateway token, whose configuration carries routes and API key digests. An engine's report marks a model as
-  unable to load, or loaded again, only for a model deployed in, or asked for in, its own pool. A report about an
-  engine of another pool answers 403.
-- A worker downloads only what its jobs need: the dataset version, adapter and base model named in a running job leased
-  to a worker of the same pool. Anything else answers 403, including the same job's inputs after its lease ends.
+- A model is **placed** in a pool when the coordinator puts it there: a deployment in that pool, or a model loaded
+  for trying (the Playground, a base model's **Try** box, or a call to a version that is not deployed) that the
+  coordinator started there, until it has been idle 15 minutes. With **Automatic** the coordinator may place a model in
+  any pool that takes serving; pinning a deployment to a pool keeps the deployed version's weights on the machines you
+  chose, while a version that is not deployed, loaded for trying, may be placed in any pool that takes serving. What a
+  machine reports never places a model.
+- An engine token, or a worker's credential used for its engines, announces an engine, and reports one that failed,
+  only for a model placed in its pool; anything else answers 403 and is audited as a refusal, with no engine record,
+  no route and no change to the model's health. A report about an engine of another pool answers 403 too. The token
+  lists, and reads the base weights, full weights and adapters of, only the models placed in its pool. It never gets
+  the gateway token, whose configuration carries routes and API key digests.
+- After a coordinator restarts, an engine a worker still runs keeps running until it has been idle 15 minutes, but it
+  gets no weights and no traffic until the coordinator places its model there again. Models loaded for trying are kept
+  in the database, so every coordinator agrees where they run.
+- A worker downloads through its own routes only what its jobs need: the dataset version, adapter and base model named
+  in a running job leased to a worker of the same pool. Anything else answers 403, including the same job's inputs
+  after its lease ends.
 - The worker `minibrain serve` starts beside the coordinator joins only the `local` pool, which takes no other machine.
   Its engines use the gateway token.
 - Making and rotating tokens, first joins, requests, approvals, denials, revocations and refusals are audited

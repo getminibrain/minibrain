@@ -13,8 +13,10 @@ from minibrain.joining import Approval, Asked, JoinRefused, approval_path, ask, 
 from minibrain.registry.compute import FORGET_NODES, forget_stale
 from minibrain.registry.models import AuditEvent, JoinRequest, Node, now
 from tests.conftest import ADMIN_EMAIL, Harness
+from tests.placed import place_trial
 from tests.test_accounts import csrf
 from tests.test_join_tokens import TOKENS, announce, bearer, engine_token_for, register
+from tests.test_teardown import BASE
 
 REQUESTS = "/api/compute/join-requests"
 HOST = "gpu-a10-3"
@@ -85,6 +87,7 @@ def test_an_approved_machine_joins_the_pool_the_admin_picked(harness: Harness) -
     assert other_pool.status_code == 403 and "pool rack only" in other_pool.json()["detail"]
     other_host = register(harness, found.credential, "rack", "elsewhere")
     assert other_host.status_code == 403 and f"for {HOST} only" in other_host.json()["detail"]
+    place_trial(harness, BASE, "rack")
     engine = engine_token_for(harness, found.credential, "rack", HOST)
     assert engine.startswith("engine.m") and announce(harness, engine, "rack").status_code == 200
     assert announce(harness, found.credential, "rack").status_code == 200

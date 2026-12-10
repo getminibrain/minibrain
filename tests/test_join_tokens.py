@@ -5,6 +5,7 @@ from sqlalchemy import select
 from minibrain.auth.roles import Role
 from minibrain.registry.models import AuditEvent, JoinToken
 from tests.conftest import Harness
+from tests.placed import place_trial
 from tests.test_accounts import csrf
 from tests.test_teardown import BASE
 
@@ -67,6 +68,7 @@ def test_a_pool_token_admits_its_own_pool_only(harness: Harness) -> None:
 
 def test_one_token_serves_workers_and_engines(harness: Harness) -> None:
     token = issue(harness)["secret"]
+    place_trial(harness, BASE, "gpu")
     assert register(harness, token, "gpu").status_code == 200
     assert announce(harness, token, "gpu").status_code == 200
     elsewhere = announce(harness, token, "rack")
@@ -77,6 +79,7 @@ def test_one_token_serves_workers_and_engines(harness: Harness) -> None:
 def test_a_pool_has_one_token_and_rotating_cuts_off_the_old_one(harness: Harness) -> None:
     first = issue(harness)
     rack = issue(harness, "rack")
+    place_trial(harness, BASE, "gpu")
     engine = engine_token_for(harness, first["secret"], "gpu")
     assert announce(harness, engine, "gpu").status_code == 200
     second = issue(harness)

@@ -125,6 +125,7 @@ from minibrain.models.health import report_problems
 from minibrain.models.machine_metrics import MetricsHistory, Sampler, sample_forever
 from minibrain.models.placement import PlacementError
 from minibrain.models.registry import missing_files
+from minibrain.models.trial_placements import keep as keep_trial
 from minibrain.notifications.notifier import Notifier
 from minibrain.notifications.pressure import ApiTimer, ApiTimes, CoordinatorPressure
 from minibrain.object_store import apply as apply_storage
@@ -339,7 +340,7 @@ def create_app(
     app.state.engine_waits = EngineWaits()
     app.state.queue = SqlJobQueue(sessions, DomainEffects(settings), gpus=app.state.gpus)
     app.state.queue.grace()
-    app.state.demand = Demand()
+    app.state.demand = Demand(keep=partial(keep_trial, sessions))
     app.state.front_door_key = os.environ.get(FRONT_DOOR_KEY_ENV) or None
     if backend is None:
         backend = relay_for(settings, app.state.demand)

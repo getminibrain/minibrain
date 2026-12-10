@@ -37,6 +37,7 @@ from minibrain.serve.tls import (
     with_scheme,
 )
 from tests.conftest import FakeBackend, Harness
+from tests.placed import place_trial
 from tests.test_compute import RACK
 from tests.test_engines import CPU, wait_until
 from tests.test_routing import FakeEngines
@@ -227,6 +228,7 @@ def test_coordinator_certifies_only_what_an_engine_may_claim(harness: Harness) -
 
 
 def test_a_live_engine_keeps_its_address_from_other_pools(harness: Harness) -> None:
+    place_trial(harness, QWEN3_0_6B.key, POOL)
     rack = engine_token(harness)
     lab = engine_token(harness, RACK_WORKER | {"id": "w-lab", "host": "gpu-02", "pool": "lab"})
     assert asked(harness, rack, f"https://{NAME}:1").status_code == 200
@@ -369,6 +371,7 @@ def test_engines_on_localhost_stay_plain(harness: Harness) -> None:
 
 
 def test_turning_engine_tls_off_is_audited_and_engines_serve_plain(harness: Harness) -> None:
+    place_trial(harness, QWEN3_0_6B.key, POOL)
     token = engine_token(harness)
     assert harness.client.put("/api/policies/engine_tls", json={"value": False}).status_code == 200
     [changed] = actions(harness, "policy.update")

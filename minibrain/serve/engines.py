@@ -34,6 +34,7 @@ FETCH_WAIT_SECONDS = 60.0
 FETCHING = "fetching"
 ASKED_SECONDS = 60.0
 IDLE_SECONDS = 900.0
+KEEP_EVERY = 60.0
 PROBE_SECONDS = 5.0
 FAILED_STATUS = 500
 
@@ -380,20 +381,33 @@ class EngineBackend:
 
 
 class Demand:
-    def __init__(self, idle: float = IDLE_SECONDS, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self,
+        idle: float = IDLE_SECONDS,
+        clock: Callable[[], float] = time.monotonic,
+        keep: Callable[[str], None] | None = None,
+    ) -> None:
         self.idle = idle
         self.clock = clock
+        self.keep = keep
         self.asked: dict[str, float] = {}
         self.pools: dict[str, str] = {}
         self.seen: set[str] = set()
+        self.kept: dict[str, float] = {}
         self.lock = threading.Lock()
 
     def ask(self, key: str, pool: str | None = None) -> None:
         with self.lock:
-            self.asked[key] = self.clock()
+            moment = self.clock()
+            self.asked[key] = moment
             self.seen.add(key)
             if pool is not None:
                 self.pools[key] = pool
+            due = self.keep is not None and moment - self.kept.get(key, -KEEP_EVERY) >= KEEP_EVERY
+            if due:
+                self.kept[key] = moment
+        if due and self.keep is not None:
+            self.keep(key)
 
     def adopt(self, running: Iterable[str], pool: str, placed: Iterable[str] = ()) -> None:
         with self.lock:

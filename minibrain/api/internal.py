@@ -19,6 +19,7 @@ from minibrain.api.bases import BaseWeights, LiveBases, live
 from minibrain.api.bases import base_file as file_of
 from minibrain.api.bases import base_weights as weights_of
 from minibrain.api.deps import LocalNodeDep, MetricsDep, QueueDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.internal_gateway import placed_here
 from minibrain.api.machine_release import refuse_other_release, reported_release, same_release
 from minibrain.api.problems import shared_warning
 from minibrain.api.uploads import store_body
@@ -444,6 +445,8 @@ def engine_failed(
     if (failure.pool, failure.host) != (body.worker.pool, body.worker.host):
         raise HTTPException(status_code=403, detail="a worker reports only the engines on its own machine")
     own_engine(session, caller, failure.id, address_of(request))
+    if caller.remote:
+        placed_here(request, session, caller, failure.base_model)
     report = FailureReport(
         id=failure.id,
         base_model=failure.base_model,
