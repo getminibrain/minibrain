@@ -174,7 +174,7 @@ has the engine's log and, while the failed engine still runs, **Retry**, which r
 |---|---|
 | UI, `/api`, new jobs, deploys, API key changes | Wait for the coordinator |
 | The gateway, worker and engines of `minibrain serve` | Keep running while the supervisor restarts the coordinator; the gateway answers from its last configuration |
-| Standalone gateways | Serve from their saved configuration; keep up to 10,000 request log entries and send them when the coordinator is back |
+| Standalone gateways | Serve from their saved configuration; keep up to 10,000 request log entries and send them when the coordinator is back, in batches of at most 500 entries and about 16 MiB |
 | Upstream routes, `/v1/feedback`, retrieval | Need the coordinator: routes answer 502, feedback 503; a model that must search its documents answers 503 with `Retry-After`, one that may answer without them does |
 | Engines on other machines | Keep serving; an adapter not loaded yet waits |
 | Workers on other machines | Keep running their jobs, retry the coordinator at most every 30 seconds, and send the jobs' events later |

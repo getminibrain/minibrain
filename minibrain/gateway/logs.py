@@ -1,6 +1,6 @@
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from typing import Any
@@ -13,6 +13,8 @@ from minibrain.registry.models import ApiKey, AuditEvent, Model, RequestLog, Res
 FLUSH_SECONDS = 2.0
 MAX_BUFFERED = 10_000
 SINK_BATCH = 500
+SINK_BYTES = 16 * 1024 * 1024
+ENTRY_BYTES = 1024
 CHAT_KIND = "chat"
 COMPLETION_KIND = "completion"
 CUSTOM_KIND = "custom"
@@ -48,6 +50,23 @@ class LogEntry:
 Sink = Callable[[list[LogEntry]], None]
 
 
+def weight(entry: LogEntry) -> int:
+    return ENTRY_BYTES + len(entry.input or "") + len(entry.output or "")
+
+
+def parts(batch: list[LogEntry]) -> Iterator[list[LogEntry]]:
+    part: list[LogEntry] = []
+    size = 0
+    for entry in batch:
+        if part and (len(part) >= SINK_BATCH or size + weight(entry) > SINK_BYTES):
+            yield part
+            part, size = [], 0
+        part.append(entry)
+        size += weight(entry)
+    if part:
+        yield part
+
+
 class LogBuffer:
     def __init__(self, sink: Sink) -> None:
         self.sink = sink
@@ -67,9 +86,9 @@ class LogBuffer:
             batch, self.entries = self.entries, []
         sent = 0
         try:
-            while sent < len(batch):
-                self.sink(batch[sent : sent + SINK_BATCH])
-                sent += SINK_BATCH
+            for part in parts(batch):
+                self.sink(part)
+                sent += len(part)
         except Exception:
             with self.lock:
                 self.entries = (batch[sent:] + self.entries)[-MAX_BUFFERED:]
