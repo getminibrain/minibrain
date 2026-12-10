@@ -23,6 +23,8 @@ OpenAI-compatible API, all on your own machines. It runs models of any size.
 <a class="docs-card" data-icon="lock" href="../operate/security.md"><strong>Review its security</strong><span>Data, access, encryption, audit and what leaves your network.</span></a>
 </div>
 
+Prefer to work through Claude Code, Cursor or another agent? Start with the [MCP quickstart](mcp-quickstart.md).
+
 ## What you can build
 
 <div class="docs-cards docs-cards-3 not-content">
