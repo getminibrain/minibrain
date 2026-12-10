@@ -17,27 +17,14 @@ OpenAI-compatible API, all on your own machines. It is open source and runs mode
 <a href="https://getminibrain.com/llms.txt">llms.txt</a>
 </p>
 
-## Get a first answer
+## Start
 
 ```sh
 curl -LsSf https://getminibrain.com/install.sh | sh
-minibrain serve
 ```
 
-Open the setup link it prints, add the demo model and deploy it, then call it like any OpenAI model:
-
-```python title="app.py"
-from openai import OpenAI
-
-client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="mb_…")
-reply = client.chat.completions.create(
-    model="demo-travel-intents",
-    messages=[{"role": "user", "content": "My suitcase did not arrive"}],
-)
-print(reply.choices[0].message.content)
-```
-
-Every step, with what you see after each: [Quickstart](quickstart.md).
+It installs minibrain and starts it. The [Quickstart](quickstart.md) takes you from there to a trained model that
+beats its baseline and answers over the API, in about 15 minutes.
 
 ## Choose what to do
 
