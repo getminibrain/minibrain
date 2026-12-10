@@ -351,7 +351,7 @@ Tick jobs on **Jobs** or **Training** to act on them together:
 
 | Action | Applies to | Does |
 |---|---|---|
-| **Retry** | Failed or cancelled jobs whose model still exists | Queues each again as a new job |
+| **Retry** | Failed or cancelled jobs whose model still exists | Queues each again as a new job. Downloads, imports, verifies, repairs, catalogue syncs and names-model jobs need the Admin role, as only an Admin starts them |
 | **Pause** | Queued and running training runs | A running run saves a checkpoint, stops and frees its GPU ([Pause, cancel and retry](training.md#pause-cancel-and-retry)) |
 | **Resume** | Paused training runs | Queues each on the machine holding its checkpoint, to continue from that step |
 | **Cancel** | Queued and running jobs | Asks first; a running job shows **Cancelling** until its worker stops it |

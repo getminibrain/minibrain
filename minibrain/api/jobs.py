@@ -34,8 +34,8 @@ from minibrain.api.schemas import (
 from minibrain.api.sorting import CURSOR_PATTERN, Order, keyset_rows
 from minibrain.api.views import job_detail, job_info
 from minibrain.artifacts import ArtifactStore
-from minibrain.auth.identity import current_actor
-from minibrain.auth.roles import Role
+from minibrain.auth.identity import current_actor, current_role
+from minibrain.auth.roles import Role, allows
 from minibrain.jobs.checkpoints import resumed_from
 from minibrain.jobs.metrics import device_of, fallback_of
 from minibrain.jobs.output import SOURCES, level_of
@@ -43,6 +43,7 @@ from minibrain.jobs.queue import JobStateError, SqlJobQueue, add_state, refuse_o
 from minibrain.jobs.removal import DeleteRefused, Leftovers, active_refusal, kept_by, remove_job
 from minibrain.ml.methods import SFT
 from minibrain.models.deployments import is_deployed
+from minibrain.policy import PolicyError
 from minibrain.registry.compute import pool_of_host
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
@@ -355,7 +356,15 @@ def retry(session: Session, queue: SqlJobQueue, job: Job) -> Job:
     return again
 
 
+ADMIN_KINDS = frozenset(
+    {JobKind.DOWNLOAD, JobKind.IMPORT, JobKind.REPAIR, JobKind.VERIFY, JobKind.CATALOG_SYNC, JobKind.NAMES_MODEL}
+)
+ADMIN_RETRY = "Only an admin retries a {kind} job, as only an admin starts one"
+
+
 def retry_or_reuse(session: Session, queue: SqlJobQueue, settings: Settings, store: ArtifactStore, job: Job) -> Job:
+    if job.kind in ADMIN_KINDS and not allows(current_role(), Role.ADMIN):
+        raise PolicyError(ADMIN_RETRY.format(kind=job.kind))
     if job.kind == JobKind.EXPORT and job.status in (JobStatus.FAILED, JobStatus.CANCELLED):
         refuse_orphan(job)
         found = reused_export(session, settings, store, job)
@@ -373,7 +382,7 @@ def each_job(session: Session, ids: list[int], act: Callable[[Job], Job | None])
             continue
         try:
             made = act(job)
-        except JobStateError as refused:
+        except (JobStateError, PolicyError) as refused:
             results.append(JobActionResult(id=job_id, done=False, status=job.status, error=str(refused)))
             continue
         retried = job_info(made) if made is not None else None
