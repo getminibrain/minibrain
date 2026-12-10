@@ -35,7 +35,8 @@ laptop. Needs Linux or a Mac with Apple silicon, and internet access for the dow
    <img class="dark:sl-hidden" src="../assets/screenshots/qs-train-light.webp" alt="The Train page's Training panel with the Balanced preset picked, and Train ringed">
    <img class="light:sl-hidden" src="../assets/screenshots/qs-train-dark.webp" alt="The Train page's Training panel with the Balanced preset picked, and Train ringed">
 
-6. Read the result. v1 is scored on the same held-out rows as v0:
+6. When it finishes, the version page shows how v1 compares with v0, tested on the same rows that training never
+   saw:
 
    <img class="dark:sl-hidden" src="../assets/screenshots/version-headline-light.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
    <img class="light:sl-hidden" src="../assets/screenshots/version-headline-dark.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
