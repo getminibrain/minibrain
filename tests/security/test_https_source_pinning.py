@@ -19,8 +19,15 @@ from minibrain import pinned_http
 from minibrain.data import https_json
 from minibrain.data.sources import SourceError
 
-PORT = 18301
-TLS_PORT = 18302
+
+def free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+PORT = free_port()
+TLS_PORT = free_port()
 HOST = "rebind.example"
 PUBLIC = "203.0.113.10"
 
