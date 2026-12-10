@@ -3,31 +3,16 @@ title: Overview
 description: What minibrain is, how to start, and where to go in these docs for what you want to do.
 sidebar:
   order: 1
+hero:
+  title: Own your intelligence.
+  tagline: Train, evaluate and run your own AI models, on your own data and machines. Open source.
 ---
 
-<img class="docs-lockup dark:sl-hidden" src="https://getminibrain.com/brand/minibrain-light.svg" alt="minibrain">
-<img class="docs-lockup light:sl-hidden" src="https://getminibrain.com/brand/minibrain-dark.svg" alt="minibrain">
-
 minibrain trains AI models on your data, proves each version with evals, and serves the best one behind an
-OpenAI-compatible API, all on your own machines. It is open source and runs models of any size.
-
-<p class="docs-meta">
-<a href="concepts.md">New to training models?</a> ·
-<a href="mcp-quickstart.md">Use it from an AI agent</a> ·
-<a href="https://getminibrain.com/llms.txt">llms.txt</a>
-</p>
+OpenAI-compatible API, all on your own machines. It runs models of any size.
 
 <img class="docs-hero dark:sl-hidden" src="../assets/screenshots/hero-light.webp" alt="Travel desk's Overview in minibrain: deployed v1 on local; 367 requests in 24 hours at p95 83 ms with no errors; v1 live at 90.2% label accuracy, 30.4 points above v0's 59.8%; and its latest activity">
 <img class="docs-hero light:sl-hidden" src="../assets/screenshots/hero-dark.webp" alt="Travel desk's Overview in minibrain: deployed v1 on local; 367 requests in 24 hours at p95 83 ms with no errors; v1 live at 90.2% label accuracy, 30.4 points above v0's 59.8%; and its latest activity">
-
-## Start
-
-```sh
-curl -LsSf https://getminibrain.com/install.sh | sh
-```
-
-It installs minibrain and starts it. The [Quickstart](quickstart.md) takes you from there to a trained model that
-beats its baseline and answers over the API, in about 15 minutes.
 
 ## Where to go
 
