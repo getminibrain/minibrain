@@ -19,3 +19,4 @@ demo_data/large/
 minibrain-backup-*.tar
 minibrain-backup-*.tar.*
 .names-models/
+.gates/
