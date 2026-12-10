@@ -60,10 +60,9 @@ function DocsLink({
 }
 
 const COLUMN_DROP = "11.5rem";
-const TALL_COLUMN_DROP = "17.5rem";
 
-function columnTop(tall: boolean): string {
-    return `max(2rem, calc(42dvh - ${tall ? TALL_COLUMN_DROP : COLUMN_DROP}))`;
+function columnTop(): string {
+    return `max(2rem, calc(42dvh - ${COLUMN_DROP}))`;
 }
 
 function contourFade(centre: string): CSSProperties {
@@ -143,19 +142,17 @@ function AuthFrame({
     description,
     children,
     contours: drawn = false,
-    tall = false,
     usageNotice = false,
 }: {
     title: string;
     description?: ReactNode;
     children: ReactNode;
     contours?: boolean;
-    tall?: boolean;
     usageNotice?: boolean;
 }) {
     const session = useSession().data;
     const installName = session?.install_name;
-    const top = columnTop(tall);
+    const top = columnTop();
     useTabTitle(title, installName);
     return (
         <main className="relative isolate flex h-dvh flex-col bg-background">
@@ -183,7 +180,8 @@ function AuthFrame({
                 </div>
             </div>
             <footer className="flex shrink-0 flex-col items-center gap-3 p-panel sm:flex-row">
-                {usageNotice && session?.usage_statistics ? <UsageStatistics /> : <DocsFoot />}
+                <DocsFoot />
+                {usageNotice && session?.usage_statistics && <UsageStatistics />}
                 <ThemeSwitch className="sm:ml-auto" />
             </footer>
         </main>
@@ -506,7 +504,6 @@ export function SetupPage() {
             title="Welcome"
             description="Create the admin account to get started."
             contours
-            tall
             usageNotice
         >
             <div className="flex flex-col gap-panel-gap">
