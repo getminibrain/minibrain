@@ -88,6 +88,7 @@ LINKING_PAGE = [
     "[fenced](nowhere.md)",
     "```",
     '<img src="../diagrams/none.svg">',
+    '<a class="docs-card" href="../api/gone.md">Gone</a>',
 ]
 
 
@@ -106,6 +107,7 @@ def test_broken_links_and_headings_fail(tmp_path: Path) -> None:
         "docs/build/data.md:6: missing.md: no such file",
         "docs/build/data.md:7: https://getminibrain.com/docs/api/nothing: no docs page api/nothing.md",
         "docs/build/data.md:13: ../diagrams/none.svg: no such file",
+        "docs/build/data.md:14: ../api/gone.md: no such file",
         "README.md:1: https://getminibrain.com/docs/api/overview#errors: api/overview.md has no heading for #errors",
     ]
 

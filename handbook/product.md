@@ -1036,7 +1036,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Docs: operate/troubleshooting.md#on-github · Tests: tests/test_issue_forms.py::test_bug_and_feature_forms_are_short_and_ask_for_the_version_first, tests/test_issue_forms.py::test_blank_issues_are_off_and_questions_go_to_discussions
 - **Star on GitHub** · shipped · product, ml, engineer, admin
   One quiet star line in What's new, never a pop-up.
-  UI: User menu › What's new · Docs: get-started/introduction.md#updates-and-feedback · Tests: none (a static line in the What's new dialog)
+  UI: User menu › What's new · Docs: install/upgrades.md#see-whats-new · Tests: none (a static line in the What's new dialog)
 - **Usage statistics** · shipped · admin
   Anonymous counts daily, on by default; one switch turns them off.
   UI: Settings › Observability › Usage statistics › Show what is sent, Settings › Network › Destinations, Setup page · API: GET /api/system/install · CLI: minibrain serve · Config: telemetry, MINIBRAIN_TELEMETRY, MINIBRAIN_USAGE_URL · Policy: usage_statistics · Docs: operate/usage-statistics.md · Tests: tests/test_usage_statistics.py::test_the_payload_holds_only_the_allowed_fields_and_no_names, tests/test_usage_statistics.py::test_it_sends_once_a_day_to_getminibrain_com_and_keeps_what_it_sent, tests/test_usage_statistics.py::test_each_switch_turns_them_off, web/e2e/settings-and-lists.spec.ts

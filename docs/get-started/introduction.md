@@ -1,62 +1,70 @@
 ---
 title: Introduction
-description: What minibrain is, and how a model goes from your data to an OpenAI-compatible API on your own machines.
+description: What minibrain is, how to get a first answer, and where to go next for what you want to do.
 sidebar:
   order: 1
 ---
 
-minibrain is an open-source platform that trains, evaluates and serves models of any size on your own data and your
-own machines. Apps call the models through an OpenAI-compatible API, so any OpenAI client works. It is one Python
-package with the UI built in; `minibrain serve` runs it on one machine.
+minibrain is an open-source platform to train, evaluate and serve AI models of any size on your own data and your own
+machines. Your apps call them through an OpenAI-compatible API.
 
-## From data to an API
+Using an AI agent? Give it [`llms.txt`](https://getminibrain.com/llms.txt), or let it drive minibrain through the
+[MCP quickstart](mcp-quickstart.md).
 
-1. **Add data.** Upload a CSV or JSON Lines file, or read rows from a database. Each dataset sets aside held-out
-   rows: no version trains on them, and every version is scored on them.
-2. **Add a model.** Pick an open base model such as Qwen3, a dataset and the output, such as labels, JSON or free
-   text.
-3. **Read the baseline.** Version 0 is the base with instructions and no training. It is scored on the held-out rows
-   as soon as the base is on the install.
-4. **Train when it pays.** If v0 is good enough, keep it. Otherwise train. The new version is scored on the same
-   rows and shown against v0, such as `+18.0 pts vs v0`.
-5. **Deploy the winner.** The model's API name, such as `support-triage`, now answers with that version.
-6. **Call it** with an API key and any OpenAI client.
-7. **Improve it.** Reviewed feedback and new data make the next version, scored and compared the same way.
+## Get a first answer
 
-```python
-import os
+```sh
+curl -LsSf https://getminibrain.com/install.sh | sh
+minibrain serve
+```
 
+Open the setup link it prints, add the demo model and deploy it, then call it like any OpenAI model:
+
+```python title="app.py"
 from openai import OpenAI
 
-client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key=os.environ["MINIBRAIN_API_KEY"])
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="mb_…")
 reply = client.chat.completions.create(
-    model="support-triage",
-    messages=[{"role": "user", "content": "I was charged twice"}],
+    model="demo-travel-intents",
+    messages=[{"role": "user", "content": "My suitcase did not arrive"}],
 )
 print(reply.choices[0].message.content)
 ```
 
-`support-triage` calls the live version; `support-triage@2` calls version 2.
+Every step, with what you see after each: [Quickstart](quickstart.md).
 
-Weights, data, scores and logs stay on your infrastructure, and every trained version exports as safetensors.
-minibrain also runs air-gapped. Each term above is defined in [Concepts](concepts.md).
+## Choose what to do
 
-## Where to start
+<div class="docs-cards not-content">
+<a class="docs-card" href="first-model.md"><strong>Build a model on your data</strong><span>From a CSV or a database to a scored, deployed model.</span></a>
+<a class="docs-card" href="../api/overview.md"><strong>Call it from your app</strong><span>Keys, endpoints and errors of the OpenAI-compatible API.</span></a>
+<a class="docs-card" href="../install/production.md"><strong>Run it in production</strong><span>The coordinator, gateways and GPU machines, step by step.</span></a>
+<a class="docs-card" href="../operate/security.md"><strong>Review its security</strong><span>Data, access, encryption, audit and what leaves your network.</span></a>
+</div>
 
-| To | Read |
-|---|---|
-| Get a first answer in a few minutes | [Quickstart](quickstart.md) |
-| Build a model on your own data | [Your first model](first-model.md) |
-| Have Claude Code, Cursor or another agent build it | [MCP quickstart](mcp-quickstart.md) |
-| Call a model from your app | [API overview](../api/overview.md) |
-| Run it on several machines | [Deploy in production](../install/production.md) |
-| Review how it handles data and access | [Security overview](../operate/security.md) |
+## What you can build
 
-## Updates and feedback
+<div class="docs-cards docs-cards-3 not-content">
+<a class="docs-card" href="first-model.md"><strong>Classify and route</strong><span>Sort messages, tickets or documents into your labels.</span></a>
+<a class="docs-card" href="../build/extract.md"><strong>Extract to JSON</strong><span>Pull fields out of text into a schema you define.</span></a>
+<a class="docs-card" href="../build/rewrite.md"><strong>Rewrite in your style</strong><span>Turn drafts into your house style and tone.</span></a>
+<a class="docs-card" href="../build/text-to-sql.md"><strong>Text-to-SQL</strong><span>Questions to one read-only query on your database.</span></a>
+<a class="docs-card" href="../build/answer.md"><strong>Answer from documents</strong><span>Answers that cite your documents, by access group.</span></a>
+<a class="docs-card" href="../build/your-own-rag.md"><strong>Your own RAG</strong><span>Train a model to answer from what your own search finds.</span></a>
+</div>
 
-After an upgrade, Admins get one notification: "minibrain is updated to v0.2.1: see what's new". **What's new**, in
-the menu under your name, opens the release highlights at any time
-([See what's new](../install/upgrades.md#see-whats-new)).
+## How it works
 
-**Send feedback**, in the same menu, reaches the people who build minibrain. So does a GitHub issue or discussion
-([Request a feature or report a problem](../operate/troubleshooting.md#request-a-feature-or-report-a-problem)).
+[Data](../build/data.md) → [baseline, v0](../build/evaluation.md) → [train](../build/training.md) →
+[score against v0](../build/evaluation.md) → [deploy](../build/deployments.md) → [feedback](../build/feedback.md), and
+round again.
+
+Version 0 is the base model with instructions and no training, scored on held-out rows no version trains on. You train
+only when that baseline falls short, and each new version is compared with it on the same rows. Weights, data, scores
+and logs stay on your machines, and every trained version exports as safetensors. The terms are defined in
+[Concepts](concepts.md).
+
+## Already use OpenAI?
+
+Change `base_url` to your install's `/v1` and the key to a minibrain key; the rest of your code stays
+([What differs from OpenAI](../api/overview.md#what-differs-from-openai)).

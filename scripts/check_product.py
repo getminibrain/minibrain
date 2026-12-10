@@ -45,7 +45,7 @@ HEADING = re.compile(r"^#{1,6} (?P<title>.+?)(?: #+)?\s*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
 LINK = re.compile(r"\[(?P<text>[^\]]*)\]\([^)]*\)")
 NOT_IN_SLUG = re.compile(r"[^\w\- ]")
-DOC_LINK = re.compile(r"\]\((?P<target>[^)\s]+)\)|\bsrc=\"(?P<src>[^\"]+)\"")
+DOC_LINK = re.compile(r"\]\((?P<target>[^)\s]+)\)|\b(?:src|href)=\"(?P<src>[^\"]+)\"")
 INLINE_CODE = re.compile(r"`[^`]*`")
 URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:")
 SITE_DOCS = "https://getminibrain.com/docs"
