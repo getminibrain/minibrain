@@ -9,6 +9,11 @@ sidebar:
 need you. Click a machine for its sheet: problems with **How to fix**, hardware, what runs there, live usage,
 versions, how it joined and, for Admins, **Drain** and **Remove from pool**.
 
+:::note[At a glance]
+- Find a message under [Troubleshooting](#troubleshooting) or [When the worker stops](#when-the-worker-stops).
+- A machine silent for 2 minutes reads Offline.
+:::
+
 <img class="dark:sl-hidden" src="../assets/screenshots/machine-light.webp" alt="The sheet of the machine a100-01: online with a worker and an engine, its two A100 GPUs, CPU, RAM, disk and installed engines, the GPU memory in use, the SGLang engine serving Invoice fields, and its live CPU and GPU">
 <img class="light:sl-hidden" src="../assets/screenshots/machine-dark.webp" alt="The sheet of the machine a100-01: online with a worker and an engine, its two A100 GPUs, CPU, RAM, disk and installed engines, the GPU memory in use, the SGLang engine serving Invoice fields, and its live CPU and GPU">
 
@@ -95,8 +100,11 @@ Needs: the Admin role. Each action is on the machine's sheet, and each is audite
 | **Remove from pool** | Once the machine is drained and idle, or offline. It leaves the pool, and its worker stops at its next check-in |
 
 A removed worker stops with "An admin removed gpu-01 from pool gpu-a10. Restart minibrain worker on gpu-01 to join the
-pool again." To keep it out, stop the worker, and rotate the pool's join token if it may have been copied. A machine
-that joined by approval needs a new approval. The coordinator cannot be drained or removed.
+pool again." A machine that joined by approval needs a new approval. The coordinator cannot be drained or removed.
+
+:::caution
+To keep a removed machine out, stop the worker, and rotate the pool's join token if it may have been copied.
+:::
 
 ## Troubleshooting
 

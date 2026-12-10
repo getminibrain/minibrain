@@ -6,13 +6,16 @@ sidebar:
 ---
 
 An upgrade installs a new release on the coordinator, then on every machine that joined it. The coordinator migrates
-the database when it starts, and copies a SQLite database first, on its own. Going back means putting that copy back
-and running the release you had.
+the database when it starts, and copies a SQLite database first, on its own.
 
-- The coordinator stops for as long as the restart takes. On one machine, `minibrain serve` restarts every process,
-  so inference stops too. Gateways on other machines keep answering from their saved configuration.
-- A machine on another release than the coordinator is turned away until it is upgraded too.
-- There is no rolling upgrade of the coordinator and no downgrade command.
+:::note[At a glance]
+- Upgrade the coordinator first, then every machine: one on another release is turned away until it is upgraded too.
+- The coordinator stops for as long as the restart takes. There is no rolling upgrade of it and no downgrade command.
+- With Postgres, back the database up yourself first.
+:::
+
+On one machine, `minibrain serve` restarts every process, so inference stops too. Gateways on other machines keep
+answering from their saved configuration.
 
 :::caution
 Upgrades start from 0.1.1. A database made by 0.1.0 cannot be upgraded: start 0.1.1 or later on a new home folder and
@@ -93,9 +96,11 @@ minibrain: the backup before migrating the database from revision 0037 to v0.2.1
 Fix the cause and start again. Or copy the database file yourself with the coordinator stopped, and start once with
 `MINIBRAIN_UPGRADE_BACKUP=0`; leave it out afterwards.
 
+:::caution
 With Postgres the coordinator makes no copy and migrates, saying
 `Postgres: minibrain does not back up the database before migrating; use your database's own backups`. Take a
 snapshot or rely on point-in-time recovery before you start the new release.
+:::
 
 ## What happens on start
 
@@ -164,6 +169,12 @@ configuration. A worker's engines restart with it, and gateways fail over to rep
 Migrations only run forward. To go back, put back the copy the coordinator took before it migrated, and run the
 release you had. Artifacts need nothing: migrations do not touch them.
 
+:::caution
+Everything written to the database since the migration is lost: jobs, trained versions, deploys, request logs and
+audit events (a SIEM keeps the events it received). Files written since, such as new adapters, stay on disk or in the
+bucket, unused.
+:::
+
 1. Stop every coordinator and the machines you upgraded.
 2. Install the older release: `MINIBRAIN_VERSION=<version>` with the installer,
    `uv tool install --python 3.12 'minibrain==<version>'`, `pip install 'minibrain==<version>'`, or the older image
@@ -179,7 +190,3 @@ release you had. Artifacts need nothing: migrations do not touch them.
    The second line is for Docker; `cp -p` keeps the container user as the owner. With Postgres, restore the server's
    own backup.
 4. Start the coordinator on the older release, then the machines on the same release.
-
-Everything written to the database since the migration is lost: jobs, trained versions, deploys, request logs and
-audit events (a SIEM keeps the events it received). Files written since, such as new adapters, stay on disk or in the
-bucket, unused.

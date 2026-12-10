@@ -9,6 +9,11 @@ Everything can be set in the UI. `minibrain.yaml` sets it from a file instead, s
 policies, sign-in, storage and connections. Environment variables set the same keys and a few more, and win over the
 file.
 
+:::note[At a glance]
+- `minibrain config export > minibrain.yaml` prints the install's current settings in this format.
+- What the file sets is locked in the UI. The file never holds a secret.
+:::
+
 ## Where the file lives
 
 | Install | File |
@@ -108,13 +113,16 @@ Every policy, its default and where the UI shows it: [Policies](../operate/polic
   `data.row_limit: Input should be greater than or equal to 100`. An unknown section or key is logged as a warning and
   ignored.
 - What the file sets is locked in the UI, marked **Set by config file**; leave a setting out to keep it editable.
-- `storage:` is all or nothing: once it is in the file, the UI's storage settings no longer apply.
 - `auth.admins` names people who sign in with single sign-on or through the proxy: they are Admins whatever their
   groups. Without `auth.oidc` or `auth.proxy` it is logged as a warning and ignored.
 - Connections from the file show **Set in minibrain.yaml** and cannot be edited or deleted in the UI. Each keeps its
   id while its name stays; renaming one makes a new one. One removed from the file stays while sources use it.
 - Pools and machines are not in the file: machines join with `--pool` ([Add machines](machines.md)). Prices are set by
   pool name and apply once a machine joins.
+
+:::caution
+`storage:` is all or nothing: once it is in the file, the UI's storage settings no longer apply.
+:::
 
 ## Keep secrets out of it
 

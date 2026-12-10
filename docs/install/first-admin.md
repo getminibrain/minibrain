@@ -8,12 +8,12 @@ sidebar:
 Everyone signs in to minibrain, on loopback too, so a new install starts by creating its first admin. The setup link
 is the default; automated deploys and single sign-on have their own ways.
 
-| Way | For |
-|---|---|
-| [Setup link](#use-the-setup-link) | The default, native and Docker |
-| [Environment](#create-the-admin-from-the-environment) | Automated deploys: an email and a password file |
-| [Single sign-on](#use-single-sign-on-only) | OIDC or proxy headers with a group mapped to the Admin role; no local admin account |
-| [Command line](#recover-access) | Recovery: a new password, or another admin |
+<div class="docs-cards not-content">
+<a class="docs-card" data-icon="link" href="#use-the-setup-link"><strong>Setup link</strong><span>The default, native and Docker.</span></a>
+<a class="docs-card" data-icon="variable" href="#create-the-admin-from-the-environment"><strong>Environment</strong><span>Automated deploys: an email and a password file.</span></a>
+<a class="docs-card" data-icon="shield-lock" href="#use-single-sign-on-only"><strong>Single sign-on</strong><span>OIDC or proxy headers with a group mapped to the Admin role; no local admin account.</span></a>
+<a class="docs-card" data-icon="lifebuoy" href="#recover-access"><strong>Command line</strong><span>Recovery: a new password, or another admin.</span></a>
+</div>
 
 ## Use the setup link
 

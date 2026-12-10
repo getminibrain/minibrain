@@ -6,8 +6,16 @@ sidebar:
 ---
 
 The Helm chart in [`deploy/helm/minibrain`](../../deploy/helm/minibrain) runs minibrain's roles as Kubernetes
-workloads, from the same image as the [Compose layout](compose.md#coordinator-gateway-and-worker). It has not been
-installed on a cluster with GPUs yet.
+workloads, from the same image as the [Compose layout](compose.md#coordinator-gateway-and-worker).
+
+:::note[At a glance]
+- `helm install`, open the setup link, then approve the worker pod.
+- The defaults are one coordinator on SQLite, two gateways and one pool, `gpu`.
+:::
+
+:::caution
+The chart has not been installed on a cluster with GPUs yet.
+:::
 
 Needs: Kubernetes 1.27 or later and Helm 3 or later; GPU nodes with the NVIDIA device plugin or GPU Operator and a
 driver that supports CUDA 13.2; a default StorageClass, or one you name. Several coordinators also need Postgres and an

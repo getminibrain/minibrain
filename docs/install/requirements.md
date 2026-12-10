@@ -13,15 +13,14 @@ trying; production runs on Linux machines with NVIDIA GPUs.
 minibrain is one Python package for Python 3.12 or 3.13, with the UI built in. Each way runs the whole platform on one
 machine at `http://127.0.0.1:8000`; the [Quickstart](../get-started/quickstart.md) uses the installer.
 
-| Way | For |
-|---|---|
-| [Installer](installer.md) | Linux (x86_64, arm64) and macOS on Apple silicon |
-| [Python and uv](python.md) | Running from PyPI with uv, or pip in a virtual environment you manage |
-| [Docker](docker.md) | Containers, Docker Desktop included |
-| [Docker Compose](compose.md) | One host, with Postgres, or the coordinator, gateway and worker as separate services |
-| [Kubernetes](kubernetes.md) | A cluster, with the Helm chart |
-
-For several machines, with Postgres, a bucket and GPU workers: [Deploy in production](production.md).
+<div class="docs-cards docs-cards-3 not-content">
+<a class="docs-card" data-icon="terminal-2" href="installer.md"><strong>Installer</strong><span>Linux (x86_64, arm64) and macOS on Apple silicon.</span></a>
+<a class="docs-card" data-icon="brand-python" href="python.md"><strong>Python and uv</strong><span>Running from PyPI with uv, or pip in a virtual environment you manage.</span></a>
+<a class="docs-card" data-icon="brand-docker" href="docker.md"><strong>Docker</strong><span>Containers, Docker Desktop included.</span></a>
+<a class="docs-card" data-icon="stack-2" href="compose.md"><strong>Docker Compose</strong><span>One host, with Postgres, or the coordinator, gateway and worker as separate services.</span></a>
+<a class="docs-card" data-icon="steering-wheel" href="kubernetes.md"><strong>Kubernetes</strong><span>A cluster, with the Helm chart.</span></a>
+<a class="docs-card" data-icon="topology-star-3" href="production.md"><strong>Deploy in production</strong><span>Several machines, with Postgres, a bucket and GPU workers.</span></a>
+</div>
 
 ## Operating system
 

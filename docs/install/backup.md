@@ -91,7 +91,10 @@ backup. Everything after the backup is gone; a SIEM keeps the audit events it re
 - A failed step names itself and changes nothing: `minibrain restore: checking the master key failed: …; nothing was
   changed`. Fix the cause and run the same command again.
 - A broken audit chain or a secret the key cannot open exits with code 1.
-- `--force` restores over existing data: it moves the parts it replaces into `<home>/.before-restore-<time>`, and with
-  Postgres it drops every table first. Delete that folder once the coordinator runs.
+
+:::caution
+`--force` restores over existing data: it moves the parts it replaces into `<home>/.before-restore-<time>`, and with
+Postgres it drops every table first. Delete that folder once the coordinator runs.
+:::
 
 Rolling back an upgrade: [Upgrades](upgrades.md#roll-back).

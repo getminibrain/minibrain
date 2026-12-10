@@ -8,6 +8,11 @@ sidebar:
 A worker is a machine that runs training, scoring and deployed models for the coordinator, in a compute pool. It runs
 the same minibrain package and needs only to reach the coordinator over HTTP.
 
+:::note[At a glance]
+- Click **Infrastructure › Machines › Add machine** and run the command it shows on the machine.
+- Run one worker per machine. Machines need no internet access.
+:::
+
 <img class="dark:sl-hidden" src="../assets/screenshots/machines-light.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its two L40S GPUs serving Policy answers and Travel desk, and a100, with two machines of two A100 GPUs each, a100-01 serving Invoice fields, with the GPU memory, CPU and RAM each one uses">
 <img class="light:sl-hidden" src="../assets/screenshots/machines-dark.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its two L40S GPUs serving Policy answers and Travel desk, and a100, with two machines of two A100 GPUs each, a100-01 serving Invoice fields, with the GPU memory, CPU and RAM each one uses">
 
@@ -83,9 +88,11 @@ approved** event in the audit log, and the machine's sheet shows who approved it
 Each pool has one join token. **Make join token** or **Rotate join token**, in the pool row's **…** menu, makes a new
 one and shows it once, with the command to run.
 
+:::caution
 Rotating replaces the token at once: workers that joined with the old one stop with `this join token was revoked`, and
 their engines are cut off. Machines that joined by approval stay. Restart each token-joined machine with the new
 command.
+:::
 
 ## Pools
 
@@ -168,7 +175,10 @@ docker run -d --name minibrain-worker --restart unless-stopped --no-healthcheck 
 - `--no-healthcheck` turns off the image's check of port 8000, which only the coordinator serves.
 - Without the token, the approval code is in `docker logs minibrain-worker`. The volume keeps the approval and the
   working copies.
-- This form has not been verified on an NVIDIA GPU yet.
+
+:::caution
+This form has not been verified on an NVIDIA GPU yet.
+:::
 
 ## Network
 
@@ -201,5 +211,5 @@ minibrain gateway --coordinator-url https://minibrain.example.com --zone eu-west
 - Each gateway calls ready engines in its own zone first.
 - Machines and gateways without `--zone` count as one zone.
 
-One install serves one region: the coordinator and its database are in one place. For several regions, run one
-install per region. Status, drain and remove: [Machine health](machine-health.md).
+Several regions: [Zones and regions](production.md#zones-and-regions). Status, drain and remove:
+[Machine health](machine-health.md).

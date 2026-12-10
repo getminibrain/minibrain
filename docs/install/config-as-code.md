@@ -9,6 +9,11 @@ A model can live in one file, `model.yaml`, next to the code that calls it: what
 from, how it is scored and the score it must reach. `minibrain run` makes the model match the file, scores it, trains
 it when it falls short, and exits with a code CI can act on.
 
+:::note[At a glance]
+- `minibrain run` exits 0 when the target is met and 1 when the trained version misses it.
+- Running again with no changes makes no new version or job.
+:::
+
 `model.yaml` is one model. The install's own settings are `minibrain.yaml`
 ([Configuration](configuration.md)); `minibrain run` refuses that file.
 

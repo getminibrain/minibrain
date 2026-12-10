@@ -6,7 +6,13 @@ sidebar:
 ---
 
 In production, minibrain's roles run as separate services: the coordinator on Postgres with a bucket, gateways behind
-a load balancer, and workers with their engines on GPU machines in pools. This page is the order to set them up in.
+a load balancer, and workers with their engines on GPU machines in pools.
+
+:::note[At a glance]
+- Nine steps, then [Check the result](#check-the-result).
+- First get what [Before you start](#before-you-start) lists.
+- An install runs in one region. One coordinator on SQLite has no standby.
+:::
 
 <img class="dark:sl-hidden" src="../diagrams/distributed.svg" alt="Distributed: a load balancer, gateway machines, coordinator machines with Postgres and an S3 bucket, and GPU machines whose workers start engines and jobs">
 <img class="light:sl-hidden" src="../diagrams/distributed-dark.svg" alt="Distributed: a load balancer, gateway machines, coordinator machines with Postgres and an S3 bucket, and GPU machines whose workers start engines and jobs">
@@ -64,10 +70,9 @@ The coordinator creates and migrates its tables, then listens on `127.0.0.1:8000
 Point the proxy at port 8000 and give people, workers and gateways the `https://` address
 ([TLS](../operate/network.md#tls)).
 
-- Sign-in needs HTTPS anywhere but `localhost`. The workers' channel carries tokens, data, adapters and data keys.
-- The coordinator sees the proxy as the client of every request, so the sign-in limit of 30 attempts in 5 minutes per
-  address counts everyone together. `auth.proxy.addresses` trusts the proxy's `X-Forwarded-For` and its identity
-  headers: read [Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy) first.
+The coordinator sees the proxy as the client of every request, so the sign-in limit of 30 attempts in 5 minutes per
+address counts everyone together. `auth.proxy.addresses` trusts the proxy's `X-Forwarded-For` and its identity
+headers: read [Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy) first.
 
 ### 3. Create the first admin
 
@@ -82,8 +87,10 @@ Then add people or map groups: [Accounts and sign-in](../operate/accounts.md).
 
 ### 4. Keep artifacts in the bucket
 
+:::caution
 Do this before you add the first base model. Base models added later keep their files in the bucket; those already
 on the coordinator's disk stay there.
+:::
 
 <img class="dark:sl-hidden" src="../assets/screenshots/settings-storage-light.webp" alt="Where artifacts live, in Settings › Storage, with S3-compatible bucket chosen and marked: endpoint https://minio.internal:9000, bucket ml-artifacts, prefix, region and keys, above Test connection and Save">
 <img class="light:sl-hidden" src="../assets/screenshots/settings-storage-dark.webp" alt="Where artifacts live, in Settings › Storage, with S3-compatible bucket chosen and marked: endpoint https://minio.internal:9000, bucket ml-artifacts, prefix, region and keys, above Test connection and Save">
@@ -112,7 +119,10 @@ never hold its keys ([Where data lives](data-folder.md)).
 
 Encryption at rest is on by default: on its first start the coordinator makes `keys/master.key` in its home folder.
 
-- Keep a copy of the key apart from the data: data whose key is lost cannot be read.
+:::caution
+Keep a copy of the key apart from the data: data whose key is lost cannot be read.
+:::
+
 - Or keep it in HashiCorp Vault, a PKCS#11 HSM or AWS KMS, under **Settings › Encryption**
   ([Key providers](../operate/key-providers.md)).
 - The database is not encrypted by minibrain: use Postgres's storage encryption
