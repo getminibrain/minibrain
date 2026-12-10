@@ -169,7 +169,7 @@ function AuthFrame({
                         )}
                     </div>
                     <Card>
-                        <CardHeader>
+                        <CardHeader className="gap-2 pt-2 pb-3">
                             <CardTitle>
                                 <h1 className="text-xl font-semibold">{title}</h1>
                             </CardTitle>
