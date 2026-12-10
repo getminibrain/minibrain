@@ -12,12 +12,16 @@ mode=native
 variant=""
 install_uv=yes
 modify_path=yes
+start=ask
 if [ -n "${MINIBRAIN_NO_MODIFY_PATH:-}" ]; then
     modify_path=no
 fi
 version="${MINIBRAIN_VERSION:-}"
 image="${MINIBRAIN_IMAGE:-ghcr.io/${repo}}"
 workdir=""
+started_at=$(date +%s)
+quickstart="https://getminibrain.com/docs/get-started/quickstart"
+home_mark="~"
 
 usage() {
     cat <<EOF
@@ -32,6 +36,8 @@ Options:
   --version V       Install release V instead of the latest (same as MINIBRAIN_VERSION=V)
   --no-install-uv   Stop and explain instead of installing uv when it is missing
   --no-modify-path  Leave shell startup files alone instead of putting minibrain on PATH
+  --start           Start minibrain when installed, without asking
+  --no-start        Do not offer to start minibrain
   -h, --help        Show this help
 
 Environment:
@@ -52,7 +58,58 @@ say() {
 
 say_thanks() {
     say ""
-    say "Thank you for using minibrain. Ideas or problems: https://github.com/getminibrain/minibrain/discussions"
+    say "Ideas or problems: https://github.com/getminibrain/minibrain/discussions"
+}
+
+styled() {
+    [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]
+}
+
+headline() {
+    if styled; then
+        printf '\033[1;32m✓\033[0m \033[1m%s\033[0m\n' "$*"
+    else
+        printf '%s\n' "$*"
+    fi
+}
+
+elapsed() {
+    seconds=$(($(date +%s) - started_at))
+    if [ "$seconds" -ge 60 ]; then
+        printf '%d min %d s' $((seconds / 60)) $((seconds % 60))
+    else
+        printf '%d s' "$seconds"
+    fi
+}
+
+hardware() {
+    if [ "$os" = macos ]; then
+        printf 'Apple silicon: trains and serves on the Metal GPU'
+    elif has nvidia-smi && gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1) && [ -n "$gpu" ]; then
+        printf 'NVIDIA %s: trains and serves with CUDA' "${gpu#NVIDIA }"
+    elif has rocminfo && rocminfo >/dev/null 2>&1; then
+        printf 'AMD GPU: trains and serves with ROCm'
+    else
+        printf 'No GPU found: runs on the CPU, which suits the smallest models'
+    fi
+}
+
+can_ask() {
+    [ -t 1 ] && [ -z "${CI:-}" ] && { : </dev/tty; } 2>/dev/null
+}
+
+wants_start() {
+    case "$start" in
+        (yes) return 0 ;;
+        (no) return 1 ;;
+    esac
+    can_ask || return 1
+    printf '\nStart minibrain now? [Y/n] '
+    read -r answer </dev/tty || return 1
+    case "$answer" in
+        ("" | [Yy]*) return 0 ;;
+        (*) return 1 ;;
+    esac
 }
 
 fail() {
@@ -84,6 +141,8 @@ parse_args() {
             (--version=*) version=${1#--version=} ;;
             (--no-install-uv) install_uv=no ;;
             (--no-modify-path) modify_path=no ;;
+            (--start) start=yes ;;
+            (--no-start) start=no ;;
             (-h | --help)
                 usage
                 exit 0
@@ -221,7 +280,7 @@ default_torch_backend() {
 
 shown_path() {
     case "$1" in
-        ("$HOME"/*) printf '%s/%s\n' "\$HOME" "${1#"$HOME"/}" ;;
+        ("$HOME"/*) printf '%s/%s\n' "$home_mark" "${1#"$HOME"/}" ;;
         (*) printf '%s\n' "$1" ;;
     esac
 }
@@ -239,22 +298,31 @@ add_to_path() {
 
 print_native_next_steps() {
     say ""
-    say "minibrain $release is installed."
-    say ""
-    say "Start it:"
-    if on_path "$bin_dir"; then
-        say "  minibrain serve"
-    else
-        say "  $(shown_path "$bin_dir")/minibrain serve"
+    headline "minibrain $release installed in $(elapsed) · $(hardware)"
+    command="minibrain serve"
+    later=""
+    if ! on_path "$bin_dir"; then
+        command="$(shown_path "$bin_dir")/minibrain serve"
         if add_to_path; then
-            say "New terminals also find it as minibrain: $(shown_path "$bin_dir") is now on their PATH."
+            later="(new terminals: minibrain serve)"
         else
-            say "To run it as minibrain, put $(shown_path "$bin_dir") on PATH: $uv tool update-shell"
+            later="(to run it as minibrain: $uv tool update-shell)"
         fi
     fi
+    if wants_start; then
+        say ""
+        say "Starting minibrain. Its setup link opens in your browser; Ctrl-C stops it."
+        say ""
+        cleanup
+        trap - EXIT
+        cd "$HOME"
+        exec "$bin_dir/minibrain" serve
+    fi
     say ""
-    say "On first start it prints a one-time setup link: open it to create the admin account."
-    say "The UI is at http://127.0.0.1:8000. To upgrade, run this installer again."
+    say "  Start:    $command  $later"
+    say "  Then:     open the setup link it prints, and add the demo model"
+    say "  Guide:    $quickstart"
+    say "  Upgrade:  run this installer again"
 }
 
 install_native() {
@@ -327,14 +395,18 @@ print_docker_next_steps() {
         gpu=" --gpus all --shm-size 8g"
     fi
     say ""
-    say "Pulled $pinned"
+    if [ "$variant" = cuda ]; then
+        runs_on=$(hardware)
+    else
+        runs_on="the CPU image: runs on the CPU"
+    fi
+    headline "Pulled ${image}:${tag} in $(elapsed) · $runs_on"
     say ""
-    say "Start it:"
-    say "  docker run -d --name minibrain --restart unless-stopped --stop-timeout 30${gpu} \\"
-    say "    -p 127.0.0.1:8000:8000 -v minibrain-data:/data ${image}:${tag}"
-    say ""
-    say "Then docker logs minibrain shows the one-time setup link: open it to create the admin account."
-    say "The UI is at http://127.0.0.1:8000. Data stays in the minibrain-data volume."
+    say "  Start:    docker run -d --name minibrain --restart unless-stopped --stop-timeout 30${gpu} \\"
+    say "              -p 127.0.0.1:8000:8000 -v minibrain-data:/data ${image}:${tag}"
+    say "  Then:     docker logs minibrain | grep setup, open that link, and add the demo model"
+    say "  Guide:    $quickstart"
+    say "  Data:     the minibrain-data volume"
 }
 
 install_docker() {

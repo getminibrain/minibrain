@@ -14,15 +14,29 @@ Needs: `curl`, and internet access for the downloads ([Network access](requireme
 
 ```sh
 curl -LsSf https://getminibrain.com/install.sh | sh
-minibrain serve
 ```
 
-The installer prints `minibrain 0.1.2 is installed.` and the command that starts it. `minibrain serve` prints a
-one-time setup link: open it to create the admin account ([First admin](first-admin.md)). The UI is at
-http://127.0.0.1:8000.
+It ends with what it installed, how long it took and the GPU it found, then asks to start minibrain:
 
-`minibrain: command not found` means the shell has not picked up the new `PATH`: open a new terminal, or run the start
-command the installer printed.
+```text
+✓ minibrain 0.1.2 installed in 41 s · Apple silicon: trains and serves on the Metal GPU
+
+Start minibrain now? [Y/n]
+```
+
+Yes starts `minibrain serve` from your home folder, which opens the one-time setup link in your browser: create the
+admin account there ([First admin](first-admin.md)). No, or a run with no terminal to ask, such as in CI, prints the
+command that works in this terminal and the next steps instead:
+
+```text
+  Start:    ~/.local/bin/minibrain serve  (new terminals: minibrain serve)
+  Then:     open the setup link it prints, and add the demo model
+  Guide:    https://getminibrain.com/docs/get-started/quickstart
+  Upgrade:  run this installer again
+```
+
+`minibrain: command not found` means this shell has not picked up the new `PATH`: open a new terminal, or run the
+full path the installer printed.
 
 ## What it does
 
@@ -54,6 +68,7 @@ curl -LsSf https://getminibrain.com/install.sh | MINIBRAIN_VERSION=0.1.2 sh
 | `--cpu`, `--cuda` | `cuda` when `nvidia-smi` sees a GPU, else `cpu` | The image `--docker` pulls |
 | `--no-install-uv` | off | Stops with instructions when uv is missing |
 | `--no-modify-path`, `MINIBRAIN_NO_MODIFY_PATH=1` | off | Leaves shell startup files alone |
+| `--start`, `--no-start` | asks when a terminal can answer | Starts minibrain when installed without asking, or never offers to |
 | `MINIBRAIN_RELEASE_BASE=<url>` | GitHub Releases | A folder that holds one release's files: a mirror, or `file:///path` |
 | `MINIBRAIN_IMAGE=<repository>` | `ghcr.io/getminibrain/minibrain` | The repository `--docker` pulls from |
 | `UV_TORCH_BACKEND` | `auto` on Linux | Another PyTorch build ([GPUs](gpus.md#choose-another-build)) |

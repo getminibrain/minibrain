@@ -1,0 +1,109 @@
+import hashlib
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+INSTALLER = ROOT / "install.sh"
+SHELL = shutil.which("sh") or "/bin/sh"
+VERSION = "9.8.7"
+WHEEL = f"minibrain-{VERSION}-py3-none-any.whl"
+
+FAKE_UV = """#!/bin/sh
+case "$1 $2" in
+    "tool dir") printf '%s\\n' "$FAKE_BIN" ;;
+    "tool install")
+        mkdir -p "$FAKE_BIN"
+        cat >"$FAKE_BIN/minibrain" <<'EOF'
+#!/bin/sh
+printf '%s\\n' "$PWD" >"$FAKE_BIN/started-in"
+printf '%s\\n' "$*" >"$FAKE_BIN/started-with"
+EOF
+        chmod +x "$FAKE_BIN/minibrain"
+        ;;
+    "tool update-shell") exit 0 ;;
+esac
+"""
+
+
+def release(folder: Path) -> str:
+    folder.mkdir()
+    wheel = folder / WHEEL
+    wheel.write_bytes(b"not a real wheel")
+    digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
+    (folder / "SHA256SUMS").write_text(f"{digest}  {WHEEL}\n")
+    return folder.as_uri()
+
+
+def install(tmp_path: Path, *args: str, bin_on_path: bool = False) -> tuple[subprocess.CompletedProcess[str], Path]:
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    uv = tools / "uv"
+    uv.write_text(FAKE_UV)
+    uv.chmod(0o755)
+    home = tmp_path / "home"
+    home.mkdir()
+    bin_dir = home / ".local" / "bin"
+    path = f"{tools}:/usr/bin:/bin"
+    if bin_on_path:
+        path = f"{bin_dir}:{path}"
+    env = {
+        "PATH": path,
+        "HOME": str(home),
+        "FAKE_BIN": str(bin_dir),
+        "MINIBRAIN_RELEASE_BASE": release(tmp_path / "release"),
+        "MINIBRAIN_TELEMETRY": "0",
+    }
+    run = subprocess.run(
+        [SHELL, str(INSTALLER), *args],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        start_new_session=True,
+        check=False,
+    )
+    return run, bin_dir
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the installer is a POSIX shell script")
+def test_without_a_terminal_it_prints_one_command_that_works_and_the_next_steps(tmp_path: Path) -> None:
+    run, bin_dir = install(tmp_path)
+    assert run.returncode == 0, run.stderr
+    lines = run.stdout.splitlines()
+    headline = next(line for line in lines if line.startswith(f"minibrain {VERSION} installed in "))
+    assert " s · " in headline
+    assert "  Start:    ~/.local/bin/minibrain serve  (new terminals: minibrain serve)" in lines
+    assert "  Guide:    https://getminibrain.com/docs/get-started/quickstart" in lines
+    assert "$HOME" not in run.stdout
+    assert "\033[" not in run.stdout
+    assert "Start minibrain now?" not in run.stdout
+    assert not (bin_dir / "started-with").exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the installer is a POSIX shell script")
+def test_a_command_already_on_path_is_printed_bare(tmp_path: Path) -> None:
+    run, _ = install(tmp_path, bin_on_path=True)
+    assert run.returncode == 0, run.stderr
+    assert "  Start:    minibrain serve  " in run.stdout.splitlines()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the installer is a POSIX shell script")
+def test_start_runs_serve_from_the_home_folder_and_skips_the_steps(tmp_path: Path) -> None:
+    run, bin_dir = install(tmp_path, "--start")
+    assert run.returncode == 0, run.stderr
+    assert "Starting minibrain. Its setup link opens in your browser" in run.stdout
+    assert "Start:" not in run.stdout
+    assert (bin_dir / "started-with").read_text().strip() == "serve"
+    assert Path((bin_dir / "started-in").read_text().strip()).resolve() == (tmp_path / "home").resolve()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the installer is a POSIX shell script")
+def test_no_start_never_starts_it(tmp_path: Path) -> None:
+    run, bin_dir = install(tmp_path, "--no-start")
+    assert run.returncode == 0, run.stderr
+    assert "  Start:    " in run.stdout
+    assert not (bin_dir / "started-with").exists()
