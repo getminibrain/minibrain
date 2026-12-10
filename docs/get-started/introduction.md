@@ -5,8 +5,11 @@ sidebar:
   order: 1
 ---
 
-minibrain is an open-source platform to train, evaluate and serve AI models of any size on your own data and your own
-machines. Your apps call them through an OpenAI-compatible API.
+<img class="docs-lockup dark:sl-hidden" src="https://getminibrain.com/brand/minibrain-light.svg" alt="minibrain">
+<img class="docs-lockup light:sl-hidden" src="https://getminibrain.com/brand/minibrain-dark.svg" alt="minibrain">
+
+minibrain trains AI models on your data, proves each version with evals, and serves the best one behind an
+OpenAI-compatible API, all on your own machines. It is open source and runs models of any size.
 
 Using an AI agent? Give it [`llms.txt`](https://getminibrain.com/llms.txt), or let it drive minibrain through the
 [MCP quickstart](mcp-quickstart.md).
