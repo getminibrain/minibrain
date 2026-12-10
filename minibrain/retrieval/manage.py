@@ -5,7 +5,7 @@ from typing import Any, BinaryIO
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from minibrain.artifacts import ArtifactStore, Packing
+from minibrain.artifacts import ArtifactStore, Packing, plain_name
 from minibrain.connections.store import get_connection, resolve
 from minibrain.data.folders import check_folder
 from minibrain.data.remote import parse_s3
@@ -219,6 +219,8 @@ def add_file(
         raise IndexProblem(
             f"{name or 'the file'} is not a text, Markdown, reStructuredText, HTML, PDF or Word (.docx) document"
         )
+    if not plain_name(clean):
+        raise IndexProblem(f"{clean!r} is not a usable file name: rename it without control characters, shorter")
     stored = store.put_stream(stream)
     problem = file_size_problem(clean, stored.size)
     if problem is not None:

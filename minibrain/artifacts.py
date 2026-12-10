@@ -19,6 +19,7 @@ from minibrain.encryption.sealed import KeySource, artifact_context, open_reader
 CHUNK = 1 << 20
 STAGED_NAME = "staging.duckdb"
 INCOMING = ".incoming"
+MAX_NAME_BYTES = 255
 
 
 class Packing(StrEnum):
@@ -44,8 +45,14 @@ def is_artifact_id(value: str) -> bool:
     return len(value) == 64 and all(char in "0123456789abcdef" for char in value)
 
 
+def unsafe_character(char: str) -> bool:
+    return char in "/\\" or ord(char) < 0x20 or ord(char) == 0x7F
+
+
 def plain_name(name: str) -> bool:
-    return name not in ("", ".", "..") and "/" not in name and "\x00" not in name
+    if name in ("", ".", "..") or len(name.encode(errors="surrogatepass")) > MAX_NAME_BYTES:
+        return False
+    return not any(unsafe_character(char) for char in name)
 
 
 def normalized(info: tarfile.TarInfo) -> tarfile.TarInfo:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from minibrain.artifacts import ArtifactError, ArtifactStore, Packing
+from minibrain.artifacts import ArtifactError, ArtifactStore, Packing, plain_name
 from minibrain.registry.models import Artifact
 from minibrain.worker import Worker
 from tests.conftest import Harness
@@ -47,7 +47,7 @@ def test_a_worker_never_names_an_artifact_outside_the_folder_it_is_unpacked_in(h
     add_version(harness, "lora")
     claim = harness.claim(["train"], "rack-1", RACK)
     assert claim is not None
-    for name in (escaping_name(harness), "..", ".", "adapter/../../x", ""):
+    for name in (escaping_name(harness), "..", ".", "adapter/../../x", "", "..\\..\\x", "a" * 256):
         assert upload(harness, PAYLOAD, name) == 422, name
     assert registered(harness, PAYLOAD) is None
     artifact_id = hashlib.sha256(PAYLOAD).hexdigest()
@@ -72,6 +72,19 @@ def test_an_artifact_already_named_with_a_path_is_never_unpacked(harness: Harnes
     with pytest.raises(ArtifactError, match="not a plain file name"):
         local.material({"id": artifact_id, "packing": "file", "name": name})
     assert not (harness.settings.home.parent / PLANTED).exists()
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["", ".", "..", "a/b", "a\\b", "tab\tname", "line\nfeed", "nul\x00", "bell\x07", "del\x7f", "x" * 256, "é" * 128],
+)
+def test_a_plain_name_has_no_folder_control_character_or_excess_length(name: str) -> None:
+    assert not plain_name(name)
+
+
+@pytest.mark.parametrize("name", ["adapter", "log.txt", "model-00001-of-00002.safetensors", "x" * 255, "é" * 127])
+def test_ordinary_names_are_plain(name: str) -> None:
+    assert plain_name(name)
 
 
 def tar_of(*members: tuple[tarfile.TarInfo, bytes]) -> bytes:
