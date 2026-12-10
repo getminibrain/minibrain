@@ -8,6 +8,12 @@ sidebar:
 `POST /v1/chat/completions` answers a conversation. Request and response follow OpenAI's Chat Completions API, so any
 OpenAI client calls it ([API overview](overview.md)).
 
+:::note[At a glance]
+- Send `model` and `messages`; the answer is in `choices[0].message.content`.
+- A custom model drops your `system` and `developer` messages.
+- A custom model answers at temperature 0 unless the request sets one.
+:::
+
 ```sh
 curl http://127.0.0.1:8000/v1/chat/completions \
   -H "Authorization: Bearer $MINIBRAIN_API_KEY" \

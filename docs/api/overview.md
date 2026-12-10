@@ -8,6 +8,12 @@ sidebar:
 minibrain serves every deployed model on an OpenAI-compatible API under `/v1`. Point any OpenAI client at your
 install's `/v1`, give it a minibrain API key and send a model's API name as `model`.
 
+:::note[At a glance]
+- A key starts with `mb_` and is shown once.
+- `support-triage` calls a model's live version; `support-triage@2` calls version 2.
+- Messages are text only.
+:::
+
 ## Call a model
 
 Needs: an API key that covers the model ([Create an API key](#create-an-api-key)).

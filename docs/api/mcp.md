@@ -11,6 +11,11 @@ trains, scores and compares versions, deploys or rolls back, follows jobs and ca
 key's role. New to it: the [MCP quickstart](../get-started/mcp-quickstart.md) goes from install to a deployed model
 in six steps.
 
+:::note[At a glance]
+- Click **API keys › Connect an agent**, pick your agent and copy the setup it fills in.
+- A key's MCP role is Viewer or Builder, never Admin.
+:::
+
 For Claude Code:
 
 ```sh
@@ -47,7 +52,10 @@ list shows each key's **Agents** role; a key with **None** calls `/v1` only.
 The quickest way: **API keys › Connect an agent**, pick your agent, and click **Create a key for** it. That makes a
 Builder key for all models, named after the agent, and fills it into the setup to copy. **Use › Connect** on a model
 offers the same. By hand, replace `mb_…` below with a key and `http://127.0.0.1:8000` with your install's address.
+
+:::caution
 Keep a project's agent config out of version control: it holds the key.
+:::
 
 ### Claude Code
 
@@ -220,29 +228,27 @@ The resource list holds the card of each custom model with a ready version.
 
 ## Security model
 
-- A key's MCP role is Viewer or Builder, never Admin: policies, accounts and install settings stay with people who
-  sign in.
-- The key acts as the person who created it, with the key's role or that person's own when it is lower. Demote the
-  person and their keys lose the same rights at once. Turning off the account deletes the keys it created.
-- The key never gets more than its own scope, on `/v1`, `/mcp` and `/api` alike: its models, its access groups and its
-  role. Another model answers 403 (`This API key does not cover …`); another model's job answers 404, as an unknown one
-  does. `call_model` searches an index with the key's access groups, not its creator's.
-- A version's scored answers carry text from the model's index, so a key sees them only when it reads every document
-  there.
-- A key with MCP access also works as a bearer token, without a CSRF token, on the `/api` routes the tools and
-  `minibrain run` call ([Config as code](../install/config-as-code.md)). Every other `/api` route answers 403 to a
-  key. The routes it reaches:
-  - reading models, versions, cards, `model.yaml` and jobs;
-  - adding versions, rescoring, deploying and undeploying;
-  - pausing and resuming training, and calling a model;
-  - on **All models**: listing datasets, adding a model, applying a model file and uploading a data file
-    ([Send rows from a script](../build/data.md#send-rows-from-a-script)).
-- Every change is in the [audit log](../operate/audit.md) under the person, with the key's ID (`mb_` and the next 7
-  characters), its name, **Through** MCP (or Management API for direct `/api` calls) and **Signed in with** API key.
-- `/mcp` answers 401 without a valid key and 403 for a key without MCP access. A revoked or expired key is refused on
-  its next call.
-- Put `/mcp` behind the same TLS reverse proxy as the UI ([Network and ports](../operate/network.md)): the key travels
-  in the `Authorization` header.
+| Rule | How it holds |
+|---|---|
+| Role | A key's MCP role is Viewer or Builder, never Admin: policies, accounts and install settings stay with people who sign in |
+| Person | The key acts as the person who created it, with the key's role or that person's own when it is lower. Demote the person and their keys lose the same rights at once. Turning off the account deletes the keys it created |
+| Scope | The key never gets more than its own scope, on `/v1`, `/mcp` and `/api` alike: its models, its access groups and its role. Another model answers 403 (`This API key does not cover …`); another model's job answers 404, as an unknown one does. `call_model` searches an index with the key's access groups, not its creator's |
+| Scored answers | A version's scored answers carry text from the model's index, so a key sees them only when it reads every document there |
+| Audit | Every change is in the [audit log](../operate/audit.md) under the person, with the key's ID (`mb_` and the next 7 characters), its name, **Through** MCP (or Management API for direct `/api` calls) and **Signed in with** API key |
+| Refusals | `/mcp` answers 401 without a valid key and 403 for a key without MCP access. A revoked or expired key is refused on its next call |
+| TLS | Put `/mcp` behind the same TLS reverse proxy as the UI ([Network and ports](../operate/network.md)): the key travels in the `Authorization` header |
+
+### The /api routes a key reaches
+
+A key with MCP access also works as a bearer token, without a CSRF token, on the `/api` routes the tools and
+`minibrain run` call ([Config as code](../install/config-as-code.md)). Every other `/api` route answers 403 to a
+key. The routes it reaches:
+
+- reading models, versions, cards, `model.yaml` and jobs;
+- adding versions, rescoring, deploying and undeploying;
+- pausing and resuming training, and calling a model;
+- on **All models**: listing datasets, adding a model, applying a model file and uploading a data file
+  ([Send rows from a script](../build/data.md#send-rows-from-a-script)).
 
 ## Troubleshooting
 

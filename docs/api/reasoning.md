@@ -85,10 +85,13 @@ effort is a 400.
 - Without streaming, the reasoning is in `choices[0].message.reasoning_content` and the answer in `content`.
 - With `stream: true`, it arrives as `delta.reasoning_content`, before the answer's `delta.content`
   ([Streaming](streaming.md)).
-- Reasoning is generated text: it counts towards `max_tokens` and `usage.completion_tokens`. Leave room for it, or the
-  call can end at `finish_reason: length` before the answer starts.
 - Request logs, feedback, scoring and judges see only the answer.
 - `/v1/completions` does not split reasoning out: whatever the model writes is in `text`.
+
+:::caution
+Reasoning is generated text: it counts towards `max_tokens` and `usage.completion_tokens`. Leave room for it, or the
+call can end at `finish_reason: length` before the answer starts.
+:::
 
 ## Errors
 
