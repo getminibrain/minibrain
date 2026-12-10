@@ -158,7 +158,7 @@ column, separated by commas.
 | API key | **Documents** on the key: **Open documents**, or **Access groups**. A Builder gives a key only groups they are in; a key loses a group its creator leaves |
 | App answering for a person | The request's `retrieval.groups` narrows the key's groups to that person's; it never widens them |
 | Playground and **Try a search** | The signed-in person's groups; Admins read every document |
-| Scoring | Every document, so scores do not depend on who runs them |
+| Scoring | Every document, so scores do not depend on who runs them. The answers and chunks it kept show only to people and keys that read every document in the index |
 
 Training data never holds the index's documents, so documents in access groups stay in the index only.
 
@@ -185,7 +185,8 @@ that supports it). [Evaluation](evaluation.md) covers judges and rubrics.
 **Evaluations** › a version › **Answers and their sources** lists each held-out question, the chunks it got, the
 version's answer with its scores and the judge's reason, and the expected answer, lowest scores first. A cited chunk
 reads **Cited, supports** or **Cited, unsupported**. `GET /api/models/{name}/versions/{number}/answers` returns the
-same.
+same. Both need every document in the index: a Builder outside one of its access groups, or a key that cannot read
+them all, gets 403.
 
 ## Training
 

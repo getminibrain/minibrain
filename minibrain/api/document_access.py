@@ -1,10 +1,18 @@
+from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.auth.accounts import access_groups_of
 from minibrain.auth.identity import current_person
+from minibrain.auth.key_access import current_key
 from minibrain.auth.roles import Role
-from minibrain.registry.models import User
+from minibrain.registry.models import IndexDocument, Model, User
 from minibrain.retrieval.search import EVERYTHING, Access
+
+ROWS_HIDDEN = (
+    "You cannot read every document in the index of {name}, so you cannot see the rows it was scored on. An admin "
+    "gives you its access groups under Accounts."
+)
 
 
 def held_groups(session: Session) -> frozenset[str]:
@@ -18,3 +26,15 @@ def person_access(session: Session) -> Access:
     if person is not None and person.role == Role.ADMIN:
         return EVERYTHING
     return Access(groups=held_groups(session))
+
+
+def reads_every_document(session: Session, access: Access, model_id: int) -> bool:
+    if access.everything:
+        return True
+    groups = session.scalars(select(IndexDocument.access_groups).where(IndexDocument.model_id == model_id))
+    return all(access.allows(found or []) for found in groups)
+
+
+def require_every_document(session: Session, model: Model) -> None:
+    if current_key() is None and not reads_every_document(session, person_access(session), model.id):
+        raise HTTPException(status_code=403, detail=ROWS_HIDDEN.format(name=model.name))

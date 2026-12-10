@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import builder, sees_rows, viewer
 from minibrain.api.deps import LocalNodeDep, QueueDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.document_access import require_every_document
 from minibrain.api.jobs import canceller, retry
 from minibrain.api.placing import audit_deploy, place_custom
 from minibrain.api.schemas import (
@@ -274,6 +275,7 @@ def version_answers(
     name: str, number: int, session: SessionDep, store: StoreDep, against: int | None = None
 ) -> VersionAnswers:
     model = get_model(session, name)
+    require_every_document(session, model)
     other = get_version(model, against) if against is not None else None
     found = compared(session, store, model, get_version(model, number), other)
     return VersionAnswers(

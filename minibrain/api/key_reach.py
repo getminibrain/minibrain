@@ -9,10 +9,11 @@ from fastapi.routing import APIRoute
 from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session
 
+from minibrain.api.document_access import reads_every_document
 from minibrain.auth.key_access import CURRENT_KEY, KeyUse, current_key
 from minibrain.gateway.config import Grant, owner_of
 from minibrain.gateway.grounding import key_access
-from minibrain.registry.models import BaseModel, IndexDocument, Job, Model
+from minibrain.registry.models import BaseModel, Job, Model
 
 API_PREFIX = "/api/"
 NOT_FOR_KEYS = (
@@ -85,11 +86,7 @@ class Reached:
 
 
 def reads_index(session: Session, key: KeyUse, model_id: int) -> bool:
-    access = key_access(key.grant)
-    if access.everything:
-        return True
-    groups = session.scalars(select(IndexDocument.access_groups).where(IndexDocument.model_id == model_id))
-    return all(access.allows(found or []) for found in groups)
+    return reads_every_document(session, key_access(key.grant), model_id)
 
 
 def model_reach(session: Session, key: KeyUse, name: str, rows: bool) -> Reached:

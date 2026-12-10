@@ -64,7 +64,7 @@ so a key cannot manage keys, accounts, sign-ins or settings.
 | `POST /api/models/{name}/rescore` | Builder |
 | `POST /api/jobs/{job_id}/pause`, `POST /api/jobs/{job_id}/resume` | Builder: pause or resume training |
 | `GET /api/models/{name}/model.yaml`, `POST /api/models/{name}/run` | Builder ([Config as code](../install/config-as-code.md)) |
-| `GET /api/models/{name}/versions/{number}/answers` | Builder, and a key that reads every document in the model's index |
+| `GET /api/models/{name}/versions/{number}/answers` | Builder, and a person or key that reads every document in the model's index |
 | `GET /api/datasets`, `POST /api/models`, `PUT /api/models/{name}/file` | Builder, on **All models** |
 | `POST /api/sources` | Builder, on **All models** ([Send rows from a script](../build/data.md#send-rows-from-a-script)) |
 
