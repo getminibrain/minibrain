@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, object_session
 
 from minibrain import storage
-from minibrain.artifacts import ArtifactError
+from minibrain.artifacts import ArtifactError, plain_name
 from minibrain.base_models import BASE_MODELS, QWEN_STOP_TOKENS, BaseModelSpec
 from minibrain.connections.imports import check_connection_policy, pick_connection
 from minibrain.encryption.envelope import EnvelopeError
@@ -61,6 +61,8 @@ def models_dir(settings: Settings) -> Path:
 
 
 def model_dir(settings: Settings, base_model_id: str) -> Path:
+    if not plain_name(base_model_id):
+        raise ConflictError(f"{base_model_id!r} cannot name a folder for a model's files")
     return models_dir(settings) / base_model_id
 
 
@@ -310,8 +312,8 @@ def start_download(
 
 
 def slugify(name: str) -> str:
-    slug = re.sub(r"[^a-z0-9.]+", "-", name.lower()).strip("-")
-    return slug[:48].strip("-") or "model"
+    slug = re.sub(r"[^a-z0-9.]+", "-", name.lower()).strip("-.")
+    return slug[:48].strip("-.") or "model"
 
 
 def catalogue_manifests(session: Session) -> list[dict[str, Any]]:
