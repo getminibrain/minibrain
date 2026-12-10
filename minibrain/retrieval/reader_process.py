@@ -24,6 +24,7 @@ TOO_SLOW = f"Reading this file took longer than {FILE_SECONDS:g} seconds, so it 
 TOO_LARGE = "Reading this file used more memory than minibrain allows a document (2 GiB), so it was stopped; split it."
 STOPPED = "The document reader stopped while reading this file; save it again or split it."
 MEMORY_LIMITED = sys.platform.startswith("linux")
+MEMORY_SIGNS = ("out of memory", "memory allocation failed", "cannot allocate memory")
 READER_ENV = {"PYTHONUNBUFFERED": "1", "OMP_NUM_THREADS": "1"}
 
 
@@ -140,10 +141,23 @@ def limit_memory() -> None:
         resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
 
 
+def ran_out_of_memory(error: BaseException) -> bool:
+    seen: set[int] = set()
+    found: BaseException | None = error
+    while found is not None and id(found) not in seen:
+        seen.add(id(found))
+        if isinstance(found, MemoryError) or any(sign in str(found).lower() for sign in MEMORY_SIGNS):
+            return True
+        found = found.__cause__ or found.__context__
+    return False
+
+
 def answer_for(name: str, raw: bytes) -> dict[str, Any]:
     try:
         found = extracted(name, raw)
     except Unreadable as error:
+        if ran_out_of_memory(error):
+            return {"error": TOO_LARGE, "restart": True}
         return {"error": str(error)}
     except MemoryError:
         return {"error": TOO_LARGE, "restart": True}
