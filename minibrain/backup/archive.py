@@ -7,7 +7,16 @@ from dataclasses import asdict, dataclass, field
 from pathlib import PurePosixPath
 from typing import Any, BinaryIO
 
+from minibrain.artifacts import is_artifact_id, plain_name
+from minibrain.data.fakes import KEY_NAME as FAKE_KEY
+from minibrain.encryption.keys import KEY_FILE
+from minibrain.models.copies import MANIFEST as MODEL_MANIFEST
+from minibrain.models.rules import needed
+from minibrain.shared_secrets import BUCKET_KEY, TOKENS
+
 FORMAT = 1
+GGUF = ".gguf"
+SECRET_FILES = frozenset({*TOKENS, BUCKET_KEY, FAKE_KEY})
 MANIFEST = "manifest.json"
 CHECKSUMS = "SHA256SUMS"
 HOME = "home"
@@ -97,10 +106,27 @@ def home_member(relative: PurePosixPath) -> str:
     return str(PurePosixPath(HOME) / relative)
 
 
+def model_file(name: str) -> bool:
+    return needed(name) or name == MODEL_MANIFEST or (plain_name(name) and name.endswith(GGUF))
+
+
+def home_file(part: str, rest: tuple[str, ...]) -> bool:
+    if part == "artifacts":
+        return len(rest) == 2 and is_artifact_id(rest[1]) and rest[0] == rest[1][:2]
+    if part == "keys":
+        return rest == (KEY_FILE,)
+    if part == "secrets":
+        return len(rest) == 1 and rest[0] in SECRET_FILES
+    if part == "models":
+        return len(rest) == 2 and plain_name(rest[0]) and model_file(rest[1])
+    return False
+
+
 def allowed(path: PurePosixPath) -> bool:
     if str(path) in (MANIFEST, CHECKSUMS, CONFIG, *DATABASE_FILES.values()):
         return True
-    return len(path.parts) >= 3 and path.parts[0] == HOME and path.parts[1] in HOME_PARTS
+    parts = path.parts
+    return len(parts) >= 3 and parts[0] == HOME and parts[1] in HOME_PARTS and home_file(parts[1], parts[2:])
 
 
 def safe_name(name: str) -> str:

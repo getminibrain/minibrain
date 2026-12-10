@@ -1,6 +1,7 @@
 import contextlib
 import dataclasses
 import hashlib
+import json
 import os
 import secrets
 import shutil
@@ -9,8 +10,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
+import yaml
 from sqlalchemy import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -57,6 +59,8 @@ from minibrain.registry.db import close_sessions, make_sessions, migrate
 from minibrain.settings import DATABASE_SIDE_FILES, PRIVATE_FILE, Settings, private_folder
 
 ASIDE = ".before-restore-"
+SHOWN_CHARS = 400
+TRUST_POLICY = ("encryption", "vault_", "hsm_", "kms_", "network", "allowed_hosts", "default_role")
 READING = "Reading and checking the archive"
 CHECKING_KEY = "Checking the master key"
 PLACING = "Putting the files in place"
@@ -74,6 +78,30 @@ class Restored:
     files: int
     aside: list[Path] = field(default_factory=list)
     checked: Checked | None = None
+    trusted: list[str] = field(default_factory=list)
+
+
+def shown(value: Any) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, sort_keys=True, default=str)
+    text = "".join(char if char.isprintable() else "?" for char in text)
+    return text if len(text) <= SHOWN_CHARS else f"{text[: SHOWN_CHARS - 1]}…"
+
+
+def section(loaded: dict[Any, Any], name: str) -> dict[Any, Any]:
+    found = loaded.get(name)
+    return found if isinstance(found, dict) else {}
+
+
+def trust_lines(text: str) -> list[str]:
+    try:
+        loaded = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return ["minibrain.yaml: not valid YAML; the coordinator will refuse it"]
+    if not isinstance(loaded, dict):
+        return []
+    policy = section(loaded, "policy")
+    chosen = [f"policy.{key} = {shown(value)}" for key, value in policy.items() if str(key).startswith(TRUST_POLICY)]
+    return chosen + [f"auth.{key} = {shown(value)}" for key, value in section(loaded, "auth").items()]
 
 
 def described(url: str) -> str:
@@ -261,7 +289,7 @@ def home_conflicts(settings: Settings, members: list[str], stage: Path) -> list[
     return found
 
 
-def place_home(settings: Settings, stage: Path, placement: Placement) -> None:
+def place_home(settings: Settings, stage: Path, placement: Placement) -> list[str]:
     for part in HOME_PARTS:
         staged = stage / HOME / part
         if not staged.is_dir():
@@ -278,7 +306,7 @@ def place_home(settings: Settings, stage: Path, placement: Placement) -> None:
     config = config_path()
     staged = stage / CONFIG
     if not staged.is_file() or (config.is_file() and config.read_bytes() == staged.read_bytes()):
-        return
+        return []
     if config.is_file():
         if config.parent == settings.home:
             placement.aside(config)
@@ -286,6 +314,7 @@ def place_home(settings: Settings, stage: Path, placement: Placement) -> None:
             placement.renamed(config, config.with_name(f"{config.name}{placement.folder.name}"))
     config.parent.mkdir(parents=True, exist_ok=True)
     placement.copy(staged, config)
+    return trust_lines(staged.read_text(errors="replace"))
 
 
 def needs_key(manifest: Manifest) -> bool:
@@ -362,6 +391,7 @@ def restore_backup(
     placement = Placement(aside_folder(settings))
     step = READING
     done = False
+    trusted: list[str] = []
     try:
         watching.stage(step)
         manifest, members = extract(Metered(source, Meter(size, watching.moved)), stage, kind)
@@ -379,7 +409,7 @@ def restore_backup(
                 restore_sqlite(settings, stage / manifest.database_file, placement)
             else:
                 restore_postgres(settings.database_url, stage / manifest.database_file, replace)
-            place_home(settings, stage, placement)
+            trusted = place_home(settings, stage, placement)
         except Exception as error:
             placement.roll_back()
             raise failed(step, error, put_back(kind)) from error
@@ -393,7 +423,7 @@ def restore_backup(
         if fresh and not done:
             with contextlib.suppress(OSError):
                 settings.home.rmdir()
-    return Restored(manifest=manifest, files=len(members), aside=placement.moved, checked=checked)
+    return Restored(manifest=manifest, files=len(members), aside=placement.moved, checked=checked, trusted=trusted)
 
 
 def key_records(url: str) -> bool:

@@ -93,6 +93,9 @@ policy:
 - The server loads `hsm_library` as code, so it is set only in `minibrain.yaml` or `MINIBRAIN_POLICY_HSM_LIBRARY`. The
   UI shows it read-only and the API refuses a change (409): an Admin account cannot point the server at a library of
   its choosing. `hsm_token` and `hsm_key` stay editable.
+- The library must be an absolute path to a regular file, outside minibrain's home folder and the folder that holds
+  `minibrain.yaml`, and neither it nor its folder may be writable by group or others. Otherwise the server refuses to
+  load it and names the reason.
 - The user PIN comes from `MINIBRAIN_HSM_PIN` or the file `MINIBRAIN_HSM_PIN_FILE` names.
 - With no key under that label, minibrain generates one on first use: AES-256, sensitive, not extractable, with
   `CKA_ID` 1. Create it yourself if your HSM policy reserves key generation for its officers.

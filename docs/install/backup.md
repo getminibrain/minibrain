@@ -65,6 +65,12 @@ host, with `MINIBRAIN_HOME` set to the volume's folder (`docker volume inspect m
 
 ## Restore
 
+:::caution
+Restore only archives you made. An archive holds the whole install, including who its Admins are and which identity
+provider, proxy and master key it trusts, so whoever hands you one controls the install you restore it into. With
+Postgres the dump runs as SQL in your database, with the rights of the account in `MINIBRAIN_DATABASE_URL`.
+:::
+
 `minibrain restore` checks an archive and restores it into an empty home folder and database:
 
 ```sh
@@ -88,6 +94,12 @@ backup. Everything after the backup is gone; a SIEM keeps the audit events it re
 - It checks before it writes: the archive against `SHA256SUMS`, the schema version (newer than this release is
   refused, and so is SQLite into Postgres or the other way round) and every stored secret against the master key.
   Only then does it move the files in.
+- It places only files a backup holds: artifacts under their IDs, the master key file, minibrain's own secret files
+  and, under `models/`, the files a model import keeps (`.safetensors`, `.gguf`, the tokenizer and config files). Any
+  other file stops the restore before it writes.
+- When it places the archive's `minibrain.yaml`, it prints the settings in it that decide who and what the install
+  trusts: the master key provider and its library, sign-in, roles and proxy settings, and the Network policy. Read
+  them before you start the coordinator.
 - A failed step names itself and changes nothing: `minibrain restore: checking the master key failed: …; nothing was
   changed`. Fix the cause and run the same command again.
 - A broken audit chain or a secret the key cannot open exits with code 1.

@@ -196,11 +196,13 @@ def test_rebuildable_folders_stay_out(harness: Harness, tmp_path: Path) -> None:
     for folder in ("cache", "work", "staging", "gateway", "engines", "worker", "duckdb"):
         (harness.settings.home / folder).mkdir(exist_ok=True)
         (harness.settings.home / folder / "copy.bin").write_bytes(b"rebuilt on use")
-    (harness.settings.secrets_dir() / "left_over").write_text("kept as it is")
+    (harness.settings.secrets_dir() / "left_over").write_text("not a secret minibrain keeps")
+    fake_key = harness.settings.secret("pii_fake_key")
     held = members(backed_up(harness.settings, tmp_path / "small.tar"))
     tops = {name.split("/")[1] for name in held if name.startswith("home/")}
     assert tops <= {"keys", "secrets", "artifacts", "models"}
-    assert held["home/secrets/left_over"] == b"kept as it is"
+    assert "home/secrets/left_over" not in held
+    assert held["home/secrets/pii_fake_key"] == fake_key.encode()
 
 
 def test_a_backup_without_the_key_restores_once_the_key_is_back(

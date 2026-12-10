@@ -25,6 +25,7 @@ from minibrain.backup.archive import (
     Manifest,
     Meter,
     Watch,
+    allowed,
     checksums_text,
     home_member,
     safe_name,
@@ -73,7 +74,7 @@ def read_snapshot(session: Session) -> Snapshot:
 
 
 def take(found: dict[str, Path], stage: Path, source: Path, name: str) -> None:
-    if name in found:
+    if name in found or not allowed(PurePosixPath(name)):
         return
     target = stage / name
     target.parent.mkdir(parents=True, exist_ok=True)

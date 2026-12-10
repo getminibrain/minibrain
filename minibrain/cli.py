@@ -812,6 +812,10 @@ def restore(args: argparse.Namespace) -> None:
     )
     for line in [*(f"Moved aside: {path}" for path in restored.aside), *left_out(manifest.not_copied)]:
         print(line, flush=True)
+    if restored.trusted:
+        print("The restored minibrain.yaml sets who and what this install trusts; check each line before starting it:")
+        for line in restored.trusted:
+            print(f"  {line}", flush=True)
     progress.stage("Checking the audit chain and the stored secrets")
     try:
         checked = restored.checked or check_restored(settings)

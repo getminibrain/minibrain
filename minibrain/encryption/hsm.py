@@ -1,5 +1,6 @@
 import hashlib
 import os
+import stat
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -8,6 +9,8 @@ from typing import Any, Protocol
 from minibrain.encryption.envelope import KEY_BYTES, EnvelopeError, Wrapped
 from minibrain.encryption.providers import KeyUnavailableError
 from minibrain.encryption.vault_transit import secret_from_env
+from minibrain.policy import config_path
+from minibrain.settings import home_folder
 
 HSM = "hsm"
 PIN_ENV = "MINIBRAIN_HSM_PIN"
@@ -50,15 +53,36 @@ def token_label(raw: str) -> str:
     return raw.replace("\x00", " ").strip()
 
 
+def minibrain_folders() -> list[Path]:
+    return [home_folder().resolve(), config_path().parent.resolve()]
+
+
+def library_problem(library: str) -> str | None:
+    path = Path(library)
+    if not path.is_absolute():
+        return f"the PKCS#11 library {library} is not an absolute path"
+    if not path.is_file():
+        return f"the PKCS#11 library {library} does not exist or is not a regular file"
+    found = path.resolve()
+    inside = next((folder for folder in minibrain_folders() if found.is_relative_to(folder)), None)
+    if inside is not None:
+        return f"the PKCS#11 library {library} is inside {inside}, which minibrain writes: install it elsewhere"
+    for checked in (found, found.parent):
+        if checked.stat().st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+            return f"the PKCS#11 library {library} is refused: {checked} is writable by group or others"
+    return None
+
+
 class Pkcs11Token:
     def __init__(self, config: HsmConfig, pin: str) -> None:
+        problem = library_problem(config.library)
+        if problem is not None:
+            raise KeyUnavailableError(problem)
         try:
             import PyKCS11
         except ImportError as error:
             raise KeyUnavailableError(f"PKCS#11 needs PyKCS11: {INSTALL_HINT}") from error
         self.api: Any = PyKCS11
-        if not Path(config.library).is_file():
-            raise KeyUnavailableError(f"the PKCS#11 library {config.library} does not exist")
         self.library: Any = self.api.PyKCS11Lib()
         self.library.load(config.library)
         slot = next(

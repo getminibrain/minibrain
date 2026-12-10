@@ -8,6 +8,8 @@ import pytest
 from minibrain.backup.archive import CHECKSUMS, MANIFEST, checksums_text
 from minibrain.backup.create import create_backup
 from minibrain.backup.restore import StepFailed, restore_backup
+from minibrain.encryption.hsm import HsmConfig, Pkcs11Token
+from minibrain.encryption.providers import KeyUnavailableError
 from minibrain.settings import Settings
 from tests.conftest import Harness
 
@@ -82,3 +84,46 @@ def test_a_file_not_listed_in_the_checksums_is_refused_before_anything_is_placed
     with pytest.raises(StepFailed, match="not listed in SHA256SUMS"):
         restore_backup(fresh, io.BytesIO(packed(files, [extra], listed=False)))
     assert not fresh.home.exists() or not any(fresh.home.iterdir())
+
+
+UNKNOWN_HOME_FILES = [
+    "home/models/x/libpkcs11.so",
+    "home/models/x/modeling_qwen.py",
+    "home/models/x/sub/model.safetensors",
+    "home/models/model.safetensors",
+    "home/secrets/authorized_keys",
+    "home/keys/other.key",
+    "home/artifacts/ab/not-an-artifact",
+    "home/artifacts/cd/ab" + "0" * 62,
+]
+
+
+@pytest.mark.parametrize("name", UNKNOWN_HOME_FILES)
+def test_a_restore_places_only_files_a_backup_holds(harness: Harness, tmp_path: Path, name: str) -> None:
+    files = made_backup(harness, tmp_path) | {name: b"\x7fELF planted"}
+    fresh = Settings(home=tmp_path / "victim" / "home", web_dist=tmp_path / "web")
+    with pytest.raises(StepFailed, match="is not a file a minibrain backup holds"):
+        restore_backup(fresh, io.BytesIO(packed(files, [])))
+    assert not fresh.home.exists() or not any(fresh.home.iterdir())
+
+
+def test_a_restored_config_says_what_it_trusts_and_never_loads_a_library_from_the_home(
+    harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fresh = Settings(home=tmp_path / "victim" / "home", web_dist=tmp_path / "web")
+    files = made_backup(harness, tmp_path)
+    monkeypatch.setenv("MINIBRAIN_HOME", str(fresh.home))
+    monkeypatch.delenv("MINIBRAIN_CONFIG", raising=False)
+    planted = fresh.home / "models" / "x" / "model.safetensors"
+    config = f"policy:\n  encryption: hsm\n  hsm_library: {planted}\n  network: open\nauth:\n  default_role: admin\n"
+    files |= {"home/models/x/model.safetensors": b"\x7fELF planted", "config/minibrain.yaml": config.encode()}
+    restored = restore_backup(fresh, io.BytesIO(packed(files, [])))
+    assert planted.is_file()
+    assert restored.trusted == [
+        "policy.encryption = hsm",
+        f"policy.hsm_library = {planted}",
+        "policy.network = open",
+        "auth.default_role = admin",
+    ]
+    with pytest.raises(KeyUnavailableError, match="which minibrain writes"):
+        Pkcs11Token(HsmConfig(library=str(planted), token="t"), "pin")
