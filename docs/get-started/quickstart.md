@@ -82,19 +82,29 @@ print(reply.choices[0].message.content)
 
 ## If something goes wrong
 
-### The installer prints the start command instead of asking
+### MB-INS-18
+
+The installer prints the start command instead of asking
 
 **Fix:** It had no terminal to ask through, such as in CI: run the command it printed.
 
-### `minibrain: command not found`
+### MB-INS-01
+
+```text
+minibrain: command not found
+```
 
 **Fix:** Open a new terminal, or run the full path the installer printed.
 
-### The setup page did not open
+### MB-INS-19
+
+The setup page did not open
 
 **Fix:** Open the setup link `minibrain serve` printed in the terminal.
 
-### **Train** is greyed out
+### MB-TRAIN-01
+
+**Train** is greyed out
 
 **Fix:** The base is still downloading; its tooltip says so.
 

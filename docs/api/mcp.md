@@ -252,34 +252,58 @@ key. The routes it reaches:
 
 ## Troubleshooting
 
-### `invalid API key`
+### MB-SERVE-01
 
-**Fix:** The key is wrong or revoked: check it, or create another.
+```text
+invalid API key
+API key expired
+```
 
-### `API key expired`
+**Fix:** For `invalid API key`, the key is wrong or revoked: check it, or create another. For `API key expired`, create
+a new key.
 
-**Fix:** Create a new key.
+### MB-MCP-01
 
-### `This API key calls models on /v1 only`
+```text
+This API key calls models on /v1 only
+```
 
 **Fix:** Create a key with **Agents (MCP)** set.
 
-### `… needs a Builder key; a Builder or Admin creates one under API keys`
+### MB-MCP-02
+
+```text
+… needs a Builder key; a Builder or Admin creates one under API keys
+```
 
 **Fix:** The key, or the person who created it, is a Viewer.
 
-### `This API key does not cover …`
+### MB-SERVE-02
+
+```text
+This API key does not cover …
+```
 
 **Fix:** The model is outside the key's **Models**: edit its scope.
 
-### `… needs an API key for all models`
+### MB-MCP-03
+
+```text
+… needs an API key for all models
+```
 
 **Fix:** `add_model` and `list_datasets` need a key on **All models**.
 
-### `… is not on this install; an admin downloads it in Discover`
+### MB-MCP-04
+
+```text
+… is not on this install; an admin downloads it in Discover
+```
 
 **Fix:** An Admin downloads the base in **Discover**.
 
-### Tools are missing
+### MB-MCP-05
+
+Tools are missing
 
 **Fix:** A Viewer key lists only the Viewer tools ([MCP tools](../reference/mcp-tools.md)).

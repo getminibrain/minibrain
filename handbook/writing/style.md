@@ -99,7 +99,7 @@ The one result that tells you it worked.
 ## How it works        (optional, short)
 ## Reference           (tables: option, default, what it does)
 ## Limits              (optional)
-## Troubleshooting     (optional: symptom, then the fix)
+## Troubleshooting     (optional: problems with their IDs, see Troubleshooting)
 ```
 
 - Lead with the task most readers came for. Concepts after tasks, reference tables last.
@@ -131,6 +131,75 @@ A reader sees in seconds whether a page is for them, finds their part and skips 
 - Parallel facts with no bold lead become a table with a label column; a long list of mixed facts is split under
   `###` headings.
 - Headings stop at `###`: "On this page" lists `##` and `###` only.
+
+## Troubleshooting
+
+A problem list is one entry per problem, in the same shape on every page: the Troubleshooting page
+(`docs/operate/troubleshooting.md`), a page's own `## Troubleshooting` and the quickstarts' `## If something goes
+wrong`.
+
+``````
+### MB-INS-04
+
+The setup link is lost, or
+
+```text
+This setup link was used or replaced. Run minibrain admin setup-link on the server for a new one.
+```
+
+**Cause:** The link works once, and a new one voids the old.
+
+**Fix:** `minibrain admin setup-link` ([First admin](../install/first-admin.md#use-the-setup-link)).
+``````
+
+- **The heading is the ID and nothing else.** That makes the ID the anchor, on GitHub and on the site:
+  `…/docs/operate/troubleshooting#mb-ins-04`.
+- **A symptom is a short plain title:** the first paragraph, in the reader's words, with no full stop.
+- **An exact message is a `text` block,** as the terminal, the UI or the API prints it: one message per line, `…` for
+  the part that varies, no quotes or backticks around it. Never a message as a long title.
+- **Give both** when the message needs its place ("From `minibrain gateway`", "HTTP 401", "Under the loss chart") or
+  shows beside a symptom ("No score yet, or").
+- **Then the labelled lines.** `**Cause:**` when the fix does not already say why, any other fact under its own label
+  (`**Shown as:**`, `**Level:**`), and `**Fix:**` last. The fix starts with what to do and links to the page that owns
+  the detail. A script the fix needs follows it, inside the entry.
+- An entry ends at the next heading, so a sentence that belongs to no problem goes above the first entry.
+
+getminibrain.com draws the ID as a chip that links to itself, the message as a mono block and Fix as the marked line,
+keeps IDs out of "On this page" and gives titles and messages a heading's weight in search
+(`src/lib/remarkProblems.ts` and `src/styles/docs.css` there). On GitHub the same Markdown reads as a heading, a code
+block and labelled lines.
+
+### Problem IDs
+
+`MB-<AREA>-<NN>`: the area, then the next free number in it, two digits at least.
+
+| Area | Covers |
+|---|---|
+| `INS` | Installing, upgrading and starting: the installer, the first start, the setup link, the database |
+| `SIGN` | Signing in: passwords, lockouts, links, single sign-on |
+| `MACH` | Machines, workers, gateways and GPUs |
+| `DL` | Downloading and importing models |
+| `TRAIN` | Training runs and datasets |
+| `EVAL` | Scores, graders and the deploy rule |
+| `SERVE` | Deployments, engines and the `/v1` API |
+| `MCP` | Agents over MCP |
+| `AUDIT` | The audit log and its SIEM |
+
+- **Permanent.** Support replies and issues cite an ID, so it never changes and is never reused. Reword, move or
+  extend a problem and keep its ID. Never renumber to tidy the order: a new problem takes the next number, wherever
+  its entry sits on the page.
+- **One problem, one ID.** A page that repeats a problem another page has uses that problem's ID, in its own words for
+  its own place: `MB-MACH-04` is "A machine reads **Offline**" on Troubleshooting and `gpu-01 is offline` on Machine
+  health and Monitoring. Search `docs/` for the message before taking a new number.
+- **The index is the register.** `docs/operate/troubleshooting.md` opens with every ID and its title, one table per
+  area, each ID linked to its entry: on that page, or on the page that owns the problem. A new problem adds its row
+  there in the same commit, whichever page it is on. The next free number is one more than the area's last row.
+- **A row's title** is the problem's title, or its message in backticks, cut with `…` to fit one line: about 70
+  characters.
+- **A problem that can no longer happen** loses its entry and keeps its row, without a link, as "Retired in 0.4: …",
+  so its number is never taken again.
+- **A new area** is a short upper-case code, its table in the index and its row in the table above.
+- In prose, cite a problem as a link: `[MB-INS-04](../operate/troubleshooting.md#mb-ins-04)`.
 
 ## Screenshots
 
