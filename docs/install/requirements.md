@@ -5,8 +5,45 @@ sidebar:
   order: 1
 ---
 
-This page lists what a machine needs before you install minibrain, and the ways to install it. A laptop runs it for
-trying; production runs on Linux machines with NVIDIA GPUs.
+Most people need one answer: will minibrain run on this machine, and how big a model can it use? Start with the
+machine you have; the reference tables below cover the rest.
+
+## Will it run here?
+
+<div class="docs-cards docs-cards-3 docs-fit not-content">
+<div class="docs-card" data-icon="brand-apple"><strong>Apple silicon Mac</strong><b class="docs-fit-size">Up to 8B</b><span>16 GB serves up to 1.7B, 32 GB up to 4B, 64 GB up to 8B. For the Quickstart, trying minibrain and building with small models.</span></div>
+<div class="docs-card" data-icon="device-desktop"><strong>24 GB NVIDIA GPU</strong><b class="docs-fit-size">Up to 8B</b><span>Such as an L4, A10G or RTX 4090. Trains and serves one model at a time; the usual first GPU machine.</span></div>
+<div class="docs-card" data-icon="server"><strong>80 GB NVIDIA GPUs</strong><b class="docs-fit-size">Up to 32B</b><span>32B in FP8, 14B in 16-bit, on an H100 or A100 80 GB. Production: several models, on one or several machines.</span></div>
+</div>
+
+- A machine without a GPU runs minibrain and serves the smallest models, such as 0.6B, slowly; training on it is for
+  trying only.
+- Training needs more memory than serving, and how much depends on the method. **Discover** shows the memory to run
+  and to train each model, and the pools it fits, before anything downloads ([Base
+  models](../build/models.md#browse-the-catalogue)).
+- AMD and Intel GPUs work with their own PyTorch builds and count memory the same way as NVIDIA ([GPUs](#gpus)).
+
+## How much memory a model needs
+
+To serve a model, minibrain counts its weights × 1.2, plus 0.5 GB. Weights take 2 bytes for each parameter in 16-bit.
+On Apple silicon and a CPU, 16-bit weights load in 32-bit, so they count twice.
+
+| Model size | NVIDIA, AMD or Intel GPU | Apple silicon or CPU |
+|---|---|---|
+| 0.6B | About 2 GB | About 3.5 GB |
+| 1.7B | About 4.5 GB | About 9 GB |
+| 4B | About 10 GB | About 20 GB |
+| 8B | About 20 GB | About 39 GB |
+| 14B | About 34 GB | About 68 GB |
+| 32B | About 77 GB, or 39 GB in FP8 | Too large |
+
+- One GPU counts 90% of its memory as usable, and each engine takes a whole GPU unless GPU sharing is on.
+- A Mac's GPU can use about two thirds to three quarters of its memory, the share macOS allows.
+- A model shows as fitting when it needs under 80% of that memory, which leaves room for long requests; up to 100%, it
+  runs with less room.
+- Training plans stay under 85% of the memory of the largest GPU, the unified memory, or RAM on a CPU ([Memory
+  planning](../build/training-recipes.md#memory-planning)). The Deploy dialog shows each pool's fit, such as "Runs ·
+  2.2 of 24 GB".
 
 ## Choose how to install
 
@@ -54,21 +91,6 @@ the CPU.
 - Engines serve with `transformers` unless you add SGLang, vLLM, MLX or llama.cpp.
 
 Builds, devices and engines: [GPUs](gpus.md).
-
-## Memory
-
-A model loads into GPU memory on NVIDIA, AMD and Intel GPUs, into unified memory on Apple silicon, and into RAM
-without a GPU.
-
-| For | minibrain counts |
-|---|---|
-| Serving a model | Its weights × 1.2, plus 0.5 GB. On Apple silicon and a CPU, 16-bit weights load in 32-bit, so they count twice |
-| Training a model | A plan that stays under 85% of the memory of the largest GPU, the unified memory, or RAM on a CPU |
-| One NVIDIA GPU | 90% of its memory as usable; each engine and job takes a whole GPU unless GPU sharing is on |
-
-**Discover** shows the memory to run and to train each model, and the pools it fits, before anything downloads
-([Base models](../build/models.md#browse-the-catalogue)). The Deploy dialog shows each pool's fit, such as
-"Runs · 2.2 of 24 GB". Plans: [Memory planning](../build/training-recipes.md#memory-planning).
 
 ## Disk
 
