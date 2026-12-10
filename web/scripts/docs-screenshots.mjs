@@ -891,6 +891,28 @@ const SCREENS = [
         },
     },
     {
+        name: "qs-train",
+        path: `/models/${BANKING.slug}/train`,
+        async show(page) {
+            await page.getByText("Starts now").waitFor();
+            const submit = page.getByRole("button", { name: /^Train v\d+/ });
+            await ring(submit);
+            return aroundAll(page, [panel(page, "Training"), submit]);
+        },
+    },
+    {
+        name: "qs-connect",
+        path: `/models/${TRAVEL.slug}`,
+        async show(page) {
+            const dialog = await connectDialog(page);
+            await dialog.getByRole("tab", { name: "API" }).waitFor();
+            await ring(dialog.getByRole("button", { name: "Create a key" }));
+            const whole = await aroundDialog(page, dialog);
+            const code = await boxOf(dialog.locator("pre"));
+            return { ...whole, height: code.y + code.height + 18 - whole.y };
+        },
+    },
+    {
         name: "deploy",
         path: `/models/${BANKING.slug}`,
         async show(page) {
@@ -975,11 +997,15 @@ async function servedAs(context, base) {
         if (headers.referer) {
             headers.referer = headers.referer.replace(SHOWN_ORIGIN, base);
         }
-        const response = await route.fetch({
-            url: request.url().replace(SHOWN_ORIGIN, base),
-            headers,
-        });
-        await route.fulfill({ response });
+        try {
+            const response = await route.fetch({
+                url: request.url().replace(SHOWN_ORIGIN, base),
+                headers,
+            });
+            await route.fulfill({ response });
+        } catch (error) {
+            if (!String(error).includes("disposed")) throw error;
+        }
     });
 }
 

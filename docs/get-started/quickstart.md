@@ -32,6 +32,9 @@ laptop. Needs Linux or a Mac with Apple silicon, and internet access for the dow
 5. Click **Train**, keep the **Balanced** preset, and click **Train v1**. It trains and scores in about 6 minutes on
    an Apple silicon Mac.
 
+   <img class="dark:sl-hidden" src="../assets/screenshots/qs-train-light.webp" alt="The Train page's Training panel with the Balanced preset picked, and Train ringed">
+   <img class="light:sl-hidden" src="../assets/screenshots/qs-train-dark.webp" alt="The Train page's Training panel with the Balanced preset picked, and Train ringed">
+
 6. Read the result. v1 is scored on the same held-out rows as v0:
 
    <img class="dark:sl-hidden" src="../assets/screenshots/version-headline-light.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
@@ -39,8 +42,14 @@ laptop. Needs Linux or a Mac with Apple silicon, and internet access for the dow
 
 7. Click **Deploy**, then **Deploy v1**. The status under the model's name reads **Deployed v1 on local**.
 
+   <img class="dark:sl-hidden" src="../assets/screenshots/deploy-light.webp" alt="The Deploy dialog: version v1, the automatic pool and one replica, with Deploy v1 ringed">
+   <img class="light:sl-hidden" src="../assets/screenshots/deploy-dark.webp" alt="The Deploy dialog: version v1, the automatic pool and one replica, with Deploy v1 ringed">
+
 8. Click **Use › Connect**, then **Create a key**, and run the call from the **API** tab. The answer is one of the 5
    intents, such as `lost_luggage`.
+
+   <img class="dark:sl-hidden" src="../assets/screenshots/qs-connect-light.webp" alt="The Connect dialog with Create a key ringed, the base URL and model, and the call as curl">
+   <img class="light:sl-hidden" src="../assets/screenshots/qs-connect-dark.webp" alt="The Connect dialog with Create a key ringed, the base URL and model, and the call as curl">
 
 </div>
 
