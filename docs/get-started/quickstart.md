@@ -1,11 +1,11 @@
 ---
 title: Quickstart
-description: Install minibrain, add the demo model, train a version that beats its baseline and call it, in 15 minutes.
+description: Install minibrain, add the demo model, train a version that beats its baseline and call it, in 10 minutes.
 sidebar:
   order: 2
 ---
 
-From an empty machine to a trained model that beats its baseline and answers over the API, in about 15 minutes on a
+From an empty machine to a trained model that beats its baseline and answers over the API, in about 10 minutes on a
 laptop. Needs Linux or a Mac with Apple silicon, and internet access for the downloads.
 
 <div class="docs-flow">
