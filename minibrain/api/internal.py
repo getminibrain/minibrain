@@ -19,7 +19,7 @@ from minibrain.api.bases import BaseWeights, LiveBases, live
 from minibrain.api.bases import base_file as file_of
 from minibrain.api.bases import base_weights as weights_of
 from minibrain.api.deps import LocalNodeDep, MetricsDep, QueueDep, SessionDep, SettingsDep, StoreDep
-from minibrain.api.internal_gateway import placed_here
+from minibrain.api.internal_gateway import EngineAddress, placed_here
 from minibrain.api.machine_release import refuse_other_release, reported_release, same_release
 from minibrain.api.problems import shared_warning
 from minibrain.api.uploads import store_body
@@ -239,7 +239,7 @@ class EngineFailureBody(pydantic.BaseModel):
     base_model: str
     pool: str
     host: str
-    url: str
+    url: EngineAddress
     reason: str
     error: str
     exit_code: int | None = None

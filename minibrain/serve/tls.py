@@ -52,6 +52,35 @@ def stays_plain(url: str) -> bool:
     return loopback_host(host_of(url))
 
 
+def unroutable_host(host: str) -> bool:
+    try:
+        found = ipaddress.ip_address(host.split("%", 1)[0])
+    except ValueError:
+        return False
+    mapped = found.ipv4_mapped if isinstance(found, ipaddress.IPv6Address) else None
+    checked = mapped or found
+    if checked.is_loopback:
+        return False
+    return checked.is_unspecified or checked.is_link_local or checked.is_multicast or checked.is_reserved
+
+
+def address_problem(url: str) -> str | None:
+    if not url.isprintable() or " " in url:
+        return "an engine address takes printable characters and no spaces"
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError:
+        return f"{url} is not an address"
+    if parts.scheme not in ("http", HTTPS) or not parts.hostname:
+        return "an engine address is http:// or https://, a host and a port"
+    if "@" in parts.netloc or parts.path not in ("", "/") or parts.query or parts.fragment or url.endswith(("?", "#")):
+        return "an engine address is a host and a port only, with no user, path, query or fragment"
+    if unroutable_host(parts.hostname) or port == 0:
+        return f"{parts.hostname} is not an address gateways can reach an engine at"
+    return None
+
+
 def secure(url: str) -> bool:
     return urlsplit(url).scheme == HTTPS
 

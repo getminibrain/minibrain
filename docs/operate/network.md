@@ -33,7 +33,9 @@ are, and what minibrain sends outside your network.
   coordinator signs; they never hold bucket keys.
 - The worker socket passes an engine only its own state, weights, adapters and certificate. A path with `.`, `..` or
   `%` is refused.
-- Gateways reach engines at the worker's `--advertise` address, one port per engine from `--engine-ports`.
+- Gateways reach engines at the worker's `--advertise` address, one port per engine from `--engine-ports`. An engine
+  address is `http://` or `https://`, a host and a port, nothing more: the coordinator refuses one with a user, path,
+  query or fragment, or on an unspecified, link-local, multicast or reserved IP address (422), and gateways skip it.
 - `minibrain serve` listens on `127.0.0.1:8000` unless `--host` or `--port` say otherwise. Its gateway answers there:
   `/v1` itself, everything else passed to the coordinator, which listens on a free port on `127.0.0.1` only.
 

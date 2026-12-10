@@ -18,7 +18,7 @@ from minibrain.models.hardware import LOCAL_POOL
 from minibrain.releases import refusal
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, OutputFormatError
 from minibrain.serve.sampling import UnsupportedParameterError
-from minibrain.serve.tls import EngineTrust, TrustedClient, untrusted_reason
+from minibrain.serve.tls import EngineTrust, TrustedClient, address_problem, untrusted_reason
 from minibrain.telemetry.trace import forwarded
 from minibrain.worker import HttpClient
 
@@ -195,8 +195,12 @@ class EngineBackend:
         self.trust = trust
         return trust
 
+    def reachable(self) -> dict[str, list[dict[str, str]]]:
+        found = self.engines().items()
+        return {base: [entry for entry in entries if address_problem(entry["url"]) is None] for base, entries in found}
+
     def replicas(self, base: str, pool: str | None = None) -> list[dict[str, str]]:
-        found = self.engines().get(base, [])
+        found = self.reachable().get(base, [])
         return found if pool is None else [entry for entry in found if in_pool(entry, pool)]
 
     def usable(self, base: str, pool: str | None, trust: EngineTrust) -> list[dict[str, str]]:
@@ -350,7 +354,7 @@ class EngineBackend:
             raise stalled(base) from error
 
     def drain(self, url: str, pool: str, routes: list[str], adapters: list[str]) -> dict[str, Any]:
-        known = {entry["url"] for entries in self.engines().values() for entry in entries}
+        known = {entry["url"] for entries in self.reachable().values() for entry in entries}
         if url not in known:
             raise LookupError(f"no engine of this gateway's configuration listens at {url}")
         self.refresh()
@@ -365,7 +369,7 @@ class EngineBackend:
 
     def check_all(self) -> None:
         trust = self.refresh()
-        pools = {entry["url"]: pool_of(entry) for entries in self.engines().values() for entry in entries}
+        pools = {entry["url"]: pool_of(entry) for entries in self.reachable().values() for entry in entries}
         for url in sorted(pools):
             self.balancer.mark(url, "down" if trust.refuses(url) else self.check(url, pools[url]))
 

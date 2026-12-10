@@ -4,7 +4,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -42,6 +42,7 @@ from minibrain.registry.files import ArtifactKind
 from minibrain.registry.models import Artifact, Version
 from minibrain.retrieval.service import Plan, access_of, hit_dict
 from minibrain.serve.engine_output import LOG_LIMIT, TAIL_LINES
+from minibrain.serve.tls import address_problem
 
 MAX_WAIT_SECONDS = 30.0
 ENGINE_EXTRAS = {"error", "code", "metrics", "tail", "log"}
@@ -124,10 +125,20 @@ class FeedbackStored(BaseModel):
     id: int
 
 
+def reachable_address(url: str) -> str:
+    problem = address_problem(url)
+    if problem is not None:
+        raise ValueError(problem)
+    return url
+
+
+EngineAddress = Annotated[str, StringConstraints(max_length=300), AfterValidator(reachable_address)]
+
+
 class EngineBody(BaseModel):
     id: str
     host: str
-    url: str
+    url: EngineAddress
     base_model: str
     engine: str
     state: str
@@ -151,7 +162,7 @@ class CertificateBody(BaseModel):
     id: str = Field(max_length=64)
     host: str = Field(max_length=253)
     pool: str = LOCAL_POOL
-    url: str = Field(max_length=300)
+    url: EngineAddress
     csr: str = Field(max_length=4096)
 
 
