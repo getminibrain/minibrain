@@ -14,7 +14,7 @@ from minibrain.base_models import BaseModelSpec, base_model
 from minibrain.gateway.config import GatewayConfig, Route
 from minibrain.gateway.errors import OpenAIError, Unavailable, invalid
 from minibrain.gateway.grounding import NOT_COVERED, Grounding
-from minibrain.gateway.safety import SafetyPlan, SafetyUnavailableError, Verdict, judged
+from minibrain.gateway.safety import SafetyPlan, SafetyUnavailableError, Verdict, guarded_problem, judged
 from minibrain.gateway.schema import ChatCompletionRequest, Message, TextCompletionRequest
 from minibrain.ml.completion import Completion, Piece
 from minibrain.models.health import base_changed
@@ -377,6 +377,9 @@ def plan(
     use = tool_use_of(body)
     refuse_tools(route, base, use)
     conversation = plain(body.messages)
+    problem = guarded_problem(conversation) if safety is not None else None
+    if problem is not None:
+        raise invalid("messages", problem)
     request = CompletionRequest(
         base=base,
         messages=route_messages(route, conversation),

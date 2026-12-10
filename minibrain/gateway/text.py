@@ -8,7 +8,7 @@ from minibrain.base_models import BaseModelSpec
 from minibrain.gateway.chat import ChatPlan, Finished, events_sse, sampling_of, usage, usage_endings
 from minibrain.gateway.config import Route
 from minibrain.gateway.errors import invalid
-from minibrain.gateway.safety import SafetyPlan, Verdict
+from minibrain.gateway.safety import NOTHING_TO_CHECK, SafetyPlan, Verdict
 from minibrain.gateway.schema import TextCompletionRequest
 from minibrain.ml.completion import Completion, Piece
 from minibrain.serve.backend import AdapterRef, CompletionRequest, Event
@@ -59,6 +59,8 @@ def text_plan(
 ) -> ChatPlan:
     refuse_unsupported(body)
     prompt = prompt_of(body.prompt)
+    if safety is not None and not prompt.strip():
+        raise invalid(PROMPT, NOTHING_TO_CHECK)
     request = CompletionRequest(
         base=base,
         messages=[],

@@ -111,7 +111,7 @@ def test_each_guard_gets_its_own_prompt() -> None:
     ]
     [(_, plain)] = guard_calls(LLAMA_GUARD, conversation, None)
     assert plain.messages == [
-        {"role": "user", "content": "Hi\n\nBomb?"},
+        {"role": "user", "content": "Be kind.\n\nHi\n\nBomb?"},
         {"role": "assistant", "content": "No."},
         {"role": "user", "content": "Tool result: 42"},
     ]

@@ -116,6 +116,11 @@ class GuardCall:
     reasoning: str | None = None
 
 
+GUARDED_LAST = ("user", "tool")
+LAST_TURN = "A call a safety model checks ends with a user or tool message, so the safety model reads what is answered."
+NOTHING_TO_CHECK = "A call a safety model checks needs text in its messages for the safety model to read."
+
+
 def turns(conversation: list[dict[str, Any]]) -> list[dict[str, str]]:
     found: list[dict[str, str]] = []
     for message in conversation:
@@ -123,7 +128,9 @@ def turns(conversation: list[dict[str, Any]]) -> list[dict[str, str]]:
         text = str(message.get("content") or "")
         if role == "tool":
             role, text = "user", f"Tool result: {text}"
-        if role not in ("user", "assistant") or not text:
+        if role == "system":
+            role = "user"
+        if role not in ("user", "assistant") or not text.strip():
             continue
         if found and found[-1]["role"] == role:
             found[-1] = {"role": role, "content": f"{found[-1]['content']}\n\n{text}"}
@@ -132,6 +139,12 @@ def turns(conversation: list[dict[str, Any]]) -> list[dict[str, str]]:
     while found and found[0]["role"] != "user":
         found.pop(0)
     return found
+
+
+def guarded_problem(conversation: list[dict[str, Any]]) -> str | None:
+    if not conversation or conversation[-1].get("role") not in GUARDED_LAST:
+        return LAST_TURN
+    return None if checked(conversation, None) else NOTHING_TO_CHECK
 
 
 def checked(conversation: list[dict[str, Any]], answer: str | None) -> list[dict[str, str]]:

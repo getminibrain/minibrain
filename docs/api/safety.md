@@ -73,6 +73,15 @@ A blocked call:
 
 A request can add the answer check to a configured safety model, but cannot change or turn it off.
 
+## What the safety model reads
+
+- The request's user, system and developer messages, and the assistant answers before the last user message. System
+  and developer text is read as part of the user's turn; a tool message is read as "Tool result: …".
+- A call a safety model checks ends with a user or tool message. One that ends with an assistant, system or developer
+  message answers 400 (`param: messages`) without reaching any model.
+- A call with no text to check, only blank messages or a blank `prompt` on `/v1/completions`, answers 400.
+- With `answers: true`, the answer is read after the conversation, as the assistant's turn.
+
 ## Response
 
 | Field | Holds |
@@ -122,6 +131,7 @@ actor, the stage, the categories and the response ID, never the content ([Audit 
 | Status | When | Do |
 |---|---|---|
 | 400 | `safety.model` names another model than the one configured, or one that is not a safety model on the install (`param: safety.model`) | Leave `safety.model` out, or name a safety model |
+| 400 | A checked call does not end with a user or tool message, or has no text to check (`param: messages` or `prompt`) | End with the user's message; send text |
 | 503 | The safety model cannot check the call, or answers without a verdict minibrain can read (such as one cut off by its token limit); the call is not answered unchecked | Retry; check the safety model's engine |
 
 Key, model, size and capacity errors are the same on every endpoint ([Errors](overview.md#errors)).
