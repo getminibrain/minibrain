@@ -44,7 +44,7 @@ the detail.
 
 ### The first start stops with a reason about the admin email or password
 
-**Cause:** `MINIBRAIN_ADMIN_PASSWORD_FILE` is missing or unreadable, the password is under 12 characters, or the email is malformed.
+**Cause:** `MINIBRAIN_ADMIN_PASSWORD_FILE` is missing or unreadable, the password is under 12 characters or too common, or the email is malformed.
 
 **Fix:** Fix it and start again ([First admin](../install/first-admin.md#create-the-admin-from-the-environment)).
 

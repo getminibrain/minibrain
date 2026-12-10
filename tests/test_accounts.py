@@ -24,7 +24,15 @@ from minibrain.auth.first_run import (
     prepare,
     setup_pending,
 )
-from minibrain.auth.passwords import hash_password, verify_password
+from minibrain.auth.passwords import (
+    MIN_LENGTH,
+    TOO_COMMON,
+    PasswordError,
+    check_strength,
+    common_passwords,
+    hash_password,
+    verify_password,
+)
 from minibrain.auth.throttle import ADDRESS_LIMIT, LOCK_AFTER, LOCK_LIFETIME
 from minibrain.registry.db import make_sessions, migrate
 from minibrain.registry.models import ApiKey, AuditEvent, LoginSession, Setting, SignInAttempt, User, now
@@ -225,6 +233,38 @@ def test_setup_checks_the_password_and_email(install: Install) -> None:
     assert install.client.post("/api/auth/setup", json=body).status_code == 422
     with install.sessions() as session:
         assert session.scalars(select(User)).all() == []
+
+
+@pytest.mark.parametrize("password", ["password1234", "QWERTYQWERTY", "１q2w3e4r5t6y", "iloveyou1234"])
+def test_a_common_password_is_refused_whatever_its_case_or_width(password: str) -> None:
+    with pytest.raises(PasswordError, match=TOO_COMMON):
+        check_strength(password)
+
+
+def test_the_bundled_list_is_ten_thousand_passwords_long_enough_to_pass_the_length_rule() -> None:
+    listed = common_passwords()
+    assert len(listed) == 10_000
+    assert all(len(word) >= MIN_LENGTH and word == word.casefold() for word in listed)
+    check_strength(PASSWORD)
+
+
+def test_setup_and_a_reset_link_refuse_a_common_password(install: Install) -> None:
+    token = install.setup_token()
+    common = install.client.post("/api/auth/setup", json={"token": token, "email": ADMIN, "password": "Password1234"})
+    assert common.status_code == 422 and common.json()["detail"] == TOO_COMMON
+    admin = set_up(install)
+    link = invite(admin, "bea@example.com")
+    reset = link["path"].split("#token=", 1)[1]
+    refused = install.browser().post("/api/auth/reset", json={"token": reset, "password": "qwertyqwerty"})
+    assert refused.status_code == 422 and refused.json()["detail"] == TOO_COMMON
+    redeem(install, link)
+
+
+def test_a_common_password_is_refused_on_the_command_line(
+    home: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with pytest.raises(SystemExit, match="too common"):
+        run_cli(monkeypatch, "admin", "create", "--email", ADMIN, "--password-stdin", stdin="password1234\n")
 
 
 def test_state_changing_calls_need_the_csrf_token(install: Install) -> None:

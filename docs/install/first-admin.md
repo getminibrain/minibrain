@@ -32,7 +32,7 @@ On the first start with no admin, minibrain prints a one-time setup link once it
 <img class="dark:sl-hidden" src="../assets/screenshots/setup-light.webp" alt="The setup card under the minibrain logo: Welcome, Create the admin account to get started, with Email, Password of at least 12 characters, Password again and the Create admin account button marked">
 <img class="light:sl-hidden" src="../assets/screenshots/setup-dark.webp" alt="The setup card under the minibrain logo: Welcome, Create the admin account to get started, with Email, Password of at least 12 characters, Password again and the Create admin account button marked">
 
-2. Enter an email, and a password of at least 12 characters twice.
+2. Enter an email, and a password of at least 12 characters twice. A [common password](../operate/accounts.md#passwords) is refused.
 3. Click **Create admin account**.
 
 You are signed in as the first Admin.
@@ -94,7 +94,7 @@ secrets:
 On Kubernetes, the chart's `admin.email` and `admin.existingSecret` do the same ([Kubernetes](kubernetes.md#install)).
 
 - Both are read on the first start only, and ignored once an admin exists.
-- A missing or unreadable file, a password under 12 characters or a malformed email stops the start with the reason.
+- A missing or unreadable file, a password under 12 characters or on the common-password list, or a malformed email stops the start with the reason.
 - `MINIBRAIN_ADMIN_PASSWORD`, with the password itself, also works but logs a warning: environment variables show in
   `docker inspect` and process listings.
 
