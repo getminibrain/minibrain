@@ -12,42 +12,14 @@ examples for `admin`, `run`, `backup` and `restore`. Output is plain text when p
 
 ## Common tasks
 
-**Start minibrain on one machine.** The coordinator, the gateway and a worker, at `http://127.0.0.1:8000`:
-
-```sh
-minibrain serve
-```
-
-**Check whether a machine fits**, and how big a model it can serve, before or after you install:
-
-```sh
-minibrain check
-```
-
-**Add a GPU machine** to the pool `gpu-a10`, with the join token from **Infrastructure › Machines › Add machine**:
-
-```sh
-MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.example.com --pool gpu-a10
-```
-
-**Lost the first admin's setup link?** Print a new one on the coordinator's machine; `minibrain admin reset-password`
-resets a password:
-
-```sh
-minibrain admin setup-link
-```
-
-**Back up** to one archive while minibrain runs; `minibrain restore` puts it back into an empty install:
-
-```sh
-minibrain backup --output /backups/minibrain.tar.gz
-```
-
-**Score and train a model from CI**, failing the build when it misses its target:
-
-```sh
-MINIBRAIN_URL=https://minibrain.example.com minibrain run models/support-triage/model.yaml
-```
+| To | Run |
+|---|---|
+| Start everything on one machine, at `http://127.0.0.1:8000` | [`minibrain serve`](#minibrain-serve) |
+| Check whether a machine fits and how big a model it can serve | [`minibrain check`](#minibrain-check) |
+| Add a GPU machine to a pool, with the join token from **Infrastructure › Machines › Add machine** in `MINIBRAIN_JOIN_TOKEN` | [`minibrain worker --pool gpu-a10 --coordinator URL`](#minibrain-worker) |
+| Print a new setup link for the first admin, on the coordinator's machine | [`minibrain admin setup-link`](#minibrain-admin) |
+| Back up to one archive while minibrain runs; `minibrain restore` puts it back | [`minibrain backup --output FILE`](#minibrain-backup) |
+| Score and train a model from CI, failing the build when it misses its target | [`minibrain run model.yaml`](#minibrain-run) |
 
 ## Commands by group
 
@@ -601,7 +573,7 @@ minibrain backup --output /backups/minibrain.tar.gz
 
 ```text
 minibrain v0.1.2 · backup · home /home/me/.minibrain
-Backed up minibrain 0.1.2 (schema 0071, SQLite): 1 files, 1.1 MB, to /backups/minibrain.tar.gz
+Backed up minibrain 0.1.2 (schema 0071, SQLite): 1 file, 1.1 MB, to /backups/minibrain.tar.gz
 The master key is not in the archive: it is /home/me/.minibrain/keys/master.key, and a restore needs it.
 ```
 
@@ -642,7 +614,7 @@ minibrain restore /backups/minibrain.tar.gz
 
 ```text
 minibrain v0.1.2 · restore · home /home/me/.minibrain
-Restored the backup of minibrain 0.1.2 from 2026-12-10T16:33:29+00:00 (schema 0071, SQLite): 1 files into /home/me/.minibrain
+Restored the backup of minibrain 0.1.2 from 2026-12-10T16:33:29+00:00 (schema 0071, SQLite): 1 file into /home/me/.minibrain
 Audit chain verified: no sealed events. 3 newer events are not sealed yet.
 Secrets: 3 stored, 3 open with the master key
 Start the coordinator with minibrain serve; minibrain keys status checks every file.
