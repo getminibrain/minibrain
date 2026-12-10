@@ -8,7 +8,7 @@ from sqlalchemy import select
 from minibrain.artifacts import Packing
 from minibrain.auth.roles import Role
 from minibrain.registry.files import ArtifactKind, register
-from minibrain.registry.models import AuditEvent
+from minibrain.registry.models import Artifact, AuditEvent
 from tests.conftest import Harness
 
 OUTSIDE = "not-for-the-web.txt"
@@ -58,7 +58,9 @@ def test_a_download_keeps_its_name_inside_its_header(harness: Harness) -> None:
     for name, plain in NAMES.items():
         stored = store.put_stream(io.BytesIO(name.encode()))
         with harness.sessions() as session:
-            register(session, stored.id, ArtifactKind.SOURCE, Packing.FILE, name, stored.size)
+            session.add(
+                Artifact(id=stored.id, kind=ArtifactKind.SOURCE, packing=Packing.FILE, name=name, size=stored.size)
+            )
             session.commit()
         reply = builder.get(f"/api/artifacts/{stored.id}")
         assert reply.status_code == 200, name
