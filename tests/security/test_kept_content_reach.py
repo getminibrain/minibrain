@@ -27,6 +27,9 @@ def test_a_viewer_never_reads_kept_inputs_and_answers(harness: Harness) -> None:
     rating = {"rating": "down", "input": "?", "response_id": request["response_id"]}
     refused = viewer.post(f"/api/models/{SLUG}/feedback", json=rating)
     assert refused.status_code == 422 and KEPT_ANSWER not in refused.text
+    for blank in ("", "   ", "\n\t"):
+        empty = viewer.post(f"/api/models/{SLUG}/feedback", json=rating | {"output": blank})
+        assert empty.status_code == 422 and KEPT_ANSWER not in empty.text
     assert feedback_count(harness) == 0
     sent = viewer.post(f"/api/models/{SLUG}/feedback", json=rating | {"output": "my answer"})
     assert sent.status_code == 201 and sent.json()["output"] == "my answer"

@@ -417,7 +417,7 @@ def assign_feedback(feedback_id: int, body: AssignRequest, session: SessionDep) 
 )
 def playground_feedback(name: str, body: PlaygroundFeedback, session: SessionDep) -> FeedbackInfo:
     model = get_model(session, name)
-    if body.output is None and body.response_id and not reads_kept(session, model.id):
+    if store.cleaned(body.output) is None and body.response_id and not reads_kept(session, model.id):
         raise HTTPException(status_code=422, detail=ANSWER_NEEDED)
     submission = Submission(
         model_id=model.id,
