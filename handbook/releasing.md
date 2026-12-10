@@ -172,6 +172,50 @@ images' `org.opencontainers.image.source` label links the package to this reposi
 still private: an anonymous pull of `ghcr.io/getminibrain/minibrain` was refused, so step 7 fails on the images until
 this is done.
 
+## Release gates
+
+Most tests use fake engines and jobs, so the installs customers use are checked by eight gates, one script each in
+[`scripts/gates/`](../scripts/gates). Each follows the published install and security docs, asserts real outcomes
+(HTTP statuses, a `/v1` answer, a pod Ready, a signed-in role), writes its full output to
+`.gates/logs/<gate>.log`, prints one line (`PASS <gate>` or `FAIL <gate>: <reason>`), exits non-zero on failure and
+removes what it created, even when it fails.
+
+| Gate | Checks |
+|---|---|
+| `smoke` | The wheel in a fresh virtualenv, as [Python and uv](../docs/install/python.md) says: `scripts/release_smoke.py --no-train` (admin from the setup link, demo base, scoring, deploy, `/v1`, backup and restore, stop in 15 s) |
+| `installer` | `install.sh` in an `ubuntu:24.04` container, from a local release folder (`MINIBRAIN_RELEASE_BASE`) with a `SHA256SUMS`: checks the wheel, installs it with uv, then the smoke against the installed `minibrain` |
+| `docker` | The CPU image run as [Docker](../docs/install/docker.md) says: healthy, `/healthz`, `/readyz`, 401 without a key, admin from the setup link in `docker logs`, the smoke inside the container, `docker stop` exits 0 within 30 s, data survives a restart |
+| `compose` | `compose.yaml` (one container), then `deploy/compose/compose.yaml` with Postgres: healthy services, tables in Postgres, the worker's join approved and online in `gpu`, `/v1/models` through the gateway with a key, and through a coordinator restart. The GPU reservation is dropped by an override file |
+| `helm` | The chart on a kind cluster: coordinator and two gateways Ready, setup link by `kubectl exec`, worker approved and online, `/v1/models` through the gateway Service, coordinator pod replaced |
+| `two-machines` | A coordinator and a worker in separate containers: join approval, the demo model scored, deployed on the worker's pool, `/v1` answering, the engine on the worker over TLS (not trusted by system CAs, no plain HTTP) |
+| `sso` | Keycloak as the OIDC provider and a Playwright sign-in ([`web/gates/sso.spec.ts`](../web/gates/sso.spec.ts)): groups map to Admin, Builder and no role; a wrong password signs nobody in |
+| `hsm` | SoftHSM2 as the PKCS#11 provider: switch, test, rotate, `keys encrypt-existing`, restart, every file reads back |
+
+Run them from a checkout (Docker, uv and pnpm for most; `kind`, `kubectl` and `helm` for `helm`; `softhsm2-util`
+for `hsm`; `jq` and `curl` everywhere). The runner runs them one at a time, all by default, and builds the wheel and
+the image once:
+
+```sh
+scripts/gates/run.sh
+scripts/gates/run.sh smoke hsm
+```
+
+Heavy gates (the model download and CPU scoring) take 5 to 10 minutes each. Environment: `GATES_KEEP=1` leaves
+containers and files in place for a look, `GATES_WHEEL_PREBUILT=1` reuses `.gates/wheel` instead of building, and
+`GATES_IMAGE` names the image (`minibrain-gate:cpu`). The Hugging Face cache is `.gates/cache/hf`.
+
+[`gates.yml`](../.github/workflows/gates.yml) runs each gate as its own job on `ubuntu-24.04`: nightly on `main`, by
+**Run workflow**, and as the **Gates** job of `release.yml`. Caches: uv, pnpm, Hugging Face downloads, Docker layers
+(a local buildx cache) and Playwright. A failed job uploads its logs as the artifact `gate-logs-<gate>`. A release
+publishes only when the gates passed: the **Gates passed** job needs either the Gates job to succeed or a successful
+`gates.yml` run on the same commit (the nightly run counts), and the image tags, GitHub Release and PyPI jobs need it.
+A dry run runs the gates too.
+
+Stays manual: GPUs (CUDA image, kernels, the LoRA training smoke, `--gpus`), Microsoft Entra, Okta, AWS KMS, Vault,
+Windows, `install.sh --docker` against the published image, and cosign verification of a published release
+([Verify a release](../docs/install/verify-release.md)). The gates run on CPU: the smoke's stop limit is 30 s in
+containers, where the general-ability job competes for the CPU.
+
 ## Pre-release and stable
 
 | Where | Pre-release (`0.3.0rc1`) | Stable (`0.3.0`) |
@@ -255,6 +299,8 @@ step 1).
 | Job | Does | Token permissions |
 |---|---|---|
 | Version | Reads `version` from `pyproject.toml`; on a tag push, fails unless the tag is `v<version>`. A version with `a`, `b`, `rc` or `.dev` is a pre-release. Runs `scripts.release check` ([One version everywhere](#one-version-everywhere)), so a stable version without its changelog entry stops here, then for a stable version runs `release_notes.py check` on the full history (step 1). Looks for a successful CI run of this commit (`push` event) | `contents: read`, `actions: read` |
+| Gates | [`gates.yml`](../.github/workflows/gates.yml) ([Release gates](#release-gates)); skipped when a gates run already passed on this commit | `contents: read` |
+| Gates passed | Fails the release unless Gates succeeded or was skipped for that reason. Image tags, GitHub Release and PyPI wait for it | none |
 | Package | [`ci.yml`](../.github/workflows/ci.yml) with `part: package`: the third-party notices, then the wheel, the sdist and the SBOMs. Fails when the notices cannot be written | `contents: read` |
 | CI | [`ci.yml`](../.github/workflows/ci.yml) with `part: checks`: Python checks on 3.12 and 3.13 and the web checks. `skip-tests` when the commit already passed CI; the lint, types and web build still run | `contents: read` |
 | Image (4) | `cpu` and `cuda`, each on an amd64 (`ubuntu-24.04`) and an arm64 (`ubuntu-24.04-arm`) runner, started by Package so they build while CI runs. Installs that wheel; on a tag push, pushes the image by digest, untagged. Then loads the same build (all cached) into Docker, writes its SBOM with syft and scans it with grype, and fails on a fixable high or critical finding ([Vulnerability checks](#vulnerability-checks)). A failed scan leaves the pushed digest untagged | `contents: read`, `packages: write` |
