@@ -143,6 +143,7 @@ function DemoDataDialog({
     const can = useCan();
     const demos = useDemoData();
     const base = useDemoBase();
+    const baseLoading = useCatalog().isPending;
     const [pick, setPick] = useState<DemoPick>(start);
     const list = demos.data ?? [];
     const hasLarge = list.some((demo) => demo.large);
@@ -152,6 +153,7 @@ function DemoDataDialog({
     const set = (key: keyof DemoPick) => (checked: boolean | "indeterminate") =>
         setPick((current) => ({ ...current, [key]: checked === true }));
     const nothing = !chosen.datasets && !chosen.large && !chosen.model;
+    const waiting = chosen.model && base === null && baseLoading;
     return (
         <Dialog
             open={open}
@@ -222,7 +224,7 @@ function DemoDataDialog({
                     </Button>
                     <Button
                         loading={add.isPending}
-                        disabled={nothing}
+                        disabled={nothing || waiting}
                         onClick={() =>
                             add.mutate({
                                 ...chosen,
