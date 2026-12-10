@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-The terms minibrain uses, in the order you meet them. Each links to the page that covers it.
+This page defines the terms minibrain uses, in the order you meet them. Each links to the page that covers it.
 
 ## What goes into a model
 
@@ -42,8 +42,8 @@ The terms minibrain uses, in the order you meet them. Each links to the page tha
 | [Job](../reference/jobs.md) | Work minibrain runs for you, such as a download, a training run or scoring, with its logs on **Jobs** |
 | [Pool](../install/machines.md#pools) | A named group of machines that trains and serves. `local` is the machine `minibrain serve` runs on |
 | [Coordinator](../reference/architecture.md#processes) | The process that owns the database, jobs and settings, and serves the UI and the API |
-| [Gateway](../reference/how-serving-works.md#the-request-path) | Checks the API key of each `/v1` request and routes it to an engine |
-| [Worker](../install/machines.md#what-runs-on-the-machine) | Runs jobs on its machine and starts engines for the models deployed to its pool. Other machines join with `minibrain worker` |
+| [Gateway](../reference/how-serving-works.md#the-request-path) | The process that checks the API key of each `/v1` request and routes it to an engine |
+| [Worker](../install/machines.md#what-runs-on-the-machine) | The process that runs jobs on its machine and starts engines for the models deployed to its pool. Other machines join with `minibrain worker` |
 | [Engine](../reference/how-serving-works.md#engines) | The process that runs one base model, with its versions' adapters loaded, and answers requests |
 
 `minibrain serve` runs a coordinator, a gateway and a worker together on one machine.

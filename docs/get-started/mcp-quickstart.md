@@ -5,8 +5,10 @@ sidebar:
   order: 3
 ---
 
-An agent drives minibrain through its MCP server: here it adds, trains, deploys and calls a model on the demo data.
-Needs Linux or a Mac with Apple silicon, internet access for the downloads, and an agent that speaks MCP, such as
+MCP, the Model Context Protocol, lets an agent call minibrain's tools. Here an agent adds, trains, deploys and calls
+a model on the demo data.
+
+Needs: Linux or a Mac with Apple silicon, internet access for the downloads, and an agent that speaks MCP, such as
 Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Codex CLI, Gemini CLI, Zed or Goose.
 
 ## 1. Install and start
@@ -21,12 +23,12 @@ Open the setup link the terminal prints, enter an email and a password of at lea
 
 ## 2. Add the demo data and its base
 
-Agents never download a base: a download accepts the base's licence for the whole install, which is an admin's call.
+Agents never download a base: a download accepts the base's licence for the whole install, which is an Admin's call.
 
 1. On **Home**, click **Add demo data**, keep **Sources and datasets** ticked and click **Add demo data**. The dataset
    **Demo travel intents** is now under **Data**.
 2. Open **Discover**, find **Qwen3 0.6B** and click **Download**. Tick its licence, Apache 2.0, and click
-   **Download**. The row reads **Downloaded** when it is here.
+   **Download**. The row reads **Downloaded** once the download ends.
 
 ## 3. Create a key for the agent
 
@@ -70,7 +72,7 @@ Ask one at a time:
 | Ask the model: my suitcase did not arrive. | `call_model` | An intent, such as `lost_luggage` |
 | Undeploy it. | `undeploy_model` | Calls to `travel-intents` stop; versions, scores and data stay |
 
-Every change the agent makes is in **Settings › Audit log**, under your name and the key, through MCP.
+Every change the agent makes is in **Settings › Audit log** under your name, with the key and "MCP" in its details.
 
 ## Next
 

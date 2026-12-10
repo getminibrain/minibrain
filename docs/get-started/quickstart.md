@@ -5,8 +5,9 @@ sidebar:
   order: 2
 ---
 
-Three steps from an empty machine to an answer over the API, with no training. Needs Linux or a Mac with Apple
-silicon, and internet access for the downloads.
+This quickstart takes three steps from an empty machine to an answer over the API, with no training.
+
+Needs: Linux or a Mac with Apple silicon, and internet access for the downloads.
 
 ## 1. Install and start
 
@@ -28,36 +29,40 @@ click **Create admin account**. You land on **Home**.
    (Apache 2.0), for the install.
 3. Click **Open** on the "Demo data added" notice.
 
-The model **Demo travel intents** is a classifier: it sorts travel support messages into 5 intents, from a dataset of
-750 rows. Its base downloads first; then v0 is scored on the held-out rows, and the score shows on the **Evaluation**
-tab.
+The model **Demo travel intents** is a classifier. It sorts travel support messages into 5 intents and comes with a
+dataset of 750 rows. Its base downloads first. Then v0 is scored on the held-out rows, and the score shows on the
+**Evaluation** tab.
 
 ## 3. Deploy and call it
 
 <img class="dark:sl-hidden" src="../assets/screenshots/connect-light.webp" alt="The Connect dialog for Travel desk: Create a key, the base URL http://127.0.0.1:8000/v1 and model travel-desk, and the call as curl">
 <img class="light:sl-hidden" src="../assets/screenshots/connect-dark.webp" alt="The Connect dialog for Travel desk: Create a key, the base URL http://127.0.0.1:8000/v1 and model travel-desk, and the call as curl">
 
-1. Once v0 has its score, click **Deploy** in the model's header, then **Deploy v0**. The status right of the tabs
-   reads **Deployed v0 on local**.
+1. Once v0 has its score, click **Deploy** in the model's header, then **Deploy v0**. The status under the model's
+   name reads **Deployed v0 on local**.
 2. Click **Use › Connect**, then **Create a key**. The key starts with `mb_` and is shown once.
-3. Copy the call from the **API** tab, which has your key filled in, or run this one with your key in place of `mb_…`:
+3. Copy the call from the **API** tab, which has your key filled in. Or run this one, with your key in place of
+   `mb_…`:
 
 ```sh
+export MINIBRAIN_API_KEY=mb_…
 curl http://127.0.0.1:8000/v1/chat/completions \
-  -H "Authorization: Bearer mb_…" \
+  -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model": "demo-travel-intents", "messages": [{"role": "user", "content": "My suitcase did not arrive"}]}'
 ```
 
-The answer, in `choices[0].message.content`, is one of the five intents, such as `lost_luggage`. The dialog's status
+The answer, in `choices[0].message.content`, is one of the 5 intents, such as `lost_luggage`. The dialog's status
 line reads "Connected: a request arrived".
 
-The same call from Python (`pip install openai`):
+The same call from Python (`pip install openai`), in the same terminal:
 
 ```python
+import os
+
 from openai import OpenAI
 
-client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="mb_…")
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key=os.environ["MINIBRAIN_API_KEY"])
 reply = client.chat.completions.create(
     model="demo-travel-intents",
     messages=[{"role": "user", "content": "My suitcase did not arrive"}],

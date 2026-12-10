@@ -17,7 +17,7 @@ on one machine at `http://127.0.0.1:8000`.
 
 ## Installer
 
-Installs the latest release with uv and checks the download:
+The installer installs the latest release with uv and checks the download:
 
 ```sh
 curl -LsSf https://getminibrain.com/install.sh | sh
@@ -29,11 +29,13 @@ command the installer printed.
 
 ## uv
 
-Run it from PyPI, or install a `minibrain` command that stays:
+Run it from PyPI without installing:
 
 ```sh
 uvx --python 3.12 minibrain serve
 ```
+
+Or install a `minibrain` command that stays:
 
 ```sh
 uv tool install --python 3.12 minibrain
@@ -62,7 +64,8 @@ docker run --name minibrain -p 127.0.0.1:8000:8000 -v minibrain-data:/data ghcr.
 The CUDA image, on a Linux host with NVIDIA GPUs, the NVIDIA driver and the NVIDIA Container Toolkit:
 
 ```sh
-docker run -d --name minibrain --gpus all --shm-size 8g -p 127.0.0.1:8000:8000 -v minibrain-data:/data ghcr.io/getminibrain/minibrain:cuda
+docker run -d --name minibrain --gpus all --shm-size 8g -p 127.0.0.1:8000:8000 -v minibrain-data:/data \
+  ghcr.io/getminibrain/minibrain:cuda
 ```
 
 ## Create the admin
@@ -77,7 +80,7 @@ On its first start, minibrain prints a one-time setup link:
 
 Open it, enter an email and a password of at least 12 characters, and click **Create admin account**.
 
-- In Docker, the link is in the log: `docker logs minibrain | grep setup`.
+- In Docker with `-d`, the link is in the log: `docker logs minibrain | grep setup`.
 - Lost it: `minibrain admin setup-link` prints a new one.
 - No terminal, or single sign-on: [First admin](../install/first-admin.md).
 

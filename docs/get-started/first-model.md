@@ -25,7 +25,7 @@ click **Create admin account**. Lost the link: `minibrain admin setup-link` prin
 ## 2. Add data
 
 A dataset is rows of text the model reads, each with the answer it should give. Save this as `tickets.csv` and add
-rows, or use your own file:
+rows until it has at least 10, or use your own file:
 
 ```csv
 text,label
@@ -56,10 +56,10 @@ Needs: the Builder role. Downloading a base needs the Admin role.
 7. **Instructions**: keep the default, which follows the output and its labels.
 8. Click **Create model**.
 
-The model page opens. A base that downloads first shows its progress right of the tabs.
-
 <img class="dark:sl-hidden" src="../assets/screenshots/add-model-light.webp" alt="Add model with Qwen3 0.6B as the base, Demo travel intents as the dataset, Labels as the output with the five labels found in the data, and the name Trip support, beside the memory and storage the base needs on the local pool">
 <img class="light:sl-hidden" src="../assets/screenshots/add-model-dark.webp" alt="Add model with Qwen3 0.6B as the base, Demo travel intents as the dataset, Labels as the output with the five labels found in the data, and the name Trip support, beside the memory and storage the base needs on the local pool">
+
+The model page opens. A base that downloads first shows its progress under the model's name.
 
 The output decides the task and how it is scored:
 
@@ -100,9 +100,9 @@ greyed out while the base downloads or when the dataset has too few rows; its to
 
 ## 6. Compare on Evaluations
 
-Open **Evaluations** in the sidebar and click the model's row to list v0 and v1. Click v1: its headline reads such as
-`v1 92%, meets the 85% target; +28 pts vs v0`, above its latency, cost, scores per grader and up to 20 rows it got
-wrong.
+Open **Evaluations** in the sidebar and click the model's row to list v0 and v1. Click v1. Its headline reads like
+`v1 90.2%, meets the 85% target; +30.4 pts vs v0`, above its latency, cost, scores per grader and up to 20 rows it
+got wrong.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/version-results-light.webp" alt="Travel desk v1 opened from Evaluations: 90.2%, meets the 85% target, 30.4 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, its quality, speed and cost, and each check of the deploy rule, met">
 <img class="light:sl-hidden" src="../assets/screenshots/version-results-dark.webp" alt="Travel desk v1 opened from Evaluations: 90.2%, meets the 85% target, 30.4 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, its quality, speed and cost, and each check of the deploy rule, met">
@@ -116,8 +116,8 @@ version; with nothing live, every scored version passes ([The deploy rule](../gu
 2. Leave **Pool** on **Automatic** and **Replicas** at 1.
 3. Click **Deploy v1**.
 
-The status right of the tabs reads **Deployed v1 on local**. `support-triage` now answers with v1, and every version
-stays callable by number, such as `support-triage@0` ([Deployments](../guides/deployments.md)).
+The status under the model's name reads **Deployed v1 on local**. `support-triage` now answers with v1, and every
+version stays callable by number, such as `support-triage@0` ([Deployments](../guides/deployments.md)).
 
 ## 8. Create an API key
 
@@ -125,14 +125,15 @@ An API key starts with `mb_` and names the models it may call.
 
 1. Open **Use › Connect** in the model header. The **API** tab shows the **Base URL** and the **Model**.
 2. Click **Create a key** and copy it: it is shown once.
+3. Put it in the environment, with your key in place of `mb_…`:
+
+   ```sh
+   export MINIBRAIN_API_KEY=mb_…
+   ```
 
 The **API** tab now shows ready snippets with the key filled in, and **Send test request** tries it. For a key with its
 own name, several models or an expiry, use **API keys › Create key**
 ([Create an API key](../api/overview.md#create-an-api-key)).
-
-```sh
-export MINIBRAIN_API_KEY=mb_…
-```
 
 ## 9. Call the model
 
