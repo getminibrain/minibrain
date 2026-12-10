@@ -135,8 +135,8 @@ curl http://127.0.0.1:8000/v1/models -H "Authorization: Bearer $MINIBRAIN_API_KE
 | `POST /v1/feedback` | Rates or corrects an answer ([Send feedback](chat-completions.md#send-feedback-on-an-answer)) |
 
 Agents such as Claude Code and Cursor use the [MCP server](mcp.md) at `/mcp` instead. Every field of these endpoints
-is in the [API reference](https://getminibrain.com/docs/api-reference). **API reference**, in the menu under your
-name, adds the `/api` routes the UI calls.
+is in the [API reference](https://getminibrain.com/docs/api-reference). Scripts that train, deploy or follow jobs use
+`/api`, the [Management API](management.md) the UI runs on.
 
 ## Errors
 

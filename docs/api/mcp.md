@@ -241,14 +241,8 @@ The resource list holds the card of each custom model with a ready version.
 ### The /api routes a key reaches
 
 A key with MCP access also works as a bearer token, without a CSRF token, on the `/api` routes the tools and
-`minibrain run` call ([Config as code](../install/config-as-code.md)). Every other `/api` route answers 403 to a
-key. The routes it reaches:
-
-- reading models, versions, cards, `model.yaml` and jobs;
-- adding versions, rescoring, deploying and undeploying;
-- pausing and resuming training, and calling a model;
-- on **All models**: listing datasets, adding a model, applying a model file and uploading a data file
-  ([Send rows from a script](../build/data.md#send-rows-from-a-script)).
+`minibrain run` call. Every other `/api` route answers 403 to a key. The list, and examples:
+[Management API](management.md#routes-a-key-reaches).
 
 ## Troubleshooting
 

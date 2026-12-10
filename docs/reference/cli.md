@@ -546,7 +546,8 @@ Set MINIBRAIN_API_KEY to a minibrain API key with MCP access.
 
 ### minibrain openapi
 
-Prints the OpenAPI schema of `/api` and `/v1`, the one the UI's client is generated from.
+Prints the OpenAPI schema of `/api` and `/v1`, the one the UI's client is generated from
+([Management API](../api/management.md#get-the-full-schema)).
 
 Runs on: any machine where minibrain is installed. It needs no running server, but opens the database in
 `MINIBRAIN_HOME`, and creates it when missing.
