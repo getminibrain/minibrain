@@ -118,6 +118,13 @@ The check covers `type`, `enum`, `const`, `properties`, `required`, `additionalP
 It does not check `format`, `multipleOf` or `patternProperties`, and does not run `pattern`: a regular expression from
 a request could stall the gateway. llama.cpp applies `pattern` while decoding.
 
+The cost of a check is bounded, so a schema cannot stall a gateway or an engine:
+
+- A schema whose `$ref`, `anyOf`, `oneOf`, `allOf` and `not` apply more than 10,000 subschemas to one value is refused
+  with a 400 before the model runs. Recursive schemas such as a tree of `children` are fine.
+- Checking one answer stops after 1,000,000 steps; an answer it cannot finish checking is a 422 that says the schema
+  is too complex to check.
+
 ## Errors
 
 | Status | When | Do |

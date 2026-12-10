@@ -8,6 +8,9 @@ from typing import Any
 
 MAX_CHOICES = 256
 MAX_DEPTH = 64
+MAX_STEPS = 1_000_000
+MAX_SPREAD = 10_000
+TOO_COMPLEX = "is too complex to check"
 JSON_OBJECT: dict[str, Any] = {"type": "object"}
 FENCE = re.compile(r"```[\w-]*[ \t]*\n(.*?)\n?```", re.DOTALL)
 ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
@@ -29,6 +32,16 @@ LISTED_SUBSCHEMAS = ("anyOf", "oneOf", "allOf", "prefixItems")
 NAMED_SUBSCHEMAS = ("properties", "$defs", "definitions")
 COUNTS = ("minLength", "maxLength", "minItems", "maxItems")
 BOUNDS = ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum")
+SAME_VALUE = ("allOf", "anyOf", "oneOf")
+
+
+@dataclass
+class Steps:
+    left: int = MAX_STEPS
+
+    def spent(self) -> bool:
+        self.left -= 1
+        return self.left < 0
 
 
 @dataclass(frozen=True)
@@ -158,7 +171,41 @@ def subschemas(schema: dict[str, Any]) -> Iterator[tuple[str, Any]]:
             yield f"{key}.{name}", sub
 
 
+def same_value_schemas(schema: dict[str, Any]) -> Iterator[Any]:
+    if "not" in schema:
+        yield schema["not"]
+    for key in SAME_VALUE:
+        yield from schema.get(key, [])
+
+
+def spread(schema: Any, root: Any, depth: int, steps: Steps) -> None:
+    if not isinstance(schema, dict) or depth > MAX_DEPTH or steps.spent():
+        return
+    ref = schema.get("$ref")
+    if isinstance(ref, str):
+        spread(target(root, ref), root, depth + 1, steps)
+    for sub in same_value_schemas(schema):
+        if steps.left < 0:
+            return
+        spread(sub, root, depth + 1, steps)
+
+
+def spread_problem(schema: dict[str, Any]) -> str | None:
+    steps = Steps(MAX_SPREAD)
+    spread(schema, schema, 0, steps)
+    if steps.left >= 0:
+        return None
+    return f"schema applies more than {MAX_SPREAD:,} subschemas to one value through $ref, anyOf, oneOf and allOf"
+
+
 def schema_problem(schema: Any, root: Any = None, where: str = "schema", depth: int = 0) -> str | None:
+    problem = shape_problem(schema, root, where, depth)
+    if problem is None and root is None and isinstance(schema, dict):
+        return spread_problem(schema)
+    return problem
+
+
+def shape_problem(schema: Any, root: Any, where: str, depth: int) -> str | None:
     root = schema if root is None else root
     if isinstance(schema, bool):
         return None
@@ -172,7 +219,7 @@ def schema_problem(schema: Any, root: Any = None, where: str = "schema", depth: 
     if "$ref" in schema and not is_schema(target(root, schema["$ref"])):
         return f"{where}.$ref {schema['$ref']} does not point inside this schema"
     for name, sub in subschemas(schema):
-        problem = schema_problem(sub, root, f"{where}.{name}", depth + 1)
+        problem = shape_problem(sub, root, f"{where}.{name}", depth + 1)
         if problem is not None:
             return problem
     return None
@@ -186,15 +233,15 @@ def shown(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-Check = Callable[[dict[str, Any], Any, Any, str, int], str | None]
+Check = Callable[[dict[str, Any], Any, Any, str, int, Steps], str | None]
 
 
-def check_ref(schema: dict[str, Any], value: Any, root: Any, path: str, depth: int) -> str | None:
+def check_ref(schema: dict[str, Any], value: Any, root: Any, path: str, depth: int, steps: Steps) -> str | None:
     ref = schema.get("$ref")
-    return violation(target(root, ref), value, root, path, depth + 1) if isinstance(ref, str) else None
+    return violation(target(root, ref), value, root, path, depth + 1, steps) if isinstance(ref, str) else None
 
 
-def check_type(schema: dict[str, Any], value: Any, _root: Any, path: str, _depth: int) -> str | None:
+def check_type(schema: dict[str, Any], value: Any, _root: Any, path: str, _depth: int, _steps: Steps) -> str | None:
     kinds = schema.get("type")
     if kinds is None:
         return None
@@ -202,7 +249,7 @@ def check_type(schema: dict[str, Any], value: Any, _root: Any, path: str, _depth
     return None if any(JSON_TYPES[name](value) for name in names) else f"{path} must be {' or '.join(names)}"
 
 
-def check_values(schema: dict[str, Any], value: Any, _root: Any, path: str, _depth: int) -> str | None:
+def check_values(schema: dict[str, Any], value: Any, _root: Any, path: str, _depth: int, _steps: Steps) -> str | None:
     if "const" in schema and not same(value, schema["const"]):
         return f"{path} must be {shown(schema['const'])}"
     options = schema.get("enum")
@@ -211,7 +258,7 @@ def check_values(schema: dict[str, Any], value: Any, _root: Any, path: str, _dep
     return None
 
 
-def check_object(schema: dict[str, Any], value: Any, root: Any, path: str, depth: int) -> str | None:
+def check_object(schema: dict[str, Any], value: Any, root: Any, path: str, depth: int, steps: Steps) -> str | None:
     if not isinstance(value, dict):
         return None
     missing = [name for name in schema.get("required", []) if name not in value]
@@ -220,13 +267,13 @@ def check_object(schema: dict[str, Any], value: Any, root: Any, path: str, depth
     properties = schema.get("properties", {})
     extra = schema.get("additionalProperties", True)
     for key, item in value.items():
-        problem = violation(properties.get(key, extra), item, root, f"{path}.{key}", depth + 1)
+        problem = violation(properties.get(key, extra), item, root, f"{path}.{key}", depth + 1, steps)
         if problem is not None:
             return problem
     return None
 
 
-def check_array(schema: dict[str, Any], value: Any, root: Any, path: str, depth: int) -> str | None:
+def check_array(schema: dict[str, Any], value: Any, root: Any, path: str, depth: int, steps: Steps) -> str | None:
     if not isinstance(value, list):
         return None
     if len(value) < schema.get("minItems", 0):
@@ -238,13 +285,13 @@ def check_array(schema: dict[str, Any], value: Any, root: Any, path: str, depth:
     prefix = schema.get("prefixItems", prefix)
     for index, item in enumerate(value):
         sub = prefix[index] if index < len(prefix) else rest
-        problem = violation(sub, item, root, f"{path}[{index}]", depth + 1)
+        problem = violation(sub, item, root, f"{path}[{index}]", depth + 1, steps)
         if problem is not None:
             return problem
     return None
 
 
-def check_string(schema: dict[str, Any], value: Any, _root: Any, path: str, _depth: int) -> str | None:
+def check_string(schema: dict[str, Any], value: Any, _root: Any, path: str, _depth: int, _steps: Steps) -> str | None:
     if not isinstance(value, str):
         return None
     if len(value) < schema.get("minLength", 0):
@@ -254,7 +301,7 @@ def check_string(schema: dict[str, Any], value: Any, _root: Any, path: str, _dep
     return None
 
 
-def check_number(schema: dict[str, Any], value: Any, _root: Any, path: str, _depth: int) -> str | None:
+def check_number(schema: dict[str, Any], value: Any, _root: Any, path: str, _depth: int, _steps: Steps) -> str | None:
     if not JSON_TYPES["number"](value):
         return None
     limits: tuple[tuple[str, Callable[[Any], bool], str], ...] = (
@@ -269,16 +316,17 @@ def check_number(schema: dict[str, Any], value: Any, _root: Any, path: str, _dep
     return None
 
 
-def check_combined(schema: dict[str, Any], value: Any, root: Any, path: str, depth: int) -> str | None:
+def check_combined(schema: dict[str, Any], value: Any, root: Any, path: str, depth: int, steps: Steps) -> str | None:
     for sub in schema.get("allOf", []):
-        problem = violation(sub, value, root, path, depth + 1)
+        problem = violation(sub, value, root, path, depth + 1, steps)
         if problem is not None:
             return problem
-    if "anyOf" in schema and all(violation(sub, value, root, path, depth + 1) for sub in schema["anyOf"]):
+    if "anyOf" in schema and all(violation(sub, value, root, path, depth + 1, steps) for sub in schema["anyOf"]):
         return f"{path} matches none of anyOf"
-    if "oneOf" in schema and sum(violation(sub, value, root, path, depth + 1) is None for sub in schema["oneOf"]) != 1:
+    matches = (violation(sub, value, root, path, depth + 1, steps) is None for sub in schema.get("oneOf", []))
+    if "oneOf" in schema and sum(matches) != 1:
         return f"{path} must match exactly one of oneOf"
-    if "not" in schema and violation(schema["not"], value, root, path, depth + 1) is None:
+    if "not" in schema and violation(schema["not"], value, root, path, depth + 1, steps) is None:
         return f"{path} must not match the not schema"
     return None
 
@@ -295,8 +343,16 @@ CHECKS: tuple[Check, ...] = (
 )
 
 
-def violation(schema: Any, value: Any, root: Any = None, path: str = "$", depth: int = 0) -> str | None:
+def violation(
+    schema: Any, value: Any, root: Any = None, path: str = "$", depth: int = 0, steps: Steps | None = None
+) -> str | None:
+    if steps is None:
+        budget = Steps()
+        found = violation(schema, value, root, path, depth, budget)
+        return f"{path} {TOO_COMPLEX}" if budget.left < 0 else found
     root = schema if root is None else root
+    if steps.spent():
+        return f"{path} {TOO_COMPLEX}"
     if schema is False:
         return f"{path} is not allowed"
     if not isinstance(schema, dict):
@@ -304,19 +360,19 @@ def violation(schema: Any, value: Any, root: Any = None, path: str = "$", depth:
     if depth > MAX_DEPTH:
         return f"{path} nests deeper than {MAX_DEPTH} levels"
     for check in CHECKS:
-        problem = check(schema, value, root, path, depth)
+        problem = check(schema, value, root, path, depth, steps)
         if problem is not None:
             return problem
     return None
 
 
-def object_values(schema: dict[str, Any], root: Any, depth: int) -> list[Any] | None:
+def object_values(schema: dict[str, Any], root: Any, depth: int, steps: Steps) -> list[Any] | None:
     properties: dict[str, Any] = schema.get("properties", {})
     if not properties or set(schema.get("required", [])) != set(properties):
         return None
     options: list[list[Any]] = []
     for sub in properties.values():
-        found = finite_values(sub, root, depth + 1)
+        found = finite_values(sub, root, depth + 1, steps)
         if found is None:
             return None
         options.append(found)
@@ -325,42 +381,45 @@ def object_values(schema: dict[str, Any], root: Any, depth: int) -> list[Any] | 
     return [dict(zip(properties, combination, strict=True)) for combination in product(*options)]
 
 
-def union_values(schemas: list[Any], root: Any, depth: int) -> list[Any] | None:
+def union_values(schemas: list[Any], root: Any, depth: int, steps: Steps) -> list[Any] | None:
     values: list[Any] = []
     for sub in schemas:
-        found = finite_values(sub, root, depth + 1)
+        found = finite_values(sub, root, depth + 1, steps)
         if found is None:
             return None
         values += found
     return values
 
 
-def candidate_values(schema: dict[str, Any], root: Any, depth: int) -> list[Any] | None:
+def candidate_values(schema: dict[str, Any], root: Any, depth: int, steps: Steps) -> list[Any] | None:
     if isinstance(schema.get("$ref"), str):
-        return finite_values(target(root, schema["$ref"]), root, depth + 1)
+        return finite_values(target(root, schema["$ref"]), root, depth + 1, steps)
     if "const" in schema:
         return [schema["const"]]
     if "enum" in schema:
         return list(schema["enum"])
     if "anyOf" in schema:
-        return union_values(schema["anyOf"], root, depth)
+        return union_values(schema["anyOf"], root, depth, steps)
     kind = schema.get("type")
     if kind == "boolean":
         return [False, True]
     if kind == "null":
         return [None]
-    return object_values(schema, root, depth) if kind == "object" else None
+    return object_values(schema, root, depth, steps) if kind == "object" else None
 
 
-def finite_values(schema: Any, root: Any, depth: int = 0) -> list[Any] | None:
-    if not isinstance(schema, dict) or depth > MAX_DEPTH:
+def finite_values(schema: Any, root: Any, depth: int, steps: Steps) -> list[Any] | None:
+    if not isinstance(schema, dict) or depth > MAX_DEPTH or steps.spent():
         return None
-    found = candidate_values(schema, root, depth)
+    found = candidate_values(schema, root, depth, steps)
     if found is None or len(found) > MAX_CHOICES:
         return None
-    return [value for value in found if violation(schema, value, root, "$", depth) is None]
+    return [value for value in found if violation(schema, value, root, "$", depth, steps) is None]
 
 
 def finite_choices(schema: dict[str, Any]) -> tuple[str, ...] | None:
-    values = finite_values(schema, schema)
+    steps = Steps()
+    values = finite_values(schema, schema, 0, steps)
+    if steps.left < 0:
+        return None
     return tuple(dict.fromkeys(shown(value) for value in values)) if values else None
