@@ -18,8 +18,6 @@ curl -LsSf https://getminibrain.com/install.sh | sh
 
 Press **Y** to start minibrain, then create your admin account in the page that opens.
 
-<img class="docs-narrow dark:sl-hidden" src="../assets/screenshots/setup-light.webp" alt="The setup page: Welcome, email and password fields, and Create admin account">
-<img class="docs-narrow light:sl-hidden" src="../assets/screenshots/setup-dark.webp" alt="The setup page: Welcome, email and password fields, and Create admin account">
 
 ## 2. Add the demo model
 
