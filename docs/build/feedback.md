@@ -30,8 +30,9 @@ model's next version. Feedback is collected for custom models only.
 A correction counts as a thumbs-down. "Correction sent for review" confirms it. Rating the same answer again replaces
 your own feedback still waiting for review; feedback from others or from apps stays beside it.
 
-Through `POST /api/models/{name}/feedback`, only Builders and Admins rate an app's kept answer by its response ID
-alone; a Viewer sends the answer they rate as `output` (422 without it), since Viewers never read kept answers.
+Through `POST /api/models/{name}/feedback`, only people who may read kept requests (Builders and Admins, and for a
+model that answers from documents in access groups only those who read every one of them) rate an app's kept answer
+by its response ID alone. Others send the input and the answer they rate, and get 422 when either is blank.
 
 ## Send feedback from an app
 

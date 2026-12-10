@@ -31,7 +31,9 @@ TEXT_MAX = 50_000
 COMMENT_MAX = 2_000
 ME = "me"
 NOBODY = "none"
-ANSWER_NEEDED = "Send the answer you rate as output; only people who may read kept answers rate one by its response ID."
+ANSWER_NEEDED = (
+    "Send the input and the answer you rate; only people who may read kept requests rate one by its response ID."
+)
 
 Signal = Literal["conflict", "unsure", "none"]
 Facet = Literal["status", "model"]
@@ -417,7 +419,8 @@ def assign_feedback(feedback_id: int, body: AssignRequest, session: SessionDep) 
 )
 def playground_feedback(name: str, body: PlaygroundFeedback, session: SessionDep) -> FeedbackInfo:
     model = get_model(session, name)
-    if store.cleaned(body.output) is None and body.response_id and not reads_kept(session, model.id):
+    fills = store.cleaned(body.output) is None or store.cleaned(body.input) is None
+    if fills and body.response_id and not reads_kept(session, model.id):
         raise HTTPException(status_code=422, detail=ANSWER_NEEDED)
     submission = Submission(
         model_id=model.id,

@@ -8,6 +8,7 @@ from tests.test_flow import SLUG
 from tests.test_gateway import servable
 
 KEPT_ANSWER = "billing"
+KEPT_INPUT = "I was charged twice"
 
 
 def feedback_count(harness: Harness) -> int:
@@ -30,6 +31,9 @@ def test_a_viewer_never_reads_kept_inputs_and_answers(harness: Harness) -> None:
     for blank in ("", "   ", "\n\t"):
         empty = viewer.post(f"/api/models/{SLUG}/feedback", json=rating | {"output": blank})
         assert empty.status_code == 422 and KEPT_ANSWER not in empty.text
+    for blank in (" ", "   ", "\n\t"):
+        asked = viewer.post(f"/api/models/{SLUG}/feedback", json=rating | {"input": blank, "output": "mine"})
+        assert asked.status_code == 422 and KEPT_INPUT not in asked.text
     assert feedback_count(harness) == 0
     sent = viewer.post(f"/api/models/{SLUG}/feedback", json=rating | {"output": "my answer"})
     assert sent.status_code == 201 and sent.json()["output"] == "my answer"
