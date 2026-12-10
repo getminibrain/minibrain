@@ -43,6 +43,7 @@ GROUPS: dict[str, dict[str, str]] = {
         "worker": "Join a pool from a GPU machine to run jobs and serve models",
     },
     "Set up": {
+        "check": "Check whether this machine fits and how big a model it can use",
         "admin": "Create an admin account, reset a password or print a setup link",
         "config": "Print the effective settings as minibrain.yaml",
         "extensions": "List, install or download DuckDB extensions for data sources",
@@ -62,6 +63,7 @@ GROUPS: dict[str, dict[str, str]] = {
 SUMMARIES = {name: summary for commands in GROUPS.values() for name, summary in commands.items()}
 
 EXAMPLES: dict[str, tuple[str, ...]] = {
+    "check": ("minibrain check", "minibrain check --json"),
     "admin": (
         "minibrain admin create --email admin@example.com",
         "printf '%s\\n' \"$ADMIN_PASSWORD\" | minibrain admin create --email admin@example.com --password-stdin",

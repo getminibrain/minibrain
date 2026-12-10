@@ -1106,6 +1106,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Command-line help** · shipped · admin, engineer
   List every command by task, with examples and the docs link.
   CLI: minibrain help · Docs: reference/cli.md · Tests: tests/test_cli_output.py::test_help_lists_every_command_exactly_once_under_a_group, tests/test_cli_output.py::test_help_with_a_command_shows_its_options_and_examples, tests/test_cli_output.py::test_the_help_screen_exits_zero
+- **Machine check** · shipped · admin, engineer
+  Learn if this machine fits and how big a model runs.
+  CLI: minibrain check · Docs: reference/cli.md#minibrain-check · Tests: tests/test_cli_check.py::test_an_nvidia_24_gb_card_serves_8b_and_the_machine_is_ready, tests/test_cli_check.py::test_a_mac_with_16_gb_unified_memory_serves_a_smaller_model_because_16_bit_weights_count_twice, tests/test_cli_check.py::test_a_cpu_only_machine_is_ready_with_a_warning_and_its_ram, tests/test_cli_check.py::test_offline_skips_the_network_and_says_why, tests/test_cli_check.py::test_low_disk_blocks_and_says_how_much_is_free, tests/test_cli_check.py::test_an_unsupported_python_blocks_and_exits_one, tests/test_cli_check.py::test_json_has_one_stable_shape
 - **Install anywhere** · partial · admin
   Install with uvx, pip, Docker or one curl command.
   Docs: install/requirements.md#choose-how-to-install · Tests: tests/test_installer.py::test_without_a_terminal_it_prints_one_command_that_works_and_the_next_steps, tests/test_installer.py::test_start_runs_serve_from_the_home_folder_and_skips_the_steps, tests/test_image_build.py::test_the_image_builds_the_wheel_from_every_file_its_metadata_names, tests/test_image_build.py::test_the_cuda_image_carries_the_c_compiler_triton_builds_its_kernels_with · Roadmap: Before release

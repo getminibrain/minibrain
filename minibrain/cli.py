@@ -1091,6 +1091,8 @@ def build_parser() -> argparse.ArgumentParser:
     engine_command.add_argument("--identity", default=None, help=argparse.SUPPRESS)
     engine_command.add_argument("--log", default=None, help=argparse.SUPPRESS)
     engine_command.add_argument("--alive", default=None, help=argparse.SUPPRESS)
+    check_command = commands.add_parser("check", **about("check"))
+    check_command.add_argument("--json", action="store_true", help="print the result as JSON")
     extensions_command = commands.add_parser("extensions", **about("extensions"))
     actions = extensions_command.add_subparsers(dest="action")
     actions.add_parser("status", help="show which extensions are installed")
@@ -1208,6 +1210,10 @@ def dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
         gateway(args.coordinator_url, args.host, args.port, args.front_door, args.parent, args.zone)
     elif args.command == "engine":
         engine(args)
+    elif args.command == "check":
+        from minibrain.check import check_command
+
+        raise SystemExit(check_command(args.json))
     elif args.command == "extensions":
         extensions(args)
     elif args.command == "keys":

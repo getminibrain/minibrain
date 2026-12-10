@@ -17,7 +17,8 @@ Output is plain text when piped, or with `NO_COLOR` or `TERM=dumb`.
 | | [`coordinator`](#minibrain-coordinator) | Run the coordinator alone, on a machine with no GPU |
 | | [`gateway`](#minibrain-gateway) | Answer /v1 on its own, even while the coordinator restarts |
 | | [`worker`](#minibrain-worker) | Join a pool from a GPU machine to run jobs and serve models |
-| Set up | [`admin`](#minibrain-admin) | Create an admin account, reset a password or print a setup link |
+| Set up | [`check`](#minibrain-check) | Check whether this machine fits and how big a model it can use |
+| | [`admin`](#minibrain-admin) | Create an admin account, reset a password or print a setup link |
 | | [`config`](#minibrain-config) | Print the effective settings as minibrain.yaml |
 | | [`extensions`](#minibrain-extensions) | List, install or download DuckDB extensions for data sources |
 | | [`keys`](#minibrain-keys) | Check and rotate encryption keys, encrypt older files |
@@ -127,6 +128,30 @@ Engines are processes the worker starts, one per model it serves, through `minib
 only through the worker, over a Unix socket only its user can open. `minibrain engine` is not run by hand.
 
 ## Set up
+
+### minibrain check
+
+```text
+minibrain check [--json]
+```
+
+Tells you whether this machine fits, before or after you install, and how big a model it can use. It needs no database,
+no running server and no home folder, and creates none. It prints:
+
+| Line | Shows |
+|---|---|
+| System | Operating system, architecture and Python version (3.12 or 3.13) |
+| Device | The accelerator minibrain would use (cuda, rocm, xpu, mps or cpu), each GPU's name and memory, unified memory on Apple silicon, or RAM |
+| PyTorch | Its version and build: CUDA, ROCm, XPU, MPS or CPU |
+| Disk | Free space where `MINIBRAIN_HOME` (or `~/.minibrain`) lives |
+| Access | Whether Hugging Face and PyPI answer; `off (MINIBRAIN_OFFLINE=1)` when offline, with nothing contacted |
+| Serving | The largest of 0.6B, 1.7B, 4B, 8B, 14B and 32B that fits one GPU, or unified memory or RAM |
+| Training | Points to Discover, which shows what fits for each model |
+
+Sixteen-bit weights count twice on the Apple GPU and the CPU, which load them in 32-bit, and one NVIDIA GPU counts 90%
+of its memory as usable. The last line is `Ready`, or `Blocked:` with the reasons: an unsupported Python or system, or
+less than 20 GB free. A service that does not answer is a warning. Exits 1 only when something blocks. `--json` prints
+the same result as one JSON object, for scripts.
 
 ### minibrain admin
 
