@@ -26,8 +26,7 @@ the detail.
 
 | You see | Why | Do |
 |---|---|---|
-| `minibrain install: PyTorch has no builds for Intel Macs: use Docker instead (install.sh --docker)` | A native install needs PyTorch, which has no Intel Mac build | Run the installer with `--docker` ([Installer](../install/installer.md#pull-the-docker-image)) |
-| `minibrain install: PyTorch has no builds for musl (Alpine): use Docker or a glibc distribution` | The same, on musl distributions | Use the Docker image or a glibc distribution |
+| Any message that starts with `minibrain install:` | The installer stopped before installing | Each message and its fix: [Installer › Troubleshooting](../install/installer.md#troubleshooting) |
 | The shell does not find `minibrain` after the installer | uv's tool folder is not on `PATH` yet | Run `uv tool update-shell` and open a new shell ([Installer](../install/installer.md#what-it-does)) |
 | The coordinator stops with `minibrain.yaml:` and a key, such as `data.row_limit: Input should be greater than or equal to 100` | A value is invalid, or the file holds a secret | Fix the key named. Secrets go in a file or variable the file names ([Configuration](../install/configuration.md#keep-secrets-out-of-it)) |
 | The first start stops with a reason about the admin email or password | `MINIBRAIN_ADMIN_PASSWORD_FILE` is missing or unreadable, the password is under 12 characters, or the email is malformed | Fix it and start again ([First admin](../install/first-admin.md#create-the-admin-from-the-environment)) |
