@@ -34,7 +34,7 @@ from minibrain.cli_output import (
 )
 from minibrain.coordinator_link import GATEWAY_KEY_ENV
 from minibrain.releases import VERSION_REFUSED, refusal
-from minibrain.supervise import Supervisor
+from minibrain.supervise import Supervisor, python_module
 
 COMMAND_LINE = "command line"
 DEFAULT_URL = "http://127.0.0.1:8000"
@@ -45,7 +45,7 @@ RULE = "-" * 78
 RULE_TEXT = len(RULE) - 4
 LOCAL_ADMIN = "No way in through single sign-on? minibrain admin create adds a local admin."
 JOIN_KEY_ENV = "MINIBRAIN_JOIN_TOKEN"
-CLI = [sys.executable, "-m", "minibrain.cli"]
+CLI = python_module("minibrain.cli")
 REFUSED_STATUSES = (401, 403, VERSION_REFUSED)
 LISTEN_HELP = "interface to listen on (default %(default)s)"
 PORT_HELP = "port to listen on (default %(default)s)"

@@ -7,7 +7,6 @@ import queue
 import shutil
 import signal
 import subprocess
-import sys
 import threading
 import time
 import uuid
@@ -38,6 +37,7 @@ from minibrain.registry.models import JobKind
 from minibrain.releases import refusal, version_headers
 from minibrain.serve.engine_output import FailureReport
 from minibrain.serve.select import ENGINE_LABELS
+from minibrain.supervise import python_module
 from minibrain.telemetry.call import CURRENT, Call, current_call
 from minibrain.telemetry.logs import configure_logging
 from minibrain.telemetry.trace import new_span_id, traced
@@ -862,7 +862,7 @@ class Worker:
         secrets: bytes | None = None,
     ) -> Ended:
         process = subprocess.Popen(
-            [sys.executable, "-m", *arguments],
+            python_module(*arguments),
             stdin=subprocess.PIPE if secrets is not None else subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,

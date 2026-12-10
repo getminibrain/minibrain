@@ -9,6 +9,10 @@ RESTART_DELAYS = (1.0, 2.0, 5.0, 10.0, 30.0)
 HEALTHY_SECONDS = 60.0
 
 
+def python_module(module: str, *arguments: str) -> list[str]:
+    return [sys.executable, "-P", "-m", module, *arguments]
+
+
 class Run(Protocol):
     arguments: list[str]
 

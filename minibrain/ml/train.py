@@ -42,6 +42,7 @@ from minibrain.ml.rewards import grpo_config, grpo_trainer, judge_verdicts, prom
 from minibrain.ml.runtime import load_tokenizer
 from minibrain.ml.strategies import fitted_recipe, load_training_model, peak_memory, trainer_settings
 from minibrain.recipes import DEFAULT_RECIPE
+from minibrain.supervise import python_module
 from minibrain.tasks.examples import Example
 from minibrain.tasks.prompting import Prompting
 
@@ -206,7 +207,7 @@ def watch(stall: StallWatch, on_stall: Callable[[str], None], stop: threading.Ev
 def restart_on_cpu(reason: str) -> NoReturn:
     emit("train.device_fallback", f"{reason}; training again on the CPU", "warning", device="cpu", reason=reason)
     sys.stdout.flush()
-    os.execv(sys.executable, [sys.executable, "-m", "minibrain.ml.train", *sys.argv[1:]])
+    os.execv(sys.executable, python_module("minibrain.ml.train", *sys.argv[1:]))
 
 
 def chosen_device(mark: Path, checkpoints: Path) -> str:

@@ -2,7 +2,6 @@ import ipaddress
 import logging
 import os
 import socket
-import sys
 import threading
 from collections.abc import Callable
 from typing import Any, Protocol
@@ -14,7 +13,7 @@ from minibrain.models.gpus import Grant
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, engine_runs, exits_of
 from minibrain.serve.engine_socket import EngineSocket
-from minibrain.supervise import Supervisor
+from minibrain.supervise import Supervisor, python_module
 from minibrain.worker import CoordinatorClient, WorkerConfig
 
 ENGINE_KEY_ENV = "MINIBRAIN_ENGINE_TOKEN"
@@ -119,10 +118,7 @@ def engine_command(
     config: WorkerConfig, key: str, port: int, advertise: str, bind: str, socket_path: str, engine: str
 ) -> list[str]:
     return [
-        sys.executable,
-        "-m",
-        "minibrain.cli",
-        "engine",
+        *python_module("minibrain.cli", "engine"),
         "--model",
         key,
         "--pool",
