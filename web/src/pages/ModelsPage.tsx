@@ -1,14 +1,52 @@
-import { IconCubePlus } from "@tabler/icons-react";
+import { IconCubePlus, IconDots, IconFlask } from "@tabler/icons-react";
 import { useParams, useRouter } from "@tanstack/react-router";
-import { Button, Link } from "obp-ui";
+import {
+    Button,
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+    Link,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "obp-ui";
 import { PageHeader } from "~/components/PageHeader";
 import { Page } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { discoverModelHref, useModelsSearch } from "~/lib/modelsSearch";
+import { useDemoDataDialog } from "./data/AddDemoData";
 import { Discover } from "./models/Discover";
 import { DiscoverSheet, useDiscoverPanel } from "./models/DiscoverSheet";
 import { ModelsList, ModelsSearchBox } from "./models/list/ModelsList";
 import { RebaseModelsButton } from "./rebases/RebaseButton";
+
+function ModelsMenu() {
+    const demo = useDemoDataDialog({ model: true });
+    return (
+        <>
+            <DropdownMenu>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="outline" size="icon" aria-label="More actions">
+                                <IconDots />
+                            </Button>
+                        </DropdownMenuTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent>More actions</TooltipContent>
+                </Tooltip>
+                <DropdownMenuContent align="end" className="w-64">
+                    <DropdownMenuItem onSelect={demo.open}>
+                        <IconFlask />
+                        Demo data and model…
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+            {demo.dialog}
+        </>
+    );
+}
 
 export function ModelsPage() {
     const can = useCan();
@@ -29,6 +67,7 @@ export function ModelsPage() {
                                 </Link>
                             </Button>
                         )}
+                        {can.build && <ModelsMenu />}
                     </>
                 }
             />

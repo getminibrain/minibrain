@@ -12,7 +12,7 @@ import {
     DialogTitle,
     useToast,
 } from "obp-ui";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { type CatalogEntry, type DemoDataInfo, api, unwrap } from "~/api/client";
 import { useCatalog, useDemoData } from "~/api/queries";
 import type { components } from "~/api/schema";
@@ -20,7 +20,7 @@ import { ErrorLine, errorMessage } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { count, plural } from "~/lib/format";
 import { bytes } from "~/lib/time";
-import { ReadLink } from "../models/AddModelSummary";
+import { ReadLink, licenceName } from "../models/AddModelSummary";
 import { useModelsRefresh } from "../models/dialogs";
 import { DATASETS_GROUP, itemHref } from "./catalogue";
 import { modelHref, useDataRefresh } from "./parts";
@@ -31,9 +31,9 @@ export type DemoPick = { datasets: boolean; large: boolean; model: boolean };
 
 const STARTING_PICK: DemoPick = { datasets: true, large: false, model: false };
 
-type DemoBase = { entry: CatalogEntry; here: boolean };
+export type DemoBase = { entry: CatalogEntry; here: boolean };
 
-function useDemoBase(): DemoBase | null {
+export function useDemoBase(): DemoBase | null {
     const catalog = useCatalog();
     const entry = catalog.data?.entries.find((item) => item.id === catalog.data?.demo_base);
     if (!entry) {
@@ -73,7 +73,7 @@ function modelLine(base: DemoBase | null, admin: boolean): string {
     const size = base.entry.variants[0]?.size_bytes;
     const download = size ? ` (${bytes(size)})` : "";
     return admin
-        ? `A classifier on Demo travel intents. Downloads ${name}${download} first, under the ${base.entry.license_name}; adding it accepts that licence.`
+        ? `A classifier on Demo travel intents. Downloads ${name}${download} first, under the ${licenceName(base.entry.license_name)}; adding it accepts it.`
         : `A classifier on Demo travel intents, on ${name}, which an admin downloads first.`;
 }
 
@@ -91,6 +91,44 @@ function addedText(added: DemoDataAdded): string {
     return `${parts.join(" and ")}.${download}`;
 }
 
+function confirmLabel(chosen: DemoPick): string {
+    const data = chosen.datasets || chosen.large;
+    if (data && chosen.model) {
+        return "Add demo data and model";
+    }
+    return chosen.model ? "Add the demo model" : "Add demo data";
+}
+
+export function useAddDemo({
+    onAdded,
+    go = false,
+}: { onAdded?: (added: DemoDataAdded) => void; go?: boolean } = {}) {
+    const router = useRouter();
+    const toast = useToast();
+    const refreshData = useDataRefresh();
+    const refreshModels = useModelsRefresh();
+    return useMutation({
+        mutationFn: (body: DemoPick & { accept_license: boolean }) =>
+            unwrap(api.POST("/api/demo-data", { body })),
+        onSuccess: async (added) => {
+            const target = added.model ? modelHref(added.model.slug) : itemHref(DATASETS_GROUP);
+            if (go) {
+                router.history.push(target);
+            }
+            await Promise.all([refreshData(), refreshModels()]);
+            onAdded?.(added);
+            toast({
+                title: "Demo data added",
+                description: addedText(added),
+                tone: "success",
+                action: go
+                    ? undefined
+                    : { label: "Open", onClick: () => router.history.push(target) },
+            });
+        },
+    });
+}
+
 function DemoDataDialog({
     open,
     onOpenChange,
@@ -101,39 +139,14 @@ function DemoDataDialog({
     start: DemoPick;
 }) {
     const can = useCan();
-    const router = useRouter();
-    const toast = useToast();
     const demos = useDemoData();
     const base = useDemoBase();
-    const refreshData = useDataRefresh();
-    const refreshModels = useModelsRefresh();
     const [pick, setPick] = useState<DemoPick>(start);
     const list = demos.data ?? [];
     const hasLarge = list.some((demo) => demo.large);
     const modelBlocked = base !== null && !base.here && !can.admin;
     const chosen = { ...pick, large: pick.large && hasLarge, model: pick.model && !modelBlocked };
-    const add = useMutation({
-        mutationFn: () =>
-            unwrap(
-                api.POST("/api/demo-data", {
-                    body: {
-                        ...chosen,
-                        accept_license: chosen.model && base !== null && !base.here,
-                    },
-                }),
-            ),
-        onSuccess: async (added) => {
-            await Promise.all([refreshData(), refreshModels()]);
-            onOpenChange(false);
-            const target = added.model ? modelHref(added.model.slug) : itemHref(DATASETS_GROUP);
-            toast({
-                title: "Demo data added",
-                description: addedText(added),
-                tone: "success",
-                action: { label: "Open", onClick: () => router.history.push(target) },
-            });
-        },
-    });
+    const add = useAddDemo({ onAdded: () => onOpenChange(false) });
     const set = (key: keyof DemoPick) => (checked: boolean | "indeterminate") =>
         setPick((current) => ({ ...current, [key]: checked === true }));
     const nothing = !chosen.datasets && !chosen.large && !chosen.model;
@@ -148,7 +161,7 @@ function DemoDataDialog({
         >
             <DialogContent className="sm:max-w-xl">
                 <DialogHeader>
-                    <DialogTitle>Add demo data</DialogTitle>
+                    <DialogTitle>Add demo data and a model</DialogTitle>
                     <DialogDescription>
                         Small invented or public sets to try every step on. They delete like your
                         own data.
@@ -205,9 +218,18 @@ function DemoDataDialog({
                     >
                         Cancel
                     </Button>
-                    <Button loading={add.isPending} disabled={nothing} onClick={() => add.mutate()}>
+                    <Button
+                        loading={add.isPending}
+                        disabled={nothing}
+                        onClick={() =>
+                            add.mutate({
+                                ...chosen,
+                                accept_license: chosen.model && base !== null && !base.here,
+                            })
+                        }
+                    >
                         <IconFlask />
-                        {add.isPending ? "Adding…" : "Add demo data"}
+                        {add.isPending ? "Adding…" : confirmLabel(chosen)}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -215,36 +237,47 @@ function DemoDataDialog({
     );
 }
 
+export function useDemoDataDialog(start: Partial<DemoPick> = {}): {
+    open: () => void;
+    dialog: ReactNode;
+} {
+    const [shown, setShown] = useState(false);
+    const [round, setRound] = useState(0);
+    return {
+        open: () => {
+            setRound((value) => value + 1);
+            setShown(true);
+        },
+        dialog: (
+            <DemoDataDialog
+                key={round}
+                open={shown}
+                onOpenChange={setShown}
+                start={{ ...STARTING_PICK, ...start }}
+            />
+        ),
+    };
+}
+
 export function AddDemoDataButton({
-    start = STARTING_PICK,
+    label = "Add demo data",
+    start,
     variant = "outline",
     className,
 }: {
+    label?: string;
     start?: Partial<DemoPick>;
     variant?: ComponentProps<typeof Button>["variant"];
     className?: string;
 }) {
-    const [open, setOpen] = useState(false);
-    const [round, setRound] = useState(0);
+    const demo = useDemoDataDialog(start);
     return (
         <>
-            <Button
-                variant={variant}
-                className={className}
-                onClick={() => {
-                    setRound((value) => value + 1);
-                    setOpen(true);
-                }}
-            >
+            <Button variant={variant} className={className} onClick={demo.open}>
                 <IconFlask />
-                Add demo data
+                {label}
             </Button>
-            <DemoDataDialog
-                key={round}
-                open={open}
-                onOpenChange={setOpen}
-                start={{ ...STARTING_PICK, ...start }}
-            />
+            {demo.dialog}
         </>
     );
 }

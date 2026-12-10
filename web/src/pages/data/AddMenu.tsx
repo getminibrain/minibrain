@@ -1,4 +1,10 @@
-import { IconArrowRight, IconFolderPlus, IconLayoutGridAdd, IconPlus } from "@tabler/icons-react";
+import {
+    IconArrowRight,
+    IconFlask,
+    IconFolderPlus,
+    IconLayoutGridAdd,
+    IconPlus,
+} from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
 import {
     Button,
@@ -21,6 +27,7 @@ import { useUpstreamRoutes } from "~/api/upstreamQueries";
 import { useCan } from "~/lib/access";
 import { SETTINGS_PATHS, settingsHref } from "~/lib/settingsPaths";
 import { DATA, REFERENCE_MODELS } from "~/pages/settings/settingsIndex";
+import { useDemoDataDialog } from "./AddDemoData";
 import { type AddKind, SOURCE_CHOICES, type SourceAdder, addSourceKind } from "./AddSource";
 import { usable } from "./Connected";
 import type { SourceGroupId } from "./catalogue";
@@ -205,62 +212,71 @@ export function AddMenu({
           )
         : [];
     const label = adder.pending === "upload" ? "Uploading…" : "Add";
+    const demo = useDemoDataDialog();
     return (
-        <DropdownMenu open={open && idle} onOpenChange={setOpen}>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <DropdownMenuTrigger asChild>
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            loading={!idle}
-                            aria-label={label}
-                            aria-keyshortcuts="n"
-                            className="shrink-0"
-                        >
-                            <IconPlus />
-                        </Button>
-                    </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent className="flex items-center gap-2">
-                    {label}
-                    {idle && (
-                        <Kbd
-                            aria-hidden="true"
-                            className="border-current/30 bg-transparent text-current"
-                        >
-                            N
-                        </Kbd>
-                    )}
-                </TooltipContent>
-            </Tooltip>
-            <DropdownMenuContent align="start" className="w-80">
-                <DropdownMenuGroup>
-                    <DropdownMenuLabel>Dataset</DropdownMenuLabel>
-                    <DropdownMenuItem onSelect={onNewDataset}>
-                        <IconLayoutGridAdd />
-                        New dataset
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={onNewFolder}>
-                        <IconFolderPlus />
-                        New folder
-                    </DropdownMenuItem>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                    <DropdownMenuLabel>Source</DropdownMenuLabel>
-                    <SourceChoices blocks={blocks} detailed onPick={pick} />
-                    {fixes.map((fix) => (
-                        <DropdownMenuItem
-                            key={fix}
-                            onSelect={() => router.history.push(FIXES[fix].href)}
-                        >
-                            <IconArrowRight />
-                            {FIXES[fix].label}
+        <>
+            <DropdownMenu open={open && idle} onOpenChange={setOpen}>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                loading={!idle}
+                                aria-label={label}
+                                aria-keyshortcuts="n"
+                                className="shrink-0"
+                            >
+                                <IconPlus />
+                            </Button>
+                        </DropdownMenuTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent className="flex items-center gap-2">
+                        {label}
+                        {idle && (
+                            <Kbd
+                                aria-hidden="true"
+                                className="border-current/30 bg-transparent text-current"
+                            >
+                                N
+                            </Kbd>
+                        )}
+                    </TooltipContent>
+                </Tooltip>
+                <DropdownMenuContent align="start" className="w-80">
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>Dataset</DropdownMenuLabel>
+                        <DropdownMenuItem onSelect={onNewDataset}>
+                            <IconLayoutGridAdd />
+                            New dataset
                         </DropdownMenuItem>
-                    ))}
-                </DropdownMenuGroup>
-            </DropdownMenuContent>
-        </DropdownMenu>
+                        <DropdownMenuItem onSelect={onNewFolder}>
+                            <IconFolderPlus />
+                            New folder
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>Source</DropdownMenuLabel>
+                        <SourceChoices blocks={blocks} detailed onPick={pick} />
+                        {fixes.map((fix) => (
+                            <DropdownMenuItem
+                                key={fix}
+                                onSelect={() => router.history.push(FIXES[fix].href)}
+                            >
+                                <IconArrowRight />
+                                {FIXES[fix].label}
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={demo.open}>
+                        <IconFlask />
+                        Demo data and model…
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+            {demo.dialog}
+        </>
     );
 }

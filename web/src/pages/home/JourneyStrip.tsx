@@ -7,7 +7,6 @@ import { PanelSection } from "~/components/Section";
 import { SkeletonBar } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
-import { AddDemoDataButton } from "../data/AddDemoData";
 import type { HomeData } from "./data";
 import { type Step, connected, deployedModel, scoredVersions, stepsOf, trained } from "./steps";
 
@@ -166,12 +165,10 @@ function StageCell({
     stage,
     next,
     actions,
-    fresh,
 }: {
     stage: Stage;
     next: boolean;
     actions: boolean;
-    fresh: boolean;
 }) {
     return (
         <li className="flex min-w-0 flex-col justify-between gap-3 px-4 py-3">
@@ -188,15 +185,12 @@ function StageCell({
                 </span>
             </div>
             {next && actions && (
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button asChild className="w-fit">
-                        <Link href={stage.href}>
-                            {stage.action}
-                            <IconArrowRight aria-hidden="true" />
-                        </Link>
-                    </Button>
-                    {fresh && stage.id === "data" && <AddDemoDataButton />}
-                </div>
+                <Button asChild className="w-fit">
+                    <Link href={stage.href}>
+                        {stage.action}
+                        <IconArrowRight aria-hidden="true" />
+                    </Link>
+                </Button>
             )}
         </li>
     );
@@ -220,7 +214,6 @@ export function JourneyStrip({ data }: { data: HomeData }) {
     const failed = [data.custom, data.all, datasets, apiKeys].find((query) => query.error);
     const next = loading ? undefined : stages.find((stage) => !stage.done);
     const done = stages.filter((stage) => stage.done).length;
-    const fresh = models.length === 0 && datasets.data?.length === 0;
     return (
         <PanelSection
             bare
@@ -265,7 +258,6 @@ export function JourneyStrip({ data }: { data: HomeData }) {
                                 stage={stage}
                                 next={stage === next}
                                 actions={can.build}
-                                fresh={fresh}
                             />
                         ),
                     )}

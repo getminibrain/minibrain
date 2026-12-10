@@ -25,8 +25,8 @@ Open the setup link the terminal prints, enter an email and a password of at lea
 
 Agents never download a base: a download accepts the base's licence for the whole install, which is an Admin's call.
 
-1. On **Home**, click **Add demo data**, keep **Sources and datasets** ticked and click **Add demo data**. The dataset
-   **Demo travel intents** is now under **Data**.
+1. On **Data**, open the **+** menu and click **Demo data and model…**. Keep **Sources and datasets** ticked and
+   click **Add demo data**. The dataset **Demo travel intents** is now under **Data**.
 2. Open **Discover**, find **Qwen3 0.6B** and click **Download**. Tick its licence, Apache 2.0, and click
    **Download**. The row reads **Downloaded** once the download ends.
 

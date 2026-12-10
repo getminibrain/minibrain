@@ -117,7 +117,7 @@ when, and its model card and AI bill of materials carry both. Every way to downl
 |---|---|
 | **Discover › Download** | A licence confirmation |
 | **Models › Add model** | **I accept the … licence for this install**, under the base |
-| **Add demo data › A demo model** | Its line names the base and its licence; adding it accepts it |
+| **Home › Get started › Add the demo model and data**, and **Add demo data and a model › A demo model** | Its line names the base and its licence; adding it accepts it |
 | A model's **Index** tab, when its embedding model is missing | A line under **Embedding model**; **Sync** accepts it |
 | The API | `"accept_license": true` in the body, or `409` and nothing downloads |
 

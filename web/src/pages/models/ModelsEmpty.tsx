@@ -17,7 +17,7 @@ export function ModelsEmpty() {
                     Create a model from a base and your data, or try one with demo data.
                 </p>
             </div>
-            {can.build && <AddDemoDataButton start={{ model: true }} />}
+            {can.build && <AddDemoDataButton label="Add a demo model" start={{ model: true }} />}
         </div>
     );
 }

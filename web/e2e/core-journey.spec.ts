@@ -3,6 +3,7 @@ import { setupLink } from "./install";
 
 const ADMIN = { email: "admin@example.com", password: "correct horse battery staple" };
 const MODEL = { name: "Travel desk", api: "travel-desk" };
+const DEMO_MODEL = { name: "Demo travel intents", api: "demo-travel-intents" };
 const DATASET = "Demo travel intents";
 const BASE = "Qwen3 0.6B";
 const STEPS = ["Data", "Models", "Trained", "Evaluated", "Live", "Connected", "Requests"];
@@ -36,6 +37,14 @@ async function showCustomModelsAs(page: Page, change: Record<string, unknown> | 
     await page.reload();
 }
 
+function getStarted(page: Page) {
+    return page.getByRole("main").locator("section", {
+        has: page.getByRole("heading", { name: "Get started" }),
+    });
+}
+
+const CLOSED_NOTE = "Get started is closed.";
+
 function journeyStrip(page: Page) {
     return page.getByRole("main").locator("section", {
         has: page.getByRole("heading", { name: "From data to an app" }),
@@ -43,6 +52,7 @@ function journeyStrip(page: Page) {
 }
 
 test("core journey on a fresh install: data, model, train, deploy, key, call", async ({
+    browser,
     page,
     request,
 }) => {
@@ -67,18 +77,72 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await page.goto("/");
     });
 
-    await test.step("a fresh Home adds the demo data, in the Demo folder", async () => {
-        await journeyStrip(page).getByRole("button", { name: "Add demo data" }).click();
-        const dialog = page.getByRole("dialog", { name: "Add demo data" });
-        await expect(dialog.getByRole("checkbox", { name: /^Sources and datasets/ })).toBeChecked();
-        await expect(dialog.getByRole("checkbox", { name: /^A demo model/ })).not.toBeChecked();
-        await dialog.getByRole("button", { name: "Add demo data" }).click();
-        await expect(dialog).toBeHidden({ timeout: 60_000 });
-        await expect(journeyStrip(page)).toContainText("1 of 7 steps have run on this install.");
+    const fresh = await page.context().storageState();
+
+    await test.step("a fresh Home offers Get started: the demo or your own data", async () => {
+        const panel = getStarted(page);
+        await expect(panel.getByRole("heading", { name: "Try the demo" })).toBeVisible();
+        await expect(panel.getByRole("heading", { name: "Use your own data" })).toBeVisible();
+        await expect(panel).toContainText(`Downloads ${BASE}`);
+        await expect(panel.getByRole("link", { name: "Add data" })).toHaveAttribute(
+            "href",
+            "/data?add=1",
+        );
         await expect(journeyStrip(page).getByRole("button", { name: "Add demo data" })).toHaveCount(
             0,
         );
+    });
+
+    await test.step("Dismiss closes Get started for good, with a note this session", async () => {
+        await getStarted(page).getByRole("button", { name: "Dismiss" }).click();
+        await expect(getStarted(page)).toHaveCount(0);
+        await expect(page.getByText(CLOSED_NOTE)).toBeVisible();
+        await page.reload();
+        await expect(journeyStrip(page)).toBeVisible();
+        await expect(getStarted(page)).toHaveCount(0);
+        const other = await page.context().newPage();
+        await other.goto("/");
+        await expect(journeyStrip(other)).toBeVisible();
+        await expect(getStarted(other)).toHaveCount(0);
+        await expect(other.getByText(CLOSED_NOTE)).toHaveCount(0);
+        await other.close();
+    });
+
+    await test.step("one click adds the demo model and data and opens the model", async () => {
+        const context = await browser.newContext({ storageState: fresh });
+        const demo = await context.newPage();
+        await demo.goto("/");
+        await getStarted(demo).getByRole("button", { name: "Add the demo model and data" }).click();
+        await expect(demo).toHaveURL(new RegExp(`/models/${DEMO_MODEL.api}$`), {
+            timeout: 60_000,
+        });
+        await expect(demo.getByRole("heading", { name: DEMO_MODEL.name, level: 1 })).toBeVisible();
+        const baseline = demo
+            .getByRole("listitem")
+            .filter({ has: demo.getByRole("link", { name: "v0 · Baseline" }) });
+        await expect(baseline).toContainText(/\d+(\.\d)?%/, { timeout: 60_000 });
+        await context.close();
+    });
+
+    await test.step("the demo data is in the Demo folder, and Get started is gone", async () => {
+        await page.reload();
+        await expect(journeyStrip(page)).toContainText("3 of 7 steps have run on this install.");
+        await expect(getStarted(page)).toHaveCount(0);
+        await expect(page.getByText(CLOSED_NOTE)).toHaveCount(0);
         await page.getByRole("link", { name: "Data", exact: true }).click();
+        await page
+            .getByRole("complementary", { name: "Data catalogue" })
+            .getByRole("button", { name: "Add", exact: true })
+            .click();
+        await page.getByRole("menuitem", { name: "Demo data and model…" }).click();
+        const dialog = page.getByRole("dialog", { name: "Add demo data and a model" });
+        await expect(
+            dialog.getByRole("button", { name: "Add demo data", exact: true }),
+        ).toBeVisible();
+        await dialog.getByRole("checkbox", { name: /^A demo model/ }).check();
+        await expect(dialog.getByRole("button", { name: "Add demo data and model" })).toBeVisible();
+        await dialog.getByRole("button", { name: "Cancel" }).click();
+        await expect(dialog).toBeHidden();
         await page
             .getByRole("treeitem", { name: /^Demo\b/ })
             .first()
@@ -92,8 +156,7 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
     });
 
     await test.step("add a model: base, dataset and name; v0 is scored", async () => {
-        await page.goto("/");
-        await journeyStrip(page).getByRole("link", { name: "Add model" }).click();
+        await page.goto("/models/new");
         await page.getByRole("button", { name: "Base" }).click();
         await page.getByRole("combobox", { name: "Search base models" }).fill(BASE);
         await page.getByRole("option", { name: new RegExp(`^${BASE}`) }).click();
@@ -115,7 +178,7 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await instructions.getByRole("button", { name: "Reset to default" }).click();
         await expect(instructions).toContainText("The task's default");
         await page.getByRole("textbox", { name: "Name", exact: true }).fill(MODEL.name);
-        await page.getByRole("checkbox", { name: /I accept/ }).check();
+        await expect(page.getByRole("checkbox", { name: /I accept/ })).toHaveCount(0);
         await page.getByRole("button", { name: "Create model" }).click();
         await expect(page.getByRole("heading", { name: MODEL.name, level: 1 })).toBeVisible();
         await expect(page.getByRole("link", { name: "Classify · 5 labels" })).toBeVisible();

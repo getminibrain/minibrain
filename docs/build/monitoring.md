@@ -130,6 +130,9 @@ and [Health](#health).
 <img class="dark:sl-hidden" src="../assets/screenshots/home-light.webp" alt="Home: the seven steps from data to an app, all done, and Travel desk, Policy answers, Invoice fields and Banking support with their state, score, requests and next step">
 <img class="light:sl-hidden" src="../assets/screenshots/home-dark.webp" alt="Home: the seven steps from data to an app, all done, and Travel desk, Policy answers, Invoice fields and Banking support with their state, score, requests and next step">
 
+- **Get started** opens Home for Builders while the install has no dataset and no model: **Add the demo model and
+  data** adds the [demo data](data.md#demo-data) and model in one click and opens the model, and **Add data** starts
+  on your own. **Dismiss** hides it for you on this browser; it also goes once the install has a dataset or a model.
 - **From data to an app** counts seven steps on this install: **Data**, **Models**, **Trained**, **Evaluated**,
   **Live**, **Connected** and **Requests** (in the last 7 days). For Builders, the first step not done shows its
   button, such as **Train** or **Deploy**, which opens the most recently changed custom model.

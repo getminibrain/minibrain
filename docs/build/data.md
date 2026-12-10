@@ -63,9 +63,12 @@ from then on, added as sources. Both are over the row limit of one version, so t
 
 ### Demo data
 
-A new install starts empty. **Add demo data** adds small ready-made sets to try every step on: Home shows it while
-the install has no data and no model, **Data** while it has no source and no dataset, and **Models** while it has no
-model. The dialog asks what to add:
+A new install starts empty. On a fresh install, **Home** opens with **Get started**: **Add the demo model and data**
+adds the small sets below and the demo model in one click and opens the model, and **Add data** starts on your own.
+An admin's click also accepts the base's licence, named above the button; a Builder whose install lacks the base gets
+**Add the demo data** instead. **Dismiss** closes the panel for you on this browser, and it goes by itself once the
+install has a dataset or a model. Any time later, **Demo data and model…** in the **+** menu on **Data** or under
+**More actions** on **Models** opens **Add demo data and a model**, which asks what to add:
 
 - **Sources and datasets**: the small demo datasets below, in a **Demo** folder, each saved as version 1, and the
   **Demo HR policies** documents.
