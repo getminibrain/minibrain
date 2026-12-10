@@ -54,7 +54,8 @@ version and check this reference when you upgrade.
 Models are one resource keyed by their API name: `GET /api/models` lists custom and base models, and \
 `/api/models/{{name}}` reads, changes, deploys or deletes either kind.
 
-Calls carry a signed-in session, not an API key:
+Calls carry a signed-in session, or an API key with Agents (MCP) access, which reaches only the routes its role \
+allows for keys and acts as its creator. With a session:
 
 1. `POST /api/auth/login` with `email` and `password` sets the `{SESSION_COOKIE}` cookie and returns `csrf_token`.
 2. Send the cookie with every call.

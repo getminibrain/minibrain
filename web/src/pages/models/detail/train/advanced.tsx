@@ -232,7 +232,7 @@ export function Advanced({
                                         onChange({ rank: value ?? recipe.rank })
                                     }
                                     min={1}
-                                    max={256}
+                                    max={MAX_RANK}
                                     step={1}
                                     largeStep={8}
                                     format={WHOLE}

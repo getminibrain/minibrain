@@ -10869,7 +10869,7 @@ export interface components {
         KeyCreate: {
             /**
              * All Models
-             * @description Every model, including ones added later. Admins only.
+             * @description Every model, including ones added later. Admins, or a Builder for a key expiring within 90 days.
              * @default false
              */
             all_models?: boolean;
@@ -10887,7 +10887,7 @@ export interface components {
             expires_in_days?: number | null;
             /**
              * Role
-             * @description MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only.
+             * @description MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins, or a Builder for a key that expires within 90 days; null for a key that calls models on /v1 only.
              */
             role?: ("viewer" | "builder") | null;
             /**
@@ -10930,7 +10930,7 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "expired" | "no_access";
-            /** @description MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only. */
+            /** @description MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins, or a Builder for a key that expires within 90 days; null for a key that calls models on /v1 only. */
             role?: components["schemas"]["Role"] | null;
             /**
              * All Documents
@@ -10996,7 +10996,7 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "expired" | "no_access";
-            /** @description MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins only; null for a key that calls models on /v1 only. */
+            /** @description MCP and management API access as the key's creator, with this role or the creator's own if lower. Admins, or a Builder for a key that expires within 90 days; null for a key that calls models on /v1 only. */
             role?: components["schemas"]["Role"] | null;
             /**
              * All Documents
@@ -11027,7 +11027,7 @@ export interface components {
         KeyScopeUpdate: {
             /**
              * All Models
-             * @description Every model, including ones added later. Admins only.
+             * @description Every model, including ones added later. Admins, or a Builder for a key expiring within 90 days.
              * @default false
              */
             all_models?: boolean;

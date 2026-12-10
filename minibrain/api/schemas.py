@@ -2126,7 +2126,10 @@ class KeyModel(ModelRef):
 
 
 class KeyScopeUpdate(BaseModel):
-    all_models: bool = Field(default=False, description="Every model, including ones added later. Admins only.")
+    all_models: bool = Field(
+        default=False,
+        description="Every model, including ones added later. Admins, or a Builder for a key expiring within 90 days.",
+    )
     models: list[ModelRef] = Field(default_factory=list, description="The models the key calls, unless all_models.")
 
     @model_validator(mode="after")
@@ -2140,7 +2143,7 @@ class KeyScopeUpdate(BaseModel):
 
 KEY_ROLE_HELP = (
     "MCP and management API access as the key's creator, with this role or the creator's own if lower. "
-    "Admins only; null for a key that calls models on /v1 only."
+    "Admins, or a Builder for a key that expires within 90 days; null for a key that calls models on /v1 only."
 )
 KeyRole = Literal["viewer", "builder"]
 

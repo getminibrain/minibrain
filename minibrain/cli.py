@@ -35,6 +35,7 @@ from minibrain.cli_output import (
 from minibrain.coordinator_link import GATEWAY_KEY_ENV
 from minibrain.releases import VERSION_REFUSED, refusal
 from minibrain.supervise import Supervisor, python_module
+from minibrain.wording import plural
 
 COMMAND_LINE = "command line"
 DEFAULT_URL = "http://127.0.0.1:8000"
@@ -649,7 +650,7 @@ def extensions(args: argparse.Namespace) -> None:
             check_outbound(args.source)
             platforms = args.platform or [duck.platform()]
             saved = duck.download(args.to, platforms, names, args.source, args.version)
-            print(f"Saved {len(saved)} files under {args.to}")
+            print(f"Saved {plural(len(saved), 'file')} under {args.to}")
             print(f"Install them on the server with: minibrain extensions install --from {args.to}")
             return
     except (PolicyError, duckdb.Error) as error:
@@ -740,7 +741,8 @@ def backup(args: argparse.Namespace) -> None:
     where = "standard output" if output is None else str(output)
     lines = [
         f"Backed up minibrain {manifest.minibrain} (schema {manifest.schema_revision}, "
-        f"{DATABASE_LABELS[manifest.database]}): {written.files:,} files, {size_text(written.size)}, to {where}",
+        f"{DATABASE_LABELS[manifest.database]}): {plural(written.files, 'file')}, {size_text(written.size)}, "
+        f"to {where}",
         *left_out(manifest.not_copied),
         key_line(manifest.master_key),
     ]
@@ -806,7 +808,7 @@ def restore(args: argparse.Namespace) -> None:
     kind = DATABASE_LABELS[manifest.database]
     print(
         f"Restored the backup of minibrain {manifest.minibrain} from {manifest.created_at} "
-        f"(schema {manifest.schema_revision}, {kind}): {restored.files:,} files into {settings.home}"
+        f"(schema {manifest.schema_revision}, {kind}): {plural(restored.files, 'file')} into {settings.home}"
     )
     for line in [*(f"Moved aside: {path}" for path in restored.aside), *left_out(manifest.not_copied)]:
         print(line, flush=True)
