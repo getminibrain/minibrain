@@ -72,6 +72,12 @@ def worker_caller(request: Request, session: SessionDep, authorization: Annotate
 
 WorkerCaller = Annotated[Caller, Depends(worker_caller)]
 NOT_LEASED = "a worker gets only what the jobs it holds need"
+NOT_UPLOADING = "a worker uploads only for a job it holds, with that job's lease"
+LOG_KIND = "log"
+PRODUCES: dict[str, frozenset[str]] = {
+    JobKind.TRAIN: frozenset({"adapter", "trained_weights"}),
+    JobKind.EXPORT: frozenset({"export"}),
+}
 
 
 def strings(value: Any) -> Iterator[str]:
@@ -85,13 +91,51 @@ def strings(value: Any) -> Iterator[str]:
             yield from strings(item)
 
 
-def leased_needs(session: Session, pool: str, lease: str) -> set[str]:
+def leased_job(session: Session, pool: str, lease: str) -> Job | None:
     running = select(Job).where(Job.status == JobStatus.RUNNING, Job.lease_token == lease)
     job = session.scalar(running) if lease else None
     owner = session.get(Worker, job.lease_owner) if job is not None and job.lease_owner else None
-    if job is None or owner is None or owner.pool != pool:
-        return set()
-    return set(strings(job.params))
+    return job if job is not None and owner is not None and owner.pool == pool else None
+
+
+def leased_needs(session: Session, pool: str, lease: str) -> set[str]:
+    job = leased_job(session, pool, lease)
+    return set(strings(job.params)) if job is not None else set()
+
+
+def produced(kind: str) -> frozenset[str]:
+    return PRODUCES.get(kind, frozenset()) | {LOG_KIND}
+
+
+def refuse_upload(session: Session, request: Request, caller: Caller, asked: dict[str, str], reason: str) -> None:
+    detail = {"pool": caller.pool, "reason": reason, "address": address_of(request)}
+    refuse(session, caller.target, detail, asked)
+    raise HTTPException(status_code=403, detail=reason)
+
+
+def check_upload(session: Session, request: Request, caller: Caller, kind: str, replace: bool) -> None:
+    if not caller.remote:
+        return
+    asked = {"kind": kind}
+    job = leased_job(session, caller.pool, request.headers.get(LEASE_HEADER, ""))
+    if job is None:
+        refuse_upload(session, request, caller, asked, NOT_UPLOADING)
+    elif kind not in produced(job.kind) or replace:
+        refuse_upload(session, request, caller, asked | {"job": str(job.id)}, f"job {job.id} does not produce {kind}")
+
+
+def check_outputs(session: Session, caller: Caller, job_id: int, body: "CompleteBody") -> None:
+    job = session.get(Job, job_id)
+    if not caller.remote or job is None:
+        return
+    allowed = produced(job.kind) - {LOG_KIND}
+    for name, artifact_id in body.outputs.items():
+        found = session.get(Artifact, artifact_id)
+        if found is None or found.kind not in allowed:
+            raise HTTPException(status_code=403, detail=f"job {job_id} does not produce {name} {artifact_id}")
+    logged = session.get(Artifact, body.log) if body.log else None
+    if logged is not None and logged.kind != LOG_KIND:
+        raise HTTPException(status_code=403, detail=f"{body.log} is not a log")
 
 
 def needed(request: Request, session: Session, caller: Caller, wanted: str) -> None:
@@ -480,8 +524,9 @@ def events(job_id: int, body: EventsBody, queue: QueueDep) -> None:
 
 
 @router.post("/jobs/{job_id}/complete", status_code=204)
-def complete(job_id: int, body: CompleteBody, queue: QueueDep, session: SessionDep) -> None:
+def complete(job_id: int, body: CompleteBody, queue: QueueDep, session: SessionDep, caller: WorkerCaller) -> None:
     require_artifacts(session, [*body.outputs.values(), body.log])
+    check_outputs(session, caller, job_id, body)
     queue.complete(job_id, body.token, body.result, body.outputs, body.log)
 
 
@@ -506,12 +551,14 @@ async def upload_artifact(
     x_artifact_kind: Annotated[str, Header()],
     x_artifact_packing: Annotated[str, Header()],
     x_artifact_name: Annotated[str, Header()],
+    caller: WorkerCaller,
     x_artifact_replace: Annotated[str, Header()] = "",
 ) -> StoredArtifact:
     if x_artifact_packing not in (Packing.FILE, Packing.TAR) or not is_artifact_id(artifact_id):
         raise HTTPException(status_code=422, detail="bad artifact id or packing")
     if not plain_name(x_artifact_name):
         raise HTTPException(status_code=422, detail="an artifact's name is a plain file name, without folders")
+    check_upload(session, request, caller, x_artifact_kind, x_artifact_replace == "1")
     if x_artifact_kind == WEIGHTS and not writes_bucket(store):
         raise HTTPException(status_code=422, detail="Storage is no longer a bucket; start the transfer again")
     try:

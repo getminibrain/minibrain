@@ -144,6 +144,9 @@ from the same host and address replaces the older one.
   after its lease ends.
 - A file a worker uploads, such as a trained adapter or a job log, is named with a plain file name; a name with a
   folder in it answers 422, and a file is never unpacked outside the folder that receives it.
+- A joined worker uploads only while it holds a job's lease, and only what that job makes: the adapter or weights of a
+  training job, the file of an export, any job's log. Anything else answers 403 and is audited as a refusal, and a job
+  completes only with outputs of those kinds. Base model weights are stored only by the coordinator's own transfers.
 - The worker `minibrain serve` starts beside the coordinator joins only the `local` pool, which takes no other machine.
   Its engines use the gateway token.
 - Making and rotating tokens, first joins, requests, approvals, denials, revocations and refusals are audited
