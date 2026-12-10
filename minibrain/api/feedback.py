@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -29,6 +29,7 @@ TEXT_MAX = 50_000
 COMMENT_MAX = 2_000
 ME = "me"
 NOBODY = "none"
+ANSWER_NEEDED = "Send the answer you rate as output; only Builders and Admins rate a kept answer by its response ID."
 
 Signal = Literal["conflict", "unsure", "none"]
 Facet = Literal["status", "model"]
@@ -388,6 +389,8 @@ def assign_feedback(feedback_id: int, body: AssignRequest, session: SessionDep) 
     summary="Rate an answer from the Playground",
 )
 def playground_feedback(name: str, body: PlaygroundFeedback, session: SessionDep) -> FeedbackInfo:
+    if body.output is None and body.response_id and not sees_rows():
+        raise HTTPException(status_code=422, detail=ANSWER_NEEDED)
     model = get_model(session, name)
     submission = Submission(
         model_id=model.id,
