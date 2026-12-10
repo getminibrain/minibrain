@@ -5,9 +5,9 @@ sidebar:
   order: 1
 ---
 
-minibrain is one package with one command. You start three kinds of process, the coordinator, gateways and workers;
-workers start engines and jobs. `minibrain serve` runs them all on one machine; distributed, each runs on its own
-machines. The processes are the same in both.
+minibrain is one package with one command. You start three kinds of process: the coordinator, gateways and workers.
+Workers start engines and jobs. `minibrain serve` runs them all on one machine; in a distributed install, each runs
+on its own machines. The processes are the same in both.
 
 ## Processes
 
@@ -49,7 +49,7 @@ connection, as a firewall sees it. **All diagrams** shows every shape and failur
 ### One machine
 
 `minibrain serve` runs the coordinator, the gateway and the worker. The gateway is the front door: apps and browsers
-use one address. For a laptop, and for production on one machine with several GPUs.
+use one address. Use it on a laptop, and for production on one machine with several GPUs.
 
 ### Distributed
 
@@ -114,7 +114,7 @@ coordinator directly. Ports and zones: [Network and ports](../security/network.m
   up to a second.
 - **HTTP, not gRPC.** Check-ins carry a few requests a second and inference is bound by the GPU; HTTP streaming serves
   both.
-- **One package for every process**: one install and one version on every machine, at the cost of a large install.
+- **One package for every process.** One install and one version on every machine, at the cost of a large install.
 
 ## Read next
 

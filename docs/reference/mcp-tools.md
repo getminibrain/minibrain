@@ -5,9 +5,9 @@ sidebar:
   order: 5
 ---
 
-Every tool the [MCP server](../api/mcp.md) offers. A key lists only the tools its role allows. Builder tools also need
-the key's models; `add_model` and `list_datasets` need a key for all models. No key has the Admin role. Setup:
-[MCP quickstart](../get-started/mcp-quickstart.md).
+This page lists every tool the [MCP server](../api/mcp.md) offers. A key lists only the tools its role allows.
+Builder tools also need the model in the key's scope; `add_model` and `list_datasets` need a key for all models. No
+key has the Admin role. Setup: [MCP quickstart](../get-started/mcp-quickstart.md).
 
 | Mark | Means |
 |---|---|

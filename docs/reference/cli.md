@@ -5,11 +5,11 @@ sidebar:
   order: 4
 ---
 
-`minibrain` is the one command for every role and admin task. `minibrain`, `minibrain help` and `minibrain --help` list
-every command in four groups, which this page follows: [Run](#run), [Set up](#set-up), [Automate](#automate) and
-[Operate](#operate). `minibrain <command> --help` or `minibrain help <command>` lists one command's options, with
-examples for `admin`, `run`, `backup` and `restore`. Output is plain text when piped, or with `NO_COLOR` or
-`TERM=dumb`.
+`minibrain` is the one command: it starts every process and runs every administrative task. `minibrain`,
+`minibrain help` and `minibrain --help` list every command in four groups, which this page follows: [Run](#run),
+[Set up](#set-up), [Automate](#automate) and [Operate](#operate). `minibrain <command> --help` or
+`minibrain help <command>` lists one command's options, with examples for `admin`, `run`, `backup` and `restore`.
+Output is plain text when piped, or with `NO_COLOR` or `TERM=dumb`.
 
 | Group | Command | Does |
 |---|---|---|
@@ -140,7 +140,7 @@ minibrain admin setup-link [--url URL]
 |---|---|
 | `create` | Adds an Admin account with a password, asked twice (at least 12 characters), or read once with `--password-stdin` |
 | `reset-password` | Sets a new password for a local account, unlocks it and ends its sessions |
-| `setup-link` | Prints a new one-time link that creates the first admin; earlier links stop working. `--url` sets the address people open minibrain at. Refused once an admin exists; with single sign-on admins in `minibrain.yaml` it says how they get in ([First admin](../install/first-admin.md#use-single-sign-on-only)) |
+| `setup-link` | Prints a new one-time link that creates the first admin; earlier links stop working. `--url` sets the address people open minibrain at. Refused once an Admin exists; with single sign-on Admins named in `minibrain.yaml`, it says how they get in ([First admin](../install/first-admin.md#use-single-sign-on-only)) |
 
 ```sh
 printf '%s\n' "$ADMIN_PASSWORD" | minibrain admin create --email admin@example.com --password-stdin

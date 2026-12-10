@@ -13,7 +13,7 @@ the detail.
 - **Home › Health** lists what needs attention, worst first, each with a link to the fix
   ([Health](../guides/monitoring.md#health)).
 - A failed job keeps its reason and log under **Jobs**. **Show library output** adds the libraries' own lines.
-- A failed engine keeps its reason and log: the model's status, right of its tabs, says why, and **Engine log** opens
+- A failed engine keeps its reason and log: the model's status, under its name, says why, and **Engine log** opens
   what it printed ([When an engine fails](how-serving-works.md#when-an-engine-fails)).
 - A part of a page that fails to load says so in place, with **Retry**. **Details** shows the HTTP status, API path
   and request ID; search the coordinator's log for that ID ([Logs](../observability/logs.md#fields)).
@@ -52,7 +52,7 @@ the detail.
 | **Ask an admin for access** | Signed in through single sign-on or a proxy, with no role | An Admin gives a role under **Settings › Accounts**, or maps your group ([Roles](../security/accounts.md#roles)) |
 | "This account is turned off. Ask an admin to turn it back on." | An Admin turned it off | An Admin turns it on. The API keys it created were deleted and do not come back |
 | Single sign-on returns to the sign-in page with a message | The message names the step, such as "The identity provider's settings do not match this install." | Check `auth.oidc` and the redirect URI ([Single sign-on with OIDC](../security/accounts.md#single-sign-on-with-oidc)) |
-| `minibrain admin reset-password` says `has no local account` | Single sign-on and proxy accounts have no password in minibrain | Reset it at the identity provider, or add a local admin with `minibrain admin create` |
+| `minibrain admin reset-password` says `has no local account` | Single sign-on and proxy accounts have no password in minibrain | Reset it at the identity provider, or add a local Admin account with `minibrain admin create` |
 
 ## Machines and GPUs
 

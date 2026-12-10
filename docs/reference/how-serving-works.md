@@ -130,8 +130,8 @@ is. A failed fetch says so and loads nothing.
 
 minibrain records why and keeps what the engine printed. The reason shows on the model's status ("Down · Out of
 memory"), its **Monitoring** tab, the machine's sheet under **Infrastructure › Machines**, and **Home › Health**. Each
-has the engine's log and, while the failed engine still runs, **Retry** (Builder role), which reloads it within about
-10 seconds.
+has the engine's log and, while the failed engine still runs, **Retry**, which reloads it within about 10 seconds.
+**Retry** needs the Builder role.
 
 | Reason | What happened | Do |
 |---|---|---|
@@ -156,7 +156,7 @@ has the engine's log and, while the failed engine still runs, **Retry** (Builder
 - A gateway stops sending to an engine that refuses connections, or that has not started a streamed answer within 60
   seconds, and tries another replica; the engine gets calls again once its health check passes. A stream silent for 60
   seconds ends with an error, so a stuck engine never holds a caller.
-- A model whose engines all failed is one problem under **Health**: "Support triage v3 is down: out of memory".
+- A model whose engines all failed is one problem under **Health**: "Support triage v3 · Out of memory".
 
 ## When the coordinator is down
 
