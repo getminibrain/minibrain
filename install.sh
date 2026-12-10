@@ -58,7 +58,7 @@ say() {
 
 say_thanks() {
     say ""
-    say "Ideas or problems: https://github.com/getminibrain/minibrain/discussions"
+    say "Thank you for trying minibrain. Ideas or problems: https://github.com/getminibrain/minibrain/discussions"
 }
 
 styled() {

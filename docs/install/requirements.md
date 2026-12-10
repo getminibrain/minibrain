@@ -27,11 +27,11 @@ For several machines, with Postgres, a bucket and GPU workers: [Deploy in produc
 
 | System | Native install | Docker |
 |---|---|---|
-| <span class="docs-logo" data-logo="linux" aria-hidden="true"></span>Linux, x86_64 or arm64, with glibc | Yes | Yes; GPUs through the CUDA image |
-| <span class="docs-logo" data-logo="apple" aria-hidden="true"></span>macOS on Apple silicon | Yes | CPU only: Docker on macOS has no GPU access |
-| <span class="docs-logo" data-logo="apple" aria-hidden="true"></span>macOS on Intel | No: PyTorch has no builds for it | The CPU image |
-| <span class="docs-logo" data-logo="alpine" aria-hidden="true"></span>Alpine and other musl distributions | No: PyTorch has no builds for them | Yes |
-| <span class="docs-logo" data-logo="windows" aria-hidden="true"></span>Windows | With pip, not tested yet, CPU only | Docker Desktop, or the installer in WSL |
+| <span class="docs-mark" data-mark="linux" aria-hidden="true"></span>Linux, x86_64 or arm64, with glibc | Yes | Yes; GPUs through the CUDA image |
+| <span class="docs-mark" data-mark="apple" aria-hidden="true"></span>macOS on Apple silicon | Yes | CPU only: Docker on macOS has no GPU access |
+| <span class="docs-mark" data-mark="apple" aria-hidden="true"></span>macOS on Intel | No: PyTorch has no builds for it | The CPU image |
+| <span class="docs-mark" data-mark="alpine" aria-hidden="true"></span>Alpine and other musl distributions | No: PyTorch has no builds for them | Yes |
+| <span class="docs-mark" data-mark="windows" aria-hidden="true"></span>Windows | With pip, not tested yet, CPU only | Docker Desktop, or the installer in WSL |
 
 - A native install needs Python 3.12 or 3.13, with uv or pip. The installer installs uv when it is missing. The UI
   is inside the package, so it needs no Node.
@@ -44,11 +44,11 @@ the CPU.
 
 | Hardware | PyTorch build | Suits |
 |---|---|---|
-| <span class="docs-logo" data-logo="nvidia" aria-hidden="true"></span>NVIDIA GPU | CUDA 13.2, the build a plain install gets on Linux | Production |
-| <span class="docs-logo" data-logo="amd" aria-hidden="true"></span>AMD GPU | ROCm | Training and serving |
-| <span class="docs-logo" data-logo="intel" aria-hidden="true"></span>Intel GPU | XPU | Training and serving |
-| <span class="docs-logo" data-logo="apple" aria-hidden="true"></span>Apple silicon | Metal (MPS), the build a native install gets on macOS | Development and smaller models |
-| <span class="docs-logo" data-logo="cpu" aria-hidden="true"></span>No GPU | CPU | The smallest models |
+| <span class="docs-mark" data-mark="nvidia" aria-hidden="true"></span>NVIDIA GPU | CUDA 13.2, the build a plain install gets on Linux | Production |
+| <span class="docs-mark" data-mark="amd" aria-hidden="true"></span>AMD GPU | ROCm | Training and serving |
+| <span class="docs-mark" data-mark="intel" aria-hidden="true"></span>Intel GPU | XPU | Training and serving |
+| <span class="docs-mark" data-mark="apple" aria-hidden="true"></span>Apple silicon | Metal (MPS), the build a native install gets on macOS | Development and smaller models |
+| <span class="docs-mark" data-mark="cpu" aria-hidden="true"></span>No GPU | CPU | The smallest models |
 
 - In Docker, NVIDIA GPUs need a Linux host with a driver that supports CUDA 13.2 (`nvidia-smi` shows CUDA Version
   13.2 or higher) and the NVIDIA Container Toolkit.
