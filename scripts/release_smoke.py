@@ -65,6 +65,7 @@ class Install:
     port: int
     log: Path
     process: subprocess.Popen[bytes] | None = None
+    slow_stop: float = SLOW_STOP_SECONDS
 
     @property
     def base(self) -> str:
@@ -113,7 +114,7 @@ class Install:
             raise SmokeError(f"minibrain serve did not stop within {STOP_SECONDS:.0f} s of SIGTERM") from None
         if self.process.returncode != 0:
             raise SmokeError(f"minibrain serve stopped with exit code {self.process.returncode}")
-        if time.monotonic() - started > SLOW_STOP_SECONDS:
+        if time.monotonic() - started > self.slow_stop:
             raise SmokeError(f"minibrain serve took {time.monotonic() - started:.0f} s to stop")
 
 
@@ -211,7 +212,9 @@ def restored(install: Install, clock: Clock, slug: str) -> None:
     clock.step(f"backed up to {archive.name} ({archive.stat().st_size / 2**20:.0f} MB)")
     install.stop()
     folder = install.home.parent
-    fresh = Install(install.command, folder / "restored", free_port(), folder / "restored.log")
+    fresh = Install(
+        install.command, folder / "restored", free_port(), folder / "restored.log", slow_stop=install.slow_stop
+    )
     fresh.run("restore", str(archive))
     fresh.start()
     try:
@@ -230,6 +233,7 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--model", default=None, help="catalogue id of the base (default: the demo base)")
     parser.add_argument("--no-train", action="store_true", help="deploy version 0 instead of training a LoRA")
     parser.add_argument("--no-restore", action="store_true", help="skip the backup and restore")
+    parser.add_argument("--slow-stop", type=float, default=SLOW_STOP_SECONDS, help="seconds serve may take to stop")
     parser.add_argument("--keep", action="store_true", help="keep the throwaway home folders")
     return parser.parse_args()
 
@@ -243,7 +247,9 @@ def main() -> None:
     signal.signal(signal.SIGINT, stopped)
     args = arguments()
     folder = Path(tempfile.mkdtemp(prefix="minibrain-smoke-"))
-    install = Install(shlex.split(args.command), folder / "home", free_port(), folder / "serve.log")
+    install = Install(
+        shlex.split(args.command), folder / "home", free_port(), folder / "serve.log", slow_stop=args.slow_stop
+    )
     clock = Clock()
     print(f"minibrain release smoke in {folder}, telemetry off", flush=True)
     failed = False
