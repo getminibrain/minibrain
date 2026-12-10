@@ -14,6 +14,7 @@ from minibrain.registry.models import JoinRequest
 router = APIRouter(prefix="/api/compute/join-requests", dependencies=[Depends(admin)])
 machines = APIRouter(prefix="/internal/join", include_in_schema=False)
 
+
 def printable(value: str) -> str:
     if not value.isprintable():
         raise ValueError("only printable characters")
