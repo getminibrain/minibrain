@@ -650,10 +650,11 @@ const SCREENS = [
     },
     {
         name: "connect-agent",
-        path: `/models/${TRAVEL.slug}`,
+        path: "/api-keys",
         async show(page) {
-            const dialog = await connectDialog(page);
-            await dialog.getByRole("tab", { name: "Agent (MCP)" }).click();
+            await page.getByRole("button", { name: "Connect an agent" }).click();
+            const dialog = page.getByRole("dialog", { name: "Connect an agent" });
+            await ring(dialog.getByRole("button", { name: "Create a key for Claude Code" }));
             return aroundDialog(page, dialog);
         },
     },
