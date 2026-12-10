@@ -111,8 +111,8 @@ machine is running it" or "… is waiting for a free port on gpu-01".
 Check:
 
 - **Home › Health** names the model; its page says where it runs or what it waits for.
-- **Infrastructure › Machines**: does the pool have online machines, and is it used for serving (**Pool settings ›
-  Used for**)? A failed engine is its own problem: "The engine for … failed".
+- **Infrastructure › Machines**: does the pool have online machines, and is it used for serving
+  (**Pool settings › Used for**)? A failed engine is its own problem: "The engine for … failed".
 - The worker's log on the pool's machines says why an engine did not start, such as a model that does not fit or a GPU
   in use ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
 
@@ -167,8 +167,8 @@ A disk the coordinator or a joined machine uses has less free than **Free disk b
 under the coordinator's home folder, or under `MINIBRAIN_HOME` on a worker. Downloads, training checkpoints and dataset
 versions fail when it fills.
 
-Check: **Home › Health** names the disk, such as "gpu-01's disk (/data) has only 6.2 GB free". **Infrastructure ›
-Storage** shows what uses each disk.
+Check: **Home › Health** names the disk, such as "gpu-01's disk (/data) has only 6.2 GB free".
+**Infrastructure › Storage** shows what uses each disk.
 
 Fix:
 
@@ -186,8 +186,8 @@ training Fast Orchid v6."
 
 Check:
 
-- The notification names the cause and what runs on the coordinator. **Infrastructure › Machines** › the coordinator's
-  row shows its CPU and memory over the last hour, and its jobs and engines.
+- The notification names the cause and what runs on the coordinator. The coordinator's sheet, under
+  **Infrastructure › Machines**, shows its CPU and memory over the last hour, and its jobs and engines.
 - `minibrain_coordinator_cpu_utilization_ratio` and `minibrain_coordinator_memory_utilization_ratio` show the trend.
 
 Fix:

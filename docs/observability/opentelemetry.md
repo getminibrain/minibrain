@@ -35,7 +35,7 @@ The same settings in `minibrain.yaml` or the standard OpenTelemetry variables lo
 
 - Traces go to `<endpoint>/v1/traces`, metrics to `<endpoint>/v1/metrics`. An endpoint variable turns export on;
   `OTEL_SDK_DISABLED=true` turns it off.
-- Only OTLP over HTTP with protobuf, not gRPC. Any other protocol leaves export off and logs why.
+- minibrain exports only OTLP over HTTP with protobuf, not gRPC. Any other protocol leaves export off and logs why.
 - Headers are `name=value` pairs separated by commas, URL-decoded as OTLP specifies:
   `Authorization=Bearer%20<token>`. Values are encrypted at rest and never shown again; the UI and audit log show names
   only.

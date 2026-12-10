@@ -26,7 +26,8 @@ telemetry: false
   settings above, `policy.usage_statistics` and `MINIBRAIN_POLICY_USAGE_STATISTICS` lock it, and every change is
   audited.
 - `MINIBRAIN_OFFLINE=1`, or the Offline network policy ([Air-gapped installs](../install/air-gapped.md)).
-- Under the Allowlist network policy they go only when `getminibrain.com` is on the list.
+
+Under the Allowlist network policy they go only when `getminibrain.com` is on the list.
 
 ## What is sent
 
