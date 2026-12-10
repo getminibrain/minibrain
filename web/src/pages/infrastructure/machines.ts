@@ -1,4 +1,4 @@
-import type { Tone } from "~/components/models/StatusText";
+import type { StatusDotState, Tone } from "~/components/models/StatusText";
 import { bytes } from "~/lib/time";
 import type { NodeInfo, PoolInfo, ReplicaInfo } from "./parts";
 
@@ -24,7 +24,7 @@ export const STATUSES = [
     { value: "offline", label: "Offline" },
 ];
 
-type MachineStatus = { label: string; tone: Tone; active?: boolean };
+type MachineStatus = { label: string; tone: Tone; state: StatusDotState; active?: boolean };
 
 export function busyOf(node: NodeInfo, engines: ReplicaInfo[]): boolean {
     return node.jobs.length > 0 || engines.length > 0;
@@ -37,12 +37,13 @@ export function machineStatus(node: NodeInfo, engines: ReplicaInfo[]): MachineSt
         return {
             label: node.online ? label : `${label}, offline`,
             tone: "warning",
+            state: busy && node.online ? "working" : "stopped",
             active: busy && node.online,
         };
     }
     return node.online
-        ? { label: "Online", tone: "success" }
-        : { label: "Offline", tone: "neutral" };
+        ? { label: "Online", tone: "success", state: "ready" }
+        : { label: "Offline", tone: "neutral", state: "stopped" };
 }
 
 export const ROLES = [

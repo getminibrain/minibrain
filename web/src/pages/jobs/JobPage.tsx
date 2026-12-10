@@ -407,7 +407,9 @@ function Serving({ job }: { job: JobDetail }) {
     }
     return (
         <div className="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2">
-            <StatusText tone="success">Serving</StatusText>
+            <StatusText tone="success" state="live">
+                Serving
+            </StatusText>
             <span>{`${versionName(job)} is the live version of ${modelLabel(job)}.`}</span>
             <Link href={modelPageHref(job.model, "api")} className={LINK}>
                 Call it

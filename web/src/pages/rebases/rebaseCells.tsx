@@ -4,27 +4,38 @@ import type { ModelRow } from "~/api/client";
 import type { RebaseInfo, RebaseModelInfo, RebaseSide, RebaseState } from "~/api/rebaseQueries";
 import { ModelName } from "~/components/ModelName";
 import { PublisherLogo } from "~/components/PublisherLogo";
-import { ProgressBar, StatusText, type Tone } from "~/components/models/StatusText";
+import {
+    ProgressBar,
+    type StatusDotState,
+    StatusText,
+    type Tone,
+} from "~/components/models/StatusText";
 import { costText } from "~/lib/cost";
 import { milliseconds, percent, points } from "~/lib/format";
 import { jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import { versionLabel } from "../models/detail/makeLive";
 
-type Shown = { tone: Tone; label: string; active?: boolean; waiting?: boolean };
+type Shown = {
+    tone: Tone;
+    label: string;
+    state?: StatusDotState;
+    active?: boolean;
+    waiting?: boolean;
+};
 
 const STATES: Record<RebaseState, Shown> = {
-    skipped: { tone: "neutral", label: "Skipped" },
+    skipped: { tone: "neutral", label: "Skipped", state: "stopped" },
     queued: { tone: "neutral", label: "Queued", waiting: true },
     training: { tone: "info", label: "Training", active: true },
     scoring: { tone: "info", label: "Scoring", active: true },
     cancelling: { tone: "warning", label: "Cancelling", active: true },
-    paused: { tone: "neutral", label: "Paused" },
+    paused: { tone: "neutral", label: "Paused", state: "paused" },
     passes: { tone: "success", label: "Passes the rule" },
     below_rule: { tone: "warning", label: "Below the rule" },
-    live: { tone: "success", label: "Live" },
+    live: { tone: "success", label: "Live", state: "live" },
     failed: { tone: "destructive", label: "Failed" },
-    cancelled: { tone: "neutral", label: "Cancelled" },
-    removed: { tone: "neutral", label: "Removed" },
+    cancelled: { tone: "neutral", label: "Cancelled", state: "stopped" },
+    removed: { tone: "neutral", label: "Removed", state: "stopped" },
 };
 
 const RUNNING: RebaseState[] = ["queued", "training", "scoring", "cancelling", "paused"];
@@ -79,7 +90,13 @@ export function RebaseStatus({ item }: { item: RebaseModelInfo }) {
             ? item.progress
             : null;
     const text = (
-        <StatusText tone={shown.tone} active={shown.active} waiting={shown.waiting}>
+        <StatusText
+            tone={shown.tone}
+            state={shown.state}
+            active={shown.active}
+            waiting={shown.waiting}
+            progress={progress === null ? null : progress * 100}
+        >
             {shown.label}
         </StatusText>
     );

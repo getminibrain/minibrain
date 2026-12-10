@@ -19,7 +19,13 @@ import { PoolLink } from "~/components/PoolLink";
 import { ErrorLine } from "~/components/Section";
 import { When } from "~/components/When";
 import type { HealthAction } from "~/components/models/HealthStatus";
-import { ProgressBar, StatusText, type Tone, percentOf } from "~/components/models/StatusText";
+import {
+    ProgressBar,
+    type StatusDotState,
+    StatusText,
+    type Tone,
+    percentOf,
+} from "~/components/models/StatusText";
 import { count } from "~/lib/format";
 import { durationText } from "~/lib/jobs";
 import { jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
@@ -32,6 +38,9 @@ import { cancelling, pausing } from "./versionStatus";
 export type StatusEntry = {
     key: string;
     tone: Tone;
+    state?: StatusDotState;
+    since?: string | null;
+    detail?: string | null;
     text: ReactNode;
     label: string;
     short?: string;
@@ -61,9 +70,12 @@ function EntryText({
     return (
         <StatusText
             tone={entry.tone}
+            state={entry.state}
             active={entry.active}
             waiting={entry.waiting}
             progress={entry.progress}
+            since={entry.since}
+            detail={entry.detail}
             className={cn("max-w-full min-w-0", TEXT_TONE[entry.tone])}
         >
             <span ref={textRef} className="min-w-0 truncate tabular-nums">
@@ -303,7 +315,12 @@ export function deploymentEntry(
     const key = "deployment";
     switch (row.deployment.state) {
         case "running":
-            return { key, tone: "success", ...placed(row, "Deployed", " on ", version) };
+            return {
+                key,
+                tone: "success",
+                state: "live",
+                ...placed(row, "Deployed", " on ", version),
+            };
         case "starting": {
             const waitingFor = row.deployment.waiting_for;
             if (waitingFor) {
@@ -387,7 +404,7 @@ export function deploymentEntry(
                 href: job ? jobHref({ id: job, kind: "undeploy" }) : undefined,
             };
         default:
-            return { key, tone: "neutral", ...said("Not deployed") };
+            return { key, tone: "neutral", state: "stopped", ...said("Not deployed") };
     }
 }
 
@@ -404,10 +421,22 @@ function versionWork(version: VersionInfo, named: boolean): StatusEntry | null {
         return { key, tone: "warning", active: true, ...said(`Pausing${name}`) };
     }
     if (phase === "paused") {
-        return { key, tone: "neutral", ...said(`Paused${name} at ${Math.round(share * 100)}%`) };
+        return {
+            key,
+            tone: "neutral",
+            state: "paused",
+            since: version.job?.finished_at,
+            ...said(`Paused${name} at ${Math.round(share * 100)}%`),
+        };
     }
     if (phase === "queued" || (phase === "scoring" && version.job?.status === "queued")) {
-        return { key, tone: "neutral", waiting: true, ...said(`Queued${name}`) };
+        return {
+            key,
+            tone: "neutral",
+            waiting: true,
+            since: version.job?.created_at,
+            ...said(`Queued${name}`),
+        };
     }
     if (phase !== "training" && phase !== "scoring") {
         return null;
@@ -425,6 +454,7 @@ function versionWork(version: VersionInfo, named: boolean): StatusEntry | null {
         tone: "info",
         active: true,
         progress: share > 0 ? percentOf(share) : null,
+        since: version.job?.started_at,
         ...said(text),
         short: eta ? text.slice(0, text.lastIndexOf(" · ")) : undefined,
     };
@@ -755,10 +785,22 @@ function phaseEntry(version: VersionInfo, phase: Phase): StatusEntry | null {
     }
     const key = "phase";
     if (phase === "failed") {
-        return { key, tone: "destructive", ...said("Failed") };
+        return {
+            key,
+            tone: "destructive",
+            since: version.job?.finished_at,
+            detail: version.job?.error,
+            ...said("Failed"),
+        };
     }
     if (phase === "cancelled") {
-        return { key, tone: "neutral", ...said("Cancelled") };
+        return {
+            key,
+            tone: "neutral",
+            state: "stopped",
+            since: version.job?.finished_at,
+            ...said("Cancelled"),
+        };
     }
     if (phase === "deleting") {
         return { key, tone: "neutral", active: true, ...said("Deleting") };
@@ -767,7 +809,9 @@ function phaseEntry(version: VersionInfo, phase: Phase): StatusEntry | null {
 }
 
 function readyEntry(version: VersionInfo): StatusEntry {
-    return { key: "phase", tone: "neutral", ...said(version.live_at ? "Was deployed" : "Ready") };
+    return version.live_at
+        ? { key: "phase", tone: "neutral", state: "stopped", ...said("Was deployed") }
+        : { key: "phase", tone: "neutral", state: "ready", ...said("Ready") };
 }
 
 export function VersionStatusStrip({

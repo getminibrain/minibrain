@@ -85,6 +85,8 @@ function StatusValue({ index }: { index: IndexInfo }) {
                 active={status.active}
                 waiting={status.waiting}
                 progress={status.progress ?? null}
+                since={status.active || status.waiting ? null : index.synced_at}
+                detail={index.sync_error}
             />
             <span className="shrink-0">{status.title}</span>
             {status.detail && <Clipped text={status.detail} className="text-muted-foreground" />}

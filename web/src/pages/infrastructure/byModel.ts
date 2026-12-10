@@ -13,7 +13,12 @@ export type ModelGroup = { model: DeployedModel; places: ModelPlace[] };
 
 type ServedHere = { served: Served; engines: ReplicaInfo[] };
 
-type ModelState = { label: string; tone: EngineState["tone"]; active: boolean };
+type ModelState = {
+    label: string;
+    tone: EngineState["tone"];
+    active: boolean;
+    state?: EngineState["state"];
+};
 
 export function servedOn(engines: ReplicaInfo[]): { models: ServedHere[]; bare: ReplicaInfo[] } {
     const models = new Map<string, ServedHere>();
@@ -62,11 +67,11 @@ export function replicasOf(group: ModelGroup): ReplicaInfo[] {
 export function modelState(group: ModelGroup): ModelState {
     const engines = replicasOf(group);
     if (engines.length === 0) {
-        return { label: "No replica running", tone: "warning", active: false };
+        return { label: "No replica running", tone: "warning", active: false, state: "stopped" };
     }
     const ready = engines.filter((engine) => engine.state === "ready").length;
     if (ready === engines.length) {
-        return { label: "Live", tone: "success", active: false };
+        return { label: "Live", tone: "success", active: false, state: "live" };
     }
     const worst = worstState(engines);
     if (ready > 0) {

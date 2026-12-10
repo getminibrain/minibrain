@@ -174,5 +174,15 @@ export function ChildBox({
 }
 
 export function LiveDot({ row, live }: { row: ModelRow; live: boolean }) {
-    return <StatusDot tone={liveState(row).tone} className={cn(!live && "invisible")} />;
+    const state = liveState(row);
+    return (
+        <StatusDot
+            tone={state.tone}
+            state={state.state}
+            active={state.active}
+            waiting={state.waiting}
+            label={state.text}
+            className={cn(!live && "invisible")}
+        />
+    );
 }

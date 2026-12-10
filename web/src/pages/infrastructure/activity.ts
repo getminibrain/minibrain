@@ -1,5 +1,5 @@
 import type { GaugeBasis, GaugeSegment } from "~/components/UsageGauge";
-import type { Tone } from "~/components/models/StatusText";
+import type { StatusDotState, Tone } from "~/components/models/StatusText";
 import { jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import type { NodeInfo, ReplicaInfo } from "./parts";
 
@@ -25,10 +25,10 @@ const ENGINE_LABELS: Record<string, string> = {
     llamacpp: "llama.cpp",
 };
 
-export type EngineState = { label: string; tone: Tone; active: boolean };
+export type EngineState = { label: string; tone: Tone; active: boolean; state?: StatusDotState };
 
 const ENGINE_STATES: Record<string, EngineState> = {
-    ready: { label: "Ready", tone: "success", active: false },
+    ready: { label: "Ready", tone: "success", active: false, state: "live" },
     loading: { label: "Loading", tone: "info", active: true },
     fetching: { label: "Fetching weights", tone: "info", active: true },
     failed: { label: "Failed", tone: "destructive", active: false },

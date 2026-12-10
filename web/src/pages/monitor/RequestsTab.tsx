@@ -270,7 +270,7 @@ export function LiveControl({
     const live = !paused && !held;
     return (
         <div className="flex items-center gap-3">
-            <StatusText tone={live ? "info" : "neutral"} active={live}>
+            <StatusText tone={live ? "success" : "info"} state={live ? "live" : "paused"}>
                 {paused ? "Paused" : (held ?? "Live")}
             </StatusText>
             <Button variant="outline" onClick={onToggle} aria-pressed={paused}>

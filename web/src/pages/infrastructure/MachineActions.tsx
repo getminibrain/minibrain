@@ -1,5 +1,12 @@
 import { IconPlayerPause, IconPlayerPlay, IconTrash, type TablerIcon } from "@tabler/icons-react";
-import { Button, ConfirmDialog, StatusDot, type StatusDotTone, cn } from "obp-ui";
+import {
+    Button,
+    ConfirmDialog,
+    StatusDot,
+    type StatusDotState,
+    type StatusDotTone,
+    cn,
+} from "obp-ui";
 import type { ReactNode } from "react";
 import { useMachineAction } from "~/api/machineQueries";
 import { BlockedButton } from "~/components/BlockedButton";
@@ -32,20 +39,26 @@ function removeBlock(row: MachineRow): string | null {
     return null;
 }
 
-function stateOf(row: MachineRow): { tone: StatusDotTone; text: string } {
+function stateOf(row: MachineRow): { tone: StatusDotTone; state: StatusDotState; text: string } {
     if (!row.node.online) {
         return {
             tone: "muted",
+            state: "stopped",
             text: "Offline: it takes no work until its worker connects again.",
         };
     }
     if (row.node.state !== "draining") {
-        return { tone: "success", text: "Takes new jobs and engines." };
+        return { tone: "success", state: "ready", text: "Takes new jobs and engines." };
     }
     return busyOf(row.node, row.engines)
-        ? { tone: "warning", text: `Draining: ${workLeft(row)} left. It takes no new work.` }
+        ? {
+              tone: "warning",
+              state: "working",
+              text: `Draining: ${workLeft(row)} left. It takes no new work.`,
+          }
         : {
               tone: "neutral",
+              state: "stopped",
               text: "Drained: nothing runs here and it takes no new work. Safe to remove.",
           };
 }
@@ -189,7 +202,12 @@ export function MachineActions({ row }: { row: MachineRow }) {
     return (
         <div className="flex flex-col gap-3">
             <p className="flex items-center gap-2">
-                <StatusDot tone={state.tone} size="sm" />
+                <StatusDot
+                    tone={state.tone}
+                    state={state.state}
+                    size="sm"
+                    since={row.node.online ? null : row.node.seen_at}
+                />
                 <span className="text-muted-foreground">{state.text}</span>
             </p>
             <ul className="flex flex-col divide-y rounded-lg border">

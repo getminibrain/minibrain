@@ -370,7 +370,7 @@ function LiveStatus({
     return (
         <StatusLine
             tone="text-muted-foreground"
-            icon={<StatusDot tone="neutral" active={deployed} />}
+            icon={<StatusDot state={deployed ? "live" : "stopped"} />}
             text={deployed ? "Waiting for the first request…" : "Not deployed yet"}
             detail={
                 deployed

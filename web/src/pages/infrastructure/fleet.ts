@@ -1,6 +1,6 @@
 import type { Problem } from "~/api/problemQueries";
 import type { GaugeBasis } from "~/components/UsageGauge";
-import type { Tone } from "~/components/models/StatusText";
+import type { StatusDotState, Tone } from "~/components/models/StatusText";
 import { plural } from "~/lib/format";
 import { kindNoun } from "~/lib/jobs";
 import { jobHref } from "~/lib/modelLinks";
@@ -321,6 +321,8 @@ export type StatusItem = {
     key: string;
     label: string;
     tone: Tone;
+    state?: StatusDotState;
+    since?: string | null;
     active: boolean;
     tip: string;
     rank: number;
@@ -334,6 +336,7 @@ function problemItem(problem: Problem): StatusItem {
         key: problem.id,
         label: problemLabel(problem),
         tone: critical ? "destructive" : "warning",
+        state: "failed",
         active: false,
         tip: problem.text,
         rank: critical ? 5 : 3,
@@ -349,6 +352,8 @@ function stateItems(row: MachineRow): StatusItem[] {
                 key: "offline",
                 label: since ? `Offline ${since}` : "Offline",
                 tone: "neutral",
+                state: "stopped",
+                since: node.seen_at,
                 active: false,
                 tip: node.seen_at
                     ? `Offline, last seen ${exactTime(node.seen_at)}`
@@ -364,6 +369,7 @@ function stateItems(row: MachineRow): StatusItem[] {
             key: "draining",
             label: status.label,
             tone: "warning",
+            state: status.state,
             active: status.active ?? false,
             tip: `${status.label}: takes no new work; what runs there now finishes.`,
             rank: 2,

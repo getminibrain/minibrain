@@ -89,7 +89,13 @@ export function StatusCell({ items, dot = true }: { items: StatusItem[]; dot?: b
             <Tip tip={first.tip}>
                 <span className="flex min-w-0 cursor-default">
                     {dot ? (
-                        <StatusText tone={first.tone} active={first.active} className="min-w-0">
+                        <StatusText
+                            tone={first.tone}
+                            state={first.state}
+                            active={first.active}
+                            since={first.since}
+                            className="min-w-0"
+                        >
                             {label}
                         </StatusText>
                     ) : (
@@ -121,6 +127,7 @@ function ModelBody({ chip }: { chip: Chip }) {
             {chip.state.tone !== "success" && (
                 <StatusDot
                     tone={chip.state.tone}
+                    state={chip.state.state}
                     active={chip.state.active}
                     size="sm"
                     label={chip.state.label}
@@ -229,6 +236,7 @@ function ModelItem({ chip }: { chip: Chip }) {
             </span>
             <StatusText
                 tone={chip.state.tone}
+                state={chip.state.state}
                 active={chip.state.active}
                 className="shrink-0 text-sm"
             >
@@ -563,7 +571,13 @@ export function MachineLabel({ row, problems }: { row: MachineRow; problems: Pro
     return (
         <span className="flex min-w-0 items-center gap-2">
             <Lead>
-                <StatusDot tone={worst.tone} active={worst.active} label={worst.label} />
+                <StatusDot
+                    tone={worst.tone}
+                    state={worst.state}
+                    active={worst.active}
+                    label={worst.label}
+                    detail={worst.tip}
+                />
             </Lead>
             <span
                 className={cn("min-w-0 truncate font-mono", row.node.online && "text-foreground")}

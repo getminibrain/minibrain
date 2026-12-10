@@ -109,7 +109,7 @@ export function LiveStatus({
 function ReplicaStatus({ replicas, text }: { replicas: Replica[]; text: string }) {
     const [open, setOpen] = useState(false);
     const label = (
-        <StatusText tone="success">
+        <StatusText tone="success" state="live">
             {text}
             {replicas.length > 1 && (
                 <span className="tabular-nums">{` · ${replicas.length} replicas`}</span>
@@ -206,9 +206,11 @@ export function StatusLineText({ line, replicas }: { line: StatusLine; replicas:
     const text = (
         <StatusText
             tone={line.tone}
+            state={line.state}
             active={IN_PROGRESS.has(line.kind)}
             waiting={line.waiting}
             progress={"progress" in line ? percentOf(line.progress) : null}
+            detail={line.detail}
             className={WRAPS}
         >
             <span className="min-w-0 tabular-nums">{line.text}</span>
@@ -298,7 +300,7 @@ function LiveVersionStatus({ row, replicas }: { row: ModelRow; replicas: Replica
         return <LiveStatus replicas={replicas} text={live.text} />;
     }
     return (
-        <StatusText tone={live.tone} active={live.active} waiting={live.waiting}>
+        <StatusText tone={live.tone} state={live.state} active={live.active} waiting={live.waiting}>
             {live.text}
         </StatusText>
     );
@@ -333,6 +335,7 @@ export function VersionStatus({
             <span className="flex items-center gap-2 whitespace-nowrap">
                 <StatusText
                     tone={state.tone}
+                    state={version.paused ? "paused" : undefined}
                     active
                     waiting={version.queued}
                     progress={percentOf(version.progress)}
@@ -354,7 +357,11 @@ export function VersionStatus({
         );
     }
     const text = (
-        <StatusText tone={state.tone} active={version.status === "deleting"}>
+        <StatusText
+            tone={state.tone}
+            active={version.status === "deleting"}
+            detail={version.status === "failed" ? version.error : null}
+        >
             {state.label}
         </StatusText>
     );

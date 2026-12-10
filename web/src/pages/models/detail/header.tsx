@@ -1,11 +1,12 @@
 import {
-    IconAlertCircle,
-    IconCircleCheck,
-    IconCircleDashed,
-    IconLoader2,
-    type TablerIcon,
-} from "@tabler/icons-react";
-import { Link, Tooltip, TooltipContent, TooltipTrigger, cn } from "obp-ui";
+    Link,
+    StatusDot,
+    type StatusDotState,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+    cn,
+} from "obp-ui";
 import type { ReactNode } from "react";
 import type { BaseModelDetail, ModelDetail, ModelRow } from "~/api/client";
 import { type Crumb, PageHeader } from "~/components/PageHeader";
@@ -53,6 +54,7 @@ export function ModelAvatar({ row, size = "md" }: { row: ModelRow; size?: "sm" |
 
 type Shown = {
     tone: Tone;
+    state: StatusDotState;
     label: string;
     href?: string;
     pool?: string;
@@ -71,6 +73,7 @@ function deploymentShown(row: ModelRow): Shown {
         case "running":
             return {
                 tone: "success",
+                state: "live",
                 label: version ? `Deployed ·${version}` : "Deployed",
                 pool,
                 joiner: " on ",
@@ -79,6 +82,7 @@ function deploymentShown(row: ModelRow): Shown {
             if (row.deployment.waiting_for) {
                 return {
                     tone: "warning",
+                    state: "queued",
                     label: row.deployment.waiting_for.label,
                     tip: row.deployment.waiting_for.fix,
                 };
@@ -86,39 +90,69 @@ function deploymentShown(row: ModelRow): Shown {
             if (failure) {
                 return {
                     tone: "warning",
+                    state: "working",
                     label: `Restarting after a failure · ${failure.label}`,
                     href: modelPageHref(row.key, "monitoring"),
                 };
             }
             return row.deployment.waiting
-                ? { tone: "warning", label: "Waiting for a machine", pool, joiner: " in " }
-                : { tone: "info", label: `Deploying${version}`, pool, joiner: " on " };
+                ? {
+                      tone: "warning",
+                      state: "queued",
+                      label: "Waiting for a machine",
+                      pool,
+                      joiner: " in ",
+                  }
+                : {
+                      tone: "info",
+                      state: "working",
+                      label: `Deploying${version}`,
+                      pool,
+                      joiner: " on ",
+                  };
         case "unhealthy":
             return {
                 tone: "destructive",
+                state: "failed",
                 label: failure ? `Down · ${failure.label}` : "Down",
                 href: modelPageHref(row.key, "monitoring"),
             };
         case "stopping":
-            return { tone: "info", label: "Undeploying…", href: jobLink };
+            return { tone: "info", state: "working", label: "Undeploying…", href: jobLink };
         case "stop_failed":
-            return { tone: "destructive", label: "Undeploy failed", href: jobLink };
+            return {
+                tone: "destructive",
+                state: "failed",
+                label: "Undeploy failed",
+                href: jobLink,
+            };
         default:
-            return { tone: "neutral", label: "Not deployed" };
+            return { tone: "neutral", state: "stopped", label: "Not deployed" };
     }
 }
 
-const STATUS_ICONS: Record<Tone, { icon: TablerIcon; className: string }> = {
-    success: { icon: IconCircleCheck, className: "text-success" },
-    info: { icon: IconLoader2, className: "animate-spin text-info motion-reduce:animate-none" },
-    warning: { icon: IconAlertCircle, className: "text-warning" },
-    destructive: { icon: IconAlertCircle, className: "text-destructive" },
-    neutral: { icon: IconCircleDashed, className: "text-muted-foreground" },
-};
-
 export function DeploymentStatus({ row, brief = false }: { row: ModelRow; brief?: boolean }) {
     const shown = deploymentShown(row);
-    const { icon: Icon, className } = STATUS_ICONS[shown.tone];
+    const words = (
+        <span>
+            {shown.label}
+            {shown.pool && (
+                <>
+                    {shown.joiner}
+                    <PoolLink name={shown.pool} />
+                </>
+            )}
+            {!brief && shown.pool && row.deployment.moving_to && (
+                <>
+                    {" · moving to "}
+                    <PoolLink name={row.deployment.moving_to} />
+                </>
+            )}
+            {!brief && shown.pool && (row.deployment.replicas ?? 1) > 1 && (
+                <span className="tabular-nums">{` · ${row.deployment.replicas} replicas`}</span>
+            )}
+        </span>
+    );
     const text = (
         <span
             className={cn(
@@ -130,39 +164,27 @@ export function DeploymentStatus({ row, brief = false }: { row: ModelRow; brief?
                       : undefined,
             )}
         >
-            <Icon aria-hidden="true" className={cn("size-4 shrink-0", className)} />
-            <span>
-                {shown.label}
-                {shown.pool && (
-                    <>
-                        {shown.joiner}
-                        <PoolLink name={shown.pool} />
-                    </>
-                )}
-                {!brief && shown.pool && row.deployment.moving_to && (
-                    <>
-                        {" · moving to "}
-                        <PoolLink name={row.deployment.moving_to} />
-                    </>
-                )}
-                {!brief && shown.pool && (row.deployment.replicas ?? 1) > 1 && (
-                    <span className="tabular-nums">{` · ${row.deployment.replicas} replicas`}</span>
-                )}
-            </span>
+            <StatusDot
+                state={shown.state}
+                tone={shown.tone === "neutral" ? undefined : shown.tone}
+                detail={shown.tip}
+            />
+            {shown.tip ? (
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <button type="button" className="rounded-sm text-left">
+                            {words}
+                        </button>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-sm whitespace-normal">
+                        {shown.tip}
+                    </TooltipContent>
+                </Tooltip>
+            ) : (
+                words
+            )}
         </span>
     );
-    if (shown.tip) {
-        return (
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <button type="button" className="inline-flex rounded-sm text-left align-top">
-                        {text}
-                    </button>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-sm whitespace-normal">{shown.tip}</TooltipContent>
-            </Tooltip>
-        );
-    }
     return shown.href ? (
         <Link href={shown.href} className="inline-flex align-top text-inherit hover:underline">
             {text}

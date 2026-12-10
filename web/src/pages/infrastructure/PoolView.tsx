@@ -281,12 +281,21 @@ function onlineTone(online: number, machines: number): "success" | "warning" | "
     return online === 0 ? "neutral" : "warning";
 }
 
+function onlineState(online: number): "ready" | "stopped" {
+    return online === 0 ? "stopped" : "ready";
+}
+
 function OnlineLine({ rows }: { rows: MachineRow[] }) {
     const online = rows.filter((row) => row.node.online).length;
     const text = online === 0 ? "All offline" : onlineText(online, rows.length);
     return (
         <span className="flex shrink-0 items-center gap-1.5">
-            <StatusDot tone={onlineTone(online, rows.length)} size="sm" label={text} />
+            <StatusDot
+                tone={onlineTone(online, rows.length)}
+                state={onlineState(online)}
+                size="sm"
+                label={text}
+            />
             <span className="tabular-nums">{text}</span>
         </span>
     );
@@ -594,6 +603,7 @@ function TotalsRow({ pools, rows }: { pools: PoolInfo[]; rows: MachineRow[] }) {
         <span className="flex min-w-0 items-center gap-2">
             <StatusDot
                 tone={onlineTone(online, machines.length)}
+                state={onlineState(online)}
                 label={onlineText(online, machines.length)}
             />
             <span className="truncate">{onlineText(online, machines.length)}</span>
@@ -667,6 +677,8 @@ function gatewayStatus(gateway: GatewayInfo): StatusItem {
             key: "offline",
             label: "Offline",
             tone: "neutral",
+            state: "stopped",
+            since: gateway.seen_at,
             active: false,
             tip: `No check-in since ${exactTime(gateway.seen_at)}`,
             rank: 4,
@@ -708,6 +720,7 @@ function GatewayBand({ gateways }: { gateways: GatewayInfo[] }) {
                         <span className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
                             <StatusDot
                                 tone={onlineTone(online, gateways.length)}
+                                state={onlineState(online)}
                                 size="sm"
                                 label={text}
                             />

@@ -29,6 +29,7 @@ import {
     Deleted,
     type Entry,
     MARKER,
+    MARKER_STATE,
     best,
     dayLabel,
     entries,
@@ -202,7 +203,12 @@ function EventRow({
             </TableCell>
             <TableCell className="align-top">
                 <span className={cn("flex min-w-0 items-baseline gap-2", nested && "pl-6")}>
-                    <StatusDot tone={MARKER[event.tone]} className="shrink-0 self-center" />
+                    <StatusDot
+                        tone={MARKER[event.tone]}
+                        state={MARKER_STATE[event.tone]}
+                        since={event.at}
+                        className="shrink-0 self-center"
+                    />
                     {event.tone === "failed" && <span className="sr-only">Failed: </span>}
                     <What row={row} event={event} />
                 </span>
@@ -239,6 +245,7 @@ function RunRow({ row, entry }: { row: ModelRow; entry: Entry }) {
                     >
                         <StatusDot
                             tone={MARKER[toneOf(entry.run)]}
+                            state={MARKER_STATE[toneOf(entry.run)]}
                             className="shrink-0 self-center"
                         />
                         <span>{sentenceCase(runText(head, entry.run.length))}</span>

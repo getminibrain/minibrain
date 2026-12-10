@@ -7,3 +7,12 @@
 
 @source "./**/*.{tsx,ts}";
 @source "../node_modules/obp-ui/src";
+
+@keyframes progress-sweep {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(300%);
+    }
+}

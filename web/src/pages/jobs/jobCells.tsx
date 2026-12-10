@@ -7,7 +7,7 @@ import { Muted } from "~/components/Muted";
 import { PoolLink } from "~/components/PoolLink";
 import { jobStatusRank } from "~/components/StatusBadge";
 import { When } from "~/components/When";
-import { StatusText, type Tone } from "~/components/models/StatusText";
+import { type StatusDotState, StatusText, type Tone } from "~/components/models/StatusText";
 import { percent, points } from "~/lib/format";
 import {
     deviceHoursText,
@@ -30,6 +30,22 @@ const STATES: Record<string, { tone: Tone; label: string }> = {
     failed: { tone: "destructive", label: "Failed" },
     cancelled: { tone: "neutral", label: "Cancelled" },
 };
+
+const DOTS: Record<string, StatusDotState> = {
+    queued: "queued",
+    running: "working",
+    paused: "paused",
+    succeeded: "ready",
+    failed: "failed",
+    cancelled: "stopped",
+};
+
+function jobSince(job: JobInfo): string | null | undefined {
+    if (job.status === "queued") {
+        return job.created_at;
+    }
+    return job.status === "running" ? job.started_at : job.finished_at;
+}
 
 function timestamp(value: string | null | undefined): number {
     return value ? new Date(value).getTime() : -1;
@@ -95,9 +111,12 @@ export function JobState({ job }: { job: JobInfo }) {
     const text = (
         <StatusText
             tone={state.tone}
+            state={DOTS[job.status]}
             active={running}
             waiting={job.status === "queued"}
             progress={running && job.progress > 0 ? job.progress * 100 : null}
+            since={jobSince(job)}
+            detail={job.status === "failed" ? job.error : null}
         >
             <span className="tabular-nums">
                 {state.label}

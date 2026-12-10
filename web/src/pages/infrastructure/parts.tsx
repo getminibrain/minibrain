@@ -17,7 +17,9 @@ export function MachineName({ node, busy = false }: { node: NodeInfo; busy?: boo
     return (
         <StatusText
             tone={tone}
+            state={node.online ? undefined : "stopped"}
             active={draining && busy && node.online}
+            since={node.online ? null : node.seen_at}
             className="min-w-0 font-mono"
         >
             <span className="truncate">{node.host}</span>
@@ -29,7 +31,11 @@ export function OnlineCount({ nodes }: { nodes: NodeInfo[] }) {
     const online = nodes.filter((node) => node.online).length;
     const tone = online === nodes.length ? "success" : online === 0 ? "neutral" : "warning";
     return (
-        <StatusText tone={nodes.length === 0 ? "neutral" : tone} className="tabular-nums">
+        <StatusText
+            tone={nodes.length === 0 ? "neutral" : tone}
+            state={online === 0 ? "stopped" : "ready"}
+            className="tabular-nums"
+        >
             {`${count(online)} of ${count(nodes.length)} online`}
         </StatusText>
     );

@@ -81,7 +81,7 @@ function ModelLine({
                 </span>
             </TableCell>
             <TableCell className={CELL}>
-                <StatusText tone={state.tone} active={state.active}>
+                <StatusText tone={state.tone} state={state.state} active={state.active}>
                     {state.label}
                 </StatusText>
             </TableCell>
@@ -143,7 +143,7 @@ function MachineSubRow({
             </TableCell>
             <TableCell className={CELL}>
                 <span className="flex min-w-0 items-center gap-2">
-                    <StatusText tone={state.tone} active={state.active}>
+                    <StatusText tone={state.tone} state={state.state} active={state.active}>
                         {state.label}
                     </StatusText>
                     <span className="truncate text-muted-foreground">

@@ -1,6 +1,11 @@
 import { Link, Tip } from "obp-ui";
 import type { ModelRow, VersionInfo } from "~/api/client";
-import { StatusText, type Tone, percentOf } from "~/components/models/StatusText";
+import {
+    type StatusDotState,
+    StatusText,
+    type Tone,
+    percentOf,
+} from "~/components/models/StatusText";
 import { durationText } from "~/lib/jobs";
 import { jobHref } from "~/lib/modelLinks";
 import { isDeployed } from "./header";
@@ -47,15 +52,20 @@ const IN_PROGRESS = new Set(["training", "evaluating"]);
 
 type ShownStatus = {
     tone: Tone;
+    state?: StatusDotState;
+    since?: string | null;
     label: string;
     active?: boolean;
     waiting?: boolean;
     progress?: number | null;
 };
 
-function jobProgress(version: VersionInfo): Pick<ShownStatus, "active" | "progress"> {
+function jobProgress(version: VersionInfo): Pick<ShownStatus, "active" | "progress" | "since"> {
     const share = version.job?.progress ?? 0;
-    return share > 0 ? { progress: percentOf(share), active: true } : { active: true };
+    const since = version.job?.started_at;
+    return share > 0
+        ? { progress: percentOf(share), active: true, since }
+        : { active: true, since };
 }
 
 function shareText(version: VersionInfo): string {
@@ -87,7 +97,7 @@ function versionStatus(row: ModelRow, version: VersionInfo): ShownStatus {
             : { tone: "info", label: "Deploying", active: true };
     }
     if (version.current && isDeployed(row)) {
-        return { tone: "success", label: "Deployed" };
+        return { tone: "success", state: "live", label: "Deployed" };
     }
     if (cancelling(version)) {
         return { tone: "warning", label: "Cancelling…", active: true };
@@ -96,13 +106,23 @@ function versionStatus(row: ModelRow, version: VersionInfo): ShownStatus {
         return { tone: "warning", label: "Pausing…", active: true };
     }
     if (isPaused(version)) {
-        return { tone: "neutral", label: "Paused" };
+        return {
+            tone: "neutral",
+            state: "paused",
+            label: "Paused",
+            since: version.job?.finished_at,
+        };
     }
     if (
         version.status === "queued" ||
         (IN_PROGRESS.has(version.status) && version.job?.status === "queued")
     ) {
-        return { tone: "neutral", label: "Queued", waiting: true };
+        return {
+            tone: "neutral",
+            label: "Queued",
+            waiting: true,
+            since: version.job?.created_at,
+        };
     }
     if (version.status === "training") {
         return { tone: "info", label: `Training${shareText(version)}`, ...jobProgress(version) };
@@ -111,18 +131,23 @@ function versionStatus(row: ModelRow, version: VersionInfo): ShownStatus {
         return { tone: "info", label: `Scoring${shareText(version)}`, ...jobProgress(version) };
     }
     if (isCancelled(version)) {
-        return { tone: "neutral", label: "Cancelled" };
+        return {
+            tone: "neutral",
+            state: "stopped",
+            label: "Cancelled",
+            since: version.job?.finished_at,
+        };
     }
     if (version.status === "failed") {
-        return { tone: "destructive", label: "Failed" };
+        return { tone: "destructive", label: "Failed", since: version.job?.finished_at };
     }
     if (version.status === "deleting") {
         return { tone: "neutral", label: "Deleting", active: true };
     }
     if (version.live_at) {
-        return { tone: "neutral", label: "Was deployed" };
+        return { tone: "neutral", state: "stopped", label: "Was deployed" };
     }
-    return { tone: "neutral", label: "Ready" };
+    return { tone: "neutral", state: "ready", label: "Ready" };
 }
 
 const STATUS_ORDER = [
@@ -155,9 +180,11 @@ export function VersionStatus({ row, version }: { row: ModelRow; version: Versio
     const text = (
         <StatusText
             tone={status.tone}
+            state={status.state}
             active={status.active}
             waiting={status.waiting}
             progress={status.progress}
+            since={status.since}
         >
             <span className="tabular-nums">{status.label}</span>
         </StatusText>
@@ -172,7 +199,10 @@ export function RunStatus({ row, version }: { row: ModelRow; version: VersionInf
         return (
             <Tip tip={failureReason(version)}>
                 <Link href={jobHref(job)} className="hover:underline">
-                    <StatusText tone={isCancelled(version) ? "neutral" : "destructive"}>
+                    <StatusText
+                        tone={isCancelled(version) ? "neutral" : "destructive"}
+                        state={isCancelled(version) ? "stopped" : "failed"}
+                    >
                         {`${isCancelled(version) ? "Cancelled" : "Failed"} · job #${job.id}`}
                     </StatusText>
                 </Link>

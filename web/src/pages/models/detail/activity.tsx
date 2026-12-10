@@ -2,6 +2,7 @@ import { IconTimelineEvent } from "@tabler/icons-react";
 import {
     Link,
     StatusDot,
+    type StatusDotState,
     type StatusDotTone,
     Tooltip,
     TooltipContent,
@@ -30,6 +31,12 @@ export const MARKER: Record<Tone, StatusDotTone> = {
     neutral: "muted",
     success: "success",
     failed: "destructive",
+};
+
+export const MARKER_STATE: Record<Tone, StatusDotState> = {
+    neutral: "ready",
+    success: "ready",
+    failed: "failed",
 };
 
 export function hrefOf(row: ModelRow, event: ModelActivityEvent): string | null {
@@ -279,7 +286,11 @@ function When({ at }: { at: string }) {
 function Marker({ tone }: { tone: Tone }) {
     return (
         <span className="relative z-10 mt-2.5 flex size-2 shrink-0 items-center justify-center">
-            <StatusDot tone={MARKER[tone]} className="rounded-full bg-card ring-4 ring-card" />
+            <StatusDot
+                tone={MARKER[tone]}
+                state={MARKER_STATE[tone]}
+                className="rounded-full bg-card ring-4 ring-card"
+            />
         </span>
     );
 }

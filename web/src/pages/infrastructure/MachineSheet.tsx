@@ -24,7 +24,12 @@ import { EngineFailureActions } from "~/components/EngineFailure";
 import { PoolLink } from "~/components/PoolLink";
 import { UsageGauge } from "~/components/UsageGauge";
 import { When } from "~/components/When";
-import { StatusText, type Tone, percentOf } from "~/components/models/StatusText";
+import {
+    type StatusDotState,
+    StatusText,
+    type Tone,
+    percentOf,
+} from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { actorLabel, auditHref } from "~/lib/audit";
 import { count, plural } from "~/lib/format";
@@ -55,11 +60,11 @@ type WaitingModel = components["schemas"]["WaitingModel"];
 const SHOWN_MODELS = 5;
 const LINK = "text-primary hover:underline";
 
-const OUTCOMES: Record<string, { label: string; tone: Tone }> = {
-    succeeded: { label: "Done", tone: "success" },
-    failed: { label: "Failed", tone: "destructive" },
-    lost: { label: "Lost", tone: "warning" },
-    cancelled: { label: "Cancelled", tone: "neutral" },
+const OUTCOMES: Record<string, { label: string; tone: Tone; state: StatusDotState }> = {
+    succeeded: { label: "Done", tone: "success", state: "ready" },
+    failed: { label: "Failed", tone: "destructive", state: "failed" },
+    lost: { label: "Lost", tone: "warning", state: "failed" },
+    cancelled: { label: "Cancelled", tone: "neutral", state: "stopped" },
 };
 
 const SYSTEMS: Record<string, string> = { linux: "Linux", darwin: "macOS", windows: "Windows" };
@@ -248,7 +253,7 @@ type ModelLine = {
     key: string;
     name: ReactNode;
     backend: string | null;
-    state: { label: string; tone: Tone; active: boolean };
+    state: { label: string; tone: Tone; active: boolean; state?: StatusDotState };
     memory: number | null;
 };
 
@@ -297,6 +302,7 @@ function engineLine(engine: ReplicaInfo): ModelLine {
         state: {
             label: engine.failure ? `${state.label} · ${engine.failure.label}` : state.label,
             tone: state.tone,
+            state: state.state,
             active: state.active,
         },
         memory: engine.weights_bytes ? engine.weights_bytes + adapters : null,
@@ -350,6 +356,7 @@ function Models({ row }: { row: MachineRow }) {
                                 <span className="min-w-0 truncate">{line.name}</span>
                                 <StatusText
                                     tone={line.state.tone}
+                                    state={line.state.state}
                                     active={line.state.active}
                                     className="min-w-0 text-sm text-muted-foreground"
                                 >
@@ -445,7 +452,11 @@ function Jobs({ node }: { node: NodeInfo }) {
                 key: `done-${job.id}-${job.finished_at}`,
                 href: jobHref(job),
                 text: `${kindNoun(job.kind)} ${jobSubject(job)}`,
-                status: <StatusText tone={outcome.tone}>{outcome.label}</StatusText>,
+                status: (
+                    <StatusText tone={outcome.tone} state={outcome.state} since={job.finished_at}>
+                        {outcome.label}
+                    </StatusText>
+                ),
                 when: <When value={job.finished_at} className="text-muted-foreground" />,
             };
         }),
@@ -709,7 +720,11 @@ function Problems({ row, problems }: { row: MachineRow; problems: Problem[] }) {
 
 export function GatewayState({ gateway }: { gateway: GatewayInfo }) {
     if (!gateway.online) {
-        return <StatusText tone="neutral">Offline</StatusText>;
+        return (
+            <StatusText tone="neutral" state="stopped">
+                Offline
+            </StatusText>
+        );
     }
     return gateway.current ? (
         <StatusText tone="success">Healthy</StatusText>
@@ -747,7 +762,12 @@ function MachineBody({
     return (
         <>
             <Header title={row.node.host}>
-                <StatusText tone={status.tone} active={status.active}>
+                <StatusText
+                    tone={status.tone}
+                    state={status.state}
+                    active={status.active}
+                    since={row.node.online ? null : row.node.seen_at}
+                >
                     {status.label}
                 </StatusText>
                 {role && <Badge variant="outline">{role.label}</Badge>}

@@ -1,7 +1,7 @@
 import type { ModelRow, ModelUsage, ModelVersionRow } from "~/api/client";
 import type { components } from "~/api/schema";
 import { failingShare } from "~/components/models/ModelMetrics";
-import type { Tone } from "~/components/models/StatusText";
+import type { StatusDotState, Tone } from "~/components/models/StatusText";
 import { costText } from "~/lib/cost";
 import { deployReady } from "~/lib/deployReady";
 import { percent, pointsSize } from "~/lib/format";
@@ -56,6 +56,7 @@ export type StatusLine = {
     version?: number;
     progress?: number | null;
     waiting?: boolean;
+    state?: StatusDotState;
     job?: JobLink | null;
 };
 
@@ -379,19 +380,31 @@ function deployedLine(row: ModelRow): StatusLine {
         return startingLine(row);
     }
     if (isDeployed(row)) {
-        return { kind: "on", text: versioned(row, "Deployed"), tone: "success", row };
+        return {
+            kind: "on",
+            text: versioned(row, "Deployed"),
+            tone: "success",
+            state: "live",
+            row,
+        };
     }
     return { kind: "off", text: "Not deployed", tone: null, row };
 }
 
-type LiveState = { tone: Tone; text: string; active?: boolean; waiting?: boolean };
+type LiveState = {
+    tone: Tone;
+    text: string;
+    state?: StatusDotState;
+    active?: boolean;
+    waiting?: boolean;
+};
 
 export function liveState(row: ModelRow): LiveState {
     if (row.deployment.state === "unhealthy") {
         return { tone: "destructive", text: "Down" };
     }
     if (row.deployment.state !== "starting") {
-        return { tone: "success", text: "Deployed" };
+        return { tone: "success", text: "Deployed", state: "live" };
     }
     if (row.deployment.waiting_for) {
         return { tone: "warning", text: row.deployment.waiting_for.label, waiting: true };
@@ -420,6 +433,7 @@ function workLine(model: ListModel): StatusLine | null {
             kind: "cancelled",
             text: `v${newest.number} cancelled`,
             tone: "neutral",
+            state: "stopped",
             version: newest.number,
             row,
         };
@@ -441,6 +455,7 @@ function workLine(model: ListModel): StatusLine | null {
             version: busy.number,
             progress: busy.progress,
             waiting: busy.queued,
+            state: busy.paused ? "paused" : undefined,
             job: jobOf(busy.job_id, busy.status === "training" ? "train" : "eval"),
             row,
         };
