@@ -448,7 +448,7 @@ class DemandBackend(EngineBackend):
         self,
         engines: Engines,
         gateway_token: str,
-        ask: Callable[[str], Demanded],
+        ask: Callable[[str, str | None], Demanded],
         http: HttpClient | None = None,
         trust: Trust = dict,
         clock: Callable[[], float] = time.monotonic,
@@ -461,7 +461,7 @@ class DemandBackend(EngineBackend):
     def opened(self, request: CompletionRequest, stream: bool) -> tuple[Any, ExitStack]:
         base, pool = request.base.key, request.pool
         if not self.replicas(base, pool):
-            found = self.ask(base)
+            found = self.ask(base, pool)
             if not found.starts:
                 raise EngineUnavailableError(found.reason or nothing_serves(base, pool))
             self.wait_for(base, pool)
@@ -475,5 +475,5 @@ class DemandBackend(EngineBackend):
             if patience is not None and waited > patience:
                 raise starting(base, None)
             if waited > ASKED_SECONDS:
-                raise EngineUnavailableError(self.ask(base).reason or nothing_serves(base, pool))
+                raise EngineUnavailableError(self.ask(base, pool).reason or nothing_serves(base, pool))
             self.sleep(1.0)

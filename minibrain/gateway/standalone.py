@@ -81,9 +81,10 @@ def create_gateway_app(
         response.raise_for_status()
         return int(response.json()["id"])
 
-    def ask(base: str) -> Demanded:
+    def ask(base: str, pool: str | None) -> Demanded:
         try:
-            response = client.request("POST", "/internal/gateway/demand", json={"base": base}, headers=headers)
+            body = {"base": base, "pool": pool}
+            response = client.request("POST", "/internal/gateway/demand", json=body, headers=headers)
         except Exception:
             return Demanded(False)
         if response.status_code != 200:

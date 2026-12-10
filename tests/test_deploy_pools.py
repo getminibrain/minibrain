@@ -420,7 +420,7 @@ def test_the_gateway_waits_for_a_missing_engine_only_when_the_coordinator_starts
     backend = DemandBackend(
         dict,
         GATEWAY_TOKEN,
-        lambda key: asked.append(key) or answers[min(len(asked), len(answers)) - 1],
+        lambda key, _pool: asked.append(key) or answers[min(len(asked), len(answers)) - 1],
         http=FakeEngines(set()),
         clock=lambda: 30.0 * next(ticks),
         sleep=lambda _seconds: None,

@@ -2764,6 +2764,11 @@ class Placement(BaseModel):
     pool: str | None = Field(description="The pool it is deployed on, or null when not deployed.")
     moving_from: str | None = Field(default=None, description="The pool that serves it until the move to pool ends.")
     automatic: str | None = Field(description="The pool auto picks now, or null when it fits nowhere.")
+    pinned: bool = Field(
+        default=False,
+        description="A pool was picked for the deployment rather than auto: every version of the model tried runs "
+        "only in that pool. Auto on a deployed model that is not pinned keeps its pool.",
+    )
     pools: list[PoolPlacement]
 
 

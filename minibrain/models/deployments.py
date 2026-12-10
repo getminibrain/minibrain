@@ -2,9 +2,10 @@ from sqlalchemy import ColumnElement, Select, select
 from sqlalchemy.orm import Session
 
 from minibrain.models.hardware import LOCAL_POOL
-from minibrain.registry.models import BaseModel, Deployment, Model, Version, VersionKind, now
+from minibrain.registry.models import BaseModel, Deployment, Model, Setting, Version, VersionKind, now
 
 Owner = Model | BaseModel
+PIN_PREFIX = "pin."
 
 
 def is_deployed(row: Owner) -> bool:
@@ -63,6 +64,25 @@ def current_pool(row: Owner) -> str | None:
 
 def serving_pool(found: Deployment) -> str:
     return found.moving_from or found.pool
+
+
+def pin_setting(row: Owner) -> str:
+    return f"{PIN_PREFIX}{owner_key(row)}"
+
+
+def pinned_pool(session: Session, row: Owner) -> str | None:
+    found = row.deployment
+    if found is None or session.get(Setting, pin_setting(row)) is None:
+        return None
+    return serving_pool(found)
+
+
+def pin(session: Session, row: Owner, pinned: bool) -> None:
+    found = session.get(Setting, pin_setting(row))
+    if pinned and found is None:
+        session.add(Setting(key=pin_setting(row), value={"pinned": True}, updated_at=now()))
+    elif not pinned and found is not None:
+        session.delete(found)
 
 
 def moving_to(found: Deployment) -> str | None:

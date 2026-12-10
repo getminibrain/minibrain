@@ -274,7 +274,7 @@ def test_a_pinned_version_of_a_model_that_is_not_live_answers_503_with_retry_aft
     backend = DemandBackend(
         lambda: config.current().engines,
         "t",
-        lambda key: asked.append(key) or Demanded(True),
+        lambda key, _pool: asked.append(key) or Demanded(True),
         http=engine(),
     )
     fake = FakeTime()

@@ -50,19 +50,24 @@ function needsText(pool: PoolPlacement | undefined): string | null {
 }
 
 export function resolvedPool(placement: Placement | undefined, value: string): string | null {
-    return value === AUTO_POOL ? (placement?.automatic ?? null) : value;
+    if (value !== AUTO_POOL) {
+        return value;
+    }
+    const stays = placement?.pool && !placement.pinned;
+    return stays ? placement.pool : (placement?.automatic ?? null);
 }
 
 export function initialPool(placement: Placement | undefined): string {
-    return placement?.pool ?? AUTO_POOL;
+    return placement?.pool && placement.pinned ? placement.pool : AUTO_POOL;
 }
 
 function options(placement: Placement): PickOption[] {
+    const where = resolvedPool(placement, AUTO_POOL);
     const auto: PickOption = {
         value: AUTO_POOL,
-        label: placement.automatic ? `Automatic · ${placement.automatic}` : "Automatic",
-        meta: placement.automatic ? undefined : "Fits nowhere",
-        disabled: !placement.automatic,
+        label: where ? `Automatic · ${where}` : "Automatic",
+        meta: where ? undefined : "Fits nowhere",
+        disabled: !where,
     };
     return [
         auto,

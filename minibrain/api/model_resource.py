@@ -34,7 +34,7 @@ from minibrain.api.schemas import (
 )
 from minibrain.auth.identity import current_actor, current_role
 from minibrain.auth.roles import LABELS, Role, allows
-from minibrain.models.deployments import owner_key, served_base
+from minibrain.models.deployments import owner_key, pinned_pool, served_base
 from minibrain.models.placement import Asked, automatic, pool_options
 from minibrain.registry.models import BaseModel, Model
 from minibrain.registry.service import no_model
@@ -204,6 +204,7 @@ def placement(
         pool=deployment.pool if deployment is not None else None,
         moving_from=deployment.moving_from if deployment is not None else None,
         automatic=chosen.name if chosen is not None else None,
+        pinned=pinned_pool(session, model) is not None,
         pools=[
             PoolPlacement(
                 name=option.name,

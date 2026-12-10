@@ -126,9 +126,11 @@ from the same host and address replaces the older one.
 - A model is **placed** in a pool when the coordinator puts it there: a deployment in that pool, or a model loaded
   for trying (the Playground, a base model's **Try** box, or a call to a version that is not deployed) that the
   coordinator started there, until it has been idle 15 minutes. With **Automatic** the coordinator may place a model in
-  any pool that takes serving; pinning a deployment to a pool keeps the deployed version's weights on the machines you
-  chose, while a version that is not deployed, loaded for trying, may be placed in any pool that takes serving. What a
-  machine reports never places a model.
+  any pool that takes serving. Picking a pool pins the whole model while it is deployed there: every version loaded
+  for trying, through the Playground, the **Try** box or `NAME@N` on `/v1`, is placed in that pool only, and waits or
+  says it cannot start there rather than use another pool, so the model's weights stay on the machines you chose. A
+  model on Automatic, or with no deployment, has no pin: its versions loaded for trying may be placed in any pool that
+  takes serving. What a machine reports never places a model.
 - An engine token, or a worker's credential used for its engines, announces an engine, and reports one that failed,
   only for a model placed in its pool; anything else answers 403 and is audited as a refusal, with no engine record,
   no route and no change to the model's health. A report about an engine of another pool answers 403 too. The token

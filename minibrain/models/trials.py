@@ -1,10 +1,12 @@
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from sqlalchemy.orm import Session
 
 from minibrain.gateway.config import GatewayConfig
+from minibrain.models.deployments import pinned_pool
+from minibrain.models.full_versions import full_version
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.hardware import NodeReport
 from minibrain.models.placement import PoolOption, automatic, engine_hosts, pool_options, weights_of
@@ -61,8 +63,14 @@ def servable(session: Session, config: GatewayConfig, key: str) -> bool:
     return base is not None and base.status == BaseModelStatus.AVAILABLE
 
 
-def trial_keys(session: Session, config: GatewayConfig, keys: Iterable[str]) -> set[str]:
-    return {key for key in keys if key not in config.placements and servable(session, config, key)}
+def trial_keys(session: Session, config: GatewayConfig, keys: Iterable[str], pool: str) -> set[str]:
+    placed = config.placements
+    return {key for key in keys if pool not in placed.get(key, {}) and servable(session, config, key)}
+
+
+def pinned_for(session: Session, key: str) -> str | None:
+    version = full_version(session, key)
+    return pinned_pool(session, version.model) if version is not None else None
 
 
 def no_pool(options: list[PoolOption]) -> str:
@@ -145,10 +153,16 @@ class Standings:
             return Standing(WAITING, pool, waiting_for=MACHINE, kept=kept)
         return Standing(LOADING, pool, kept=kept)
 
-    def asked(self, key: str) -> Standing:
-        if key in self.config.placements or not servable(self.session, self.config, key):
+    def asked(self, key: str, pool: str | None = None) -> Standing:
+        held = pool or pinned_for(self.session, key)
+        deployed = self.config.placements.get(key, {})
+        if not servable(self.session, self.config, key) or (deployed and (held is None or held in deployed)):
             self.demand.ask(key)
-            return self.of(key)
+            return self.of(key, held) if held is not None else self.of(key)
+        if held is not None:
+            place(self.session, key, held)
+            self.demand.ask(key, held)
+            return replace(self.of(key, held), kept=False)
         current = trial_pool(self.session, key) or self.demand.pool_of(key)
         pool = current if current is not None and self.serving(current) else self.choose(key)[0]
         if pool is not None:

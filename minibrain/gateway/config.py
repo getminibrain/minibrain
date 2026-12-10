@@ -27,6 +27,7 @@ from minibrain.models.deployments import (
     engine_key,
     moving_to,
     owner_row,
+    pinned_pool,
     served_name,
     serving_pool,
 )
@@ -219,6 +220,7 @@ def model_routes(session: Session, model: Model, bodies: bool) -> list[Route]:
     retrieval = plan.as_dict() if plan is not None else None
     routes: list[Route] = []
     deployment = model.deployment
+    held = pinned_pool(session, model)
     for version in ready:
         adapter = None
         if version.kind == VersionKind.LORA and version.adapter_artifact_id is not None:
@@ -242,6 +244,7 @@ def model_routes(session: Session, model: Model, bodies: bool) -> list[Route]:
             preset=model.preset,
             request_bodies=bodies,
             retrieval=retrieval,
+            pool=held,
         )
         routes.append(route)
         if deployment is not None and version.number == model.current_version:

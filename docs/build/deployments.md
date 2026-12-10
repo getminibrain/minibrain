@@ -59,6 +59,12 @@ A pool is a named group of machines. `minibrain serve` is the pool `local`; othe
   once a port frees.
 - A model that is not deployed still answers the Playground and `NAME@N`: it loads on first call, takes only a free
   GPU, and unloads after 15 idle minutes ([Try a base model](playground.md#try-a-base-model)).
+- Picking a pool, rather than **Automatic**, pins the model, not only the deployed version. **Pool** in **Deploy**
+  shows the pinned pool, or **Automatic** with where an unpinned model runs; picking **Automatic** removes the pin and
+  keeps the model where it runs. While it is deployed there, every version tried in the Playground, in a base model's
+  **Try** box or called as `NAME@N` on `/v1` loads in that pool only: with no room or no machine there it waits, or
+  answers that it cannot start and names the pool; it never runs in another pool. A model on **Automatic**, and a
+  model with no deployment, have no pin: a version loaded for trying runs in any pool that takes serving.
 
 ## Replicas
 

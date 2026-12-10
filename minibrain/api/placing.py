@@ -3,9 +3,17 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from minibrain.auth.identity import current_actor
-from minibrain.models.deployments import current_pool, deployment_for, owner_key, place, served_base
+from minibrain.models.deployments import (
+    current_pool,
+    deployment_for,
+    owner_key,
+    pin,
+    pinned_pool,
+    place,
+    served_base,
+)
 from minibrain.models.hardware import NodeReport
-from minibrain.models.placement import Asked, replica_count, resolve_pool
+from minibrain.models.placement import AUTO, Asked, replica_count, resolve_pool
 from minibrain.registry.models import AuditEvent, BaseModel, Deployment, Model
 
 
@@ -29,9 +37,13 @@ def placed(
     session: Session, row: Model | BaseModel, local: NodeReport, asked: Asked
 ) -> tuple[Deployment, str | None, str, int]:
     before = current_pool(row)
+    stays = asked.pool == AUTO and before is not None and pinned_pool(session, row) is None
     found = deployment_for(row)
     key = served_base(row)
-    pool = resolve_pool(session, local, key, owner_key(row), row.name, asked.pool, before, asked.local_serving)
+    wanted = None if stays else asked.pool
+    pool = resolve_pool(session, local, key, owner_key(row), row.name, wanted, before, asked.local_serving)
+    if asked.pool is not None or before is None:
+        pin(session, row, asked.pool not in (None, AUTO))
     return found, before, pool, chosen_replicas(session, pool, key, row.name, found, asked, before)
 
 

@@ -138,7 +138,7 @@ def test_coordinator_asks_for_a_full_version_engine_on_the_first_call(harness: H
     backend = DemandBackend(
         dict,
         "t",
-        lambda key: asked.append(key) or Demanded(True),
+        lambda key, _pool: asked.append(key) or Demanded(True),
         clock=lambda: 30.0 * next(ticks),
         sleep=lambda _seconds: None,
     )

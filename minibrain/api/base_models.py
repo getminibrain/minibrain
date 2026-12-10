@@ -400,13 +400,16 @@ def base_spec(session: Session, settings: Settings, name: str) -> BaseModelSpec:
 
 
 def base_test(name: str, body: TestRequest, request: Request) -> TestResponse:
+    config = request.app.state.gateway_config.current()
     with request.app.state.sessions() as session:
         spec = base_spec(session, request.app.state.settings, name)
-        route = replace(base_route_for(name), safety=install_safety(session).as_route())
+        guarded = install_safety(session).as_route()
+    deployed = config.routes.get(name)
+    pool = deployed.pool if deployed is not None and deployed.model_id is None else None
+    route = replace(base_route_for(name), safety=guarded, pool=pool)
     asked = ChatCompletionRequest.model_validate(
         {"model": name, "messages": [{"role": "user", "content": body.text}], "max_tokens": body.max_tokens}
     )
-    config = request.app.state.gateway_config.current()
     chat = plan(asked, route, spec, None, safety_of(asked, route, config))
     backend: ServingBackend = request.app.state.backend
     started = time.monotonic()

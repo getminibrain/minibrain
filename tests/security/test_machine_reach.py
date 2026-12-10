@@ -167,7 +167,7 @@ def test_a_machine_never_receives_v1_traffic_for_a_model_not_placed_in_its_pool(
     backend = DemandBackend(
         lambda: gateway.state.gateway_config.current().engines,
         harness.settings.secret("gateway_token"),
-        lambda _key: Demanded(False),
+        lambda _key, _pool: Demanded(False),
         http=generated(seen),
         sleep=lambda _seconds: None,
     )

@@ -382,7 +382,7 @@ def wanted_engines(
     config = request.app.state.gateway_config.current()
     demand = request.app.state.demand
     demand.adopt(body.running, worker.pool, config.placements)
-    tried = trial_keys(session, config, demand.placed(worker.pool))
+    tried = trial_keys(session, config, demand.placed(worker.pool), worker.pool)
     placements = {key: found for key, found in config.placements.items() if key not in config.problems}
     placements |= {key: {worker.pool: 1} for key in tried}
     local = local_engines(config, tried) if worker.pool == LOCAL_POOL else None

@@ -13097,6 +13097,12 @@ export interface components {
              * @description The pool auto picks now, or null when it fits nowhere.
              */
             automatic: string | null;
+            /**
+             * Pinned
+             * @description A pool was picked for the deployment rather than auto: every version of the model tried runs only in that pool. Auto on a deployed model that is not pinned keeps its pool.
+             * @default false
+             */
+            pinned?: boolean;
             /** Pools */
             pools: components["schemas"]["PoolPlacement"][];
         };

@@ -288,6 +288,7 @@ def logs(body: LogsBody, request: Request) -> None:
 
 class DemandBody(BaseModel):
     base: str = Field(max_length=200)
+    pool: str | None = Field(default=None, max_length=63)
 
 
 class DemandAnswer(BaseModel):
@@ -297,7 +298,7 @@ class DemandAnswer(BaseModel):
 
 @router.post("/demand", dependencies=GatewayOnly)
 def demand(body: DemandBody, request: Request, session: SessionDep) -> DemandAnswer:
-    found = standings(request, session).asked(body.base).demanded(body.base)
+    found = standings(request, session).asked(body.base, body.pool).demanded(body.base)
     session.commit()
     return DemandAnswer(starts=found.starts, reason=found.reason)
 
