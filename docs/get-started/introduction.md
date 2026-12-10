@@ -1,6 +1,6 @@
 ---
-title: Introduction
-description: What minibrain is, how to get a first answer, and where to go next for what you want to do.
+title: Overview
+description: What minibrain is, how to start, and where to go in these docs for what you want to do.
 sidebar:
   order: 1
 ---
@@ -29,7 +29,7 @@ curl -LsSf https://getminibrain.com/install.sh | sh
 It installs minibrain and starts it. The [Quickstart](quickstart.md) takes you from there to a trained model that
 beats its baseline and answers over the API, in about 15 minutes.
 
-## Choose what to do
+## Where to go
 
 <div class="docs-cards not-content">
 <a class="docs-card" data-icon="school" href="first-model.md"><strong>Build a model on your data</strong><span>From a CSV or a database to a scored, deployed model.</span></a>
