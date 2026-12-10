@@ -45,6 +45,9 @@ To create the admin from a password file instead of the setup link, add `MINIBRA
 | Shared memory | 8 GB, for PyTorch data loading |
 | Restart | `unless-stopped`, with 30 seconds to finish open requests on stop |
 
+To use a model folder under `./models` as a base:
+[Use model weights from a folder](docker.md#use-model-weights-from-a-folder).
+
 ### Set options in .env
 
 Put overrides in `.env` next to `compose.yaml`:
@@ -154,12 +157,6 @@ The coordinator waits until Postgres answers, then creates its tables. For a dat
 `COMPOSE_PROFILES` and `POSTGRES_PASSWORD` and point `MINIBRAIN_DATABASE_URL` at it. No command moves an existing
 SQLite database to Postgres.
 
-## Use model weights from a folder
-
-Put each model's folder under `./models`, or `MINIBRAIN_MODELS_DIR`. In **Add model**, click **Pick a base model**,
-open **Your imports › Server folder** and give the path inside the container, such as `/models/Qwen3-0.6B`
-([Import a model](../build/models.md#import-a-model)).
-
 ## Back up
 
 `minibrain backup` writes one archive while the coordinator runs. With one container, then in the split layout on
@@ -182,7 +179,7 @@ docker compose start coordinator
 ```
 
 The gateway's and the worker's volumes hold copies they fetch again, and the worker's approval: without it, approve the
-machine again. What a backup holds and how to restore it: [Where data lives](backup.md#back-up).
+machine again. What a backup holds and how to restore it: [Backup and restore](backup.md).
 
 ## Upgrade
 
