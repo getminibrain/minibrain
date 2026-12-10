@@ -10,8 +10,9 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import ColumnElement, Select, SQLColumnExpression, and_, case, false, func, or_, select
 from sqlalchemy.orm import Session
 
-from minibrain.api.access import sees_rows, viewer
+from minibrain.api.access import viewer
 from minibrain.api.deps import SessionDep
+from minibrain.api.document_access import reads_kept
 from minibrain.api.owners import base_token, custom_owned, log_custom_token, log_owned, named_by, split_token
 from minibrain.api.sorting import CURSOR_PATTERN, Keyset, Order, cursor_anchors, keyset_rows, lowered
 from minibrain.data.feedback import UP
@@ -531,7 +532,7 @@ def read_request(request_id: int, session: SessionDep) -> RequestDetail:
     if not found:
         raise NotFoundError(f"No request {request_id}")
     log = found[0][0]
-    rows = sees_rows()
+    rows = reads_kept(session, log.model_id)
     state, locked = body_state(session, log, rows)
     extra = {
         "body": state,

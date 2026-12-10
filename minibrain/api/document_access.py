@@ -2,6 +2,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from minibrain.api.access import sees_rows
 from minibrain.auth.accounts import access_groups_of
 from minibrain.auth.identity import current_person
 from minibrain.auth.key_access import current_key
@@ -38,3 +39,19 @@ def reads_every_document(session: Session, access: Access, model_id: int) -> boo
 def require_every_document(session: Session, model: Model) -> None:
     if current_key() is None and not reads_every_document(session, person_access(session), model.id):
         raise HTTPException(status_code=403, detail=ROWS_HIDDEN.format(name=model.name))
+
+
+def unreadable_models(session: Session) -> set[int]:
+    access = person_access(session)
+    if current_key() is not None or access.everything:
+        return set()
+    rows = session.execute(select(IndexDocument.model_id, IndexDocument.access_groups))
+    return {model_id for model_id, groups in rows if not access.allows(groups or [])}
+
+
+def reads_kept(session: Session, model_id: int | None) -> bool:
+    if not sees_rows():
+        return False
+    if model_id is None or current_key() is not None:
+        return True
+    return reads_every_document(session, person_access(session), model_id)

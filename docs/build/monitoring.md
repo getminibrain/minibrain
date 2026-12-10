@@ -86,7 +86,9 @@ on. A Builder sets it under **Request content** on the model's **Settings** tab.
 - A new model starts with the install's default, **Settings › Request logs › Request inputs and answers**, which is
   off.
 - Click a request to read them, as **Input, the last user message** and **Answer**. Builders and Admins see them; a
-  Viewer sees only that they are kept.
+  Viewer sees only that they are kept. For a model that answers from an index with documents in access groups, only
+  people who read every document in that index see them, here, in feedback and in live scoring
+  ([Who sees which documents](answer.md#who-sees-which-documents)).
 - [Live scoring](#live-scoring) needs them.
 
 :::caution

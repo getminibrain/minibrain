@@ -81,3 +81,10 @@ export function ratingLabel(rating: FeedbackInfo["rating"]): string {
 export function feedbackHref(id: number): string {
     return `${FEEDBACK_PATH}?item=${id}`;
 }
+
+export const HIDDEN_CONTENT =
+    "Kept, hidden: the model answers from documents in access groups you are not in.";
+
+export function shownInput(item: { input: string; content?: boolean }): string {
+    return item.content === false ? HIDDEN_CONTENT : item.input;
+}

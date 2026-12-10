@@ -6,9 +6,9 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from minibrain.api.access import builder, sees_rows, viewer
+from minibrain.api.access import builder, viewer
 from minibrain.api.deps import LocalNodeDep, QueueDep, SessionDep, SettingsDep, StoreDep
-from minibrain.api.document_access import require_every_document
+from minibrain.api.document_access import reads_kept, require_every_document
 from minibrain.api.jobs import canceller, retry
 from minibrain.api.placing import audit_deploy, place_custom
 from minibrain.api.schemas import (
@@ -178,7 +178,7 @@ def list_versions(name: str, session: SessionDep) -> list[VersionInfo]:
     versions = sorted(model.versions, key=lambda version: version.number, reverse=True)
     prices = load_prices(session)
     found = [version_info(model, version, prices) for version in versions]
-    return found if sees_rows() else [info.model_copy(update={"mistakes": []}) for info in found]
+    return found if reads_kept(session, model.id) else [info.model_copy(update={"mistakes": []}) for info in found]
 
 
 @router.get("/models/{name}/versions/{number}/files", dependencies=[Depends(viewer)], summary="List a version's files")

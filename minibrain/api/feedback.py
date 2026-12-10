@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Literal
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from minibrain.api.access import builder, sees_rows, viewer
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
+from minibrain.api.document_access import reads_kept, unreadable_models
 from minibrain.auth.identity import current_actor
 from minibrain.data import feedback as store
 from minibrain.data.dataset_versions import chosen_dataset_version, feedback_additions
@@ -29,7 +31,7 @@ TEXT_MAX = 50_000
 COMMENT_MAX = 2_000
 ME = "me"
 NOBODY = "none"
-ANSWER_NEEDED = "Send the answer you rate as output; only Builders and Admins rate a kept answer by its response ID."
+ANSWER_NEEDED = "Send the answer you rate as output; only people who may read kept answers rate one by its response ID."
 
 Signal = Literal["conflict", "unsure", "none"]
 Facet = Literal["status", "model"]
@@ -62,6 +64,11 @@ class FeedbackInfo(BaseModel):
     reviewed_at: datetime | None
     response_id: str | None
     created_at: datetime
+    content: bool = Field(
+        default=True,
+        description="Whether you may read its input, answers, correction and comment; false hides them for a model "
+        "whose index has documents in access groups you are not in.",
+    )
     held_out: bool = Field(
         description="A test example of the golden set: every version is scored on it, none trains on it."
     )
@@ -176,8 +183,8 @@ def signal_of(item: Feedback) -> Signal:
     return "conflict" if level >= CONFLICT else "unsure" if level >= UNSURE else "none"
 
 
-def feedback_info(item: Feedback) -> FeedbackInfo:
-    return FeedbackInfo(
+def feedback_info(item: Feedback, content: bool = True) -> FeedbackInfo:
+    found = FeedbackInfo(
         id=item.id,
         model=item.model.slug,
         model_name=item.model.name,
@@ -202,6 +209,15 @@ def feedback_info(item: Feedback) -> FeedbackInfo:
         messages=[ExampleTurn.model_validate(turn) for turn in item.messages] if item.messages else None,
         agreement=item.agreement,
     )
+    if content:
+        return found
+    hidden = {"input": "", "output": None, "correction": None, "comment": None, "suggestion": None, "messages": None}
+    return found.model_copy(update=hidden | {"content": False})
+
+
+def hidden_unless_read(session: Session) -> Callable[[Feedback], FeedbackInfo]:
+    hidden = unreadable_models(session)
+    return lambda item: feedback_info(item, item.model_id not in hidden)
 
 
 @dataclass(frozen=True)
@@ -227,6 +243,11 @@ class FeedbackFilter:
             text = (Feedback.input, Feedback.correction, Feedback.comment, Feedback.label)
             where.append(or_(*(column.icontains(self.q, autoescape=True) for column in text)))
         return where
+
+
+def searchable(session: Session, filters: FeedbackFilter) -> list[ColumnElement[bool]]:
+    hidden = unreadable_models(session) if filters.q else set()
+    return [Feedback.model_id.not_in(hidden)] if hidden else []
 
 
 def feedback_filter(
@@ -256,7 +277,7 @@ def list_feedback(
     limit: int = PAGE,
     cursor: Annotated[str | None, Query(pattern=r"^\d{1,2}:\d{1,18}$")] = None,
 ) -> FeedbackPage:
-    where = filters.conditions()
+    where = filters.conditions() + searchable(session, filters)
     size = max(1, min(limit, PAGE_MAX))
     query = select(Feedback).options(joinedload(Feedback.model)).where(*where)
     if cursor is not None:
@@ -264,8 +285,9 @@ def list_feedback(
     found = list(session.scalars(query.order_by(Feedback.priority.desc(), Feedback.id.desc()).limit(size + 1)))
     shown = found[:size]
     last = shown[-1] if shown else None
+    shown_as = hidden_unless_read(session)
     return FeedbackPage(
-        items=[feedback_info(item) for item in shown],
+        items=[shown_as(item) for item in shown],
         next_cursor=f"{last.priority}:{last.id}" if last is not None and len(found) > size else None,
         total=count(session, where),
     )
@@ -273,16 +295,19 @@ def list_feedback(
 
 @router.get("/feedback/facets", dependencies=[Depends(builder)], summary="Count feedback by filter")
 def feedback_facets(session: SessionDep, filters: FilterDep) -> FeedbackFacets:
-    by_status = select(Feedback.status, func.count()).where(*filters.conditions("status")).group_by(Feedback.status)
+    searched = searchable(session, filters)
+    by_status = (
+        select(Feedback.status, func.count()).where(*filters.conditions("status"), *searched).group_by(Feedback.status)
+    )
     by_model = (
         select(Model.slug, func.count())
         .select_from(Feedback)
         .join(Model, Feedback.model_id == Model.id)
-        .where(*filters.conditions("model"))
+        .where(*filters.conditions("model"), *searched)
         .group_by(Model.slug)
     )
     return FeedbackFacets(
-        total=count(session, filters.conditions()),
+        total=count(session, filters.conditions() + searched),
         statuses={str(status): int(total) for status, total in session.execute(by_status).all()},
         models={str(slug): int(total) for slug, total in session.execute(by_model).all()},
     )
@@ -351,14 +376,16 @@ def suggestion_infos(found: list[Suggested]) -> list[SuggestedLabel]:
 
 def feedback_detail(session: Session, item: Feedback) -> FeedbackDetail:
     labels = labels_for(session, item.model)
+    content = reads_kept(session, item.model_id)
+    suggested = suggested_labels(item.model, labels, feedback_row(session, item)) if content else []
     extra = {
-        "related": [feedback_info(other) for other in store.related(session, item)],
+        "related": [feedback_info(other, content) for other in store.related(session, item)],
         "labels": labels,
-        "suggested_labels": suggestion_infos(suggested_labels(item.model, labels, feedback_row(session, item))),
+        "suggested_labels": suggestion_infos(suggested),
         "request": logged_info(session, item),
         "key_name": key_name(session, item),
     }
-    return FeedbackDetail.model_validate(feedback_info(item).model_dump() | extra)
+    return FeedbackDetail.model_validate(feedback_info(item, content).model_dump() | extra)
 
 
 @router.get("/feedback/{feedback_id}", dependencies=[Depends(builder)], summary="Read feedback")
@@ -389,9 +416,9 @@ def assign_feedback(feedback_id: int, body: AssignRequest, session: SessionDep) 
     summary="Rate an answer from the Playground",
 )
 def playground_feedback(name: str, body: PlaygroundFeedback, session: SessionDep) -> FeedbackInfo:
-    if body.output is None and body.response_id and not sees_rows():
-        raise HTTPException(status_code=422, detail=ANSWER_NEEDED)
     model = get_model(session, name)
+    if body.output is None and body.response_id and not reads_kept(session, model.id):
+        raise HTTPException(status_code=422, detail=ANSWER_NEEDED)
     submission = Submission(
         model_id=model.id,
         origin=ORIGIN_PLAYGROUND,
@@ -512,4 +539,6 @@ def remove_test_example(name: str, feedback_id: int, session: SessionDep) -> Non
 
 @router.get("/models/{name}/test-examples", dependencies=[Depends(builder)], summary="List test examples")
 def list_test_examples(name: str, session: SessionDep) -> list[FeedbackInfo]:
-    return [feedback_info(item) for item in store.saved_examples(session, get_model(session, name))]
+    model = get_model(session, name)
+    content = reads_kept(session, model.id)
+    return [feedback_info(item, content) for item in store.saved_examples(session, model)]

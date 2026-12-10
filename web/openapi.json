@@ -26991,6 +26991,12 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "content": {
+            "type": "boolean",
+            "title": "Content",
+            "description": "Whether you may read its input, answers, correction and comment; false hides them for a model whose index has documents in access groups you are not in.",
+            "default": true
+          },
           "held_out": {
             "type": "boolean",
             "title": "Held Out",
@@ -27303,6 +27309,12 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "content": {
+            "type": "boolean",
+            "title": "Content",
+            "description": "Whether you may read its input, answers, correction and comment; false hides them for a model whose index has documents in access groups you are not in.",
+            "default": true
           },
           "held_out": {
             "type": "boolean",

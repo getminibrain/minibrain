@@ -13,8 +13,9 @@ from sqlalchemy import ColumnElement, and_, false, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 from starlette.concurrency import run_in_threadpool
 
-from minibrain.api.access import builder, facts_of, sees_rows, still_allowed, viewer
+from minibrain.api.access import builder, facts_of, still_allowed, viewer
 from minibrain.api.deps import GpusDep, QueueDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.document_access import reads_kept
 from minibrain.api.exports import reused_export
 from minibrain.api.job_facts import TRAINING_METHODS, job_setup
 from minibrain.api.job_rows import list_extras
@@ -266,7 +267,7 @@ def read_job(job_id: int, session: SessionDep, gpus: GpusDep) -> JobDetail:
         "wait": job_wait(session, gpus, job),
     }
     found = job_detail(job).model_copy(update=context)
-    return found if sees_rows() else found.model_copy(update={"result": None, "outputs": {}})
+    return found if reads_kept(session, job.model_id) else found.model_copy(update={"result": None, "outputs": {}})
 
 
 def event_info(event: JobEvent) -> JobEventInfo:

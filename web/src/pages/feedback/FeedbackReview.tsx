@@ -39,6 +39,7 @@ import {
     feedbackStatusVariant,
     originLabel,
     ratingLabel,
+    shownInput,
     signalLabel,
 } from "~/lib/feedback";
 import { count } from "~/lib/format";
@@ -428,7 +429,7 @@ function Review({ item, ids, total, hasMore, loadMore, onOpen }: Props & { item:
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                     <Column label="Input">
-                        <Pane>{item.input}</Pane>
+                        <Pane>{shownInput(item)}</Pane>
                     </Column>
                     <ModelAnswer item={item} />
                     {editing ? (

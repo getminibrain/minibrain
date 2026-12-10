@@ -8797,6 +8797,12 @@ export interface components {
              */
             created_at: string;
             /**
+             * Content
+             * @description Whether you may read its input, answers, correction and comment; false hides them for a model whose index has documents in access groups you are not in.
+             * @default true
+             */
+            content?: boolean;
+            /**
              * Held Out
              * @description A test example of the golden set: every version is scored on it, none trains on it.
              */
@@ -8897,6 +8903,12 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Content
+             * @description Whether you may read its input, answers, correction and comment; false hides them for a model whose index has documents in access groups you are not in.
+             * @default true
+             */
+            content?: boolean;
             /**
              * Held Out
              * @description A test example of the golden set: every version is scored on it, none trains on it.

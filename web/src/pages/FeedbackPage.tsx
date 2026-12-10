@@ -36,6 +36,7 @@ import {
     feedbackStatusVariant,
     feedbackStatuses,
     fromLabel,
+    shownInput,
     signalLabel,
 } from "~/lib/feedback";
 import { listHref, splitList, useListSearch } from "~/lib/listSearch";
@@ -155,7 +156,7 @@ function feedbackColumns(href: (item: FeedbackInfo) => string): ColumnDef<Feedba
             enableHiding: false,
             cell: ({ row }) => (
                 <Link href={href(row.original)} className="font-semibold text-foreground">
-                    <TextCell text={row.original.input} wide />
+                    <TextCell text={shownInput(row.original)} wide />
                 </Link>
             ),
         },
@@ -407,7 +408,7 @@ export function FeedbackPage() {
                 total={list.total}
                 onOpen={(item) => show(item.id)}
                 rowLabel={(item) =>
-                    `${item.input}, ${item.model_name}, ${feedbackStatusLabel(item.status)}`
+                    `${shownInput(item)}, ${item.model_name}, ${feedbackStatusLabel(item.status)}`
                 }
                 empty={
                     list.error ? (

@@ -6,8 +6,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from minibrain.api.access import builder, sees_rows, viewer
+from minibrain.api.access import builder, viewer
 from minibrain.api.deps import SessionDep
+from minibrain.api.document_access import reads_kept
 from minibrain.api.overview import aligned, bucket_of
 from minibrain.api.request_logs import aware
 from minibrain.auth.identity import current_actor
@@ -341,7 +342,7 @@ def mode_info(
 def failure_report(session: Session, model: Model, moment: datetime | None = None) -> FailureModesReport:
     moment = moment or now()
     since = moment - WINDOW
-    content = sees_rows()
+    content = reads_kept(session, model.id)
     edges = day_edges(moment, TREND_DAYS)
     modes = session.scalars(select(FailureMode).where(FailureMode.model_id == model.id))
     found = [info for mode in modes if (info := mode_info(session, model, mode, since, edges, content)) is not None]

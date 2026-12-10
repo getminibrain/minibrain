@@ -160,6 +160,11 @@ column, separated by commas.
 | Playground and **Try a search** | The signed-in person's groups; Admins read every document |
 | Scoring | Every document, so scores do not depend on who runs them. The answers and chunks it kept show only to people and keys that read every document in the index |
 
+What the model wrote from its documents follows the same rule. For a model whose index has a document in an access
+group, its kept inputs and answers (Monitoring › Requests, feedback, live scoring and failure modes), its scored
+answers and its jobs' results show only to people who read every document in the index; others see that content is
+kept, as a Viewer does.
+
 Training data never holds the index's documents, so documents in access groups stay in the index only.
 
 ## How it's scored
