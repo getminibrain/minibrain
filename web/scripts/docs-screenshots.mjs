@@ -901,15 +901,23 @@ const SCREENS = [
         },
     },
     {
-        name: "qs-connect",
+        name: "qs-use-menu",
         path: `/models/${TRAVEL.slug}`,
         async show(page) {
-            const dialog = await connectDialog(page);
-            await dialog.getByRole("tab", { name: "API" }).waitFor();
-            await ring(dialog.getByRole("button", { name: "Create a key" }));
-            const whole = await aroundDialog(page, dialog);
-            const code = await boxOf(dialog.locator("pre"));
-            return { ...whole, height: code.y + code.height + 18 - whole.y };
+            const use = page.getByRole("button", { name: "Use" });
+            await use.click();
+            const menu = page.getByRole("menu");
+            await ring(menu.getByRole("menuitem", { name: "Connect" }));
+            const main = await mainArea(page);
+            const title = await boxOf(page.getByRole("heading", { level: 1 }));
+            const list = await boxOf(menu);
+            const top = title.y - 28;
+            return {
+                x: main.x,
+                y: top,
+                width: list.x + list.width + 28 - main.x,
+                height: list.y + list.height + 28 - top,
+            };
         },
     },
     {

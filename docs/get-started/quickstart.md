@@ -46,11 +46,13 @@ laptop. Needs Linux or a Mac with Apple silicon, and internet access for the dow
    <img class="dark:sl-hidden" src="../assets/screenshots/deploy-light.webp" alt="The Deploy dialog: version v1, the automatic pool and one replica, with Deploy v1 ringed">
    <img class="light:sl-hidden" src="../assets/screenshots/deploy-dark.webp" alt="The Deploy dialog: version v1, the automatic pool and one replica, with Deploy v1 ringed">
 
-8. Click **Use › Connect**, then **Create a key**, and run the call from the **API** tab. The answer is one of the 5
-   intents, such as `lost_luggage`.
+8. Click **Use**, then **Connect**:
 
-   <img class="dark:sl-hidden" src="../assets/screenshots/qs-connect-light.webp" alt="The Connect dialog with Create a key ringed, the base URL and model, and the call as curl">
-   <img class="light:sl-hidden" src="../assets/screenshots/qs-connect-dark.webp" alt="The Connect dialog with Create a key ringed, the base URL and model, and the call as curl">
+   <img class="dark:sl-hidden" src="../assets/screenshots/qs-use-menu-light.webp" alt="The model's Use menu open, with Connect ringed">
+   <img class="light:sl-hidden" src="../assets/screenshots/qs-use-menu-dark.webp" alt="The model's Use menu open, with Connect ringed">
+
+9. Click **Create a key**, and run the call from the **API** tab. The answer is one of the 5 intents, such as
+   `lost_luggage`.
 
 </div>
 
