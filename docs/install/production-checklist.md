@@ -1,0 +1,74 @@
+---
+title: Production checklist
+description: What to have in place before a minibrain install goes live, each item linked to the page that sets it up.
+sidebar:
+  order: 20
+---
+
+Go through this list before real traffic reaches an install. Each item links to the page that sets it up. The steps
+to build the layout are in [Deploy in production](production.md); this page checks the result.
+
+## Layout
+
+- [ ] One minibrain release on every machine, pinned to its version ([Deploy in
+  production](production.md#before-you-start)).
+- [ ] Metadata in Postgres, not SQLite ([Keep metadata in Postgres](data-folder.md#keep-metadata-in-postgres)).
+- [ ] Artifacts in an S3-compatible bucket with versioning on ([Keep artifacts in the
+  bucket](production.md#4-keep-artifacts-in-the-bucket)).
+- [ ] Gateways behind a load balancer, apart from the coordinator ([Start the
+  gateways](production.md#6-start-the-gateways)).
+- [ ] GPU machines joined to pools, with no **Version drift** under **Infrastructure › Machines** ([Version
+  drift](machine-health.md#version-drift)).
+- [ ] For high availability, more than one coordinator, and machines spread over zones ([More than one
+  coordinator](production.md#more-than-one-coordinator), [Zones](machines.md#zones)).
+
+## Network and access
+
+- [ ] TLS in front of the coordinator and the gateways; workers given the coordinator's `https://` address
+  ([TLS](../operate/network.md#tls)).
+- [ ] Only the ports each zone needs are open, and nothing else reaches the GPU machines ([Trust
+  zones](../operate/network.md#trust-zones)).
+- [ ] The Network policy set to Allowlist or Offline if the install must not reach the internet ([What leaves your
+  network](../operate/network.md#what-leaves-your-network)).
+- [ ] Sign-in through your identity provider, and roles mapped from its groups ([Single sign-on with
+  OIDC](../operate/accounts.md#single-sign-on-with-oidc), [Roles](../operate/accounts.md#roles)).
+- [ ] A cap on API key lifetime ([API key expiry](../operate/policies.md#api-key-expiry)).
+
+## Data protection
+
+- [ ] The master key outside the data: Vault, an HSM, AWS KMS, or a key file mounted from your secret store ([Key
+  providers](../operate/key-providers.md)).
+- [ ] The database on an encrypted volume or with storage encryption, and the GPU machines' working folders on encrypted
+  volumes ([What is encrypted](../operate/encryption.md#what-is-encrypted), [Workers, engines and
+  gateways](../operate/encryption.md#workers-engines-and-gateways)).
+- [ ] Request log retention set, and request inputs and answers kept only for the models that need them ([Request
+  logs](../operate/policies.md#request-logs)).
+- [ ] Usage statistics left on or turned off, as your policy requires ([Usage
+  statistics](../operate/usage-statistics.md#turn-them-off)).
+
+## Backups
+
+- [ ] `minibrain backup` on a schedule, with the archive stored away from the install ([Back up](backup.md#back-up)).
+- [ ] A restore tested on a spare machine, with the master key kept apart ([Restore](backup.md#restore)).
+- [ ] Bucket versioning on, since the backup archive does not hold the bucket's files ([What the archive
+  holds](backup.md#what-the-archive-holds)).
+
+## Monitoring
+
+- [ ] `/metrics` scraped by Prometheus, and the Grafana dashboard imported ([Metrics](../operate/metrics.md)).
+- [ ] The alert rules loaded and routed to someone on call ([Alerts](../operate/alerts.md#load-the-rules)).
+- [ ] JSON logs collected, or traces sent to your OpenTelemetry collector ([Logs](../operate/logs.md),
+  [OpenTelemetry](../operate/opentelemetry.md)).
+- [ ] Audit events sent to your SIEM ([Send events to a SIEM](../operate/audit.md#send-events-to-a-siem)).
+
+## Releases
+
+- [ ] Each release's signature and provenance checked before it is installed ([Verify a release](verify-release.md)).
+- [ ] An upgrade plan: read the release notes, upgrade the coordinator first, then the machines, and know how to roll
+  back ([Upgrades](upgrades.md), [Roll back](upgrades.md#roll-back)).
+
+## Last check
+
+Run the checks at the end of [Deploy in production](production.md#check-the-result): health endpoints, the setup
+page, every machine online, a model deployed and called through the gateways, and the gateways answering through a
+coordinator restart.
