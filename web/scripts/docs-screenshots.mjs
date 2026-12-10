@@ -1062,11 +1062,21 @@ async function captureGetStarted(browser, server, encoder, storageState) {
         await servedAs(context, server.base);
         const page = await context.newPage();
         await page.goto("/");
-        await ring(page.getByRole("button", { name: "Add the demo model and data" }));
+        await page.getByRole("button", { name: "Add the demo model and data" }).waitFor();
         await settle(page);
-        const clip = await around(page, panel(page, "Get started"));
-        const png = await page.screenshot({ clip, animations: "disabled", caret: "hide" });
-        writeFileSync(join(OUT, `get-started-${theme}.webp`), await webp(encoder, png));
+        const home = await mainDownTo(page, panel(page, "From data to an app"));
+        const first = await page.screenshot({ clip: home, animations: "disabled", caret: "hide" });
+        writeFileSync(join(OUT, `home-first-${theme}.webp`), await webp(encoder, first));
+        await page.getByRole("button", { name: "Add the demo model and data" }).click();
+        const dialog = page.getByRole("dialog", { name: "Add demo data and a model" });
+        await ring(dialog.getByRole("button", { name: "Add demo data and model" }));
+        await settle(page);
+        const picked = await page.screenshot({
+            clip: await aroundDialog(page, dialog),
+            animations: "disabled",
+            caret: "hide",
+        });
+        writeFileSync(join(OUT, `demo-dialog-${theme}.webp`), await webp(encoder, picked));
         await context.close();
     }
 }
@@ -1078,7 +1088,7 @@ async function seeded(browser, server, encoder, only) {
     const context = await browser.newContext({ baseURL: server.base, viewport: VIEWPORT });
     const page = await context.newPage();
     await createAdmin(page, server.setupLink);
-    if (!only.length || only.includes("get-started")) {
+    if (!only.length || only.includes("home-first")) {
         await captureGetStarted(browser, server, encoder, await context.storageState());
     }
     const api = client(context);

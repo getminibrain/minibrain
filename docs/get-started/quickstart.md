@@ -18,6 +18,11 @@ curl -LsSf https://getminibrain.com/install.sh | sh
 
 Press **Y** to start minibrain, then create your admin account in the page that opens.
 
+You land on **Home**, which offers the demo:
+
+<img class="dark:sl-hidden" src="../assets/screenshots/home-first-light.webp" alt="Home on a new install: Get started with Try the demo and Use your own data, above the steps from data to an app, all at 0">
+<img class="light:sl-hidden" src="../assets/screenshots/home-first-dark.webp" alt="Home on a new install: Get started with Try the demo and Use your own data, above the steps from data to an app, all at 0">
+
 
 ## 2. Add the demo model
 
@@ -26,11 +31,11 @@ Press **Y** to start minibrain, then create your admin account in the page that 
 On **Home**, click **Add the demo model and data**. The dialog lists what it adds: keep both ticked and click **Add
 demo data and model**. This accepts the licence of its base, Qwen3 0.6B (Apache 2.0), for the install.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/get-started-light.webp" alt="Home's Get started panel: Try the demo with Add the demo model and data, and Use your own data with Add data">
-<img class="light:sl-hidden" src="../assets/screenshots/get-started-dark.webp" alt="Home's Get started panel: Try the demo with Add the demo model and data, and Use your own data with Add data">
+<img class="dark:sl-hidden" src="../assets/screenshots/demo-dialog-light.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
+<img class="light:sl-hidden" src="../assets/screenshots/demo-dialog-dark.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
 
 You land on **Demo travel intents**, a classifier that sorts travel support messages into 5 intents, with 750 rows
-of data. It downloads its base (about 1.2 GB), then scores version 0, the base with instructions and no training, on
+of data. It downloads its base (about 1.4 GB), then scores version 0, the base with instructions and no training, on
 held-out rows no version trains on.
 
 You should see v0's score on the **Evaluation** tab within a few minutes.
