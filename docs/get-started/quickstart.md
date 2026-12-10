@@ -80,9 +80,22 @@ Do the same on your own data: [Your first model](first-model.md).
 
 ## If something goes wrong
 
-| You see | Do |
-|---|---|
-| The installer prints the start command instead of asking | It had no terminal to ask through, such as in CI: run the command it printed |
-| `minibrain: command not found` | Open a new terminal, or run the full path the installer printed |
-| The setup page did not open | Open the setup link `minibrain serve` printed in the terminal |
-| **Train** is greyed out | The base is still downloading; its tooltip says so |
+<div class="docs-problems">
+
+- The installer prints the start command instead of asking
+
+  **Fix:** It had no terminal to ask through, such as in CI: run the command it printed
+
+- `minibrain: command not found`
+
+  **Fix:** Open a new terminal, or run the full path the installer printed
+
+- The setup page did not open
+
+  **Fix:** Open the setup link `minibrain serve` printed in the terminal
+
+- **Train** is greyed out
+
+  **Fix:** The base is still downloading; its tooltip says so
+
+</div>
