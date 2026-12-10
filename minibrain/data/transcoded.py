@@ -9,6 +9,7 @@ from minibrain.data.encoding import UTF8, WINDOWS_1252, is_text, known_encoding,
 from minibrain.data.folders import FolderScan
 from minibrain.data.remote import S3Reader, plain_message
 from minibrain.data.sources import READERS, SourceError, stage_files
+from minibrain.data.watched import FOLDER_CHANGED, FolderChanged, verified
 
 Opener = Callable[[], BinaryIO]
 
@@ -63,14 +64,19 @@ def local_opener(path: str) -> Opener:
 
 def folder_build(found: FolderScan, encodings: Sequence[str]) -> Callable[[Path], None]:
     def build(target: Path) -> None:
-        files = []
-        for index, (item, encoding) in enumerate(zip(found.files, encodings, strict=True)):
-            if transcoded(encoding):
-                plain = target.parent / f"part-{index}{found.format}"
-                files.append(copy_as_utf8(local_opener(item.path), item.path, plain, encoding))
-            else:
-                files.append(item.path)
-        stage_files(files, READERS[found.format], found.root.name or str(found.root), target)
+        try:
+            with verified([found.watched]):
+                files = []
+                for index, (item, encoding) in enumerate(zip(found.files, encodings, strict=True)):
+                    if transcoded(encoding):
+                        plain = target.parent / f"part-{index}{found.format}"
+                        files.append(copy_as_utf8(local_opener(item.path), item.path, plain, encoding))
+                    else:
+                        files.append(item.path)
+                stage_files(files, READERS[found.format], found.root.name or str(found.root), target)
+        except FolderChanged:
+            target.unlink(missing_ok=True)
+            raise SourceError(FOLDER_CHANGED) from None
 
     return build
 

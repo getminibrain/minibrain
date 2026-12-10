@@ -56,6 +56,9 @@ Open **Data** and click **Add** (the + button, or press N). Each source becomes 
   through its **Updated-at column**; without one, every read counts as new data. Database reads are read-only and stop
   after 30 seconds.
 - Delta Lake tables are read from folders on the server only, not from S3: mount the bucket on the server instead.
+- A folder source skips hidden files and symbolic links. Each read checks afterwards that no file it read and no folder
+  between it and the allowed folder was replaced, moved or turned into a link meanwhile; if one was, the read is
+  refused with "the folder changed while it was read" and nothing it read is kept or shown.
 - A choice an admin has not set up yet is greyed out and says what is missing.
 
 Two larger demo sets for realistic runs are too big to ship: Demo DBpedia-14 (630,000 rows, 14 labels) and Demo

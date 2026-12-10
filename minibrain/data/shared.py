@@ -15,7 +15,7 @@ from minibrain.connections.store import get_connection, resolve
 from minibrain.connections.vault import VaultError, seal, unseal
 from minibrain.data.delta import DELTA, LOG, delta_state, local_path, refuse_remote
 from minibrain.data.encoding import EncodingCheck, is_text, transcode, transcoded
-from minibrain.data.folders import FolderScan, allowed_roots, check_folder, detect_format, inside, scan
+from minibrain.data.folders import FolderScan, allowed_roots, check_folder, detect_format, inside, scan, top_of
 from minibrain.data.https_json import (
     HTTPS_SOURCE,
     JSON_FORMAT,
@@ -133,7 +133,9 @@ def allowed_folder(source: Source) -> Path:
 
 def folder_scan(source: Source) -> FolderScan:
     root = allowed_folder(source)
-    return scan(root, source.format or detect_format(root))
+    session = object_session(source)
+    top = top_of(root, allowed_roots(session)) if session is not None else root
+    return scan(root, source.format or detect_format(root), top)
 
 
 def delta_of(source: Source) -> RemoteState:
@@ -236,6 +238,7 @@ def folder_table(store: ArtifactStore, source: Source) -> Table:
         files=tuple(item.path for item in found.files),
         reader=READERS[found.format],
         fingerprint=found.fingerprint,
+        watched=found.watched,
     )
 
 

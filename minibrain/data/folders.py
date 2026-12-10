@@ -2,13 +2,14 @@ import hashlib
 import os
 from collections import Counter
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
 from minibrain.data.sources import READERS, SourceError
+from minibrain.data.watched import Watched, watch
 from minibrain.policy import load
 
 MAX_FILES = 10_000
@@ -27,6 +28,7 @@ class FolderScan:
     root: Path
     format: str
     files: tuple[FolderFile, ...]
+    watched: Watched = field(default_factory=Watched)
 
     @property
     def size(self) -> int:
@@ -44,6 +46,11 @@ class FolderScan:
             relative = os.path.relpath(item.path, self.root)
             digest.update(f"{relative}\t{item.size}\t{item.modified}\n".encode())
         return digest.hexdigest()
+
+
+def top_of(path: Path, roots: list[Path]) -> Path:
+    found = [root for root in roots if path == root or path.is_relative_to(root)]
+    return max(found, key=lambda root: len(root.parts)) if found else path
 
 
 def allowed_roots(session: Session) -> list[Path]:
@@ -95,7 +102,7 @@ def detect_format(root: Path) -> str:
     return counts.most_common(1)[0][0]
 
 
-def scan(root: Path, format: str) -> FolderScan:
+def scan(root: Path, format: str, top: Path | None = None) -> FolderScan:
     suffixes = family(format)
     files: list[FolderFile] = []
     for path, found in walk(root):
@@ -106,4 +113,5 @@ def scan(root: Path, format: str) -> FolderScan:
             raise SourceError(f"{root} has more than {MAX_FILES:,} {format} files; point at a narrower folder")
     if not files:
         raise SourceError(f"{root} has no {format} files any more")
-    return FolderScan(root=root, format=format, files=tuple(files))
+    watched = watch((Path(item.path) for item in files), top or root)
+    return FolderScan(root=root, format=format, files=tuple(files), watched=watched)

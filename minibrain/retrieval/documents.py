@@ -12,11 +12,12 @@ from sqlalchemy.orm import Session
 from minibrain.artifacts import ArtifactStore
 from minibrain.connections.s3 import filesystem
 from minibrain.connections.store import get_connection, resolve
-from minibrain.data.folders import MAX_FILES, check_folder, walk
+from minibrain.data.folders import MAX_FILES, allowed_roots, check_folder, top_of, walk
 from minibrain.data.limits import load_limits
 from minibrain.data.remote import hidden, listing, parse_s3, plain_message
 from minibrain.data.shared import table_of
 from minibrain.data.sources import SourceError, quote_identifier, run_query, select_from
+from minibrain.data.watched import FOLDER_CHANGED, FolderChanged, Watched, verified, watch
 from minibrain.registry.models import Source
 from minibrain.retrieval.chunks import Break, is_document, is_packed, readable
 from minibrain.retrieval.extract import Unreadable, extracted, size_problem
@@ -102,6 +103,7 @@ def folder_documents(session: Session, source: dict[str, Any]) -> Iterator[Liste
     except SourceError as error:
         raise DocumentError(str(error)) from error
     groups = clean_groups(source.get("access_groups") or [])
+    top = top_of(root, allowed_roots(session))
     count = 0
     for path, found in walk(root):
         if not is_document(path.name):
@@ -110,13 +112,20 @@ def folder_documents(session: Session, source: dict[str, Any]) -> Iterator[Liste
         if count > MAX_FILES:
             raise DocumentError(f"{root} has more than {MAX_FILES:,} documents; point at a narrower folder")
         relative = os.path.relpath(path, root)
-        yield Listed(relative, f"{found.st_size}:{found.st_mtime_ns}", folder_reader(path, relative, groups))
+        reader = folder_reader(path, relative, groups, watch([path], top))
+        yield Listed(relative, f"{found.st_size}:{found.st_mtime_ns}", reader)
 
 
-def folder_reader(path: Path, relative: str, groups: tuple[str, ...]) -> Callable[[], Document | None]:
+def folder_reader(
+    path: Path, relative: str, groups: tuple[str, ...], watched: Watched
+) -> Callable[[], Document | None]:
     def read() -> Document | None:
-        too_large(relative, path.stat().st_size, relative)
-        return document_of(relative, relative, path.read_bytes(), groups)
+        try:
+            with verified([watched]):
+                too_large(relative, path.stat().st_size, relative)
+                return document_of(relative, relative, path.read_bytes(), groups)
+        except FolderChanged:
+            raise DocumentError(f"{relative}: {FOLDER_CHANGED}") from None
 
     return read
 

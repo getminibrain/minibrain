@@ -23,6 +23,7 @@ from minibrain.data.runs import (
     watched,
 )
 from minibrain.data.splits import HELD_OUT, SPLIT_COLUMN
+from minibrain.data.watched import FOLDER_CHANGED, FolderChanged, Watched, verified
 from minibrain.encryption.duck import register
 from minibrain.wording import listed
 
@@ -189,6 +190,7 @@ class Table:
     reader: str = ""
     fingerprint: str = ""
     remote: Remote | None = field(default=None, repr=False, compare=False)
+    watched: Watched = field(default_factory=Watched, repr=False)
 
 
 @dataclass(frozen=True)
@@ -324,10 +326,19 @@ def connect(
 
 
 @contextmanager
+def unchanged(tables: Sequence[Table]) -> Iterator[None]:
+    try:
+        with verified(table.watched for table in tables):
+            yield
+    except FolderChanged:
+        raise SourceError(FOLDER_CHANGED) from None
+
+
+@contextmanager
 def sandbox(
     tables: Sequence[Table], aliases: dict[str, str] | None = None, output: Path | None = None
 ) -> Iterator[duckdb.DuckDBPyConnection]:
-    with spill_space() as spill:
+    with spill_space() as spill, unchanged(tables):
         connection = connect(tables, aliases, output, spill)
         timer = threading.Timer(QUERY_TIMEOUT_SECONDS, connection.interrupt)
         timer.start()
