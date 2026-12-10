@@ -881,6 +881,16 @@ const SCREENS = [
         },
     },
     {
+        name: "version-headline",
+        path: `/evaluations?version=${TRAVEL.slug}@1`,
+        async show(page) {
+            const dialog = page.getByRole("dialog");
+            const whole = await aroundDialog(page, dialog);
+            const table = await boxOf(dialog.getByRole("table"));
+            return { ...whole, height: table.y + table.height + 28 - whole.y };
+        },
+    },
+    {
         name: "deploy",
         path: `/models/${BANKING.slug}`,
         async show(page) {

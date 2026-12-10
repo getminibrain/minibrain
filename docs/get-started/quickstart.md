@@ -8,7 +8,7 @@ sidebar:
 From an empty machine to a trained model that beats its baseline and answers over the API, in about 15 minutes on a
 laptop. Needs Linux or a Mac with Apple silicon, and internet access for the downloads.
 
-## 1. Install
+## 1. Install · 1 minute
 
 ```sh
 curl -LsSf https://getminibrain.com/install.sh | sh
@@ -17,7 +17,7 @@ curl -LsSf https://getminibrain.com/install.sh | sh
 When it asks **Start minibrain now?**, press Enter. The setup page opens in your browser: enter an email and a
 password of at least 12 characters, and click **Create admin account**. You land on **Home**.
 
-## 2. Add the demo model
+## 2. Add the demo model · 3 minutes
 
 On **Home**, under **Get started › Try the demo**, click **Add the demo model and data**. This accepts the licence of
 its base, Qwen3 0.6B (Apache 2.0), for the install.
@@ -28,15 +28,18 @@ held-out rows no version trains on.
 
 You should see v0's score on the **Evaluation** tab within a few minutes.
 
-## 3. Train a version that beats v0
+## 3. Train a version that beats v0 · 6 minutes
 
 1. Click **Train** in the model's header.
 2. Keep **Supervised (SFT)** and the **Balanced** preset, and click **Train v1**.
 
 The version page follows the run. On an Apple silicon Mac it trains and scores in about 6 minutes. v1 is scored on
-the same held-out rows as v0, and its headline compares them, such as `+30.4 pts vs v0`.
+the same held-out rows as v0, and its headline compares them:
 
-## 4. Deploy and call it
+<img class="dark:sl-hidden" src="../assets/screenshots/version-headline-light.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
+<img class="light:sl-hidden" src="../assets/screenshots/version-headline-dark.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
+
+## 4. Deploy and call it · 2 minutes
 
 1. Click **Deploy** in the model's header. **Version** picks the best-scoring one: check it reads v1, and click
    **Deploy v1**. The status under the model's name reads **Deployed v1 on local**.
@@ -46,13 +49,13 @@ the same held-out rows as v0, and its headline compares them, such as `+30.4 pts
 You should see one of the 5 intents, such as `lost_luggage`, and the dialog's status line reads "Connected: a request
 arrived".
 
-<img class="dark:sl-hidden" src="../assets/screenshots/connect-light.webp" alt="The Connect dialog for Travel desk: the Create a key button marked, the base URL http://127.0.0.1:8000/v1 and model travel-desk, and the call as curl">
-<img class="light:sl-hidden" src="../assets/screenshots/connect-dark.webp" alt="The Connect dialog for Travel desk: the Create a key button marked, the base URL http://127.0.0.1:8000/v1 and model travel-desk, and the call as curl">
-
-The same call by hand, with your key in place of `mb_…`:
+Or by hand, with your key:
 
 ```sh
 export MINIBRAIN_API_KEY=mb_…
+```
+
+```sh
 curl http://127.0.0.1:8000/v1/chat/completions \
   -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
   -H "Content-Type: application/json" \
@@ -73,10 +76,6 @@ print(reply.choices[0].message.content)
 ```
 
 `demo-travel-intents` calls the live version, v1. `demo-travel-intents@0` still calls the baseline.
-
-## Next
-
-Do the same on your own data: [Your first model](first-model.md).
 
 ## If something goes wrong
 
@@ -99,3 +98,7 @@ Do the same on your own data: [Your first model](first-model.md).
   **Fix:** The base is still downloading; its tooltip says so
 
 </div>
+
+## Next
+
+Do the same on your own data: [Your first model](first-model.md).
