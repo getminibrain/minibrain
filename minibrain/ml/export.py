@@ -39,9 +39,8 @@ def merged(spec: BaseModelSpec, adapter: Path, device: str) -> PreTrainedModel:
 
 
 def generation_config(spec: BaseModelSpec, model: PreTrainedModel) -> GenerationConfig | None:
-    source, revision = spec.source()
     try:
-        return GenerationConfig.from_pretrained(source, revision=revision or "main")
+        return GenerationConfig.from_pretrained(spec.folder(), local_files_only=True)
     except OSError:
         return model.generation_config
 

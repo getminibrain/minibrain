@@ -50,16 +50,14 @@ def stop_ids(tokenizer: PreTrainedTokenizerBase, tokens: tuple[str, ...]) -> lis
 
 
 def load_tokenizer(spec: BaseModelSpec, padding_side: str = "left") -> PreTrainedTokenizerBase:
-    source, revision = spec.source()
-    tokenizer = AutoTokenizer.from_pretrained(source, revision=revision)
+    tokenizer = AutoTokenizer.from_pretrained(spec.folder(), local_files_only=True)
     tokenizer.padding_side = padding_side
     return tokenizer
 
 
 def load_base_model(spec: BaseModelSpec, device: str) -> PreTrainedModel:
-    source, revision = spec.source()
     dtype = weights_dtype(device)
-    return AutoModelForCausalLM.from_pretrained(source, revision=revision, dtype=dtype, device_map=device)
+    return AutoModelForCausalLM.from_pretrained(spec.folder(), local_files_only=True, dtype=dtype, device_map=device)
 
 
 def render_prompt(

@@ -41,7 +41,7 @@ class LiveBases(pydantic.BaseModel):
 def weights_folder(session: Session, settings: Settings, key: str) -> tuple[dict[str, Any], Path]:
     spec = resolve_spec(session, settings, key)
     try:
-        return spec.as_dict(), local_dir(spec, offline=True).resolve()
+        return spec.as_dict(), local_dir(spec).resolve()
     except Exception as error:
         raise HTTPException(status_code=404, detail=f"weights for {key} are not on the coordinator") from error
 

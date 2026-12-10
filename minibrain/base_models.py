@@ -3,6 +3,11 @@ from pathlib import Path
 from typing import Any
 
 QWEN_STOP_TOKENS = ("<|im_end|>", "<|endoftext|>")
+CONFIG_FILE = "config.json"
+
+
+class MissingWeightsError(Exception):
+    pass
 
 
 @dataclass(frozen=True)
@@ -22,10 +27,21 @@ class BaseModelSpec:
     guard: str | None = None
     artifact: dict[str, Any] | None = None
 
-    def source(self) -> tuple[str, str | None]:
-        if self.path and (Path(self.path) / "config.json").is_file():
-            return self.path, None
-        return self.repo, self.revision
+    def present(self) -> Path | None:
+        if not self.path:
+            return None
+        folder = Path(self.path)
+        return folder if (folder / (self.weights_file or CONFIG_FILE)).is_file() else None
+
+    def folder(self) -> Path:
+        found = self.present()
+        if found is None:
+            where = f"at {self.path}" if self.path else "on this machine"
+            raise MissingWeightsError(
+                f"the files of {self.key} are not complete {where}: repair the base model on its page "
+                "(Integrity, Download again or Import again), then try again"
+            )
+        return found
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self) | {"stop_tokens": list(self.stop_tokens)}

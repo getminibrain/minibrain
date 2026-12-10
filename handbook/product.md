@@ -575,7 +575,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Models › model, Models › model › Monitoring, Models › model › Overview › Health, Infrastructure › Machines, Home › Health · API: GET /api/compute/engines/{engine_id}/log, POST /api/compute/engines/{engine_id}/restart, GET /api/problems, GET /api/compute/pools · Docs: reference/how-serving-works.md#when-an-engine-fails · Tests: tests/test_engine_failures.py::test_an_engine_that_crashes_says_why_keeps_its_log_and_shows_on_the_model, tests/test_engine_failures.py::test_an_engine_that_cannot_load_sends_its_last_lines_and_log_and_restarts_when_asked, tests/test_problems.py::test_a_model_whose_engine_failed_is_one_critical_problem_that_says_why
 - **Serve base models** · shipped · engineer
   Serve a downloaded base model by name through the gateway.
-  UI: Models › model › Deploy · API: POST /api/models/{name}/deploy · Docs: build/deployments.md#deploy-a-version · Tests: tests/test_models.py::test_base_models_deploy_through_the_gateway
+  UI: Models › model › Deploy · API: POST /api/models/{name}/deploy · Docs: build/deployments.md#deploy-a-version · Tests: tests/test_models.py::test_base_models_deploy_through_the_gateway, tests/security/test_local_weights_only.py::test_a_base_whose_local_copy_is_incomplete_fails_without_a_request
 - **OpenAI-compatible API** · shipped · engineer
   Call any model by name or pinned version, streamed token by token.
   UI: Models › model › API · API: POST /v1/chat/completions, GET /v1/models · Docs: api/overview.md#name-the-model · Tests: tests/test_flow.py::test_gateway_routes_by_name_and_version, tests/test_streaming.py::test_the_sdk_streams_tokens_reasoning_and_usage, tests/test_flow.py::test_gateway_streams

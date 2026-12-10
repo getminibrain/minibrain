@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from minibrain.base_models import BaseModelSpec, base_model
+from minibrain.base_models import BaseModelSpec, MissingWeightsError, base_model
 from minibrain.jobs.output import stamp, utc_now
 
 FINAL_EXIT = 2
@@ -79,7 +79,7 @@ def run_child(main: Callable[[JobSpec], None], final_errors: tuple[type[Exceptio
     threading.Thread(target=leave_when_orphaned, args=(os.getppid(),), daemon=True).start()
     try:
         main(spec)
-    except (FinalError, *final_errors) as error:
+    except (FinalError, MissingWeightsError, *final_errors) as error:
         fail_with(str(error), False, getattr(error, "code", None))
         sys.exit(FINAL_EXIT)
     except Exception as error:

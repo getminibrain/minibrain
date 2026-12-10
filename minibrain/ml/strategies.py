@@ -114,9 +114,12 @@ def load_training_model(spec: BaseModelSpec, device: str, recipe: dict[str, Any]
     quantized = quantization_config(recipe, device)
     if quantized is None:
         return load_base_model(spec, device)
-    source, revision = spec.source()
     return AutoModelForCausalLM.from_pretrained(
-        source, revision=revision, quantization_config=quantized, dtype=compute_dtype(device), device_map=device
+        spec.folder(),
+        local_files_only=True,
+        quantization_config=quantized,
+        dtype=compute_dtype(device),
+        device_map=device,
     )
 
 

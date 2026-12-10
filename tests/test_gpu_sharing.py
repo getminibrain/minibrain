@@ -1,4 +1,5 @@
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -115,13 +116,15 @@ def test_apple_and_cpu_machines_start_engines_as_before(harness: Harness) -> Non
     assert book.engine_grants(f"local/{MAC.host}") == {}
 
 
-def test_engine_commands_carry_the_memory_fraction(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert "--mem-fraction-static" not in sglang_backend.launch_command(QWEN3_0_6B, 9000)
+def test_engine_commands_carry_the_memory_fraction(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    (tmp_path / "config.json").write_text("{}")
+    spec = replace(QWEN3_0_6B, path=str(tmp_path))
+    assert "--mem-fraction-static" not in sglang_backend.launch_command(spec, 9000)
     monkeypatch.setenv(FRACTION_ENV, "0.25")
     monkeypatch.setenv(CEILING_ENV, "0.60")
-    sglang = sglang_backend.launch_command(QWEN3_0_6B, 9000)
+    sglang = sglang_backend.launch_command(spec, 9000)
     assert sglang[sglang.index("--mem-fraction-static") + 1] == "0.60"
-    vllm = vllm_backend.launch_command(QWEN3_0_6B, 9000)
+    vllm = vllm_backend.launch_command(spec, 9000)
     assert vllm[vllm.index("--gpu-memory-utilization") + 1] == "0.25"
 
 

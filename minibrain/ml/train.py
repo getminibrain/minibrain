@@ -336,8 +336,7 @@ def method_inputs(spec: JobSpec, method: str, recipe: dict[str, Any], prompting:
 
 
 def base_dtype(base: BaseModelSpec) -> torch.dtype | None:
-    source, revision = base.source()
-    config = AutoConfig.from_pretrained(source, revision=revision)
+    config = AutoConfig.from_pretrained(base.folder(), local_files_only=True)
     found = getattr(config, "dtype", None) or getattr(config, "torch_dtype", None)
     if isinstance(found, str):
         found = getattr(torch, found, None)
