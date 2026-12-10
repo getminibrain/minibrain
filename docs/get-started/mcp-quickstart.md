@@ -23,9 +23,9 @@ password of at least 12 characters, and click **Create admin account**.
 
 ## 2. Add the demo model
 
-On **Home**, under **Get started › Try the demo**, click **Add the demo model and data**. This downloads the base,
-Qwen3 0.6B, and accepts its Apache 2.0 licence for the install, which only an Admin can do: agents never download a
-base. **Demo travel intents** opens, and its version 0 is scored within a few minutes.
+On **Home**, click **Add the demo model and data**, then **Add demo data and model** in the dialog. This downloads the
+base, Qwen3 0.6B, and accepts its Apache 2.0 licence for the install, which only an Admin can do: agents never download
+a base. **Demo travel intents** opens, and its version 0 is scored within a few minutes.
 
 ## 3. Connect your agent
 
@@ -81,7 +81,8 @@ Every change the agent makes is in **Settings › Audit log** under your name, w
 
 ### The agent cannot reach `127.0.0.1:8000`
 
-**Fix:** Keep `minibrain serve` running, and run the agent on the same machine or point the setup at the install's address.
+**Fix:** Keep `minibrain serve` running, and run the agent on the same machine or point the setup at the install's
+address.
 
 ### The agent says it may not train or deploy
 

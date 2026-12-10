@@ -133,10 +133,12 @@ function DemoDataDialog({
     open,
     onOpenChange,
     start,
+    go = false,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     start: DemoPick;
+    go?: boolean;
 }) {
     const can = useCan();
     const demos = useDemoData();
@@ -146,7 +148,7 @@ function DemoDataDialog({
     const hasLarge = list.some((demo) => demo.large);
     const modelBlocked = base !== null && !base.here && !can.admin;
     const chosen = { ...pick, large: pick.large && hasLarge, model: pick.model && !modelBlocked };
-    const add = useAddDemo({ onAdded: () => onOpenChange(false) });
+    const add = useAddDemo({ onAdded: () => onOpenChange(false), go });
     const set = (key: keyof DemoPick) => (checked: boolean | "indeterminate") =>
         setPick((current) => ({ ...current, [key]: checked === true }));
     const nothing = !chosen.datasets && !chosen.large && !chosen.model;
@@ -174,7 +176,7 @@ function DemoDataDialog({
                         checked={pick.datasets}
                         onCheckedChange={set("datasets")}
                         disabled={add.isPending}
-                        label="Sources and datasets"
+                        label="Demo sources and datasets"
                         description={demos.data ? setsLine(list) : "Listing the demo sets…"}
                     />
                     {hasLarge && (
@@ -184,7 +186,7 @@ function DemoDataDialog({
                             checked={pick.large}
                             onCheckedChange={set("large")}
                             disabled={add.isPending}
-                            label="Large sets"
+                            label="Large demo datasets"
                             description={largeLine(list)}
                         />
                     )}
@@ -237,7 +239,10 @@ function DemoDataDialog({
     );
 }
 
-export function useDemoDataDialog(start: Partial<DemoPick> = {}): {
+export function useDemoDataDialog(
+    start: Partial<DemoPick> = {},
+    go = false,
+): {
     open: () => void;
     dialog: ReactNode;
 } {
@@ -254,6 +259,7 @@ export function useDemoDataDialog(start: Partial<DemoPick> = {}): {
                 open={shown}
                 onOpenChange={setShown}
                 start={{ ...STARTING_PICK, ...start }}
+                go={go}
             />
         ),
     };
@@ -264,13 +270,15 @@ export function AddDemoDataButton({
     start,
     variant = "outline",
     className,
+    go = false,
 }: {
     label?: string;
     start?: Partial<DemoPick>;
     variant?: ComponentProps<typeof Button>["variant"];
     className?: string;
+    go?: boolean;
 }) {
-    const demo = useDemoDataDialog(start);
+    const demo = useDemoDataDialog(start, go);
     return (
         <>
             <Button variant={variant} className={className} onClick={demo.open}>

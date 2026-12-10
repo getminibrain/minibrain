@@ -25,8 +25,8 @@ Press **Y** to start minibrain, then create your admin account in the page that 
 
 <p class="docs-time">About 3 minutes</p>
 
-On **Home**, click **Add the demo model and data**. This accepts the licence of its base, Qwen3 0.6B (Apache 2.0),
-for the install.
+On **Home**, click **Add the demo model and data**. The dialog lists what it adds: keep both ticked and click **Add
+demo data and model**. This accepts the licence of its base, Qwen3 0.6B (Apache 2.0), for the install.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/get-started-light.webp" alt="Home's Get started panel: Try the demo with Add the demo model and data, and Use your own data with Add data">
 <img class="light:sl-hidden" src="../assets/screenshots/get-started-dark.webp" alt="Home's Get started panel: Try the demo with Add the demo model and data, and Use your own data with Add data">

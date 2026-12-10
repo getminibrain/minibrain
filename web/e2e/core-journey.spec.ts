@@ -128,11 +128,17 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await other.close();
     });
 
-    await test.step("one click adds the demo model and data and opens the model", async () => {
+    await test.step("Get started opens the demo dialog with the model ticked, then opens the model", async () => {
         const context = await browser.newContext({ storageState: fresh });
         const demo = await context.newPage();
         await demo.goto("/");
         await getStarted(demo).getByRole("button", { name: "Add the demo model and data" }).click();
+        const dialog = demo.getByRole("dialog", { name: "Add demo data and a model" });
+        await expect(
+            dialog.getByRole("checkbox", { name: /^Demo sources and datasets/ }),
+        ).toBeChecked();
+        await expect(dialog.getByRole("checkbox", { name: /^A demo model/ })).toBeChecked();
+        await dialog.getByRole("button", { name: /^Add demo data and model$/ }).click();
         await expect(demo).toHaveURL(new RegExp(`/models/${DEMO_MODEL.api}$`), {
             timeout: 60_000,
         });

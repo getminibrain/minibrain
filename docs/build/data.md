@@ -70,9 +70,9 @@ An admin's click also accepts the base's licence, named above the button; a Buil
 install has a dataset or a model. Any time later, **Demo data and model…** in the **+** menu on **Data** or under
 **More actions** on **Models** opens **Add demo data and a model**, which asks what to add:
 
-- **Sources and datasets**: the small demo datasets below, in a **Demo** folder, each saved as version 1, and the
+- **Demo sources and datasets**: the small demo datasets below, in a **Demo** folder, each saved as version 1, and the
   **Demo HR policies** documents.
-- **Large sets**, once built (above).
+- **Large demo datasets**, once built (above).
 - **A demo model**: **Demo travel intents**, a classifier on the travel intents with their 5 labels, on Qwen3 0.6B.
   While the base is not on the install, only an admin can add it: it downloads the base first, and adding it accepts
   the base's licence for the install. Each time adds another model.

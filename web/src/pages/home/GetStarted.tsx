@@ -9,9 +9,9 @@ import { Button, Link, Tip } from "obp-ui";
 import { type ReactNode, useState } from "react";
 import { usePerson } from "~/api/authQueries";
 import { useCatalog, useDatasets } from "~/api/queries";
-import { ErrorLine, PanelSection } from "~/components/Section";
+import { PanelSection } from "~/components/Section";
 import { useCan } from "~/lib/access";
-import { type DemoBase, useAddDemo, useDemoBase } from "../data/AddDemoData";
+import { AddDemoDataButton, type DemoBase, useDemoBase } from "../data/AddDemoData";
 import { ReadLink, licenceName } from "../models/AddModelSummary";
 import type { HomeData } from "./data";
 
@@ -89,9 +89,7 @@ function DemoCard() {
     const can = useCan();
     const catalog = useCatalog();
     const base = useDemoBase();
-    const add = useAddDemo({ go: true });
     const blocked = base !== null && !base.here && !can.admin;
-    const withModel = !blocked;
     return (
         <StartCard
             icon={IconFlask}
@@ -99,27 +97,13 @@ function DemoCard() {
             text="A travel-support classifier with its data, scored in about 2 minutes."
             note={baseNote(base, can.admin, catalog.isLoading)}
         >
-            <Button
+            <AddDemoDataButton
+                variant="default"
                 className="w-fit"
-                loading={add.isPending}
-                disabled={catalog.isLoading}
-                onClick={() =>
-                    add.mutate({
-                        datasets: true,
-                        large: false,
-                        model: withModel,
-                        accept_license: withModel && base !== null && !base.here,
-                    })
-                }
-            >
-                <IconFlask />
-                {add.isPending
-                    ? "Adding…"
-                    : withModel
-                      ? "Add the demo model and data"
-                      : "Add the demo data"}
-            </Button>
-            <ErrorLine error={add.error} />
+                label={blocked ? "Add the demo data" : "Add the demo model and data"}
+                start={{ datasets: true, model: !blocked }}
+                go
+            />
         </StartCard>
     );
 }
