@@ -31,6 +31,7 @@ jobs:
       prerelease: ${{ steps.version.outputs.prerelease }}
       publish: ${{ steps.version.outputs.publish }}
       tested: ${{ steps.tested.outputs.tested }}
+      gated: ${{ steps.gated.outputs.gated }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,6 +89,21 @@ jobs:
             echo "tested=false" >> "${GITHUB_OUTPUT}"
           fi
 
+      - name: Look for passing gates on this commit
+        id: gated
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/gates.yml/runs?head_sha=${SHA}&status=success" \
+            --jq '.total_count')
+          if [ "${runs}" -gt 0 ]; then
+            echo "gated=true" >> "${GITHUB_OUTPUT}"
+            echo "The gates already passed on ${SHA}: they are not run again" >> "${GITHUB_STEP_SUMMARY}"
+          else
+            echo "gated=false" >> "${GITHUB_OUTPUT}"
+          fi
+
   package:
     name: Package
     needs: version
@@ -96,6 +112,33 @@ jobs:
       part: package
     permissions:
       contents: read
+
+  gates:
+    name: Gates
+    needs: version
+    if: needs.version.outputs.gated != 'true'
+    uses: ./.github/workflows/gates.yml
+    permissions:
+      contents: read
+
+  gates-check:
+    name: Gates passed
+    needs: [version, gates]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require the gates to have passed on this commit
+        env:
+          GATED: ${{ needs.version.outputs.gated }}
+          RESULT: ${{ needs.gates.result }}
+        run: |
+          if [ "${RESULT}" = success ] || { [ "${RESULT}" = skipped ] && [ "${GATED}" = true ]; }; then
+            echo "Gates: ${RESULT} (already passed on this commit: ${GATED})" >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+          echo "::error::The release gates did not pass (${RESULT}): nothing is published"
+          exit 1
 
   ci:
     name: CI
@@ -239,7 +282,7 @@ jobs:
 
   image-tags:
     name: Image tags
-    needs: [version, images, ci]
+    needs: [version, images, ci, gates-check]
     if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -344,9 +387,10 @@ jobs:
 
   sign:
     name: Sign and attest
-    needs: [version, images, image-tags, assets]
+    needs: [version, images, image-tags, assets, gates-check]
     if: >-
-      !cancelled() && needs.images.result == 'success' && needs.assets.result == 'success'
+      !cancelled() && needs.gates-check.result == 'success'
+      && needs.images.result == 'success' && needs.assets.result == 'success'
       && contains(fromJSON('["success", "skipped"]'), needs.image-tags.result)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -447,7 +491,7 @@ jobs:
 
   release:
     name: GitHub Release
-    needs: [version, assets, image-tags, sign]
+    needs: [version, assets, image-tags, sign, gates-check]
     if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -476,7 +520,7 @@ jobs:
 
   pypi:
     name: PyPI
-    needs: [version, release]
+    needs: [version, release, gates-check]
     if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10

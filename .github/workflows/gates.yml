@@ -1,0 +1,156 @@
+name: Gates
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gates-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  UV_VERSION: "0.13.7"
+  NODE_VERSION: "24"
+  GATES_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+  GATES_WHEEL_PREBUILT: "1"
+
+jobs:
+  wheel:
+    name: Wheel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install web dependencies
+        run: pnpm --dir web install --frozen-lockfile
+      - name: Third-party notices from the lockfiles
+        run: uv run --no-project python -m scripts.third_party_notices
+      - name: Build the wheel with the UI
+        run: uv build --wheel --out-dir .gates/wheel
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gates-wheel
+          path: .gates/wheel/*.whl
+          if-no-files-found: error
+          retention-days: 1
+
+  gate:
+    name: ${{ matrix.gate }}
+    needs: wheel
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - gate: smoke
+            minutes: 45
+            model: true
+          - gate: installer
+            minutes: 60
+            model: true
+          - gate: docker
+            minutes: 60
+            model: true
+            image: true
+          - gate: compose
+            minutes: 60
+            image: true
+          - gate: helm
+            minutes: 60
+            image: true
+          - gate: two-machines
+            minutes: 90
+            model: true
+            image: true
+          - gate: sso
+            minutes: 30
+            web: true
+          - gate: hsm
+            minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gates-wheel
+          path: .gates/wheel
+      - name: Install SoftHSM2
+        if: matrix.gate == 'hsm'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq softhsm2
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: matrix.model
+        with:
+          path: .gates/cache/hf
+          key: gates-hf-${{ hashFiles('minibrain/base_models.py') }}
+          restore-keys: gates-hf-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: matrix.gate == 'installer'
+        with:
+          path: .gates/cache/uv
+          key: gates-uv-installer-${{ hashFiles('uv.lock') }}
+          restore-keys: gates-uv-installer-
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: matrix.image
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: matrix.image
+        with:
+          path: .gates/cache/buildx
+          key: gates-buildx-${{ hashFiles('Dockerfile', 'uv.lock', 'web/pnpm-lock.yaml') }}
+          restore-keys: gates-buildx-
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        if: matrix.web
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: matrix.web
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: matrix.web
+        with:
+          path: ~/.cache/ms-playwright
+          key: gates-playwright-${{ hashFiles('web/pnpm-lock.yaml') }}
+      - name: Run the gate
+        env:
+          GATE: ${{ matrix.gate }}
+          GATES_BUILD_CACHE: ${{ matrix.image && format('{0}/.gates/cache/buildx', github.workspace) || '' }}
+        run: scripts/gates/run.sh "${GATE}"
+      - name: Disk use
+        if: always()
+        run: df -h /
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: gate-logs-${{ matrix.gate }}
+          path: .gates/logs
+          if-no-files-found: ignore
+          retention-days: 14
