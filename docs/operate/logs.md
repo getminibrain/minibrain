@@ -2,7 +2,7 @@
 title: Logs
 description: Write minibrain's logs as one JSON object per line, and follow a request or a job across machines.
 sidebar:
-  order: 11
+  order: 12
 ---
 
 minibrain logs to standard output as plain text. JSON lines give a log collector each event with its fields split out,

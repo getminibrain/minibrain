@@ -2,7 +2,7 @@
 title: Audit log
 description: What minibrain records, how the hash chain shows tampering, retention, and export to files or a SIEM.
 sidebar:
-  order: 6
+  order: 7
 ---
 
 The audit log records who changed what on the install, and when: sign-ins, accounts, policies, models, deployments,

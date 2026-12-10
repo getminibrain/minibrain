@@ -97,4 +97,4 @@ To install:
   and the DuckDB extensions in on disk ([Air-gapped installs](air-gapped.md)).
 
 One machine runs everything. Production adds Postgres, a bucket, a TLS proxy and separate machines for gateways and
-GPUs: [Production setup](production.md).
+GPUs: [Deploy in production](production.md).

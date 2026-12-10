@@ -2,7 +2,7 @@
 title: Metrics
 description: Scrape minibrain's Prometheus metrics on /metrics and chart them with the Grafana dashboard.
 sidebar:
-  order: 9
+  order: 10
 ---
 
 minibrain serves Prometheus metrics on `/metrics`: requests, errors, latency and tokens per model, queued jobs, workers

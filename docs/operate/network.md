@@ -2,7 +2,7 @@
 title: Network and ports
 description: Trust zones and ports, where TLS goes, how machines join, and every connection that can leave your network.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 This page says which zone each part of minibrain belongs in, which ports to open, how other machines prove who they

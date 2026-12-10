@@ -117,4 +117,4 @@ a worker, restarted if one stops. The UI, `/api` and `/v1` share one port.
 - Data goes to `~/.minibrain`, or the folder `MINIBRAIN_HOME` names ([Where data lives](data-folder.md)).
 - Before you listen on anything but loopback, read [Network and ports](../operate/network.md).
 - On a machine without GPUs, `minibrain coordinator` runs the coordinator alone and leaves jobs to workers on other
-  machines ([Production setup](production.md)).
+  machines ([Deploy in production](production.md)).

@@ -15,6 +15,8 @@ on one machine at `http://127.0.0.1:8000`.
 | [pip](#pip) | A virtual environment you manage | [Python and uv](../install/python.md), [GPUs](../install/gpus.md) |
 | [Docker](#docker) | Containers, Docker Desktop included | [Docker](../install/docker.md), [Docker Compose](../install/compose.md) |
 
+For several machines, with Postgres, a bucket and GPU workers: [Deploy in production](../install/production.md).
+
 ## Installer
 
 The installer installs the latest release with uv and checks the download:

@@ -2,7 +2,7 @@
 title: Policies
 description: Install-wide rules Admins set in Settings, how to lock them in minibrain.yaml, and what request logs keep.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 Policies are install-wide rules that Admins set in **Settings**, each on the page it belongs to. The server enforces

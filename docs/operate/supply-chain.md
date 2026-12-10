@@ -2,7 +2,7 @@
 title: Supply chain
 description: SBOMs, vulnerability and licence checks, third-party notices and signatures of each release, and AI-BOMs.
 sidebar:
-  order: 7
+  order: 8
 ---
 
 Each release says what is in it and proves where it came from: software bills of materials (SBOMs) in CycloneDX

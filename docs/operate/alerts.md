@@ -2,7 +2,7 @@
 title: Alerts
 description: Prometheus alert rules for coordinators, gateways, models, disks, machines, jobs and the audit chain.
 sidebar:
-  order: 12
+  order: 13
 ---
 
 minibrain ships Prometheus alert rules in

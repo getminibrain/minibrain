@@ -2,7 +2,7 @@
 title: Accounts and sign-in
 description: Sign people in with a password, single sign-on or a trusted proxy, give them roles, and how sessions work.
 sidebar:
-  order: 1
+  order: 2
 ---
 
 Everyone who opens the UI or calls `/api` signs in, on `localhost` too; accounts cannot be turned off. Apps call `/v1`

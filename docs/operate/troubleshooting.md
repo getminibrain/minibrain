@@ -2,7 +2,7 @@
 title: Troubleshooting
 description: "What you see when something goes wrong, why, and what to do: install, sign-in, machines, models, API."
 sidebar:
-  order: 13
+  order: 14
 ---
 
 Find where you are stuck, then the message or symptom. Each row says why and what to do, and links to the page with

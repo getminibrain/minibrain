@@ -2,7 +2,7 @@
 title: Key providers
 description: Keep the master key in a local file, HashiCorp Vault, a PKCS#11 HSM or AWS KMS, and rotate it.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 The master key wraps the data key of every file minibrain encrypts ([Encryption at rest](encryption.md)). Pick where it

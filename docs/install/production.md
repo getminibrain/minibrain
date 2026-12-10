@@ -1,13 +1,17 @@
 ---
-title: Production setup
+title: Deploy in production
 description: Run the coordinator, gateways and GPU workers on separate machines with Postgres, a bucket, TLS and backups.
 sidebar:
   order: 11
 ---
 
 In production, minibrain's roles run as separate services: the coordinator on Postgres with a bucket, gateways behind
-a load balancer, and workers with their engines on GPU machines in pools. This page is the order to set them up in;
-[Architecture](../reference/architecture.md#distributed) draws the layout.
+a load balancer, and workers with their engines on GPU machines in pools. This page is the order to set them up in.
+
+<img class="dark:sl-hidden" src="../diagrams/distributed.svg" alt="Distributed: a load balancer, gateway machines, coordinator machines with Postgres and an S3 bucket, and GPU machines whose workers start engines and jobs">
+<img class="light:sl-hidden" src="../diagrams/distributed-dark.svg" alt="Distributed: a load balancer, gateway machines, coordinator machines with Postgres and an S3 bucket, and GPU machines whose workers start engines and jobs">
+
+What each part does and what happens when one fails: [Architecture](../reference/architecture.md#distributed).
 
 | Part | Runs | Listens on |
 |---|---|---|

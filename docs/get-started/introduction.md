@@ -41,6 +41,17 @@ print(reply.choices[0].message.content)
 Weights, data, scores and logs stay on your infrastructure, and every trained version exports as safetensors.
 minibrain also runs air-gapped. Each term above is defined in [Concepts](concepts.md).
 
+## Where to start
+
+| To | Read |
+|---|---|
+| Get a first answer in a few minutes | [Quickstart](quickstart.md) |
+| Build a model on your own data | [Your first model](first-model.md) |
+| Have Claude Code, Cursor or another agent build it | [MCP quickstart](mcp-quickstart.md) |
+| Call a model from your app | [API overview](../api/overview.md) |
+| Run it on several machines | [Deploy in production](../install/production.md) |
+| Review how it handles data and access | [Security overview](../operate/security.md) |
+
 ## Updates and feedback
 
 After an upgrade, Admins get one notification: "minibrain is updated to v0.2.1: see what's new". **What's new**, in
@@ -49,9 +60,3 @@ the menu under your name, opens the release highlights at any time
 
 **Send feedback**, in the same menu, reaches the people who build minibrain. So does a GitHub issue or discussion
 ([Request a feature or report a problem](../operate/troubleshooting.md#request-a-feature-or-report-a-problem)).
-
-## Next
-
-- [Quickstart](quickstart.md): install, add the demo model and call it, in three steps.
-- [MCP quickstart](mcp-quickstart.md): let Claude Code, Cursor or another agent build and deploy a model.
-- [Your first model](first-model.md): the steps above on your own data, with training.

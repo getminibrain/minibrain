@@ -149,7 +149,7 @@ One command runs everything on one machine. The same package adds machines as yo
 
 Base models come from Hugging Face or a mirror, an S3 bucket, or a local folder; `MINIBRAIN_OFFLINE=1` turns off
 every outbound call. The steps for a production layout are in
-[Production setup](https://getminibrain.com/docs/install/production).
+[Deploy in production](https://getminibrain.com/docs/install/production).
 
 ## Security and help
 

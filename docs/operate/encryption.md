@@ -2,7 +2,7 @@
 title: Encryption at rest
 description: What minibrain encrypts on disk and in buckets, what it leaves to you, and how other machines read it.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 Encryption at rest is on by default. Each file the coordinator stores gets its own random 256-bit data key, and that

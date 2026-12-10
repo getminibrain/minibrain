@@ -2,7 +2,7 @@
 title: Usage statistics
 description: The anonymous counts minibrain sends once a day, every field they hold, and how to turn them off.
 sidebar:
-  order: 8
+  order: 9
 ---
 
 minibrain sends anonymous usage counts once a day, so its developers see which features people use. They are on by

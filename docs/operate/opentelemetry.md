@@ -2,7 +2,7 @@
 title: OpenTelemetry
 description: Export a trace span per API request, and minibrain's metrics, to your OpenTelemetry collector over OTLP.
 sidebar:
-  order: 10
+  order: 11
 ---
 
 minibrain pushes a span for every `/v1` request, and the metrics `/metrics` serves, to your OpenTelemetry collector
