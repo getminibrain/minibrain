@@ -2,6 +2,7 @@ import {
     Link,
     StatusDot,
     type StatusDotState,
+    TabNav,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
@@ -14,10 +15,12 @@ import { PoolLink } from "~/components/PoolLink";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { DataSentMark } from "~/components/models/DataSent";
 import type { Tone } from "~/components/models/StatusText";
+import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { beingDeleted, busyTearingDown, setDeployed } from "~/lib/teardown";
 import type { Confirmation } from "../dialogs";
+import { TAB_LABELS, tabsFor } from "./tabs";
 
 export function modelCrumbs(row: ModelRow, more: Crumb[] = []): Crumb[] {
     return [
@@ -194,20 +197,29 @@ export function DeploymentStatus({ row, brief = false }: { row: ModelRow; brief?
     );
 }
 
+export function versionCrumbs(row: ModelRow, number: number): Crumb[] {
+    return modelCrumbs(row, [
+        { label: "Versions", href: modelPageHref(row.key, "versions") },
+        { label: `v${number}` },
+    ]);
+}
+
 export function ModelHeader({
     row,
+    version,
     status,
     actions,
 }: {
     row: ModelRow;
+    version?: number;
     status: ReactNode;
     actions: ReactNode;
 }) {
     return (
         <PageHeader
             icon={<ModelAvatar row={row} size="lg" />}
-            title={row.name}
-            crumbs={modelCrumbs(row)}
+            title={version === undefined ? row.name : `${row.name} · v${version}`}
+            crumbs={version === undefined ? modelCrumbs(row) : versionCrumbs(row, version)}
             subline={status}
             badge={
                 row.data_sent && row.data_sent.length > 0 ? (
@@ -215,6 +227,19 @@ export function ModelHeader({
                 ) : undefined
             }
             actions={actions}
+        />
+    );
+}
+
+export function ModelTabs({ row }: { row: ModelRow }) {
+    const can = useCan();
+    return (
+        <TabNav
+            label={`${row.name} pages`}
+            tabs={tabsFor(row, can.build).map((item) => ({
+                href: modelPageHref(row.key, item),
+                label: TAB_LABELS[item],
+            }))}
         />
     );
 }

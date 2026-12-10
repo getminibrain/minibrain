@@ -226,7 +226,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Four traffic charts, recent requests, latency, errors, versions and callers.
   UI: Models › model › Monitoring · API: GET /api/models/{name}/traffic, GET /api/requests · Docs: build/monitoring.md#the-models-monitoring-tab · Tests: tests/test_model_traffic.py::test_traffic_splits_requests_by_version_and_bucket, tests/test_model_traffic.py::test_base_traffic_counts_its_own_requests, tests/test_request_logs.py::test_filters_narrow_the_list_and_facets_skip_their_own
 - **Version page** · shipped · product, ml
-  One layout in every state; status beside Summary; rule checks and rows.
+  The model header and tabs with its own status and actions.
   UI: Models › model › Versions › version · API: GET /api/models/{name}/versions, GET /api/models/{name}/versions/{number}/answers, GET /api/jobs/{job_id}/metrics, GET /api/jobs/{job_id}/events, POST /api/jobs/{job_id}/cancel · Docs: build/custom-models.md#versions · Tests: web/e2e/model-status.spec.ts, web/e2e/deploy-rule.spec.ts, tests/test_job_facts.py::test_a_queued_training_job_shows_its_data_and_the_requested_settings, tests/test_job_events.py::test_the_job_page_reads_training_curves_from_stored_events, tests/test_flow.py::test_cancel_queued_job_and_delete_guard, tests/test_version_retry.py::test_a_cancelled_training_reads_cancelled_everywhere_and_trains_again, tests/test_list_limits.py::test_an_old_version_keeps_its_training_run_past_fifty_newer_jobs
 - **Prompt layout** · shipped · engineer, ml
   See how a version read its passages, with a request to copy.

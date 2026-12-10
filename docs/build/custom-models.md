@@ -130,14 +130,15 @@ The **Versions** tab lists every version, newest first: **Version** (v0 · Basel
 - The "…" menu has **Deploy vN**, **Compare with…**, **Train again**, **Logs · job #N** and **Delete vN**.
 - Tick two scored versions for [**Compare vA and vB**](evaluation.md#compare-two-versions), or any to delete them.
 
-A version's page has **Summary** (scores against live and v0, base, data, settings, job, GPU-hours, `name@N` and
-SHA-256), **Training** ([Follow the run](training.md#follow-the-run)), **Evaluation** and
-[**General ability**](evaluation.md#general-ability). Its status sits right of **Summary**: Queued, Training, Scoring,
-Paused, Failed, Ready, or its deployment for the live one. A failed or cancelled version opens with the step that
-stopped, the reason, **View logs** and **Retry**.
+A version's page has the model page's header and tabs, with **Versions** selected. The title reads "Travel desk · v2",
+and the status line under it shows the version's own status (Queued, Training, Scoring, Paused, Failed, Ready, or its
+deployment for the live one), then how it was made and when. Below come **Summary** (scores against live and v0,
+base, data, settings, job, GPU-hours, `name@N` and SHA-256), **Training** ([Follow the run](training.md#follow-the-run)),
+**Evaluation** and [**General ability**](evaluation.md#general-ability). A failed or cancelled version opens with the
+step that stopped, the reason, **View logs** and **Retry**.
 
-The header's **vN** menu switches versions. Beside it: **Model card**, **Deploy vN**, and "…" with **Try in
-Playground**, **Compare with…**, **Export…** and **Delete vN**.
+The header's **vN** menu switches versions. Beside it: **Model card**, **Train from vN** (a Builder, trained versions),
+**Deploy vN**, and "…" with **Try in Playground**, **Compare with…**, **Export…** and **Delete vN**.
 
 A note is one line of up to 200 characters on why a version exists, such as "added 400 refund tickets". The pencil
 beside **Note** writes it; it shows in the **Note** column, as the **Live version note** and on the model card. API:

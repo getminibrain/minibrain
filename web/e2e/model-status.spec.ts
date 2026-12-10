@@ -92,6 +92,14 @@ test("one status area holds what happens to a model and to each version", async 
         await expect(status).toContainText("Deployed v0 on local");
         await status.getByRole("link", { name: /Training v1/ }).click();
         await expect(page).toHaveURL(new RegExp(`/models/${slug}/versions/1$`));
+        await expect(
+            page.getByRole("heading", { name: `${MODEL.name} · v1`, level: 1 }),
+        ).toBeVisible();
+        await expect(
+            page
+                .getByRole("navigation", { name: `${MODEL.name} pages` })
+                .getByRole("link", { name: "Versions" }),
+        ).toHaveAttribute("aria-current", "page");
         await expect(page.getByRole("region", { name: "v1 status" })).toContainText(
             "Training · 40%",
         );

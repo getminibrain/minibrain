@@ -788,6 +788,7 @@ function phaseEntry(version: VersionInfo, phase: Phase): StatusEntry | null {
         return {
             key,
             tone: "destructive",
+            state: "failed",
             since: version.job?.finished_at,
             detail: version.job?.error,
             ...said("Failed"),
@@ -834,7 +835,7 @@ export function VersionStatusStrip({
     ]);
     return (
         <>
-            <StatusStrip entries={entries} label={`v${version.number} status`} />
+            <StatusStrip entries={entries} label={`v${version.number} status`} start />
             {log && (
                 <EngineLogDialog
                     failure={log}

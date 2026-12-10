@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "@tanstack/react-router";
-import { Breadcrumbs, Skeleton, TabNav } from "obp-ui";
+import { Breadcrumbs, Skeleton } from "obp-ui";
 import { type ReactNode, useEffect, useState } from "react";
 import type { BaseModelDetail, ModelDetail, ModelRow, VersionInfo } from "~/api/client";
 import { keys, useAllModels, useBaseModel, useModel, useVersions } from "~/api/queries";
@@ -30,7 +30,7 @@ import { ModelActions } from "./deploy";
 import { EvaluationTab } from "./evaluation/EvaluationTab";
 import { TargetVerdict } from "./evaluation/scores";
 import { BaseFiles, CustomFiles, FilesSheet, adapterText, verifiedText } from "./files";
-import { ModelHeader, baseNameOf } from "./header";
+import { ModelHeader, ModelTabs, baseNameOf } from "./header";
 import { KeysTab } from "./keys";
 import { liveOf } from "./makeLive";
 import { MonitoringTab } from "./monitoring";
@@ -38,7 +38,7 @@ import { VersionsPanel } from "./overviewVersions";
 import { IndexTab } from "./retrieval/IndexTab";
 import { SettingsTab } from "./settings";
 import { ModelStatus } from "./status";
-import { TAB_LABELS, tabsFor, useModelTab } from "./tabs";
+import { useModelTab } from "./tabs";
 import { UsagePanel } from "./usage";
 import { VersionView, useVersionNumber } from "./version";
 import { VersionsTab } from "./versions";
@@ -344,7 +344,6 @@ function Loaded({ row }: { row: ModelRow }) {
     const versions = useVersions(custom ? row.key : "");
     const tab = useModelTab(row, can.build);
     const list = custom ? (versions.data ?? []) : [];
-    const tabs = tabsFor(row, can.build);
     useScrollToHash(Boolean(detail.data) || !custom);
     const modelDetail = custom ? detail.data : undefined;
     const problems = useModelProblems(row);
@@ -364,13 +363,7 @@ function Loaded({ row }: { row: ModelRow }) {
                     <ModelActions row={row} detail={modelDetail} base={base.data} versions={list} />
                 }
             />
-            <TabNav
-                label={`${row.name} pages`}
-                tabs={tabs.map((item) => ({
-                    href: modelPageHref(row.key, item),
-                    label: TAB_LABELS[item],
-                }))}
-            />
+            <ModelTabs row={row} />
             {problems.dialogs}
             {can.build && modelDetail && <LabelProposalNotice detail={modelDetail} />}
             {custom && versions.error && !versions.data ? (

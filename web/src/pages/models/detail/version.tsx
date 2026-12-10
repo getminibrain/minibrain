@@ -7,6 +7,7 @@ import {
     IconHistory,
     IconPlayerPlay,
     IconRocket,
+    IconSchool,
 } from "@tabler/icons-react";
 import { useParams, useRouter } from "@tanstack/react-router";
 import {
@@ -25,18 +26,19 @@ import {
 import { useState } from "react";
 import type { ModelRow, VersionInfo } from "~/api/client";
 import { useJobMetrics, useJobUsage } from "~/api/jobPageQueries";
-import { isActiveJob, useJob, useVersions } from "~/api/queries";
+import { isActiveJob, useBaseModel, useJob, useModel, useVersions } from "~/api/queries";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { NotFoundState, QueryError } from "~/components/ErrorState";
-import { PageHeader, PageHeaderSkeleton } from "~/components/PageHeader";
+import { PageHeaderSkeleton } from "~/components/PageHeader";
 import { Page, PanelColumns, PanelSections, SkeletonPanel } from "~/components/Section";
-import { SkeletonFacts, SkeletonRows } from "~/components/Skeletons";
+import { SkeletonFacts, SkeletonRows, SkeletonTabs } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
 import {
     modelCardHref,
     modelCompareHref,
     modelPageHref,
     modelVersionHref,
+    trainHref,
     versionNumberOf,
     versionPlaygroundHref,
 } from "~/lib/modelLinks";
@@ -46,8 +48,16 @@ import { deleteReason } from "../list/model";
 import { DeleteVersionsDialog } from "./deleteVersions";
 import { ExportDialog } from "./exportDialog";
 import { GeneralAbilitySection } from "./generalAbility";
-import { isDeployed, modelCrumbs } from "./header";
+import {
+    ModelHeader,
+    ModelTabs,
+    isDeployed,
+    modelCrumbs,
+    trainBlock,
+    versionCrumbs,
+} from "./header";
 import { DeployVersionDialog, liveBlock, versionLabel } from "./makeLive";
+import { VersionStatusStrip } from "./status";
 import { EvaluationSection } from "./versionEvaluation";
 import { VersionFailure } from "./versionFailure";
 import { PromptLayoutSection } from "./versionLayout";
@@ -55,6 +65,16 @@ import { TrainingSection } from "./versionRun";
 import { type Peers, type Phase, peersOf, phaseOf } from "./versionState";
 import { SummarySection } from "./versionSummary";
 import { ScoreValue, runJob } from "./versions";
+
+const UNFINISHED: Partial<Record<Phase, string>> = {
+    queued: "is still training",
+    training: "is still training",
+    paused: "is paused",
+    scoring: "is still being scored",
+    failed: "failed, so it has no weights",
+    cancelled: "was cancelled, so it has no weights",
+    deleting: "is being deleted",
+};
 
 function shown(versions: VersionInfo[]): VersionInfo[] {
     return versions
@@ -246,7 +266,7 @@ function DeployButton({
     return (
         <>
             <Tip tip={blocked}>
-                <Button disabled={Boolean(blocked)} onClick={() => setOpen(true)}>
+                <Button variant="outline" disabled={Boolean(blocked)} onClick={() => setOpen(true)}>
                     <IconRocket />
                     {`Deploy v${version.number}`}
                 </Button>
@@ -263,6 +283,36 @@ function DeployButton({
     );
 }
 
+function TrainFromButton({
+    row,
+    version,
+    phase,
+}: { row: ModelRow; version: VersionInfo; phase: Phase }) {
+    const can = useCan();
+    const router = useRouter();
+    const detail = useModel(row.key).data;
+    const base = useBaseModel(row.base_model ?? "").data;
+    if (!can.build || version.kind === "prompt") {
+        return null;
+    }
+    const unfinished = UNFINISHED[phase];
+    const blocked = unfinished
+        ? `v${version.number} ${unfinished}: train from it once it is ready.`
+        : trainBlock(row, detail, base);
+    return (
+        <Tip tip={blocked}>
+            <Button
+                variant="outline"
+                disabled={Boolean(blocked)}
+                onClick={() => router.history.push(trainHref(row.key, { from: version.number }))}
+            >
+                <IconSchool />
+                {`Train from v${version.number}`}
+            </Button>
+        </Tip>
+    );
+}
+
 function captionOf(version: VersionInfo): string {
     const kind =
         version.kind !== "prompt"
@@ -273,10 +323,25 @@ function captionOf(version: VersionInfo): string {
     return `${kind} · created ${relativeTime(version.created_at)}`;
 }
 
+function VersionLine({
+    row,
+    version,
+    peers,
+}: { row: ModelRow; version: VersionInfo; peers: Peers }) {
+    return (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <VersionStatusStrip row={row} version={version} peers={peers} />
+            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border" />
+            <span className="truncate text-muted-foreground">{captionOf(version)}</span>
+        </div>
+    );
+}
+
 function VersionLoading({ crumbs }: { crumbs: Crumb[] }) {
     return (
         <>
             <PageHeaderSkeleton label="Loading the version" crumbs={crumbs} />
+            <SkeletonTabs />
             <PanelSections>
                 <PanelColumns>
                     <SkeletonPanel>
@@ -308,14 +373,16 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
         detail?.status ?? "",
         trained && Boolean(detail && detail.attempt > 0),
     );
-    const crumbs = modelCrumbs(row, [
-        { label: "Versions", href: modelPageHref(row.key, "versions") },
-    ]);
     if (!version) {
+        const crumbs = modelCrumbs(row, [
+            { label: "Versions", href: modelPageHref(row.key, "versions") },
+        ]);
         return (
             <Page wide>
                 {versions.isLoading ? (
-                    <VersionLoading crumbs={crumbs} />
+                    <VersionLoading
+                        crumbs={number === null ? crumbs : versionCrumbs(row, number)}
+                    />
                 ) : versions.error ? (
                     <>
                         <Breadcrumbs items={crumbs} />
@@ -347,10 +414,10 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
     const active = version.job && isActiveJob(version.job) ? version.job : undefined;
     return (
         <Page wide>
-            <PageHeader
-                title={`${row.name} v${version.number}`}
-                crumbs={crumbs}
-                caption={captionOf(version)}
+            <ModelHeader
+                row={row}
+                version={version.number}
+                status={<VersionLine row={row} version={version} peers={peers} />}
                 actions={
                     <>
                         <VersionPicker row={row} versions={list} version={version} />
@@ -360,6 +427,7 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
                                 Model card
                             </Link>
                         </Button>
+                        <TrainFromButton row={row} version={version} phase={phase} />
                         <DeployButton
                             row={row}
                             versions={list}
@@ -371,6 +439,7 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
                     </>
                 }
             />
+            <ModelTabs row={row} />
             <VersionFailure slug={row.key} version={version} />
             <PanelSections>
                 <SummarySection
