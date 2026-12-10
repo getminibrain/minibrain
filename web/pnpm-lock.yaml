@@ -33,7 +33,7 @@ importers:
         version: 8.21.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       obp-ui:
         specifier: github:offbeatport/obp-ui#main
-        version: https://codeload.github.com/offbeatport/obp-ui/tar.gz/c7a4f1ab803cfb6fdfca838a5a771f3ac1263375(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)
+        version: https://codeload.github.com/offbeatport/obp-ui/tar.gz/6c472171ed772bae96bdca4a315fa76503a16a90(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)
       openapi-fetch:
         specifier: ^0.13.0
         version: 0.13.8
@@ -1948,8 +1948,8 @@ packages:
     resolution: {integrity: sha512-5NUN6QCxNFrS9oEA9RPS+d0AP+ooGBzzovY2JhIpDRHacPvOhHjXjUsUMX9qp4nLHZ+5jVgXB2jj/P4arGOE/g==}
     engines: {node: '>=18'}
 
-  obp-ui@https://codeload.github.com/offbeatport/obp-ui/tar.gz/c7a4f1ab803cfb6fdfca838a5a771f3ac1263375:
-    resolution: {tarball: https://codeload.github.com/offbeatport/obp-ui/tar.gz/c7a4f1ab803cfb6fdfca838a5a771f3ac1263375}
+  obp-ui@https://codeload.github.com/offbeatport/obp-ui/tar.gz/6c472171ed772bae96bdca4a315fa76503a16a90:
+    resolution: {tarball: https://codeload.github.com/offbeatport/obp-ui/tar.gz/6c472171ed772bae96bdca4a315fa76503a16a90}
     version: 0.1.0
     peerDependencies:
       '@xyflow/react': ^12
@@ -4670,7 +4670,7 @@ snapshots:
 
   node-releases@2.0.61: {}
 
-  obp-ui@https://codeload.github.com/offbeatport/obp-ui/tar.gz/c7a4f1ab803cfb6fdfca838a5a771f3ac1263375(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3):
+  obp-ui@https://codeload.github.com/offbeatport/obp-ui/tar.gz/6c472171ed772bae96bdca4a315fa76503a16a90(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3):
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@codemirror/autocomplete': 6.20.4
