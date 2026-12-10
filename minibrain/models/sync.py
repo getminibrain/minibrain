@@ -1,13 +1,16 @@
+import re
 from typing import Any
 
 import httpx
 from packaging.version import InvalidVersion, Version
 
+from minibrain.artifacts import plain_name
 from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
 from minibrain.models.catalog import unreachable_text
 from minibrain.versions import running
 
 REQUIRED = ("id", "repo", "variants", "min_version")
+CATALOGUE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
 LICENCE_FIELDS = ("license", "license_name", "license_url")
 
 
@@ -31,6 +34,16 @@ def runnable(entry: dict[str, Any], current: Version | None) -> bool:
     return current is None or needed <= current
 
 
+def unsafe_names(entry: dict[str, Any]) -> list[str]:
+    listed = entry["variants"] if isinstance(entry["variants"], list) else []
+    variants = [variant for variant in listed if isinstance(variant, dict)]
+    ids = [entry["id"], *(variant.get("id") for variant in variants)]
+    paths = [item.get("path") for variant in variants for item in variant.get("files") or [] if isinstance(item, dict)]
+    bad_ids = [str(found) for found in ids if not isinstance(found, str) or not CATALOGUE_ID.fullmatch(found)]
+    bad_paths = [str(found) for found in paths if not isinstance(found, str) or not plain_name(found)]
+    return bad_ids + bad_paths
+
+
 def validate(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     entries = snapshot.get("entries")
     if not isinstance(entries, list) or not snapshot.get("snapshot"):
@@ -39,6 +52,9 @@ def validate(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
         missing = lacking(entry)
         if missing:
             raise FinalError(f"Catalogue entry {entry.get('id', '?')} lacks {', '.join(missing)}")
+        unsafe = unsafe_names(entry)
+        if unsafe:
+            raise FinalError(f"Catalogue entry {entry['id']!r} names a file or id with a folder in it: {unsafe[0]!r}")
     return entries
 
 

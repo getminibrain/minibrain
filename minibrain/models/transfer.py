@@ -138,6 +138,9 @@ def install(
     source: FileSource, files: list[dict[str, Any]], target: Target, verb: str, fail: Fail, ready: Ready
 ) -> tuple[list[dict[str, Any]], list[str]]:
     out = target.out
+    for entry in files:
+        if not (out / str(entry["path"])).resolve().is_relative_to(out.resolve()):
+            raise FinalError(f"{entry['path']} is outside the model's folder; this model's file list is not usable")
     out.mkdir(parents=True, exist_ok=True)
     progress = Progress(sum(int(entry["size"]) for entry in files), verb)
     emit("transfer.check", "Checking existing files", progress=0.0, files=len(files))
