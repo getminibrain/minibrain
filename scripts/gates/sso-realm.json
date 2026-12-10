@@ -1,0 +1,64 @@
+{
+  "realm": "corp",
+  "enabled": true,
+  "sslRequired": "none",
+  "groups": [{ "name": "minibrain-admins" }, { "name": "ml-team" }, { "name": "finance" }],
+  "users": [
+    {
+      "username": "alice",
+      "email": "alice@corp.test",
+      "firstName": "Alice",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "@PASSWORD@", "temporary": false }],
+      "groups": ["minibrain-admins"]
+    },
+    {
+      "username": "bob",
+      "email": "bob@corp.test",
+      "firstName": "Bob",
+      "lastName": "Builder",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "@PASSWORD@", "temporary": false }],
+      "groups": ["ml-team"]
+    },
+    {
+      "username": "carol",
+      "email": "carol@corp.test",
+      "firstName": "Carol",
+      "lastName": "Finance",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "@PASSWORD@", "temporary": false }],
+      "groups": ["finance"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "minibrain",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "@SECRET@",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://127.0.0.1:@PORT@/api/auth/oidc/callback"],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

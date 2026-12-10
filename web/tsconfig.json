@@ -14,5 +14,12 @@
         "types": ["node", "vite/client"],
         "paths": { "~/*": ["./src/*"] }
     },
-    "include": ["src", "e2e", "vite.config.ts", "playwright.config.ts"]
+    "include": [
+        "src",
+        "e2e",
+        "gates",
+        "vite.config.ts",
+        "playwright.config.ts",
+        "playwright.gates.config.ts"
+    ]
 }
