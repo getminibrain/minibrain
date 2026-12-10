@@ -351,11 +351,15 @@ Tick jobs on **Jobs** or **Training** to act on them together:
 
 | Action | Applies to | Does |
 |---|---|---|
-| **Retry** | Failed or cancelled jobs whose model still exists | Queues each again as a new job. Downloads, imports, verifies, repairs, catalogue syncs and names-model jobs need the Admin role, as only an Admin starts them |
+| **Retry** | Failed or cancelled jobs whose model still exists | Queues each again as a new job |
 | **Pause** | Queued and running training runs | A running run saves a checkpoint, stops and frees its GPU ([Pause, cancel and retry](training.md#pause-cancel-and-retry)) |
 | **Resume** | Paused training runs | Queues each on the machine holding its checkpoint, to continue from that step |
 | **Cancel** | Queued and running jobs | Asks first; a running job shows **Cancelling** until its worker stops it |
 | **Delete** | Jobs nothing uses | Removes each with its events, logs and metrics. **Cancel running jobs first**, on by default, stops them first. A job whose version still exists stays |
+
+Downloads, imports, verifies, repairs, catalogue syncs and names-model jobs are retried, cancelled and deleted only by
+an Admin, as only an Admin starts them; for others the buttons are off, with the reason on hover, and the API refuses
+each such job (403, or per job in bulk).
 
 Each is audited per job as `job.retry`, `job.pause`, `job.resume`, `job.cancel` or `job.delete`. The API takes
 `{"ids": [...]}` on `POST /api/jobs/retry`, `/pause`, `/resume`, `/cancel` and `/delete` (with `"cancel_jobs": true`)

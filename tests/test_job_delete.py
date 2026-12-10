@@ -246,7 +246,7 @@ def test_a_version_shows_its_earlier_job_once_a_later_one_goes(harness: Harness)
 
 
 def test_only_builders_delete_jobs(harness: Harness) -> None:
-    failed = add_job(harness, JobStatus.FAILED)
+    failed = add_job(harness, JobStatus.FAILED, JobKind.EVAL)
     viewer = harness.person(Role.VIEWER)
     assert delete(viewer, failed, headers=csrf(viewer)).status_code == 403
     builder = harness.person(Role.BUILDER)

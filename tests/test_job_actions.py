@@ -102,7 +102,7 @@ def test_a_failed_job_in_a_bulk_retry_rolls_nothing_else_back(harness: Harness) 
 
 
 def test_bulk_actions_need_ids_and_the_builder_role(harness: Harness) -> None:
-    queued = add_job(harness)
+    queued = add_job(harness, kind=JobKind.EVAL)
     assert harness.client.post("/api/jobs/cancel", json={"ids": []}).status_code == 422
     viewer = harness.person(Role.VIEWER)
     assert viewer.post("/api/jobs/cancel", json={"ids": [queued]}, headers=csrf(viewer)).status_code == 403

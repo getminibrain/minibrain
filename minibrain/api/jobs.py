@@ -360,12 +360,21 @@ def retry(session: Session, queue: SqlJobQueue, job: Job) -> Job:
 ADMIN_KINDS = frozenset(
     {JobKind.DOWNLOAD, JobKind.IMPORT, JobKind.REPAIR, JobKind.VERIFY, JobKind.CATALOG_SYNC, JobKind.NAMES_MODEL}
 )
-ADMIN_RETRY = "Only an admin retries a {kind} job, as only an admin starts one"
+ADMIN_ONLY = "Only an admin {action} a {kind} job, as only an admin starts one"
+
+
+def require_admin_for(job: Job, action: str) -> None:
+    if job.kind in ADMIN_KINDS and not allows(current_role(), Role.ADMIN):
+        raise PolicyError(ADMIN_ONLY.format(action=action, kind=job.kind))
+
+
+def cancel_as_caller(session: Session, queue: SqlJobQueue, job: Job) -> None:
+    require_admin_for(job, "cancels")
+    cancel(session, queue, job)
 
 
 def retry_or_reuse(session: Session, queue: SqlJobQueue, settings: Settings, store: ArtifactStore, job: Job) -> Job:
-    if job.kind in ADMIN_KINDS and not allows(current_role(), Role.ADMIN):
-        raise PolicyError(ADMIN_RETRY.format(kind=job.kind))
+    require_admin_for(job, "retries")
     if job.kind == JobKind.EXPORT and job.status in (JobStatus.FAILED, JobStatus.CANCELLED):
         refuse_orphan(job)
         found = reused_export(session, settings, store, job)
@@ -394,7 +403,7 @@ def each_job(session: Session, ids: list[int], act: Callable[[Job], Job | None])
 
 @router.post("/jobs/cancel", dependencies=[Depends(builder)], summary="Cancel jobs")
 def cancel_jobs(body: JobIds, session: SessionDep, queue: QueueDep) -> list[JobActionResult]:
-    return each_job(session, body.ids, lambda job: cancel(session, queue, job))
+    return each_job(session, body.ids, lambda job: cancel_as_caller(session, queue, job))
 
 
 @router.post(
@@ -427,7 +436,7 @@ def retry_jobs(
 @router.post("/jobs/{job_id}/cancel", dependencies=[Depends(builder)], summary="Cancel a job")
 def cancel_job(job_id: int, session: SessionDep, queue: QueueDep) -> JobInfo:
     job = get_job(session, job_id)
-    cancel(session, queue, job)
+    cancel_as_caller(session, queue, job)
     session.commit()
     return job_info(job)
 
@@ -505,6 +514,10 @@ def delete_one(
     if job is None:
         return JobActionResult(id=job_id, done=False, status=None, error=f"No job {job_id}", reason="not_found")
     before = job.status
+    try:
+        require_admin_for(job, "deletes")
+    except PolicyError as refused:
+        return JobActionResult(id=job_id, done=False, status=before, error=str(refused))
     try:
         left = delete(session, queue, settings, job, cancel_jobs)
     except DeleteRefused as refused:

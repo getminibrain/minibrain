@@ -23,7 +23,7 @@ import { isActiveJob, isUnfinishedJob } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { useCan } from "~/lib/access";
 import { plural } from "~/lib/format";
-import { TRAIN_KIND } from "~/lib/jobs";
+import { ADMIN_JOB_REASON, TRAIN_KIND, adminOnlyJob } from "~/lib/jobs";
 
 import { ConfirmAction, type Confirmation } from "~/pages/models/dialogs";
 import { DeleteJobsDialog, canDelete, deleteSummary, refusalSummary } from "./DeleteJobs";
@@ -195,13 +195,16 @@ function JobSelectionBar({
 }) {
     const toast = useToast();
     const client = useQueryClient();
+    const can = useCan();
     const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
     const [deleting, setDeleting] = useState<JobInfo[] | null>(null);
-    const cancellable = jobs.filter(canCancel);
-    const retriable = jobs.filter(canRetry);
+    const mine = (job: JobInfo) => can.admin || !adminOnlyJob(job);
+    const held = jobs.some((job) => !mine(job)) ? ADMIN_JOB_REASON : undefined;
+    const cancellable = jobs.filter((job) => canCancel(job) && mine(job));
+    const retriable = jobs.filter((job) => canRetry(job) && mine(job));
     const pausable = jobs.filter(canPause);
     const resumable = jobs.filter(canResume);
-    const deletable = jobs.filter(canDelete);
+    const deletable = jobs.filter((job) => canDelete(job) && mine(job));
     const kept = jobs.filter((job) => !canDelete(job));
     const run = async (action: JobAction, targets: JobInfo[]) => {
         const results = await send(action, targets);
@@ -236,7 +239,11 @@ function JobSelectionBar({
                     icon={IconRotate}
                     label="Retry"
                     jobs={retriable}
-                    none="Only failed or cancelled jobs whose model still exists can be retried."
+                    none={
+                        held ??
+                        "Only failed or cancelled jobs whose model still exists can be retried."
+                    }
+                    note={held}
                     pending={retry.isPending}
                     onClick={() => retry.mutate()}
                 />
@@ -263,7 +270,8 @@ function JobSelectionBar({
                     label="Cancel"
                     jobs={cancellable}
                     variant="destructive-outline"
-                    none="None of the selected jobs is queued or running."
+                    none={held ?? "None of the selected jobs is queued or running."}
+                    note={held}
                     onClick={() =>
                         setConfirmation(
                             cancelConfirmation(cancellable, () => run("cancel", cancellable)),
@@ -275,9 +283,11 @@ function JobSelectionBar({
                     label="Delete"
                     jobs={deletable}
                     variant="destructive"
-                    none={kept.length > 0 ? refusalSummary(kept) : "Select jobs to delete."}
-                    note={kept.length > 0 ? refusalSummary(kept) : undefined}
-                    onClick={() => setDeleting(jobs)}
+                    none={
+                        held ?? (kept.length > 0 ? refusalSummary(kept) : "Select jobs to delete.")
+                    }
+                    note={held ?? (kept.length > 0 ? refusalSummary(kept) : undefined)}
+                    onClick={() => setDeleting(jobs.filter(mine))}
                 />
             </div>
             <ConfirmAction

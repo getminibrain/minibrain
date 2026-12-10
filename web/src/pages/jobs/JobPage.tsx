@@ -18,6 +18,9 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
     Link,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
     useToast,
 } from "obp-ui";
 import { type ReactNode, useEffect, useState } from "react";
@@ -48,7 +51,15 @@ import { SkeletonFacts, SkeletonText } from "~/components/Skeletons";
 import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
-import { MODEL_JOB_KINDS, TRAIN_KIND, jobDuration, kindNoun, kindVerb } from "~/lib/jobs";
+import {
+    ADMIN_JOB_REASON,
+    MODEL_JOB_KINDS,
+    TRAIN_KIND,
+    adminOnlyJob,
+    jobDuration,
+    kindNoun,
+    kindVerb,
+} from "~/lib/jobs";
 import {
     JOBS_PATH,
     JOB_LOGS_ID,
@@ -173,12 +184,38 @@ function Context({ job }: { job: JobDetail }) {
     );
 }
 
-function MoreActions({ job }: { job: JobDetail }) {
+function HeldButton({
+    icon,
+    label,
+    variant,
+}: {
+    icon: ReactNode;
+    label: string;
+    variant?: "outline" | "destructive-outline";
+}) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <span className="inline-flex">
+                    <Button variant={variant} disabled>
+                        {icon}
+                        {label}
+                    </Button>
+                </span>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-sm whitespace-normal">
+                {ADMIN_JOB_REASON}
+            </TooltipContent>
+        </Tooltip>
+    );
+}
+
+function MoreActions({ job, held }: { job: JobDetail; held: boolean }) {
     const router = useRouter();
     const client = useQueryClient();
     const toast = useToast();
     const [deleting, setDeleting] = useState<JobDetail[] | null>(null);
-    const refusal = deleteRefusal(job);
+    const refusal = held ? ADMIN_JOB_REASON : deleteRefusal(job);
     return (
         <>
             <DropdownMenu>
@@ -250,6 +287,7 @@ function Actions({ job }: { job: JobDetail }) {
     if (!can.build) {
         return null;
     }
+    const held = !can.admin && adminOnlyJob(job);
     return (
         <>
             <ErrorLine error={cancel.error ?? retry.error ?? pause.error ?? resume.error} />
@@ -265,23 +303,33 @@ function Actions({ job }: { job: JobDetail }) {
                     Resume
                 </Button>
             )}
-            {canCancel(job) && (
-                <Button
-                    variant="destructive-outline"
-                    loading={cancel.isPending}
-                    onClick={() => cancel.mutate()}
-                >
-                    <IconCircleX />
-                    Cancel
-                </Button>
-            )}
-            {canRetry(job) && (
-                <Button loading={retry.isPending} onClick={() => retry.mutate()}>
-                    <IconRotate />
-                    Retry
-                </Button>
-            )}
-            <MoreActions job={job} />
+            {canCancel(job) &&
+                (held ? (
+                    <HeldButton
+                        icon={<IconCircleX />}
+                        label="Cancel"
+                        variant="destructive-outline"
+                    />
+                ) : (
+                    <Button
+                        variant="destructive-outline"
+                        loading={cancel.isPending}
+                        onClick={() => cancel.mutate()}
+                    >
+                        <IconCircleX />
+                        Cancel
+                    </Button>
+                ))}
+            {canRetry(job) &&
+                (held ? (
+                    <HeldButton icon={<IconRotate />} label="Retry" />
+                ) : (
+                    <Button loading={retry.isPending} onClick={() => retry.mutate()}>
+                        <IconRotate />
+                        Retry
+                    </Button>
+                ))}
+            <MoreActions job={job} held={held} />
         </>
     );
 }

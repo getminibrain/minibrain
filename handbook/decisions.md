@@ -331,6 +331,7 @@ what exists is in `product.md`; what is not built yet is in `ROADMAP.md`.
 - 2026-12-10 · The answers and chunks a version was scored on show only to people and keys that read every document in the model's index · because scoring reads every document, so its rows carry documents in every access group
 - 2026-12-10 · Only an Admin retries a download, import, verify, repair, catalogue sync or names-model job (403; per job in bulk) · because only an Admin starts them, and a retry repeats the Admin's action and licence
 - 2026-12-10 · What the coordinator decided places a model in a pool, never what a machine reports: deployments in the pool and models loaded for trying that the coordinator started there; only those are announced, listed and fetched by that pool's machines, and an engine a worker still runs after a restart keeps running idle but gets nothing until placed again; models loaded for trying are kept as `trial.<key>` rows in `app_settings` (pool, last asked) with no migration · because several coordinators share one database behind the load balancer and check-ins and engine calls reach any of them
+- 2026-12-10 · Cancelling and deleting a download, import, verify, repair, catalogue sync or names-model job need the Admin role too, as retrying does; the UI turns those actions off for others with the reason in a tooltip · because they act on what only an Admin starts
 
 ## Operations and observability
 

@@ -102,6 +102,22 @@ export const MODEL_JOB_KINDS = ["train", "eval", "judge", "sql", "general"];
 
 export const TRAIN_KIND = "train";
 
+export const ADMIN_JOB_KINDS = [
+    "download",
+    "import",
+    "verify",
+    "repair",
+    "catalog_sync",
+    "names_model",
+];
+
+export const ADMIN_JOB_REASON =
+    "Only an Admin retries, cancels or deletes a download, import, verify, repair, catalogue sync or names-model job, as only an Admin starts one.";
+
+export function adminOnlyJob(job: { kind: string }): boolean {
+    return ADMIN_JOB_KINDS.includes(job.kind);
+}
+
 export function kindName(kind: string): string {
     return KIND_NAMES[kind] ?? kind;
 }
