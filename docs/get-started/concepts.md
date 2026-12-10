@@ -58,4 +58,5 @@ to the page that covers it.
 | [Worker](../install/machines.md#what-runs-on-the-machine) | The process that runs jobs on its machine and starts engines for the models deployed to its pool. Other machines join with `minibrain worker` |
 | [Engine](../reference/how-serving-works.md#engines) | The process that runs one base model, with its versions' adapters loaded, and answers requests |
 
-`minibrain serve` runs a coordinator, a gateway and a worker together on one machine.
+`minibrain serve` runs a coordinator, a gateway and a worker together on one machine. How the parts fit together:
+[How minibrain works](how-it-works.md).
