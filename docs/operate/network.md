@@ -78,7 +78,7 @@ The coordinator is a small certificate authority for engines. There are no certi
 | When | Certificates |
 |---|---|
 | A worker or engine restarts | Each new engine gets a new key and certificate; the old keys ended with their processes |
-| An Admin removes a machine | Every certificate of that machine is revoked at once |
+| An Admin removes a machine | Every certificate of that machine, and every certificate issued through its approval, is revoked at once |
 | An Admin rotates a pool's join token | Every certificate issued through the old token is revoked at once |
 
 - Gateways pick up a revocation with their next configuration, within a few seconds.

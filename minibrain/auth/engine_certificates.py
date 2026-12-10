@@ -307,8 +307,13 @@ def revoke(
     return len(found)
 
 
-def revoke_machine(session: Session, settings: Settings, pool: str, host: str, actor: str) -> int:
-    which = and_(EngineCertificate.pool == pool, EngineCertificate.host == host)
+def revoke_machine(
+    session: Session, settings: Settings, pool: str, host: str, actor: str, approvals: Sequence[str] = ()
+) -> int:
+    which = or_(
+        and_(EngineCertificate.pool == pool, EngineCertificate.host == host),
+        and_(EngineCertificate.pool == pool, EngineCertificate.source.in_(approvals)),
+    )
     return revoke(session, settings, which, MACHINE_REMOVED, actor, f"{pool}/{host}")
 
 

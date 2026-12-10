@@ -186,17 +186,20 @@ def approval_events(session: Session, live: dict[tuple[str, str], str]) -> dict[
     return found
 
 
-def revoke_machine(session: Session, pool: str, host: str, actor: str) -> None:
+def revoke_machine(session: Session, pool: str, host: str, actor: str) -> list[str]:
     live = select(JoinRequest).where(
         JoinRequest.state == APPROVED,
         JoinRequest.revoked_at.is_(None),
         JoinRequest.pool == pool,
         JoinRequest.host == host,
     )
+    codes: list[str] = []
     for row in session.scalars(live):
         row.revoked_at = now()
         detail = {"host": host, "pool": pool}
         session.add(AuditEvent(actor=actor, action="join_request.revoke", target=row.code, detail=detail))
+        codes.append(row.code)
+    return codes
 
 
 def approve(session: Session, request_id: int, pool: str, actor: str) -> JoinRequest:
