@@ -20,7 +20,8 @@ from minibrain.data.sources import SourceError, quote_identifier, run_query, sel
 from minibrain.data.watched import FOLDER_CHANGED, FolderChanged, Watched, verified, watch
 from minibrain.registry.models import Source
 from minibrain.retrieval.chunks import Break, is_document, is_packed, readable
-from minibrain.retrieval.extract import Unreadable, extracted, size_problem
+from minibrain.retrieval.extract import Unreadable, size_problem
+from minibrain.retrieval.reader_process import ReaderFailed, shared_reader
 from minibrain.settings import Settings
 
 FOLDER = "folder"
@@ -32,6 +33,10 @@ GROUP_SPLIT = re.compile(r"[,;]")
 
 
 class DocumentError(Exception):
+    pass
+
+
+class UnreadableDocument(DocumentError):
     pass
 
 
@@ -80,9 +85,9 @@ def decoded(raw: bytes) -> str:
 
 def document_of(name: str, location: str, raw: bytes, groups: tuple[str, ...]) -> Document | None:
     try:
-        found = extracted(name, raw) if is_packed(name) else readable(name, decoded(raw))
-    except Unreadable as error:
-        raise DocumentError(str(error)) from error
+        found = shared_reader().read(name, raw) if is_packed(name) else readable(name, decoded(raw))
+    except (Unreadable, ReaderFailed) as error:
+        raise UnreadableDocument(str(error)) from error
     if not found.text:
         return None
     return Document(name, found.title, location, found.text, groups, found.breaks, found.pages)

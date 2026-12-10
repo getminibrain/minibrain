@@ -100,6 +100,11 @@ A file that cannot be read fails on its own, with its reason under **Documents**
 | A PDF or Word file with a password | Save a copy without one |
 | A damaged file, or a `.doc` renamed `.docx` | Save it again as `.docx` or PDF |
 | Over 15 MB, or a PDF over 2,000 pages | Split it |
+| Over 20 million characters of text, more than 120 seconds to read, or more than 2 GiB of memory to read on Linux | Split it |
+
+PDF and Word files are read in a separate process, one file at a time, so a file that takes too long or too much
+memory stops only that process. A file that failed is not read again on the next sync until it changes; its reason
+stays under **Documents**.
 
 ### The embedding model
 

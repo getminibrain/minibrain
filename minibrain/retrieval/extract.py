@@ -12,6 +12,11 @@ from minibrain.retrieval.chunks import PDF_SUFFIX, WORD_SUFFIX, Readable, Sectio
 MAX_PACKED_BYTES = 15_000_000
 MAX_PAGES = 2_000
 MAX_UNPACKED_BYTES = 200_000_000
+MAX_TEXT_CHARS = 20_000_000
+TOO_MUCH_TEXT = (
+    f"This file holds more than {MAX_TEXT_CHARS // 1_000_000} million characters of text, the most minibrain reads in "
+    "one file; split it."
+)
 OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 NO_PDF_TEXT = "No text in this PDF: scanned pages need OCR, which minibrain does not do yet."
 NO_WORD_TEXT = "No text in this Word file: it holds only pictures or objects minibrain does not read."
@@ -62,11 +67,15 @@ def pdf_document(name: str, raw: bytes) -> Readable:
     if count > MAX_PAGES:
         raise Unreadable(f"This PDF has {count:,} pages; minibrain reads at most {MAX_PAGES:,} a file. Split it.")
     sections = []
+    total = 0
     for number in range(1, count + 1):
         try:
             text = reader.pages[number - 1].extract_text() or ""
         except Exception as error:
             raise Unreadable(f"Page {number} of this PDF cannot be read: it may be damaged.") from error
+        total += len(text)
+        if total > MAX_TEXT_CHARS:
+            raise Unreadable(TOO_MUCH_TEXT)
         sections.append(Section(text, number))
     if not any(section.text.strip() for section in sections):
         raise Unreadable(NO_PDF_TEXT)
@@ -115,13 +124,19 @@ def table_lines(table: Any) -> Iterator[str]:
 
 
 def word_blocks(document: Any) -> Iterator[tuple[bool, str]]:
+    total = 0
     for block in document.iter_inner_content():
         if hasattr(block, "rows"):
             lines = list(table_lines(block))
-            if lines:
-                yield False, "\n".join(lines)
-        elif block.text.strip():
-            yield is_heading(block), block.text
+            found = (False, "\n".join(lines)) if lines else None
+        else:
+            found = (is_heading(block), block.text) if block.text.strip() else None
+        if found is None:
+            continue
+        total += len(found[1])
+        if total > MAX_TEXT_CHARS:
+            raise Unreadable(TOO_MUCH_TEXT)
+        yield found
 
 
 def word_title(document: Any, headings: list[tuple[str, str]], name: str) -> str:
@@ -168,6 +183,7 @@ def extracted(name: str, raw: bytes) -> Readable:
     problem = size_problem(name, len(raw))
     if problem is not None:
         raise Unreadable(f"This file is {problem}.")
-    if suffix_of(name) == WORD_SUFFIX:
-        return word_document(name, raw)
-    return pdf_document(name, raw)
+    found = word_document(name, raw) if suffix_of(name) == WORD_SUFFIX else pdf_document(name, raw)
+    if len(found.text) > MAX_TEXT_CHARS:
+        raise Unreadable(TOO_MUCH_TEXT)
+    return found

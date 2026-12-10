@@ -1,0 +1,180 @@
+import contextlib
+import json
+import os
+import resource
+import select
+import signal
+import struct
+import subprocess
+import sys
+import threading
+import time
+from dataclasses import asdict
+from typing import Any, BinaryIO
+
+from minibrain.retrieval.chunks import Break, Readable
+from minibrain.retrieval.extract import Unreadable, extracted
+from minibrain.supervise import python_module
+
+FILE_SECONDS = 120.0
+MEMORY_BYTES = 2 * 1024**3
+FRAME = struct.Struct(">Q")
+CHUNK = 1 << 20
+TOO_SLOW = f"Reading this file took longer than {FILE_SECONDS:g} seconds, so it was stopped; split it or save it again."
+TOO_LARGE = "Reading this file used more memory than minibrain allows a document (2 GiB), so it was stopped; split it."
+STOPPED = "The document reader stopped while reading this file; save it again or split it."
+MEMORY_LIMITED = sys.platform.startswith("linux")
+READER_ENV = {"PYTHONUNBUFFERED": "1", "OMP_NUM_THREADS": "1"}
+
+
+class ReaderFailed(Exception):
+    pass
+
+
+def frame(payload: bytes) -> bytes:
+    return FRAME.pack(len(payload)) + payload
+
+
+def read_exact(stream: BinaryIO, size: int) -> bytes | None:
+    found = bytearray()
+    while len(found) < size:
+        block = stream.read(size - len(found))
+        if not block:
+            return None
+        found += block
+    return bytes(found)
+
+
+def readable_of(data: dict[str, Any]) -> Readable:
+    breaks = tuple(Break(int(item["start"]), item.get("page")) for item in data.get("breaks") or [])
+    return Readable(str(data["title"]), str(data["text"]), breaks, data.get("pages"))
+
+
+class Reader:
+    def __init__(self, seconds: float = FILE_SECONDS) -> None:
+        self.seconds = seconds
+        self.process: subprocess.Popen[bytes] | None = None
+        self.lock = threading.Lock()
+
+    def started(self) -> subprocess.Popen[bytes]:
+        if self.process is None or self.process.poll() is not None:
+            self.process = subprocess.Popen(
+                python_module(__name__),
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+                env=os.environ | READER_ENV,
+            )
+        return self.process
+
+    def stop(self) -> None:
+        process, self.process = self.process, None
+        if process is None or process.poll() is not None:
+            return
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
+        process.wait()
+
+    def receive(self, process: subprocess.Popen[bytes], deadline: float, size: int) -> bytes:
+        stream = process.stdout
+        if stream is None:
+            raise ReaderFailed(STOPPED)
+        found = bytearray()
+        while len(found) < size:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise ReaderFailed(TOO_SLOW)
+            ready, _, _ = select.select([stream], [], [], left)
+            if not ready:
+                continue
+            block = os.read(stream.fileno(), min(CHUNK, size - len(found)))
+            if not block:
+                raise ReaderFailed(TOO_LARGE if MEMORY_LIMITED and process.wait() != 0 else STOPPED)
+            found += block
+        return bytes(found)
+
+    def exchange(self, name: str, raw: bytes) -> dict[str, Any]:
+        process = self.started()
+        if process.stdin is None:
+            raise ReaderFailed(STOPPED)
+        deadline = time.monotonic() + self.seconds
+        try:
+            process.stdin.write(frame(json.dumps({"name": name}).encode()) + frame(raw))
+            process.stdin.flush()
+        except (BrokenPipeError, OSError) as error:
+            raise ReaderFailed(STOPPED) from error
+        size = FRAME.unpack(self.receive(process, deadline, FRAME.size))[0]
+        return json.loads(self.receive(process, deadline, size))
+
+    def read(self, name: str, raw: bytes) -> Readable:
+        with self.lock:
+            try:
+                answer = self.exchange(name, raw)
+            except ReaderFailed:
+                self.stop()
+                raise
+            except (ValueError, KeyError, TypeError, struct.error) as error:
+                self.stop()
+                raise ReaderFailed(STOPPED) from error
+            if answer.get("restart"):
+                self.stop()
+            if "error" in answer:
+                raise ReaderFailed(str(answer["error"]))
+            try:
+                return readable_of(answer["readable"])
+            except (ValueError, KeyError, TypeError) as error:
+                self.stop()
+                raise ReaderFailed(STOPPED) from error
+
+
+READER = Reader()
+
+
+def shared_reader() -> Reader:
+    return READER
+
+
+def limit_memory() -> None:
+    if MEMORY_LIMITED:
+        resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
+
+
+def answer_for(name: str, raw: bytes) -> dict[str, Any]:
+    try:
+        found = extracted(name, raw)
+    except Unreadable as error:
+        return {"error": str(error)}
+    except MemoryError:
+        return {"error": TOO_LARGE, "restart": True}
+    except RecursionError:
+        return {"error": STOPPED, "restart": True}
+    return {"readable": asdict(found)}
+
+
+def serve(requests: BinaryIO, answers: BinaryIO) -> None:
+    while (header := read_exact(requests, FRAME.size)) is not None:
+        request = read_exact(requests, FRAME.unpack(header)[0])
+        body_size = read_exact(requests, FRAME.size)
+        if request is None or body_size is None:
+            return
+        raw = read_exact(requests, FRAME.unpack(body_size)[0])
+        if raw is None:
+            return
+        name = str(json.loads(request)["name"])
+        answer = answer_for(name, raw)
+        answers.write(frame(json.dumps(answer).encode()))
+        answers.flush()
+        if answer.get("restart"):
+            return
+
+
+def main() -> None:
+    limit_memory()
+    answers = os.fdopen(os.dup(sys.stdout.fileno()), "wb")
+    os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+    serve(sys.stdin.buffer, answers)
+
+
+if __name__ == "__main__":
+    main()

@@ -25,8 +25,9 @@ from minibrain.registry.models import (
     now,
 )
 from minibrain.registry.service import ConflictError
+from minibrain.registry.settings_store import read, write
 from minibrain.retrieval.chunks import chunked
-from minibrain.retrieval.documents import Document, DocumentError, Listed, listed
+from minibrain.retrieval.documents import Document, DocumentError, Listed, UnreadableDocument, listed
 from minibrain.retrieval.embedders import Embedder, Embedders, EmbedderSpec, is_embedder
 from minibrain.retrieval.search import Passage, Snapshot
 from minibrain.settings import Settings
@@ -96,6 +97,10 @@ def embedder_spec(session: Session, settings: Settings, key: str) -> EmbedderSpe
         raise IndexProblem(f"{base.name} is missing files; repair it under Models")
     folder = local_copy(settings, base) if base.store == "s3" else model_folder(settings, base)
     return EmbedderSpec(base.id, str(base.repo), str(folder), content_hash(base.files))
+
+
+def unreadable_key(model_id: int) -> str:
+    return f"index.unreadable.{model_id}"
 
 
 def digest(*parts: str) -> str:
@@ -177,6 +182,8 @@ class Sync:
         self.pending: list[Pending] = []
         self.seen: set[tuple[str, str]] = set()
         self.failed: set[str] = set()
+        self.remembered: dict[str, list[str]] = {}
+        self.unreadable: dict[str, list[str]] = {}
         self.chunks = 0
 
     def prepare(self) -> tuple[EmbedderSpec, list[dict[str, Any]], dict[tuple[str, str], Known]]:
@@ -192,6 +199,7 @@ class Sync:
             self.chunks = int(
                 session.scalar(select(func.count(IndexChunk.id)).where(IndexChunk.model_id == self.model_id)) or 0
             )
+            self.remembered = dict(read(session, unreadable_key(self.model_id), {}) or {})
             return spec, [dict(source) for source in index.sources], stored
 
     def run(self) -> dict[str, Any]:
@@ -227,8 +235,19 @@ class Sync:
         if known is not None and stamp is not None and known.stamp == stamp:
             self.tally.unchanged += 1
             return
+        marker = f"{source_id}\x1f{item.key}"
+        earlier = self.remembered.get(marker)
+        if stamp is not None and earlier is not None and earlier[0] == stamp:
+            self.unreadable[marker] = earlier
+            self.tally.problem(source_id, item.key, earlier[1])
+            return
         try:
             document = item.read()
+        except UnreadableDocument as error:
+            if stamp is not None:
+                self.unreadable[marker] = [stamp, str(error)]
+            self.tally.problem(source_id, item.key, str(error))
+            return
         except (DocumentError, OSError) as error:
             self.tally.problem(source_id, item.key, str(error))
             return
@@ -350,6 +369,7 @@ class Sync:
             finished = now()
             index.synced_at = finished
             index.problems = list(self.tally.problems)
+            write(session, unreadable_key(self.model_id), self.unreadable)
             index.sync_error = f"{len(self.failed)} of {sources} sources could not be read" if self.failed else None
             index.waiting = None
             index.updated_at = finished
