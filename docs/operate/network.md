@@ -130,7 +130,7 @@ from the same host and address replaces the older one.
   for trying, through the Playground, the **Try** box or `NAME@N` on `/v1`, is placed in that pool only, and waits or
   says it cannot start there rather than use another pool, so the model's weights stay on the machines you chose. A
   model on Automatic, or with no deployment, has no pin: its versions loaded for trying may be placed in any pool that
-  takes serving. What a machine reports never places a model.
+  takes serving. What a machine reports never places a model, nor picks the pool the coordinator places one in.
 - An engine token, or a worker's credential used for its engines, announces an engine, and reports one that failed,
   only for a model placed in its pool; anything else answers 403 and is audited as a refusal, with no engine record,
   no route and no change to the model's health. A report about an engine of another pool answers 403 too. The token

@@ -163,7 +163,7 @@ class Standings:
             place(self.session, key, held)
             self.demand.ask(key, held)
             return replace(self.of(key, held), kept=False)
-        current = trial_pool(self.session, key) or self.demand.pool_of(key)
+        current = trial_pool(self.session, key)
         pool = current if current is not None and self.serving(current) else self.choose(key)[0]
         if pool is not None:
             place(self.session, key, pool)
