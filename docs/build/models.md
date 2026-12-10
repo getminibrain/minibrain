@@ -172,7 +172,8 @@ A model is skipped, with the reason, when:
 - it is being deleted, or is being rebuilt in another rebase;
 - the version is trained and the new base serves only, or the new base's chat template fails the check that training
   and serving build the same prompt
-  ([Same prompt in training and serving](training.md#same-prompt-in-training-and-serving));
+  ([Same prompt in training and serving](training.md#same-prompt-in-training-and-serving)), or does not finish
+  rendering within 120 seconds: the check renders the template in a separate process, as documents are read;
 - the run fits no machine that trains, or the base fits no pool that serves;
 - the version continued another with DPO or GRPO, the preference and reinforcement methods
   ([Pick a method](training.md#pick-a-method)): rebuild the one it started from, then continue it by hand.

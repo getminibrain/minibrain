@@ -13,8 +13,7 @@ from minibrain.data.splits import DatasetVersionError
 from minibrain.ml.methods import label_of
 from minibrain.models.hardware import NodeReport
 from minibrain.models.placement import pool_options
-from minibrain.models.registry import base_readiness
-from minibrain.models.template_parity import template_problem
+from minibrain.models.registry import base_readiness, base_template, spec_for
 from minibrain.registry.files import MissingArtifactError, ref
 from minibrain.registry.models import (
     AuditEvent,
@@ -28,6 +27,7 @@ from minibrain.registry.models import (
     VersionKind,
 )
 from minibrain.registry.service import ConflictError, get_model
+from minibrain.retrieval.reader_process import FILE_SECONDS, ReaderFailed, shared_reader
 from minibrain.settings import Settings
 from minibrain.tasks.rebase import base_name
 from minibrain.tasks.rebasing import carried_settings, continued_refusal, rebuilding, source_of
@@ -74,6 +74,21 @@ def serving_refusal(session: Session, node: NodeReport, key: str, name: str, loc
     blocked = next((option for option in options if option.refused is None), None)
     detail = blocked.fit["basis"] if blocked is not None else options[0].refused
     return f"{name} fits in no pool that serves: {detail}"
+
+
+def template_problem(settings: Settings, model: BaseModel) -> str | None:
+    renderer = base_template(settings, model)
+    if renderer is None:
+        return f"{model.name} has no chat template to train with."
+    try:
+        problem = shared_reader().template_problem(
+            renderer.template, renderer.tokens, spec_for(settings, model).as_dict()
+        )
+    except ReaderFailed:
+        return f"{model.name}'s chat template could not be rendered within {FILE_SECONDS:g} seconds and 2 GiB"
+    if problem is None:
+        return None
+    return f"{model.name}'s chat template {problem}; minibrain trains only on prompts laid out as they are served."
 
 
 def template_refusal(session: Session, settings: Settings, key: str) -> str | None:

@@ -1,12 +1,10 @@
 from dataclasses import dataclass
+from typing import Any
 
 from minibrain.base_models import BaseModelSpec
 from minibrain.ml.examples import TurnText, turn_texts
-from minibrain.models.registry import base_template, spec_for
-from minibrain.registry.models import BaseModel
 from minibrain.serve.backend import CompletionRequest, chat_prompt
-from minibrain.serve.rendering import Message, Renderer
-from minibrain.settings import Settings
+from minibrain.serve.rendering import Message, Renderer, TemplateText
 from minibrain.tasks.contracts import FREE_TEXT
 from minibrain.tasks.examples import ASSISTANT, USER, Example, Turn, single
 from minibrain.tasks.prompting import Prompting
@@ -69,11 +67,6 @@ def parity_problem(renderer: Renderer, spec: BaseModelSpec) -> str | None:
     return next((found for sample in SAMPLES if (found := sample_problem(renderer, spec, sample))), None)
 
 
-def template_problem(settings: Settings, model: BaseModel) -> str | None:
-    renderer = base_template(settings, model)
-    if renderer is None:
-        return f"{model.name} has no chat template to train with."
-    problem = parity_problem(renderer, spec_for(settings, model))
-    if problem is None:
-        return None
-    return f"{model.name}'s chat template {problem}; minibrain trains only on prompts laid out as they are served."
+def rendered_problem(request: dict[str, Any]) -> str | None:
+    renderer = TemplateText(str(request["template"]), dict(request.get("tokens") or {}))
+    return parity_problem(renderer, BaseModelSpec.from_dict(request["spec"]))

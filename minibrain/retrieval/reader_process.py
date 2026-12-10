@@ -28,6 +28,8 @@ MEMORY_LIMITED = sys.platform.startswith("linux")
 MEMORY_SIGNS = ("out of memory", "memory allocation failed", "cannot allocate memory")
 NEAR_LIMIT = 0.9
 READER_ENV = {"PYTHONUNBUFFERED": "1", "OMP_NUM_THREADS": "1"}
+READ = "read"
+TEMPLATE = "template"
 
 
 class ReaderFailed(Exception):
@@ -97,13 +99,13 @@ class Reader:
             found += block
         return bytes(found)
 
-    def exchange(self, name: str, raw: bytes) -> dict[str, Any]:
+    def exchange(self, name: str, raw: bytes, task: str = READ) -> dict[str, Any]:
         process = self.started()
         if process.stdin is None:
             raise ReaderFailed(STOPPED)
         deadline = time.monotonic() + self.seconds
         try:
-            process.stdin.write(frame(json.dumps({"name": name}).encode()) + frame(raw))
+            process.stdin.write(frame(json.dumps({"name": name, "task": task}).encode()) + frame(raw))
             process.stdin.flush()
         except (BrokenPipeError, OSError) as error:
             raise ReaderFailed(STOPPED) from error
@@ -129,6 +131,24 @@ class Reader:
             except (ValueError, KeyError, TypeError) as error:
                 self.stop()
                 raise ReaderFailed(STOPPED) from error
+
+    def template_problem(self, template: str, tokens: dict[str, str], spec: dict[str, Any]) -> str | None:
+        raw = json.dumps({"template": template, "tokens": tokens, "spec": spec}).encode()
+        with self.lock:
+            try:
+                answer = self.exchange("chat template", raw, TEMPLATE)
+            except ReaderFailed:
+                self.stop()
+                raise
+            except (ValueError, KeyError, TypeError, struct.error) as error:
+                self.stop()
+                raise ReaderFailed(STOPPED) from error
+            if answer.get("restart"):
+                self.stop()
+            if "error" in answer:
+                raise ReaderFailed(str(answer["error"]))
+            found = answer.get("problem")
+            return str(found) if found is not None else None
 
 
 READER = Reader()
@@ -185,6 +205,17 @@ def answer_for(name: str, raw: bytes) -> dict[str, Any]:
     return answer | {"restart": True} if near_limit() else answer
 
 
+def template_answer(raw: bytes) -> dict[str, Any]:
+    from minibrain.models.template_parity import rendered_problem
+
+    try:
+        return {"problem": rendered_problem(json.loads(raw))}
+    except MemoryError:
+        return {"error": TOO_LARGE, "restart": True}
+    except RecursionError:
+        return {"error": STOPPED, "restart": True}
+
+
 def serve(requests: BinaryIO, answers: BinaryIO) -> None:
     while (header := read_exact(requests, FRAME.size)) is not None:
         request = read_exact(requests, FRAME.unpack(header)[0])
@@ -194,8 +225,8 @@ def serve(requests: BinaryIO, answers: BinaryIO) -> None:
         raw = read_exact(requests, FRAME.unpack(body_size)[0])
         if raw is None:
             return
-        name = str(json.loads(request)["name"])
-        answer = answer_for(name, raw)
+        asked = json.loads(request)
+        answer = template_answer(raw) if asked.get("task") == TEMPLATE else answer_for(str(asked["name"]), raw)
         answers.write(frame(json.dumps(answer).encode()))
         answers.flush()
         if answer.get("restart"):
