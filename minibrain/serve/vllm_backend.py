@@ -1,10 +1,10 @@
-import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from minibrain.base_models import BaseModelSpec
+from minibrain.child_env import only_runtime
 from minibrain.models.gpus import FRACTION_ENV, memory_flags
 from minibrain.serve.backend import CompletionRequest
 from minibrain.serve.dialects import (
@@ -83,7 +83,7 @@ class VllmBackend(OpenAIServerBackend):
         super().__init__(materialize, command, startup_seconds)
 
     def environment(self) -> dict[str, str]:
-        return dict(os.environ) | {"VLLM_ALLOW_RUNTIME_LORA_UPDATING": "True"}
+        return only_runtime({"VLLM_ALLOW_RUNTIME_LORA_UPDATING": "True"})
 
     def load_path(self) -> str:
         return "/v1/load_lora_adapter"

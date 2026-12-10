@@ -12,6 +12,7 @@ import time
 from dataclasses import asdict
 from typing import Any, BinaryIO
 
+from minibrain.child_env import only_runtime
 from minibrain.retrieval.chunks import Break, Readable
 from minibrain.retrieval.extract import Unreadable, extracted
 from minibrain.supervise import python_module
@@ -66,7 +67,7 @@ class Reader:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 start_new_session=True,
-                env=os.environ | READER_ENV,
+                env=only_runtime(READER_ENV),
             )
         return self.process
 

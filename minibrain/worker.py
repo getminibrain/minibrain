@@ -20,6 +20,7 @@ from typing import IO, Any, BinaryIO, Protocol
 import httpx
 
 from minibrain.artifacts import CHUNK, ArtifactStore, Packing, Stored, StreamReader
+from minibrain.child_env import without_credentials
 from minibrain.console import Say, elapsed, quiet
 from minibrain.coordinator_link import CoordinatorLink, reason_of
 from minibrain.jobs.device_time import device_time
@@ -867,7 +868,7 @@ class Worker:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             start_new_session=True,
-            env=os.environ | QUIET_ENV | (env or {}),
+            env=without_credentials(QUIET_ENV | (env or {})),
         )
         if process.stdout is None:
             raise RuntimeError("child has no stdout")

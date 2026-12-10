@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
+from minibrain.child_env import without_credentials
 from minibrain.console import Say, quiet
 from minibrain.models.engine_waits import PORTS
 from minibrain.models.gpus import Grant
@@ -213,7 +214,7 @@ class EngineHost:
         command = engine_command(self.config, key, port, self.advertise, self.bind, self.socket_path(), self.engine)
         exits = exits_of(key, self.config.pool, self.config.host, f"http://{self.advertise}:{port}", self.report)
         runs = engine_runs(self.config.home / LOG_FOLDER, exits)
-        supervisor = Supervisor(f"engine {key}", command, os.environ | {ENGINE_KEY_ENV: token} | env, runs=runs)
+        supervisor = Supervisor(f"engine {key}", command, without_credentials({ENGINE_KEY_ENV: token} | env), runs=runs)
         supervisor.start()
         return supervisor
 

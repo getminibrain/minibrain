@@ -1,4 +1,3 @@
-import os
 import secrets
 import sys
 from collections.abc import Callable
@@ -6,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from minibrain.base_models import BaseModelSpec
+from minibrain.child_env import only_runtime
 from minibrain.models.gpus import CEILING_ENV, memory_flags
 from minibrain.serve.backend import CompletionRequest
 from minibrain.serve.dialects import (
@@ -86,7 +86,7 @@ class SglangBackend(OpenAIServerBackend):
         self.admin_key = secrets.token_urlsafe(32)
 
     def environment(self) -> dict[str, str]:
-        return dict(os.environ) | {"SGLANG_ADMIN_API_KEY": self.admin_key}
+        return only_runtime({"SGLANG_ADMIN_API_KEY": self.admin_key})
 
     def admin_headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.admin_key}"}

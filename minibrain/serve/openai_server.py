@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from minibrain.base_models import BaseModelSpec
+from minibrain.child_env import only_runtime
 from minibrain.ml.completion import Completion, Piece, ToolCall
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, OutputFormatError
 from minibrain.serve.dialects import EFFORT, EFFORTS
@@ -109,7 +110,7 @@ class OpenAIServerBackend:
         self.http = httpx.Client(timeout=httpx.Timeout(300.0, connect=5.0))
 
     def environment(self) -> dict[str, str]:
-        return dict(os.environ)
+        return only_runtime({})
 
     def wait_healthy(self, url: str) -> None:
         deadline = time.monotonic() + self.startup_seconds
