@@ -44,6 +44,8 @@ const reply = await client.chat.completions.create({
 console.log(reply.choices[0].message.content);
 ```
 
+The answer:
+
 ```json
 {
   "id": "chatcmpl-5f0c2a1e9b7d4c3a8e6f1d2b3c4a5e6f",
@@ -66,13 +68,16 @@ serve `/v1` from those too, usually behind a load balancer ([Architecture](../re
 
 ## Create an API key
 
-Needs: the Builder or Admin role.
+Needs: the Builder role.
+
+<img class="dark:sl-hidden" src="../assets/screenshots/api-keys-light.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used, its expiry and its status">
+<img class="light:sl-hidden" src="../assets/screenshots/api-keys-dark.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used, its expiry and its status">
 
 1. Open **API keys** and click **Create key**.
 2. **Name**: the app that will use it. The name shows in the key list and the request log.
 3. **Models**: **All models**, which includes models and upstream routes added later, or **Selected models**.
-4. **Documents**, for models that answer from documents: **Open documents** reads documents with no access group;
-   **Access groups** adds groups you are in, such as `hr`; Admins can pick **All documents**
+4. **Documents**, for models that answer from documents: **Open documents** reads documents with no access group,
+   and **Access groups** adds groups you are in, such as `hr`. Admins can also pick **All documents**
    ([Who sees which documents](../guides/answer.md#who-sees-which-documents)).
 5. **Agents (MCP)**: **None** for an app. **Viewer** or **Builder** lets agents use the key through the
    [MCP server](mcp.md).
@@ -81,9 +86,6 @@ Needs: the Builder or Admin role.
 
 **Connect** opens with the key, which starts with `mb_`. It is shown once: copy it now. The **API** tab has the call
 in curl, Python, JavaScript and common frameworks; **Agent (MCP)** has the setup for each agent.
-
-<img class="dark:sl-hidden" src="../assets/screenshots/api-keys-light.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used, its expiry and its status">
-<img class="light:sl-hidden" src="../assets/screenshots/api-keys-dark.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used, its expiry and its status">
 
 - A Builder's key for all models, or with MCP access, expires within 90 days. The API key expiry policy caps every
   new key ([Policies](../security/policies.md)); with no cap, **Install default** never expires.
@@ -127,8 +129,8 @@ curl http://127.0.0.1:8000/v1/models -H "Authorization: Bearer $MINIBRAIN_API_KE
 | `POST /v1/feedback` | Rates or corrects an answer ([Send feedback](chat-completions.md#send-feedback-on-an-answer)) |
 
 Agents such as Claude Code and Cursor use the [MCP server](mcp.md) at `/mcp` instead. Every field of these endpoints
-is in the [API reference](https://getminibrain.com/docs/api-reference); the account menu's **API reference** adds the
-`/api` routes the UI calls.
+is in the [API reference](https://getminibrain.com/docs/api-reference). **API reference**, in the menu under your
+name, adds the `/api` routes the UI calls.
 
 ## Errors
 
@@ -178,7 +180,7 @@ Requests and responses follow OpenAI's Chat Completions and legacy Completions A
 
 - `model` is one of your install's names.
 - A custom model answers after its own instructions and drops your `system` messages. One that answers with labels or
-  a JSON schema always does ([Messages](chat-completions.md#messages)).
+  a JSON schema always answers that way ([Messages](chat-completions.md#messages)).
 - Messages are text only: image, audio and file parts are a 400.
 - `n` and `best_of` take only 1. `logprobs`, `logit_bias`, `functions` and `function_call` are a 400.
 - Extensions: `top_k`, `min_p`, `repetition_penalty`, `safety` and `retrieval` in requests; `reasoning_content`,

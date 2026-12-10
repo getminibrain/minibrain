@@ -33,6 +33,8 @@ reply = client.chat.completions.create(
 print(reply.choices[0].message.content)
 ```
 
+The answer:
+
 ```json
 {
   "id": "chatcmpl-5f0c2a1e9b7d4c3a8e6f1d2b3c4a5e6f",
@@ -67,9 +69,10 @@ string, or a list of `{"type": "text", "text": "…"}` parts, which are joined. 
 400 that names it in `param`, such as `messages[0].content[1]`.
 
 - A base model reads every message, through its own chat template.
-- A custom model reads its own instructions first, then, for an untrained version such as v0, its few-shot examples,
-  then your `user`, `assistant` and `tool` messages. Your `system` and `developer` messages are dropped. The last
-  message must be a `user` message with text, or a `tool` result (400, `param: messages`, otherwise).
+- A custom model reads its own instructions first. An untrained version such as v0 then reads its few-shot examples,
+  a few rows of its data placed in the prompt. Then come your `user`, `assistant` and `tool` messages. Your `system`
+  and `developer` messages are dropped. The last message must be a `user` message with text, or a `tool` result
+  (400, `param: messages`, otherwise).
 - A custom model that answers with labels or a JSON schema always answers that way
   ([Models with a contract](structured-output.md#models-with-a-contract)).
 

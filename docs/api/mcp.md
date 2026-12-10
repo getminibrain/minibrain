@@ -5,10 +5,13 @@ sidebar:
   order: 9
 ---
 
-minibrain speaks the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). An agent such as Claude Code,
-Cursor or VS Code lists models, versions, scores and datasets, adds a model, trains, scores and compares versions,
-deploys or rolls back, follows jobs and calls deployed models, all with an API key's role. New to it: the
-[MCP quickstart](../get-started/mcp-quickstart.md) goes from install to a deployed model in six steps.
+minibrain speaks the [Model Context Protocol](https://modelcontextprotocol.io) (MCP), which lets an agent such as
+Claude Code, Cursor or VS Code call its tools. The agent reads models, versions, scores and datasets, adds a model,
+trains, scores and compares versions, deploys or rolls back, follows jobs and calls deployed models, all with an API
+key's role. New to it: the [MCP quickstart](../get-started/mcp-quickstart.md) goes from install to a deployed model
+in six steps.
+
+For Claude Code:
 
 ```sh
 claude mcp add --transport http minibrain http://127.0.0.1:8000/mcp \
@@ -25,7 +28,7 @@ the API, and nothing more.
 
 ## Create a key with MCP access
 
-Needs: the Builder or Admin role.
+Needs: the Builder role.
 
 1. Open **API keys** and click **Create key**.
 2. **Name** it after the agent or the person using it, such as `claude-code-ana`.
@@ -225,11 +228,13 @@ The resource list holds the card of each custom model with a ready version.
 - A version's scored answers carry text from the model's index, so a key sees them only when it reads every document
   there.
 - A key with MCP access also works as a bearer token, without a CSRF token, on the `/api` routes the tools and
-  `minibrain run` call ([Config as code](../guides/config-as-code.md)): reading models, versions, cards, `model.yaml`
-  and jobs; adding versions, rescoring, deploying and undeploying; pausing and resuming training; calling a model; and,
-  on **All models**, listing datasets, adding a model, applying a model file and uploading a data file
-  ([Send rows from a script](../guides/data.md#send-rows-from-a-script)). Every other `/api` route answers 403 to a
-  key.
+  `minibrain run` call ([Config as code](../guides/config-as-code.md)). Every other `/api` route answers 403 to a
+  key. The routes it reaches:
+  - reading models, versions, cards, `model.yaml` and jobs;
+  - adding versions, rescoring, deploying and undeploying;
+  - pausing and resuming training, and calling a model;
+  - on **All models**: listing datasets, adding a model, applying a model file and uploading a data file
+    ([Send rows from a script](../guides/data.md#send-rows-from-a-script)).
 - Every change is in the [audit log](../security/audit.md) under the person, with the key's ID (`mb_` and the next 7
   characters), its name, **Through** MCP (or Management API for direct `/api` calls) and **Signed in with** API key.
 - `/mcp` answers 401 without a valid key and 403 for a key without MCP access. A revoked or expired key is refused on

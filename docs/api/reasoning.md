@@ -37,6 +37,8 @@ print("Reasoning:", getattr(message, "reasoning_content", None))
 print("Answer:", message.content)
 ```
 
+The answer's message:
+
 ```json
 {
   "role": "assistant",
@@ -96,4 +98,5 @@ effort is a 400.
 | 400 | `none` on gpt-oss, or any value on a model that always reasons (`unsupported_value`) | Leave it out, or send an effort gpt-oss takes |
 | 400 | An effort on a custom model that answers with labels or a JSON schema (`invalid_value`) | Leave it out |
 
-Each message says what the model takes, with `param: reasoning_effort`.
+Each message says what the model takes, with `param: reasoning_effort`. Key, model, size and capacity errors are the
+same on every endpoint ([Errors](overview.md#errors)).

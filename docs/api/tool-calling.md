@@ -23,6 +23,8 @@ curl http://127.0.0.1:8000/v1/chat/completions \
   }'
 ```
 
+The answer's message:
+
 ```json
 {
   "role": "assistant",
@@ -139,3 +141,5 @@ once the model has written it, not argument by argument ([Streaming](streaming.m
 | 400 | `tool_choice` without tools, or naming a function not in `tools` | Send the tools, or fix the name |
 | 400 | A `tool` message without `tool_call_id` | Add the call's id |
 | 400 | `functions` or `function_call`, OpenAI's old names | Send `tools` and `tool_choice` |
+
+Key, model, size and capacity errors are the same on every endpoint ([Errors](overview.md#errors)).

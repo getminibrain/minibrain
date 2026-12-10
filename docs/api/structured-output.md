@@ -8,6 +8,8 @@ sidebar:
 `response_format` on `/v1/chat/completions` asks for JSON: any JSON object, or JSON that matches a schema you send.
 Every JSON answer is checked against the schema before your app sees it.
 
+JSON that matches a schema:
+
 ```python
 import json
 import os
@@ -34,6 +36,14 @@ ticket = json.loads(reply.choices[0].message.content)
 print(ticket["issue"], ticket["urgent"])
 ```
 
+The answer's message:
+
+```json
+{"role": "assistant", "content": "{\"order_id\": \"1042\", \"issue\": \"billing\", \"urgent\": true}"}
+```
+
+Any JSON object:
+
 ```sh
 curl http://127.0.0.1:8000/v1/chat/completions \
   -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
@@ -43,10 +53,6 @@ curl http://127.0.0.1:8000/v1/chat/completions \
     "messages": [{"role": "user", "content": "Give the capital and population of France as JSON."}],
     "response_format": {"type": "json_object"}
   }'
-```
-
-```json
-{"role": "assistant", "content": "{\"order_id\": \"1042\", \"issue\": \"billing\", \"urgent\": true}"}
 ```
 
 ## Request
@@ -86,16 +92,16 @@ model write freely. Either way, the answer is checked before it is returned:
 - An answer that is not JSON is a 422 with `code: invalid_json`.
 - An answer that does not match the schema is a 422 with `code: schema_mismatch`, naming the first problem:
 
-```json
-{
-  "error": {
-    "message": "The model's answer does not match response_format: $.urgent is required; SGLang, vLLM and llama.cpp constrain decoding; the other engines check the answer afterwards.",
-    "type": "invalid_output_error",
-    "param": "response_format",
-    "code": "schema_mismatch"
+  ```json
+  {
+    "error": {
+      "message": "The model's answer does not match response_format: $.urgent is required; SGLang, vLLM and llama.cpp constrain decoding; the other engines check the answer afterwards.",
+      "type": "invalid_output_error",
+      "param": "response_format",
+      "code": "schema_mismatch"
+    }
   }
-}
-```
+  ```
 
 - An answer cut by `max_tokens` (`finish_reason: length`) is returned as it is, unchecked. Raise `max_tokens`.
 - An answer that calls tools is not checked.
@@ -120,3 +126,5 @@ a request could stall the gateway. llama.cpp applies `pattern` while decoding.
 | 400 | The model answers with labels or its own schema (`unsupported_value`) | Leave `response_format` out |
 | 400 | The serving engine cannot compile the schema | Simplify the schema |
 | 422 | The answer is not JSON (`invalid_json`) or does not match (`schema_mismatch`) | Retry, describe the fields in the prompt, or serve on an engine that constrains |
+
+Key, model, size and capacity errors are the same on every endpoint ([Errors](overview.md#errors)).

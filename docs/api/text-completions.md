@@ -26,6 +26,8 @@ reply = client.completions.create(model="qwen3-0.6b", prompt="def fibonacci(n):"
 print(reply.choices[0].text)
 ```
 
+The answer:
+
 ```json
 {
   "id": "cmpl-0d4e7a9c2b1f4e8d9a6c3b5e7f1a2d4c",

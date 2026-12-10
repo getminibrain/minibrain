@@ -46,6 +46,8 @@ for await (const chunk of stream) {
 }
 ```
 
+The stream:
+
 ```text
 data: {"id": "chatcmpl-9b1e…", "object": "chat.completion.chunk", "created": 1763640000, "model": "qwen3-0.6b", "choices": [{"index": 0, "delta": {"role": "assistant", "content": "Grey"}, "finish_reason": null}]}
 

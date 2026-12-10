@@ -45,7 +45,7 @@ A blocked call:
   "id": "chatcmpl-2c7d9e0f1a3b4c5d6e7f8a9b0c1d2e3f",
   "object": "chat.completion",
   "created": 1763640000,
-  "model": "support-triage",
+  "model": "qwen3-0.6b",
   "choices": [
     {
       "index": 0,
@@ -106,9 +106,9 @@ Install one like any base model ([Base models](../guides/models.md)). minibrain 
   follow the install's.
 - Either can check answers as well as requests.
 
-A custom model's **Overview** shows the one that applies, under **Serving › Safety**. They are set through the
-Management API: `PUT /api/settings/safety` (Admin) and `PUT /api/models/{name}/safety` (Builder), listed under
-**API reference** in the account menu.
+A custom model's **Overview** shows the one that applies, under **Current setup › Serving › Safety**. They are set
+through the Management API: an Admin calls `PUT /api/settings/safety` for the install, and a Builder calls
+`PUT /api/models/{name}/safety` for a model. Both are listed under **API reference**, in the menu under your name.
 
 ## Logs and audit
 
@@ -122,3 +122,5 @@ actor, the stage, the categories and the response ID, never the content ([Audit 
 |---|---|---|
 | 400 | `safety.model` names another model than the one configured, or one that is not a safety model on the install (`param: safety.model`) | Leave `safety.model` out, or name a safety model |
 | 503 | The safety model cannot check the call; the call is not answered unchecked | Retry; check the safety model's engine |
+
+Key, model, size and capacity errors are the same on every endpoint ([Errors](overview.md#errors)).
