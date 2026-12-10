@@ -537,5 +537,7 @@ you can judge what it found before you choose what **Scrub personal data** does 
 - A version looks for names and places in its first 200,000 characters of input and says how many rows that covered;
   the patterns read every row. Scrubbing names or places reads every row through the model, which takes minutes on
   large datasets. The editor's **Quality** tab uses the patterns only.
+- The patterns read a cell in time proportional to its length. A cell they cannot finish within 5 seconds counts as
+  personal data and is masked whole (`[personal data]`), so nothing in it is kept unchecked.
 - Detection reduces risk and is not a guarantee: it can miss personal data or flag text that is not. Who can open the
   dataset and its models stays the real control.

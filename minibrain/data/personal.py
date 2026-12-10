@@ -9,7 +9,7 @@ from typing import Any
 import regex
 
 from minibrain.data.names_models import names_model
-from minibrain.data.patterns import matches
+from minibrain.data.patterns import UNCHECKED, matches
 from minibrain.data.sources import SourceError
 
 PATTERN_ENTITIES = {
@@ -19,6 +19,7 @@ PATTERN_ENTITIES = {
     "IBAN": "IBAN_CODE",
     "street address": "STREET_ADDRESS",
     "postcode": "POSTCODE",
+    UNCHECKED: "PERSONAL_DATA",
 }
 NAME_ENTITIES = ("PERSON", "LOCATION")
 LABELS = {
@@ -30,6 +31,7 @@ LABELS = {
     "IBAN_CODE": "IBAN",
     "STREET_ADDRESS": "street address",
     "POSTCODE": "postcode",
+    "PERSONAL_DATA": "personal data",
 }
 BUILT_IN = tuple(LABELS)
 LANGUAGE = "en"
@@ -66,7 +68,7 @@ def label_of(entity: str) -> str:
 
 def counted(count: int, entity: str) -> str:
     label = label_of(entity)
-    many = f"{label}es" if label.endswith("s") else f"{label}s"
+    many = label if label.endswith("data") else f"{label}es" if label.endswith("s") else f"{label}s"
     return f"{count:,} {label if count == 1 else many}"
 
 
@@ -122,7 +124,7 @@ def recognisers_of(items: Iterable[Mapping[str, Any]] | None) -> tuple[Recognise
 
 
 def pattern_spans(text: str) -> list[Span]:
-    return [Span(found.start(), found.end(), PATTERN_ENTITIES[name]) for name, found in matches(text)]
+    return [Span(found.start, found.end, PATTERN_ENTITIES[name]) for name, found in matches(text)]
 
 
 def custom_spans(text: str, recognisers: Sequence[Recogniser]) -> list[Span]:
@@ -239,9 +241,15 @@ def scanner(recognisers: Sequence[Recogniser] = (), names: bool = True, home: Pa
 
 
 def replaced(text: str, spans: Sequence[Span], value: Any) -> str:
-    for span in sorted(spans, reverse=True):
-        text = f"{text[: span.start]}{value(span, text[span.start : span.end])}{text[span.end :]}"
-    return text
+    pieces: list[str] = []
+    position = 0
+    for span in sorted(spans):
+        if span.start < position:
+            continue
+        pieces += [text[position : span.start], str(value(span, text[span.start : span.end]))]
+        position = span.end
+    pieces.append(text[position:])
+    return "".join(pieces)
 
 
 def masked_text(text: str, spans: Sequence[Span]) -> str:
