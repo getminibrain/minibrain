@@ -7,8 +7,12 @@ sidebar:
 
 Every version of a custom model is scored on rows it never trained on, by the model's graders: checks, such as
 Label accuracy, that mark each answer. v0 is scored as soon as there are rows to score it on, and each trained
-version when its run ends, so any two versions compare. The scores decide what can be deployed. They are on the
-model's **Evaluation** tab and on the **Evaluations** page.
+version when its run ends, so any two versions compare.
+
+:::note[At a glance]
+- Read and compare scores on **Evaluations** in the sidebar, or on a model's **Evaluation** tab.
+- The scores decide what can be deployed: by default, a version must score at least as well as the live one.
+:::
 
 <img class="dark:sl-hidden" src="../assets/screenshots/evaluations-light.webp" alt="The Evaluations page with one row per model: its measure, the live version and its score, and for a model with nothing live its latest candidate's score, deploy rule result, status and Deploy button">
 <img class="light:sl-hidden" src="../assets/screenshots/evaluations-dark.webp" alt="The Evaluations page with one row per model: its measure, the live version and its score, and for a model with nothing live its latest candidate's score, deploy rule result, status and Deploy button">
@@ -26,15 +30,14 @@ model's **Evaluation** tab and on the **Evaluations** page.
 
 Click a version for its details:
 
-- The [headline](#the-headline), with this version, v0 and the best reference model side by side.
-- **Quality**: the held-out score, **vs live**, **Data vs live**, **Test set** and **Invalid answers** (outside the
-  labels or schema).
-- **Speed and cost**: **p50** and **p95** latency, **GPU time / 1M tokens** and, when the pool has a price,
-  **Cost / 1M tokens**.
-- Each grader's score, and **Can it go live?** with each check of the deploy rule.
-- Per task: recall and precision per label for a classifier, each field's share right for an extractor, each rewrite,
-  query or answer beside the expected one for the others.
-- **Mistakes**: up to 20 held-out rows it got wrong. Then **Model details**, **Model card** and **Deploy vN**.
+| Section | Shows |
+|---|---|
+| The [headline](#the-headline) | This version, v0 and the best reference model side by side |
+| **Quality** | The held-out score, **vs live**, **Data vs live**, **Test set** and **Invalid answers** (outside the labels or schema) |
+| **Speed and cost** | **p50** and **p95** latency, **GPU time / 1M tokens** and, when the pool has a price, **Cost / 1M tokens** |
+| Graders | Each grader's score, and **Can it go live?** with each check of the deploy rule |
+| Per task | Recall and precision per label for a classifier, each field's share right for an extractor, each rewrite, query or answer beside the expected one for the others |
+| **Mistakes** | Up to 20 held-out rows it got wrong. Then **Model details**, **Model card** and **Deploy vN** |
 
 Latency is measured on the test set, one request at a time. GPU time per 1M tokens is measured on the held-out rows,
 in batches. An Admin sets each pool's price per hour under **Settings › Compute › Compute prices** to turn it into a
@@ -89,8 +92,11 @@ Edit the rule with the pencil beside **How it's scored › Deploy rule**. Changi
 - A version that was live before always deploys again, so a rollback is never blocked
   ([Roll back](deployments.md#roll-back)).
 - When the live version was scored on another golden set, the first check fails until you **Score them again**.
-- A version with no score reads **Not scored**, never **Passes**. With the default rule it still deploys while nothing
-  is live; a threshold, a required target or a general ability check refuses it.
+
+:::caution
+A version with no score reads **Not scored**, never **Passes**. With the default rule it still deploys while nothing
+is live; a threshold, a required target or a general ability check refuses it.
+:::
 
 ## The golden set
 

@@ -10,7 +10,10 @@ answers under one API name. Each prompt change or training run makes a version, 
 To create one: [Your first model](../get-started/first-model.md#3-add-the-model). To make versions:
 [Train a version](training.md).
 
-Viewers read everything on this page. Changes need the Builder role; deleting a base model needs the Admin role.
+:::note[At a glance]
+- Viewers read everything on this page. Changes need the Builder role; deleting a base model needs the Admin role.
+- Renaming never changes a model's API name, and a deleted model's API name stays reserved.
+:::
 
 ## The Models list
 
@@ -175,9 +178,8 @@ Nothing is deployed and no keys are copied. API: `POST /api/models/{name}/duplic
 3. Click **Delete 1 model**, or **Undeploy and delete 1 model** for a live one.
 
 The delete runs in the background and survives a restart: jobs are cancelled, gateways stop routing, engines unload
-the model, then its files and records go. Its jobs and request logs stay, marked "(deleted)", and its API name stays
-reserved. If something has not stopped after 10 minutes the delete fails, saying what it waited for; **Retry delete**
-starts again.
+the model, then its files and records go. Its jobs and request logs stay, marked "(deleted)". If something has not
+stopped after 10 minutes the delete fails, saying what it waited for; **Retry delete** starts again.
 
 API: `DELETE /api/models/{name}` answers `202`; a live model needs `undeploy=true` and one with running jobs
 `cancel_jobs=true`, or it answers `409`.

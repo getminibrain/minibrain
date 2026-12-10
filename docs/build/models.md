@@ -10,6 +10,11 @@ A base model is the open model every version of a custom model builds on: its we
 a bucket or a folder on the server. Bases of any size run, from under a billion parameters to large mixtures of
 experts.
 
+:::note[At a glance]
+- An Admin clicks **Download** in **Discover** and accepts the model's licence for the install.
+- A model runs on one GPU: it must fit the largest single GPU in the pool.
+:::
+
 <img class="dark:sl-hidden" src="../assets/screenshots/discover-light.webp" alt="Discover listing 92 catalogue models, Qwen3.5 9B first, each with its formats, parameters, context length and the memory to run and to train it on the local pool, beside the filters">
 <img class="light:sl-hidden" src="../assets/screenshots/discover-dark.webp" alt="Discover listing 92 catalogue models, Qwen3.5 9B first, each with its formats, parameters, context length and the memory to run and to train it on the local pool, beside the filters">
 
@@ -25,18 +30,16 @@ architecture minibrain's engines serve, and safetensors weights.
   **Latest generation only** narrow the list; filters cover task, size, format, publisher, commercial use, licence
   and access.
 - Tick up to 6 rows and click **Compare** to see them side by side.
-- A model runs on one GPU, so the memory to run it must fit the largest single GPU in the pool.
-- The memory to train is for the machine in the pool that would train it, one 512-token row at a time. It is
-  labelled LoRA or QLoRA. LoRA trains a small adapter on top of the base. QLoRA does the same on a 4-bit copy of the
-  base, and is used where that GPU has bitsandbytes. On a Mac or a CPU, LoRA holds the base in 32-bit
-  ([Memory planning](training-recipes.md#memory-planning)).
-- Task **Reasoning** marks hybrid reasoning models. Their thinking stays off unless a request asks for it
-  ([Reasoning](../api/reasoning.md)). Task **Tools** marks the models whose function calls minibrain reads
-  ([Tool calling](../api/tool-calling.md)).
-- Gemma 4, and Gemma 3 from 4B up, train and serve on text only ([Multimodal bases](training.md#multimodal-bases)).
-- When minibrain is offline (`MINIBRAIN_OFFLINE=1`, the Offline network policy, or no connection to Hugging Face),
-  the list stays browsable and **Offline** shows beside the count. Downloads stop; importing from a bucket or a
-  folder still works.
+
+| On a row | Means |
+|---|---|
+| The memory to run | A model runs on one GPU, so this must fit the largest single GPU in the pool |
+| The memory to train | For the machine in the pool that would train it, one 512-token row at a time. It is labelled LoRA or QLoRA. LoRA trains a small adapter on top of the base. QLoRA does the same on a 4-bit copy of the base, and is used where that GPU has bitsandbytes. On a Mac or a CPU, LoRA holds the base in 32-bit ([Memory planning](training-recipes.md#memory-planning)) |
+| Task **Reasoning** | A hybrid reasoning model. Its thinking stays off unless a request asks for it ([Reasoning](../api/reasoning.md)) |
+| Task **Tools** | A model whose function calls minibrain reads ([Tool calling](../api/tool-calling.md)) |
+| **Offline**, beside the count | minibrain is offline: `MINIBRAIN_OFFLINE=1`, the Offline network policy, or no connection to Hugging Face. The list stays browsable. Downloads stop; importing from a bucket or a folder still works |
+
+Gemma 4, and Gemma 3 from 4B up, train and serve on text only ([Multimodal bases](training.md#multimodal-bases)).
 
 The catalogue ships with each release. An Admin checks for a newer one under **Settings › Models › Model catalogue**
 (**Check for updates**, or **Check every day**). The check reads `https://getminibrain.com/catalog.json`
@@ -85,17 +88,19 @@ frees and asks first.
 
 Needs: the Admin role.
 
-In **Add model**, click **Pick a base model** (**Change** once one is picked), open **Your imports** and pick the
-source:
+1. In **Add model**, click **Pick a base model** (**Change** once one is picked) and open **Your imports**.
+2. Pick the source:
 
-| Source | Enter | Notes |
-|---|---|---|
-| Hugging Face | A model id or link, such as `Qwen/Qwen3-1.7B` | Downloaded at a fixed revision. `MINIBRAIN_HF_ENDPOINT` (or `HF_ENDPOINT`) points at a mirror |
-| S3 or bucket | An `s3://` path to a folder of model files | Read with a connection from **Settings › Connections**, or the server's `AWS_*` credentials |
-| Server folder | An absolute path on the machine running minibrain | Not a path on your own computer |
+   | Source | Enter | Notes |
+   |---|---|---|
+   | Hugging Face | A model id or link, such as `Qwen/Qwen3-1.7B` | Downloaded at a fixed revision. `MINIBRAIN_HF_ENDPOINT` (or `HF_ENDPOINT`) points at a mirror |
+   | S3 or bucket | An `s3://` path to a folder of model files | Read with a connection from **Settings › Connections**, or the server's `AWS_*` credentials |
+   | Server folder | An absolute path on the machine running minibrain | Not a path on your own computer |
 
-minibrain checks the files and shows the name, size, format, licence and the pools that run the model. Click
-**Import and use**: the files are copied in, and the original stays as it was.
+3. minibrain checks the files and shows the name, size, format, licence and the pools that run the model. Click
+   **Import and use**.
+
+The files are copied in, and the original stays as it was.
 
 - The folder must be in Hugging Face format: `config.json` for a causal language model, the tokenizer files, and
   `.safetensors` weights with every shard present.
@@ -155,8 +160,11 @@ The rebase page, also under **Models › Rebases**, has one row per model: the v
 status (Queued, Training, Scoring, **Passes the rule**, **Below the rule**, Live, Failed, Cancelled, Skipped), and
 score, p50 and cost per 1M tokens side by side. **Cancel**, **Cancel all rebuilds** and **Retry** act on rebuilds.
 
-**Make vN live** deploys a rebuilt version that passes the model's [deploy rule](evaluation.md#the-deploy-rule). The
-model then moves to the new base: versions made on the old base stay as history and can no longer be deployed.
+**Make vN live** deploys a rebuilt version that passes the model's [deploy rule](evaluation.md#the-deploy-rule).
+
+:::caution
+The model then moves to the new base: versions made on the old base stay as history and can no longer be deployed.
+:::
 
 A model is skipped, with the reason, when:
 

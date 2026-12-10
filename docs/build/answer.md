@@ -11,6 +11,11 @@ The model's **index** holds the documents, split into chunks and searched for ev
 a citation or sit behind access rules come from the index, which you sync when the documents change, without training
 again.
 
+:::note[At a glance]
+- Add the documents on the model's **Index** tab, then click **Sync**.
+- Nothing syncs on its own. An index holds at most 200,000 chunks.
+:::
+
 <img class="dark:sl-hidden" src="../assets/screenshots/index-light.webp" alt="The Index tab of Policy answers: up to date, one table source with 5 documents in 10 chunks, the top 5 chunks within 2,000 tokens for each request, and the Demo HR policies source, readable by everyone">
 <img class="light:sl-hidden" src="../assets/screenshots/index-dark.webp" alt="The Index tab of Policy answers: up to date, one table source with 5 documents in 10 chunks, the top 5 chunks within 2,000 tokens for each request, and the Demo HR policies source, readable by everyone">
 
@@ -72,8 +77,11 @@ style of its answers from them.
 4. The tab shows the documents, chunks, last sync and each file that could not be read, with the reason.
 
 The summary's status reads **Up to date**, **Out of date** after a source or setting changed, **Syncing**, or **Last
-sync failed** with the reason. Nothing syncs on its own: click **Sync** when the documents change. Removing a source
-removes its documents at once, with no sync.
+sync failed** with the reason. Nothing syncs on its own: click **Sync** when the documents change.
+
+:::caution
+Removing a source removes its documents from the index at once, with no sync.
+:::
 
 ### PDF and Word files
 

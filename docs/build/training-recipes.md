@@ -6,8 +6,12 @@ sidebar:
 ---
 
 A recipe is a run's settings: the values for LoRA (the small adapter trained on top of the base) and the optimiser,
-and a memory plan that fits the run to the machine that trains it. The presets suit most runs; this page is for
-changing them. Starting a run: [Train a version](training.md).
+and a memory plan that fits the run to the machine that trains it. Starting a run: [Train a version](training.md).
+
+:::note[At a glance]
+- The presets suit most runs; this page is for changing them.
+- A plan stays under 85% of the machine's memory. When nothing fits, the run does not start.
+:::
 
 ## Presets
 
@@ -120,10 +124,13 @@ The first two take `method` (`sft`, the default, `full`, `dpo` or `grpo`) and th
 `machine` and `pool`; DPO and GRPO also take `start_version`, and GRPO `generations`. `POST` also takes
 `dataset_version_id` and `instructions`.
 
+:::caution
 A field left out takes the API's own default, which is not the Balanced preset: rank 16, learning rate 2e-4 (1e-5 for
-full fine-tuning and GRPO, 5e-6 for DPO), 1 epoch, at most 3,000 rows. When nothing fits, or DPO has too few pairs,
-`POST` answers `409` with the Train page's sentence. A run that changes the answers apps rely on answers `409` until
-sent again with `"breaking": true`.
+full fine-tuning and GRPO, 5e-6 for DPO), 1 epoch, at most 3,000 rows.
+:::
+
+When nothing fits, or DPO has too few pairs, `POST` answers `409` with the Train page's sentence. A run that changes
+the answers apps rely on answers `409` until sent again with `"breaking": true`.
 
 ```python title="train.py"
 import os

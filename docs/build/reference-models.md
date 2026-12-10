@@ -10,7 +10,10 @@ Bedrock, scored on the same rows as your own model. It answers the first questio
 as theirs, and how much cheaper? The same reference model can also answer your apps' calls through an
 [upstream route](#upstream-routes), which collects training data, and [label rows](labelling.md) that have no answer.
 
-Reference models are off until an Admin turns them on, because scoring one sends rows of your data to the provider.
+:::note[At a glance]
+- An Admin adds one under **Settings › Reference models**; a Builder scores it on a model's **Evaluation** tab.
+- Off until an Admin turns them on, because scoring one sends rows of your data to the provider.
+:::
 
 ## Turn them on
 

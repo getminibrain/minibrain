@@ -10,6 +10,11 @@ model writes the answer from them. Keep your retrieval (LangChain, LlamaIndex, E
 let minibrain train the model: it learns to answer from passages like yours, is scored on how well it cites them, and
 is served behind `/v1`.
 
+:::note[At a glance]
+- Train on rows of question, passages and answer, then send the passages in the last user message.
+- The message must keep the `Sources:` layout exactly.
+:::
+
 | | Built-in index ([Answer](answer.md)) | Your own pipeline |
 |---|---|---|
 | Who finds the passages | minibrain, from the model's **Index** tab | Your app, before each call |
@@ -110,8 +115,11 @@ for citation in reply.model_extra["citations"]:
 With LangChain or LlamaIndex, point their OpenAI client at minibrain's `/v1` and make their prompt template produce
 this message.
 
-- **Keep the layout exactly**: the `Sources:` line, numbers from 1 with no gaps, the title on the number's line.
-  A message that differs is read as plain text, with no passages.
+:::caution
+**Keep the layout exactly**: the `Sources:` line, numbers from 1 with no gaps, the title on the number's line.
+A message that differs is read as plain text, with no passages.
+:::
+
 - **Send about as many passages** as the version saw in training.
 - **No system message**: the model's instructions are added for you, and a `system` message you send is dropped.
 - **Citations come back**: `citations` lists each passage you sent with its `index`, `title`, `text` and `cited`;

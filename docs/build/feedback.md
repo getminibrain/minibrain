@@ -41,8 +41,11 @@ dialog has a ready call under "Rate answers from your app; corrections become tr
   ([Request logs](../operate/policies.md#request-logs)).
 - **Monitoring › Requests** marks rated requests in its **Feedback** column; a request's details list its feedback,
   with **Open review** for Builders.
-- Through a standalone gateway, feedback sent while the coordinator is unreachable gets a 503 and is not stored: send
-  it again.
+
+:::caution
+Through a standalone gateway, feedback sent while the coordinator is unreachable gets a 503 and is not stored: send
+it again.
+:::
 
 ## Review feedback
 

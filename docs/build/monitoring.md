@@ -5,8 +5,13 @@ sidebar:
   order: 18
 ---
 
-minibrain logs every `/v1` call and builds its monitoring pages from those logs. This page covers what to watch in the
-UI; to send the same figures to your own tools, see [Your own monitoring tools](#your-own-monitoring-tools).
+minibrain logs every `/v1` call and builds its monitoring pages from those logs. To send the same figures to your own
+tools, see [Your own monitoring tools](#your-own-monitoring-tools).
+
+:::note[At a glance]
+- The table below names the page for each question.
+- Open to every role. Request logs are deleted after 30 days by default.
+:::
 
 <img class="dark:sl-hidden" src="../assets/screenshots/monitoring-light.webp" alt="Monitoring › Overview over the last 24 hours: requests, error rate, p50 and p95 latency and tokens for Travel desk and Policy answers, then the requests per minute, error rate, latency and tokens charts">
 <img class="light:sl-hidden" src="../assets/screenshots/monitoring-dark.webp" alt="Monitoring › Overview over the last 24 hours: requests, error rate, p50 and p95 latency and tokens for Travel desk and Policy answers, then the requests per minute, error rate, latency and tokens charts">
@@ -22,8 +27,7 @@ UI; to send the same figures to your own tools, see [Your own monitoring tools](
 | How does one model behave, version by version? | The model's **Monitoring** tab |
 | Are live answers as good as the held-out scores said? | The model's **Monitoring › Live score** ([Live scoring](#live-scoring)) |
 
-**Monitoring** is open to every role. Its pages update on their own; **Pause** holds them still and **Resume**
-restarts them.
+The **Monitoring** pages update on their own; **Pause** holds them still and **Resume** restarts them.
 
 ## Overview
 
@@ -80,14 +84,17 @@ A call's last user message and the answer are kept only for models whose **Keep 
 on. A Builder sets it under **Request content** on the model's **Settings** tab.
 
 - A new model starts with the install's default, **Settings › Request logs › Request inputs and answers**, which is
-  off. Base models served directly follow that default too. **Lock for every model** there makes every model follow
-  it.
+  off.
 - Click a request to read them, as **Input, the last user message** and **Answer**. Builders and Admins see them; a
   Viewer sees only that they are kept.
 - [Live scoring](#live-scoring) needs them.
-- They are stored next to the request log, unencrypted, and deleted with it.
 
-What they are used for: [Request logs](../operate/policies.md#request-logs).
+:::caution
+Kept inputs and answers are stored next to the request log, unencrypted, and deleted with it.
+:::
+
+What they are used for, and how to lock the switch for every model:
+[Request logs](../operate/policies.md#request-logs).
 
 ## Live scoring
 
@@ -95,17 +102,14 @@ Held-out scores say how a version did before it went live; live scoring says how
 **Monitoring** tab, **Live score** has a menu, for Builders, to score 1%, 5%, 10%, 25% or 100% of live answers, or
 none. It is off by default.
 
-- It needs **Keep request inputs and answers**: it cannot be turned on without it, and stops while it is off.
-- Answers are picked by response ID from chat calls that answered, at most 200 an hour per model, from when it was
-  turned on.
-- The live version's graders that need no expected answer score them: the judge with the model's rubric, JSON valid
-  for a schema, or "in the label set" for labels. A free-text model needs a judge
-  ([How it's scored](evaluation.md#how-its-scored)).
-- Scoring runs in the background, the judge as its own job on a worker, at most 50 answers a batch. Nothing is added
-  to the `/v1` path.
-- The section shows the live score over 7 days, the held-out score, the gap and the answers waiting, then the live
-  score by day.
-- A live score more than 10 points under held out, over at least 20 answers in 7 days, is a Health problem.
+| Part | How it works |
+|---|---|
+| Needs | **Keep request inputs and answers**: it cannot be turned on without it, and stops while it is off |
+| Answers scored | Picked by response ID from chat calls that answered, at most 200 an hour per model, from when it was turned on |
+| Graders | The live version's graders that need no expected answer: the judge with the model's rubric, JSON valid for a schema, or "in the label set" for labels. A free-text model needs a judge ([How it's scored](evaluation.md#how-its-scored)) |
+| Runs | In the background, the judge as its own job on a worker, at most 50 answers a batch. Nothing is added to the `/v1` path |
+| Shows | The live score over 7 days, the held-out score, the gap and the answers waiting, then the live score by day |
+| Health problem | A live score more than 10 points under held out, over at least 20 answers in 7 days |
 
 Scores are deleted with their request logs. Changes are audited as `model.live_scoring`.
 

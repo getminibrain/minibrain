@@ -36,8 +36,12 @@ shop with customers, products, orders and their lines. **Demo shop questions** (
 
 ## The database
 
+:::caution
 Use a database user that can only read, and only the tables the model needs: minibrain never writes, but the user's
-grants are the real control. A connection a query writer uses cannot be deleted.
+grants are the real control.
+:::
+
+A connection a query writer uses cannot be deleted.
 
 The model sees the schema in a compact form, one line per table, with the dialect (PostgreSQL, MySQL or SQLite):
 

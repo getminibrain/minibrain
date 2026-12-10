@@ -9,6 +9,11 @@ Training makes a new version of a custom model on one of your machines, then sco
 live changes until you deploy it. This page starts where [Your first model](../get-started/first-model.md) ends: a
 model with a dataset and a scored v0.
 
+:::note[At a glance]
+- Open the model, click **Train**, keep **Supervised (SFT)** and a preset, and click **Train vN**.
+- Needs at least 10 rows. A failed attempt runs again, up to 3 attempts.
+:::
+
 <img class="dark:sl-hidden" src="../assets/screenshots/train-light.webp" alt="Train version v2 of Banking support: the Method panel with Supervised (SFT) picked, the Task panel with the dataset version and the instructions, and the Training panel on Balanced, beside the Summary: estimated time, pool, GPU-hours, queue and the memory the run needs on the GPU">
 <img class="light:sl-hidden" src="../assets/screenshots/train-dark.webp" alt="Train version v2 of Banking support: the Method panel with Supervised (SFT) picked, the Task panel with the dataset version and the instructions, and the Training panel on Balanced, beside the Summary: estimated time, pool, GPU-hours, queue and the memory the run needs on the GPU">
 
@@ -43,8 +48,11 @@ settings and data; **Train from vN** on a dataset version starts from that data.
 v0 is the base with the model's instructions and a few examples from its data, untrained and deployable as it is.
 Every trained version is compared with it.
 
-- Try instructions first: the method **Instructions only** saves new instructions as a prompt-only version
-  (**Create vN**), scored in a minute.
+:::tip
+Try instructions first: the method **Instructions only** saves new instructions as a prompt-only version
+(**Create vN**), scored in a minute.
+:::
+
 - Train when the best prompt-only version misses the [deploy rule](evaluation.md#the-deploy-rule) or the target. On
   unchanged data a trained version is scored on v0's rows, so "+18.0 pts vs v0" is what training added.
 - With fewer than 50 held-out rows, one row moves the score by several points, and the Train page warns. Add rows
@@ -68,7 +76,8 @@ like SFT, but their settings may change between releases.
 - **SFT** trains a LoRA adapter: a small set of weights on top of the unchanged base. It is the fastest, needs the
   least memory, and every LoRA version shares one loaded base when it serves.
 - **Full fine-tuning** changes every weight. It needs several times the memory of LoRA, each version stores a full
-  copy of the weights, and it serves on its own engine.
+  copy of the weights, and it serves on its own engine, holding a GPU's worth of memory of its own
+  ([Engines](../reference/how-serving-works.md#engines)).
 - **DPO** prefers the answer a reviewer accepted over the one the model gave. A pair is accepted feedback whose right
   answer differs from the model's ([Feedback](feedback.md)).
 - **GRPO** samples several answers per prompt, scores each with the model's graders, and learns from the better ones.
@@ -200,16 +209,16 @@ The version's **Model card** puts this on one page, as Markdown or JSON, beside 
 minibrain, vLLM or PEFT, or the merged model, which is the base with the adapter folded in. A full fine-tuned version
 exports its own weights.
 
-A full fine-tuned version serves on its own engine and holds a GPU's worth of memory of its own, where LoRA versions
-share their base's engine ([Engines](../reference/how-serving-works.md#engines)).
-
 ## Train on a new base
 
 **Switch base**, under **Base and copies** on the model's **Settings** tab, moves a model to another base. Its next
 version there is a prompt-only version, scored at once; train from it as above.
 
-The live version keeps serving on the old base until a version on the new one is deployed. After that, versions made
-on the old base stay as history and cannot be deployed. A model on a quantized base shows **Move to** its
-full-precision format instead.
+The live version keeps serving on the old base until a version on the new one is deployed. A model on a quantized
+base shows **Move to** its full-precision format instead.
+
+:::caution
+Once a version on the new base is deployed, versions made on the old base stay as history and cannot be deployed.
+:::
 
 To move many models at once and compare each with its live version: [Rebase](models.md#rebase-onto-a-newer-base).

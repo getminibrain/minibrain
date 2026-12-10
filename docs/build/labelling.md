@@ -10,8 +10,10 @@ answer, such as tickets without a category. It answers with your model's instruc
 wait on **Feedback**, where a person accepts, fixes or rejects each one, and the accepted ones join the model's next
 training data ([Feedback](feedback.md)).
 
+:::caution
 Labelling sends rows to the reference model's provider. It needs the Reference models policy, which is off by default
 and off with `MINIBRAIN_OFFLINE=1` ([Reference models](reference-models.md#turn-them-on)).
+:::
 
 ## Label rows
 
