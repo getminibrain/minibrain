@@ -1,48 +1,55 @@
 ---
 title: Quickstart
-description: Install minibrain, add the demo model and get its first answer over the OpenAI-compatible API, in three steps.
+description: Install minibrain, add the demo model, train a version that beats its baseline and call it, in 15 minutes.
 sidebar:
   order: 2
 ---
 
-This quickstart takes three steps from an empty machine to an answer over the API, with no training.
+From an empty machine to a trained model that beats its baseline and answers over the API, in about 15 minutes on a
+laptop. Needs Linux or a Mac with Apple silicon, and internet access for the downloads.
 
-Needs: Linux or a Mac with Apple silicon, and internet access for the downloads.
-
-## 1. Install and start
+## 1. Install
 
 ```sh
 curl -LsSf https://getminibrain.com/install.sh | sh
-minibrain serve
 ```
 
-`minibrain: command not found` means the shell has not picked up the new `PATH`: open a new terminal, or run the start
-command the installer printed.
-
-The terminal prints a one-time setup link. Open it, enter an email and a password of at least 12 characters, and
-click **Create admin account**. You land on **Home**.
+When it asks **Start minibrain now?**, press Enter. The setup page opens in your browser: enter an email and a
+password of at least 12 characters, and click **Create admin account**. You land on **Home**.
 
 ## 2. Add the demo model
 
-1. On **Home**, click **Add demo data**.
-2. Tick **A demo model** and click **Add demo data**. Adding it accepts the licence of its base, Qwen3 0.6B
-   (Apache 2.0), for the install.
-3. Click **Open** on the "Demo data added" notice.
+On **Home**, under **Get started › Try the demo**, click **Add the demo model and data**. This accepts the licence of
+its base, Qwen3 0.6B (Apache 2.0), for the install.
 
-The model **Demo travel intents** is a classifier. It sorts travel support messages into 5 intents and comes with a
-dataset of 750 rows. Its base downloads first. Then v0 is scored on the held-out rows, and the score shows on the
-**Evaluation** tab.
+You land on **Demo travel intents**, a classifier that sorts travel support messages into 5 intents, with 750 rows
+of data. It downloads its base (about 1.2 GB), then scores version 0, the base with instructions and no training, on
+held-out rows no version trains on.
 
-## 3. Deploy and call it
+You should see v0's score on the **Evaluation** tab within a few minutes.
+
+## 3. Train a version that beats v0
+
+1. Click **Train** in the model's header.
+2. Keep **Supervised (SFT)** and the **Balanced** preset, and click **Train v1**.
+
+The version page follows the run. On an Apple silicon Mac it trains and scores in about 6 minutes. v1 is scored on
+the same held-out rows as v0, and its headline compares them, such as `+30.4 pts vs v0`.
+
+## 4. Deploy and call it
+
+1. Click **Deploy** in the model's header. **Version** picks the best-scoring one: check it reads v1, and click
+   **Deploy v1**. The status under the model's name reads **Deployed v1 on local**.
+2. Click **Use › Connect**, then **Create a key**.
+3. Copy the call from the **API** tab, which has your key filled in, and run it in a terminal.
+
+You should see one of the 5 intents, such as `lost_luggage`, and the dialog's status line reads "Connected: a request
+arrived".
 
 <img class="dark:sl-hidden" src="../assets/screenshots/connect-light.webp" alt="The Connect dialog for Travel desk: Create a key, the base URL http://127.0.0.1:8000/v1 and model travel-desk, and the call as curl">
 <img class="light:sl-hidden" src="../assets/screenshots/connect-dark.webp" alt="The Connect dialog for Travel desk: Create a key, the base URL http://127.0.0.1:8000/v1 and model travel-desk, and the call as curl">
 
-1. Once v0 has its score, click **Deploy** in the model's header, then **Deploy v0**. The status under the model's
-   name reads **Deployed v0 on local**.
-2. Click **Use › Connect**, then **Create a key**. The key starts with `mb_` and is shown once.
-3. Copy the call from the **API** tab, which has your key filled in. Or run this one, with your key in place of
-   `mb_…`:
+The same call by hand, with your key in place of `mb_…`:
 
 ```sh
 export MINIBRAIN_API_KEY=mb_…
@@ -52,12 +59,7 @@ curl http://127.0.0.1:8000/v1/chat/completions \
   -d '{"model": "demo-travel-intents", "messages": [{"role": "user", "content": "My suitcase did not arrive"}]}'
 ```
 
-The answer, in `choices[0].message.content`, is one of the 5 intents, such as `lost_luggage`. The dialog's status
-line reads "Connected: a request arrived".
-
-The same call from Python (`pip install openai`), in the same terminal:
-
-```python
+```python title="app.py"
 import os
 
 from openai import OpenAI
@@ -70,8 +72,17 @@ reply = client.chat.completions.create(
 print(reply.choices[0].message.content)
 ```
 
+`demo-travel-intents` calls the live version, v1. `demo-travel-intents@0` still calls the baseline.
+
 ## Next
 
-- [Your first model](first-model.md): the same path on your own data, with training.
-- [Choose how to install](../install/requirements.md#choose-how-to-install): every way to install.
-- [API overview](../api/overview.md): keys, endpoints and errors.
+Do the same on your own data: [Your first model](first-model.md).
+
+## If something goes wrong
+
+| You see | Do |
+|---|---|
+| The installer prints the start command instead of asking | It had no terminal to ask through, such as in CI: run the command it printed |
+| `minibrain: command not found` | Open a new terminal, or run the full path the installer printed |
+| The setup page did not open | Open the setup link `minibrain serve` printed in the terminal |
+| **Train** is greyed out | The base is still downloading; its tooltip says so |
