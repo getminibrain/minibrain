@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 
 from minibrain import provision
 from minibrain.models.hub import offline
+from minibrain.outbound import network_rule
 from minibrain.policy import Policy, PolicyError
+from minibrain.policy import load as load_policy
 from minibrain.registry.models import BaseModel, CatalogModel, CatalogVariant, now
 from minibrain.registry.settings_store import read, write
 
@@ -162,8 +164,8 @@ def apply_sync(session: Session, result: dict[str, Any]) -> None:
         write(session, SNAPSHOT_KEY, result["snapshot"])
 
 
-def sync_params(_session: Session) -> dict[str, Any]:
-    return {"url": catalog_url()}
+def sync_params(session: Session) -> dict[str, Any]:
+    return {"url": catalog_url(), "network": network_rule(load_policy(session))}
 
 
 def daily_sync(session: Session) -> bool:

@@ -1,7 +1,5 @@
 from typing import Any
 
-import httpx
-
 from minibrain.ml.context import JobSpec, emit, run_child, write_result
 from minibrain.models.download import TIMEOUT
 from minibrain.models.sources import HUB, HubSource, StorageSource, location_url
@@ -14,13 +12,15 @@ from minibrain.models.transfer import (
     install,
     storage_ready,
 )
+from minibrain.outbound import OutboundRefusedError, outbound_client, rule_of
 
 OFFLINE = "Offline: repairs need a connection to the model hub. Re-import the files from a folder or S3 path instead."
 
 
 def from_hub(spec: JobSpec, files: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str], str]:
     repo, revision = spec.raw["repo"], spec.raw["revision"]
-    with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client, hub_errors(repo, revision):
+    rule = rule_of(spec.raw.get("network"))
+    with outbound_client(rule, timeout=TIMEOUT, follow_redirects=True) as client, hub_errors(repo, revision):
         source = HubSource(repo, revision, files, client)
         ready = hub_ready(source, spec.raw["name"], bool(spec.raw.get("gated")), OFFLINE)
         recorded, repaired = install(source, files, Target.of(spec), "repairing", ChecksumError, ready)
@@ -50,4 +50,4 @@ def main(spec: JobSpec) -> None:
 
 
 if __name__ == "__main__":
-    run_child(main)
+    run_child(main, (OutboundRefusedError,))

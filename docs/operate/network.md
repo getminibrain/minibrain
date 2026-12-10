@@ -175,6 +175,12 @@ The **Network** policy governs every outbound call made for people's work: Open 
 | `getminibrain.com/usage` | Anonymous counts | Once a day, unless turned off ([Usage statistics](usage-statistics.md)) |
 | `getminibrain.com/feedback` | What a person types in **Send feedback** | They send it ([Request a feature or report a problem](troubleshooting.md#request-a-feature-or-report-a-problem)) |
 
+Every request is checked, each redirect too. Hugging Face answers file downloads with a redirect to separate download
+hosts, so with Allowlist a download stops at the first host that is not on the list, and the error names it:
+`Network policy is Allowlist and <host> is not on it; add <host> to Allowed hosts in the Network settings to allow it`.
+Add the hosts it names, or point `MINIBRAIN_HF_ENDPOINT` at a mirror that serves files itself. Downloads, repairs,
+the Hugging Face look-up, the connection check and catalogue updates work this way.
+
 Not governed by the Network policy, because an Admin configured them: artifact storage in a bucket, the SIEM, the
 OpenTelemetry collector, Vault or AWS KMS holding the master key, and the OIDC provider. With Offline, nothing else
 leaves the install.

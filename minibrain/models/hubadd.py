@@ -5,6 +5,7 @@ import httpx
 
 from minibrain.models import hub
 from minibrain.models.rules import LICENCE_OVERRIDES, LICENCES, context_of, needed, released_of, shape_of, tier
+from minibrain.outbound import Rule, outbound_client
 
 REPO = re.compile(r"^[A-Za-z0-9][\w.-]*/[\w.-]+$")
 TIMEOUT = httpx.Timeout(20.0)
@@ -135,10 +136,10 @@ def describe(repo: str, info: dict[str, Any], config: dict[str, Any]) -> dict[st
     }
 
 
-def lookup(text: str) -> dict[str, Any]:
+def lookup(text: str, rule: Rule) -> dict[str, Any]:
     if hub.offline():
         raise HubAddError("Offline: adding a model from Hugging Face needs a connection")
     repo = parse_repo(text)
-    with httpx.Client(timeout=TIMEOUT, headers=hub.headers(), follow_redirects=True) as client:
+    with outbound_client(rule, timeout=TIMEOUT, headers=hub.headers(), follow_redirects=True) as client:
         info, config = fetch(client, repo)
     return describe(repo, info, config)

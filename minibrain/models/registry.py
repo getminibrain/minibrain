@@ -23,6 +23,7 @@ from minibrain.models.rules import config_quantization, publisher_of
 from minibrain.models.sources import HUB, S3, s3_endpoint
 from minibrain.models.templates import TOKENIZER_CONFIG, gguf_template, special_tokens_in, template_in_files
 from minibrain.object_store import load_config
+from minibrain.outbound import network_rule
 from minibrain.policy import load as load_policy
 from minibrain.registry.files import store_for
 from minibrain.registry.models import (
@@ -213,8 +214,11 @@ def model_id_for(variant: CatalogVariant) -> str:
     return variant.catalog_id if variant.position == 0 else variant.id.replace(":", "-")
 
 
-def download_params(settings: Settings, model: BaseModel, variant: CatalogVariant, gated: bool) -> dict[str, Any]:
+def download_params(
+    session: Session, settings: Settings, model: BaseModel, variant: CatalogVariant, gated: bool
+) -> dict[str, Any]:
     return {
+        "network": network_rule(load_policy(session)),
         "base_model_id": model.id,
         "name": model.name,
         "repo": variant.repo,
@@ -298,7 +302,7 @@ def start_download(
     model.license_ack_at = now()
     model.updated_at = now()
     session.flush()
-    params = download_params(settings, model, variant, entry.gated)
+    params = download_params(session, settings, model, variant, entry.gated)
     job = enqueue(session, JobKind.DOWNLOAD, params, idempotency_key=f"download:{model.id}", base_model_id=model.id)
     facts = {
         "name": model.name,
@@ -448,7 +452,7 @@ def retry(session: Session, settings: Settings, model: BaseModel) -> BaseModel:
             raise ConflictError(f"{model.name} has no catalogue entry to download from")
         entry = session.get(CatalogModel, variant.catalog_id)
         model.status = BaseModelStatus.DOWNLOADING
-        params = download_params(settings, model, variant, bool(entry and entry.gated))
+        params = download_params(session, settings, model, variant, bool(entry and entry.gated))
         enqueue(session, JobKind.DOWNLOAD, params, idempotency_key=f"download:{model.id}", base_model_id=model.id)
     model.error = None
     model.updated_at = now()
@@ -526,7 +530,8 @@ def repair_params(
     if source != HUB:
         return params | {"location": location, "connection_id": connection_id}
     entry = session.get(CatalogModel, model.catalog_id) if model.catalog_id else None
-    return params | {"repo": model.repo, "revision": model.revision, "gated": bool(entry and entry.gated)}
+    hub = {"repo": model.repo, "revision": model.revision, "gated": bool(entry and entry.gated)}
+    return params | hub | {"network": network_rule(load_policy(session))}
 
 
 def check_repair(session: Session, model: BaseModel, source: str, connection_id: int | None = None) -> None:

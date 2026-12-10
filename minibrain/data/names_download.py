@@ -9,6 +9,7 @@ from minibrain.data.names_models import NamesChoice
 from minibrain.ml.context import JobSpec, emit, run_child, write_result
 from minibrain.models.sources import HubSource
 from minibrain.models.transfer import ChecksumError, Target, hub_errors, hub_ready, install, write_manifest
+from minibrain.outbound import OutboundRefusedError, outbound_client, rule_of
 
 TIMEOUT = httpx.Timeout(30.0, read=300.0)
 OFFLINE = (
@@ -37,11 +38,11 @@ def choice_of(spec: JobSpec) -> NamesChoice:
 
 def main(spec: JobSpec) -> None:
     choice = choice_of(spec)
-    with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
+    with outbound_client(rule_of(spec.raw.get("network")), timeout=TIMEOUT, follow_redirects=True) as client:
         recorded = fetch(choice, spec.path("out"), spec.path("staging"), client)
     write_result(spec, {"model": choice.name, "files": len(recorded), "size_bytes": choice.size_bytes})
     emit("names_model.done", f"Downloaded and checked {choice.name}", progress=1.0, files=len(recorded))
 
 
 if __name__ == "__main__":
-    run_child(main)
+    run_child(main, (OutboundRefusedError,))

@@ -22,6 +22,7 @@ from minibrain.data.names_models import (
 )
 from minibrain.jobs.queue import enqueue
 from minibrain.models import hub
+from minibrain.outbound import network_rule
 from minibrain.policy import PolicyError
 from minibrain.policy import load as load_policy
 from minibrain.registry.models import ACTIVE_JOB_STATUSES, AuditEvent, Job, JobKind, JobStatus
@@ -80,8 +81,9 @@ def names_status(session: Session, settings: Settings) -> NamesStatus:
     )
 
 
-def download_params(settings: Settings, choice: NamesChoice) -> dict[str, Any]:
+def download_params(session: Session, settings: Settings, choice: NamesChoice) -> dict[str, Any]:
     return {
+        "network": network_rule(load_policy(session)),
         "name": choice.name,
         "repo": choice.repo,
         "revision": choice.revision,
@@ -106,7 +108,9 @@ def start_names_download(session: Session, settings: Settings, name: str) -> Job
     running = session.scalar(active.limit(1))
     if running is not None:
         raise ConflictError(f"{running.params.get('name')} is already downloading")
-    job = enqueue(session, JobKind.NAMES_MODEL, download_params(settings, choice), idempotency_key=f"names:{name}")
+    job = enqueue(
+        session, JobKind.NAMES_MODEL, download_params(session, settings, choice), idempotency_key=f"names:{name}"
+    )
     facts = {"model": name, "repo": choice.repo, "revision": choice.revision, "job": job.id}
     session.add(AuditEvent(actor=current_actor(), action="names_model.download", target=name, detail=facts))
     return job

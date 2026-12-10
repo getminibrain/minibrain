@@ -7,6 +7,7 @@ from packaging.version import InvalidVersion, Version
 from minibrain.artifacts import plain_name
 from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
 from minibrain.models.catalog import unreachable_text
+from minibrain.outbound import OutboundRefusedError, Rule, outbound_client, rule_of
 from minibrain.versions import running
 
 REQUIRED = ("id", "repo", "variants", "min_version")
@@ -58,9 +59,9 @@ def validate(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     return entries
 
 
-def fetched(url: str) -> dict[str, Any] | None:
+def fetched(url: str, rule: Rule) -> dict[str, Any] | None:
     try:
-        with httpx.Client(timeout=httpx.Timeout(30.0), follow_redirects=True) as client:
+        with outbound_client(rule, timeout=httpx.Timeout(30.0), follow_redirects=True) as client:
             response = client.get(url)
         if response.status_code >= 400:
             return None
@@ -73,7 +74,7 @@ def fetched(url: str) -> dict[str, Any] | None:
 def main(spec: JobSpec) -> None:
     url = str(spec.raw.get("url") or "")
     emit("sync.fetch", f"Fetching {url}", progress=0.2, url=url)
-    snapshot = fetched(url)
+    snapshot = fetched(url, rule_of(spec.raw.get("network")))
     if snapshot is None:
         text = unreachable_text(url)
         write_result(spec, {"unreachable": text})
@@ -96,4 +97,4 @@ def main(spec: JobSpec) -> None:
 
 
 if __name__ == "__main__":
-    run_child(main)
+    run_child(main, (OutboundRefusedError,))

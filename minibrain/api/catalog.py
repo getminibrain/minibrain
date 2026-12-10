@@ -43,6 +43,7 @@ from minibrain.models.catalog import (
     sync_params,
     upsert,
 )
+from minibrain.models.connectivity import CONNECTIVITY
 from minibrain.models.copies import BUCKET
 from minibrain.models.hardware import LOCAL_POOL, Hardware, NodeReport, half_precision, pool_fit
 from minibrain.models.hubadd import HubAddError, lookup, parse_repo
@@ -103,7 +104,7 @@ def ensure_reachable(session: Session, entry: CatalogModel, variant: CatalogVari
     if cached_fully(variant):
         return
     load_policy(session).outbound(hub.endpoint())
-    if hub.CONNECTIVITY.check() is False:
+    if CONNECTIVITY.check(lambda: load_policy(session)) is False:
         raise ConflictError("Offline: downloads need a connection. Import the model files instead.")
     if entry.gated and hub.token() is None:
         raise ConflictError(
@@ -241,7 +242,7 @@ def catalogue(
         hardware=HardwareInfo(**pool_hardware(chosen).as_dict()),
         pools=[pool_choice(item) for item in found if item.machines() or item is chosen],
         pool=chosen.name,
-        online=hub.CONNECTIVITY.check() if policy.outbound_allowed(hub.endpoint()) else False,
+        online=CONNECTIVITY.check(lambda: load_policy(session)) if policy.outbound_allowed(hub.endpoint()) else False,
         offline_forced=hub.offline() or not policy.outbound_allowed(hub.endpoint()),
         hub_add_allowed=policy["model_sources"] == "any",
         downloads_allowed=policy["model_sources"] != "imports",
@@ -299,7 +300,7 @@ def add_from_hub(body: HubAddRequest, session: SessionDep, settings: SettingsDep
     if existing is not None:
         return local_info(session, settings, node, existing)
     try:
-        entry = lookup(repo)
+        entry = lookup(repo, lambda: load_policy(session))
     except HubAddError as error:
         raise ConflictError(str(error)) from error
     except httpx.HTTPError as error:
