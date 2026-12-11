@@ -37,7 +37,7 @@ under **Settings › Audit log**.
 
 | Action | When | Detail |
 |---|---|---|
-| `auth.sign_in` | Someone signs in | `sign_in`: `password`, `oidc` or `proxy`. For single sign-on and proxy people, `role`; `no_role` when no group maps to one; `email_unverified` when the provider's email was dropped as unverified |
+| `auth.sign_in` | Someone signs in | `sign_in`: `local` (a password), `oidc` or `proxy`. For single sign-on and proxy people, `role`; `no_role` when no group maps to one; `email_unverified` when the provider's email was dropped as unverified |
 | `auth.sign_in_failed` | A sign-in ends without a session | `reason` in words. For single sign-on also `code`: `denied`, `refused`, `sign_in_there` or `unavailable` (the provider said no), `unreachable`, `misconfigured` (issuer or client secret), `unverified` (ID token), `expired` or `mismatch` (another browser finished it), `no_code`, `turned_off` |
 | `account.provider_role` | A single sign-on or proxy person's role changes with their groups or email at the provider | `from`, `to`, the groups now sent, `sign_in`. The actor is the person |
 | `auth.trust_email` | The first start after `auth.oidc.trust_email` changed | `from`, `to`. The actor is the system |

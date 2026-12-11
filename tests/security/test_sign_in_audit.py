@@ -35,3 +35,4 @@ def test_password_sign_ins_are_audited_with_the_callers_address(proxied: Proxied
     assert right.status_code == 200
     assert [event.ip for event in proxied.events("auth.sign_in_failed")] == [CLIENT]
     assert [event.ip for event in proxied.events("auth.sign_in")] == [PROXY, CLIENT]
+    assert {event.detail["sign_in"] for event in proxied.events("auth.sign_in")} == {"local"}
