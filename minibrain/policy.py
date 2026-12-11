@@ -100,6 +100,20 @@ FIELDS: tuple[Field, ...] = (
         unit="hours",
     ),
     Field(
+        "stream_minutes",
+        "Longest call",
+        "Gateways end an answer that runs longer than this.",
+        "int",
+        60,
+        maximum=24 * 60,
+        minimum=1,
+        detail=(
+            "It frees the call's place on the gateway and stops its generation. A slow machine may need long for a "
+            "long answer, so keep it generous. A client that reads nothing for 60 seconds is ended at once."
+        ),
+        unit="minutes",
+    ),
+    Field(
         "reference_models",
         "Reference models",
         "Score, label and route calls with OpenAI, Anthropic or Google.",

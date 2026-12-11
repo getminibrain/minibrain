@@ -11,6 +11,7 @@ from minibrain.serve.backend import (
     CompletionRequest,
     Event,
     OutputFormatError,
+    apart,
     chat_prompt,
     parsed,
     streamed,
@@ -103,12 +104,14 @@ class LlamaCppBackend:
         return parsed(request, raw)
 
     def stream(self, request: CompletionRequest) -> Iterator[Event]:
+        return apart(self.lock, lambda: self.generated(request))
+
+    def generated(self, request: CompletionRequest) -> Iterator[Event]:
         if request.adapter is not None:
             raise AdapterNotSupportedError("the llama.cpp engine serves GGUF base models without adapters")
         constrained = grammar(request.constraint)
-        with self.lock:
-            model = self.runtime(request.base)
-            yield from streamed(request, self.raw_stream(model, request, constrained))
+        model = self.runtime(request.base)
+        yield from streamed(request, self.raw_stream(model, request, constrained))
 
     def raw_stream(self, model: Any, request: CompletionRequest, constrained: Any) -> Iterator[str | Completion]:
         prompt = self.render(model, request)

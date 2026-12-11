@@ -17,7 +17,14 @@ from minibrain.body_limit import limit_bodies
 from minibrain.data.feedback import Submission
 from minibrain.gateway import routes
 from minibrain.gateway.capacity import Generations
-from minibrain.gateway.config import REPORT_SECONDS, GatewayConfig, RemoteConfig, gateway_id, served_bases
+from minibrain.gateway.config import (
+    REPORT_SECONDS,
+    GatewayConfig,
+    RemoteConfig,
+    gateway_id,
+    served_bases,
+    stream_minutes,
+)
 from minibrain.gateway.errors import OpenAIError, Unavailable, invalid_body, openai_error, unavailable_answer
 from minibrain.gateway.front_door import open_front_door
 from minibrain.gateway.logs import LogBuffer, LogEntry
@@ -126,7 +133,7 @@ def create_gateway_app(
     app = FastAPI(title="minibrain gateway", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.gateway_config = source
     app.state.request_logs = logs
-    app.state.generations = Generations(concurrency)
+    app.state.generations = Generations(concurrency, stream_minutes=stream_minutes(source.current))
     app.state.feedback = send_feedback
     app.state.upstream = RemoteForwarder(client)
     app.state.retriever = RemoteRetriever(retrieve)

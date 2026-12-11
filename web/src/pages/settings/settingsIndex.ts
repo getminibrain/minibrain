@@ -1047,6 +1047,13 @@ export const NETWORK = {
             "saved configuration",
             "revoked keys",
         ]),
+        streamMinutes: policy("stream_minutes", [
+            "timeout",
+            "long answers",
+            "slow clients",
+            "streaming",
+            "deadline",
+        ]),
     }),
     destinations: section("Destinations", {
         list: onSection(

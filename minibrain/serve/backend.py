@@ -3,6 +3,7 @@ from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from queue import Queue
 from typing import TYPE_CHECKING, Any, Protocol
 
 from minibrain.base_models import BaseModelSpec
@@ -144,6 +145,46 @@ def streamed(request: CompletionRequest, raw: Raw) -> Iterator[Event]:
     yield answered(final, total)
 
 
+BUFFERED_EVENTS = 100_000
+UNREAD = "the answer was not read: more than 100,000 pieces waited, so the engine stopped generating it"
+Item = Event | BaseException | None
+
+
+def produced(
+    lock: threading.Lock, produce: Callable[[], Iterator[Event]], pending: Queue[Item], stop: threading.Event
+) -> None:
+    events: Iterator[Event] | None = None
+    try:
+        with lock:
+            events = produce()
+            for event in events:
+                if stop.is_set():
+                    return
+                if pending.qsize() >= BUFFERED_EVENTS:
+                    raise EngineUnavailableError(UNREAD)
+                pending.put(event)
+    except BaseException as error:
+        pending.put(error)
+    finally:
+        close = getattr(events, "close", None)
+        if close is not None:
+            close()
+        pending.put(None)
+
+
+def apart(lock: threading.Lock, produce: Callable[[], Iterator[Event]]) -> Iterator[Event]:
+    pending: Queue[Item] = Queue()
+    stop = threading.Event()
+    threading.Thread(target=produced, args=(lock, produce, pending, stop), daemon=True).start()
+    try:
+        while (item := pending.get()) is not None:
+            if isinstance(item, BaseException):
+                raise item
+            yield item
+    finally:
+        stop.set()
+
+
 class ServingBackend(Protocol):
     def complete(self, request: CompletionRequest) -> Completion: ...
 
@@ -204,13 +245,15 @@ class TransformersBackend:
             return parsed(request, raw)
 
     def stream(self, request: CompletionRequest) -> Iterator[Event]:
-        with self.lock:
-            runtime = self.runtime(request.base)
-            prompt = self.prompt(runtime, request)
-            adapter = request.adapter.name if request.adapter else None
-            choices = request.decoding_choices()
-            raw = runtime.stream(prompt, adapter, request.max_tokens, choices, request.sampling)
-            yield from streamed(request, raw)
+        return apart(self.lock, lambda: self.generated(request))
+
+    def generated(self, request: CompletionRequest) -> Iterator[Event]:
+        runtime = self.runtime(request.base)
+        prompt = self.prompt(runtime, request)
+        adapter = request.adapter.name if request.adapter else None
+        choices = request.decoding_choices()
+        raw = runtime.stream(prompt, adapter, request.max_tokens, choices, request.sampling)
+        yield from streamed(request, raw)
 
     def status(self) -> list[dict[str, Any]]:
         return [

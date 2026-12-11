@@ -20,6 +20,7 @@ from minibrain.artifacts import ArtifactStore
 from minibrain.auth.engine_certificates import engine_trust
 from minibrain.connections.vault import unseal
 from minibrain.coordinator_link import GATEWAY_KEY_ENV, CoordinatorLink, token_refused
+from minibrain.gateway.capacity import DEFAULT_STREAM_MINUTES
 from minibrain.lifecycle import STOPPING
 from minibrain.models.deployments import (
     deployed_base,
@@ -363,7 +364,7 @@ def build_config(session: Session, store: ArtifactStore, settings: Settings, eng
         engine_tls=engine_trust(session, policy).as_dict(),
         upstream=upstream,
         telemetry=shared_values(policy.values, lambda token, context: unseal(settings, token, context)),
-        limits={STALE_HOURS: policy[STALE_POLICY]},
+        limits={STALE_HOURS: policy[STALE_POLICY], STREAM_MINUTES: policy[STREAM_POLICY]},
     )
     return replace(config, version=hash_of(config.stable_json()))
 
@@ -428,6 +429,13 @@ def hash_of(payload: str) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
 
+def stream_minutes(source: Callable[[], GatewayConfig]) -> Callable[[], float]:
+    def minutes() -> float:
+        return float(source().limits.get(STREAM_MINUTES) or DEFAULT_STREAM_MINUTES)
+
+    return minutes
+
+
 def served_bases(config: GatewayConfig) -> list[str]:
     return sorted(key for key in config.bases if key not in config.problems)
 
@@ -438,6 +446,8 @@ def gateway_id(kind: str) -> str:
 
 REPORT_SECONDS = 10.0
 STALE_POLICY = "gateway_stale_hours"
+STREAM_POLICY = "stream_minutes"
+STREAM_MINUTES = "stream_minutes"
 STALE_HOURS = "stale_hours"
 DEFAULT_STALE_HOURS = 24.0
 STALE_TEXT = (

@@ -168,6 +168,10 @@ minibrain itself does not rate-limit keys.
 
 ### Busy and starting models
 
+- A stream whose client reads nothing for 60 seconds is ended, and an answer running longer than the **Longest
+  call** policy (60 minutes by default) ends with an error event, `code: answer_too_long`, then
+  `data: [DONE]`. Either way its place is freed and its generation stops. Engines that run in the engine's own
+  process (`transformers`, MLX, llama.cpp) finish generating without waiting for the client to read.
 - Each gateway answers up to 64 chat and text completions at once, streams included
   (`MINIBRAIN_GATEWAY_CONCURRENCY`, [Configuration](../install/configuration.md#environment-variables)). One more gets
   a 503 at once, with `Retry-After: 5`.

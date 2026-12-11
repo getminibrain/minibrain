@@ -89,6 +89,6 @@ def test_the_limit_is_a_policy_the_gateway_gets_with_its_configuration(
 ) -> None:
     monkeypatch.setenv("MINIBRAIN_POLICY_GATEWAY_STALE_HOURS", "2")
     config = harness.client.get("/internal/gateway/config", headers=harness.gateway_headers).json()
-    assert config["limits"] == {"stale_hours": 2} and config["built_at"] > 0
+    assert config["limits"] == {"stale_hours": 2, "stream_minutes": 60} and config["built_at"] > 0
     policies = {item["name"]: item for item in harness.client.get("/api/policies").json()}
     assert policies["gateway_stale_hours"]["value"] == 2 and policies["gateway_stale_hours"]["locked"]

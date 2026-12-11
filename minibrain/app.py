@@ -106,7 +106,7 @@ from minibrain.encryption.providers import KeyUnavailableError
 from minibrain.encryption.rekey import rekey_forever
 from minibrain.gateway import routes as gateway_routes
 from minibrain.gateway.capacity import PLAYGROUND, PLAYGROUND_CONCURRENCY, Generations
-from minibrain.gateway.config import LocalConfig
+from minibrain.gateway.config import LocalConfig, stream_minutes
 from minibrain.gateway.errors import OpenAIError, invalid_body, openai_error
 from minibrain.gateway.front_door import FRONT_DOOR_KEY_ENV
 from minibrain.gateway.logs import LogBuffer, database_sink
@@ -348,8 +348,11 @@ def create_app(
     app.state.gateway_config = LocalConfig(sessions, app.state.store, settings, max_age=config_max_age)
     app.state.teardowns = Teardowns(sessions, settings, app.state.gateway_config, drain_for(settings))
     app.state.request_logs = LogBuffer(database_sink(sessions))
-    app.state.generations = Generations(settings.gateway_concurrency)
-    app.state.playground = Generations(PLAYGROUND_CONCURRENCY, PLAYGROUND, waits_for_engines=True)
+    minutes = stream_minutes(app.state.gateway_config.current)
+    app.state.generations = Generations(settings.gateway_concurrency, stream_minutes=minutes)
+    app.state.playground = Generations(
+        PLAYGROUND_CONCURRENCY, PLAYGROUND, waits_for_engines=True, stream_minutes=minutes
+    )
     app.state.feedback = database_feedback(sessions)
     app.state.upstream = LocalForwarder(sessions, settings)
     app.state.retriever = LocalRetriever(sessions, settings)

@@ -134,7 +134,7 @@ export function NetworkSettingsPage() {
                     <PolicySection
                         icon={IconRouter}
                         section={NETWORK.gateways}
-                        description="How long standalone gateways answer without a coordinator."
+                        description="How long gateways answer without a coordinator, and the longest a call runs."
                         byName={byName}
                     />
                 )}

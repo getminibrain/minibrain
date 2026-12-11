@@ -10,7 +10,7 @@ from typing import Any
 
 from minibrain.base_models import BaseModelSpec
 from minibrain.ml.completion import Completion
-from minibrain.serve.backend import MAX_ADAPTERS, CompletionRequest, Event, chat_prompt, parsed, streamed
+from minibrain.serve.backend import MAX_ADAPTERS, CompletionRequest, Event, apart, chat_prompt, parsed, streamed
 from minibrain.serve.sampling import GREEDY_SAMPLING, Sampling, StopCutter
 from minibrain.serve.structured import TokenTrie
 from minibrain.serve.weights import local_dir
@@ -311,14 +311,16 @@ class MlxBackend:
             return parsed(request, raw)
 
     def stream(self, request: CompletionRequest) -> Iterator[Event]:
-        with self.lock:
-            runtime = self.runtime(request.base)
-            if request.adapter is not None:
-                runtime.ensure_adapter(request.adapter.name, self.materialize(request.adapter.artifact))
-            runtime.activate(request.adapter.name if request.adapter else None)
-            prompt = runtime.render(request)
-            raw = runtime.stream(prompt, request.max_tokens, request.decoding_choices(), request.sampling)
-            yield from streamed(request, raw)
+        return apart(self.lock, lambda: self.generated(request))
+
+    def generated(self, request: CompletionRequest) -> Iterator[Event]:
+        runtime = self.runtime(request.base)
+        if request.adapter is not None:
+            runtime.ensure_adapter(request.adapter.name, self.materialize(request.adapter.artifact))
+        runtime.activate(request.adapter.name if request.adapter else None)
+        prompt = runtime.render(request)
+        raw = runtime.stream(prompt, request.max_tokens, request.decoding_choices(), request.sampling)
+        yield from streamed(request, raw)
 
     def status(self) -> list[dict[str, Any]]:
         return [

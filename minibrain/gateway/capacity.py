@@ -1,3 +1,5 @@
+import json
+import logging
 from collections.abc import AsyncIterator, Callable, Generator
 from functools import partial
 from typing import Any
@@ -11,6 +13,9 @@ from minibrain.gateway.errors import OpenAIError
 from minibrain.serve.engines import START_WAIT
 
 BUSY_RETRY_SECONDS = 5
+WRITE_STALL_SECONDS = 60.0
+DEFAULT_STREAM_MINUTES = 60.0
+TOO_LONG = "the answer ran longer than {minutes:g} minutes, the longest a call may run on this gateway, so it ended"
 START_WAIT_SECONDS = 5.0
 PLAYGROUND_CONCURRENCY = 8
 EVENT_STREAM = "text/event-stream"
@@ -19,6 +24,14 @@ PLAYGROUND = "The Playground"
 
 Answer = dict[str, Any] | Generator[str]
 Work = Callable[[], Answer]
+
+
+log = logging.getLogger("minibrain.gateway")
+
+
+def too_long(minutes: float) -> bytes:
+    error = OpenAIError(504, TOO_LONG.format(minutes=minutes), None, "answer_too_long", "server_error")
+    return f"data: {json.dumps(error.body())}\n\ndata: [DONE]\n\n".encode()
 
 
 def busy(limit: int, name: str = GATEWAY) -> OpenAIError:
@@ -37,11 +50,22 @@ def patient(work: Work) -> Answer:
     return work()
 
 
+def default_minutes() -> float:
+    return DEFAULT_STREAM_MINUTES
+
+
 class Generations:
-    def __init__(self, limit: int, name: str = GATEWAY, waits_for_engines: bool = False) -> None:
+    def __init__(
+        self,
+        limit: int,
+        name: str = GATEWAY,
+        waits_for_engines: bool = False,
+        stream_minutes: Callable[[], float] = default_minutes,
+    ) -> None:
         self.limit = limit
         self.name = name
         self.waits_for_engines = waits_for_engines
+        self.stream_minutes = stream_minutes
         self.slots = anyio.CapacityLimiter(limit)
         self.threads = anyio.CapacityLimiter(limit)
 
@@ -92,6 +116,25 @@ class GenerationStream(StreamingResponse):
             await super().__call__(scope, receive, send)
         finally:
             await self.finish()
+
+    async def stream_response(self, send: Send) -> None:
+        start = {"type": "http.response.start", "status": self.status_code, "headers": self.raw_headers}
+        await send(start)
+        minutes = self.generations.stream_minutes()
+        try:
+            with anyio.move_on_after(minutes * 60) as limit:
+                async for chunk in self.body_iterator:
+                    body = chunk if isinstance(chunk, bytes) else str(chunk).encode(self.charset)
+                    with anyio.fail_after(WRITE_STALL_SECONDS):
+                        await send({"type": "http.response.body", "body": body, "more_body": True})
+            if limit.cancelled_caught:
+                log.warning("ended an answer after %g minutes, the longest a call may run", minutes)
+                with anyio.fail_after(WRITE_STALL_SECONDS):
+                    await send({"type": "http.response.body", "body": too_long(minutes), "more_body": True})
+        except TimeoutError:
+            log.warning("ended an answer whose client read nothing for %.0f s", WRITE_STALL_SECONDS)
+            return
+        await send({"type": "http.response.body", "body": b"", "more_body": False})
 
     async def finish(self) -> None:
         try:
