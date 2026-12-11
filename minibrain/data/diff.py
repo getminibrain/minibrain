@@ -6,7 +6,7 @@ from typing import Literal, get_args
 
 import duckdb
 
-from minibrain.data.duckfs import register
+from minibrain.encryption.duck import register
 
 ChangeKind = Literal["added", "removed", "relabelled"]
 

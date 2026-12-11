@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Any, BinaryIO, cast
 
-from minibrain.data.duckfs import PositionPerThread
+from minibrain.encryption.duck import PositionPerThread
 
 ROWS = 300_000
 COUNTS = 30
@@ -15,6 +15,8 @@ PAUSE = 0.001
 DATA = bytes(range(256)) * 64
 OFFSETS = (16, 4096, 9000, 15000)
 HOME_VARIABLE = "CONCURRENT_READS_HOME"
+RUN_VARIABLE = "CONCURRENT_READS_RUN"
+SQL = "SELECT text AS input, label FROM tickets WHERE trim(label) <> ''"
 
 
 class UnsafeFile(io.RawIOBase):
@@ -79,10 +81,10 @@ def test_sequential_reads_continue_where_the_last_read_ended() -> None:
     assert handle.read() == DATA[-2:]
 
 
-def count_plain_staged_rows_with_slow_reads() -> None:
+def slow_plain_staging() -> str:
     from minibrain.artifacts import ArtifactStore
     from minibrain.data import extensions
-    from minibrain.data.sources import Table, count_rows, stage
+    from minibrain.data.sources import stage
 
     home = Path(os.environ[HOME_VARIABLE])
     extensions.configure(home)
@@ -97,27 +99,57 @@ def count_plain_staged_rows_with_slow_reads() -> None:
             return cast(BinaryIO, UnsafeFile(handle.read(), PAUSE))
 
     ArtifactStore.open_staged = slow_staged
-    tables = [Table(name="tickets", staging=staging)]
-    sql = "SELECT text AS input, label FROM tickets WHERE trim(label) <> ''"
+    return staging
+
+
+def count_plain_staged_rows_with_slow_reads() -> None:
+    from minibrain.data.sources import Table, count_rows
+
+    tables = [Table(name="tickets", staging=slow_plain_staging())]
     for _ in range(COUNTS):
-        found = count_rows(tables, sql)
+        found = count_rows(tables, SQL)
         if found != ROWS:
             raise SystemExit(f"counted {found} rows instead of {ROWS}")
 
 
-def test_parallel_scans_of_a_plain_staged_file_read_the_right_blocks(tmp_path: Path) -> None:
-    done = subprocess.run(
+def count_through_register_with_slow_reads() -> None:
+    import duckdb
+
+    from minibrain.encryption.duck import register
+
+    staging = slow_plain_staging()
+    for _ in range(COUNTS):
+        with duckdb.connect(config={"threads": 4}) as connection:
+            register(connection)
+            connection.execute(f"ATTACH '{staging}' AS staged (READ_ONLY)")
+            found = connection.execute(f"SELECT count(*) FROM ({SQL.replace('tickets', 'staged.source')})").fetchall()
+        if found != [(ROWS,)]:
+            raise SystemExit(f"counted {found} rows instead of {ROWS}")
+
+
+def run_child(home: Path, function: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
         [
             sys.executable,
             "-c",
-            "from tests.security.test_data_concurrent_reads import count_plain_staged_rows_with_slow_reads as run\n"
-            "run()\n",
+            "import os\n"
+            "import tests.security.test_data_concurrent_reads as reads\n"
+            "getattr(reads, os.environ['CONCURRENT_READS_RUN'])()\n",
         ],
         capture_output=True,
         text=True,
         timeout=120,
         check=False,
         cwd=Path(__file__).resolve().parents[2],
-        env={**os.environ, HOME_VARIABLE: str(tmp_path)},
+        env={**os.environ, HOME_VARIABLE: str(home), RUN_VARIABLE: function},
     )
+
+
+def test_parallel_scans_of_a_plain_staged_file_read_the_right_blocks(tmp_path: Path) -> None:
+    done = run_child(tmp_path, "count_plain_staged_rows_with_slow_reads")
+    assert done.returncode == 0, (done.returncode, done.stderr[-2000:])
+
+
+def test_any_connection_given_the_sealed_files_reads_the_right_blocks(tmp_path: Path) -> None:
+    done = run_child(tmp_path, "count_through_register_with_slow_reads")
     assert done.returncode == 0, (done.returncode, done.stderr[-2000:])

@@ -12,7 +12,6 @@ import duckdb
 import pyarrow as pa
 from duckdb.sqltypes import BOOLEAN, VARCHAR
 
-from minibrain.data.duckfs import register
 from minibrain.data.extensions import ExtensionMissingError, load, offline_config
 from minibrain.data.patterns import has_personal_data, personal_data_masked
 from minibrain.data.runs import (
@@ -26,6 +25,7 @@ from minibrain.data.runs import (
 )
 from minibrain.data.splits import HELD_OUT, SPLIT_COLUMN
 from minibrain.data.watched import FOLDER_CHANGED, FolderChanged, Watched, verified
+from minibrain.encryption.duck import register
 from minibrain.wording import listed
 
 MAX_ROW_BYTES = 64 * 1024 * 1024

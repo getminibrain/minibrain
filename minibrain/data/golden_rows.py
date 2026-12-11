@@ -4,8 +4,8 @@ from pathlib import Path
 
 import duckdb
 
-from minibrain.data.duckfs import register
 from minibrain.data.splits import DatasetVersionError, example_of, read_split
+from minibrain.encryption.duck import register
 from minibrain.tasks.examples import Example
 
 SCORED_SPLITS = ("golden", "eval")

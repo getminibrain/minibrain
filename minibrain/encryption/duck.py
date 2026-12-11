@@ -81,6 +81,55 @@ class SealingFile(io.RawIOBase):
             super().close()
 
 
+class PositionPerThread(io.RawIOBase):
+    def __init__(self, inner: BinaryIO) -> None:
+        super().__init__()
+        self.inner = inner
+        self.lock = threading.Lock()
+        self.local = threading.local()
+        self.shared = 0
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return getattr(self.local, "at", self.shared)
+
+    def moved(self, at: int) -> int:
+        self.local.at = at
+        self.shared = at
+        return at
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        with self.lock:
+            self.inner.seek(self.tell())
+            return self.moved(self.inner.seek(offset, whence))
+
+    def read(self, size: int | None = -1, /) -> bytes:
+        with self.lock:
+            start = self.tell()
+            self.inner.seek(start)
+            data = self.inner.read(-1 if size is None else size)
+            self.moved(start + len(data))
+            return data
+
+    def readall(self) -> bytes:
+        return self.read(-1)
+
+    def readinto(self, buffer: Any) -> int:
+        data = self.read(len(buffer))
+        buffer[: len(data)] = data
+        return len(data)
+
+    def close(self) -> None:
+        if not self.closed:
+            self.inner.close()
+        super().close()
+
+
 class SealedFiles(AbstractFileSystem):
     protocol = PROTOCOL
 
@@ -110,8 +159,8 @@ class SealedFiles(AbstractFileSystem):
                 raise PermissionError("artifacts are written through the store, not DuckDB")
             return store.staged_writer(rest)
         if kind == ARTIFACT:
-            return store.open(rest.split("/", 1)[0])
-        return store.open_staged(rest)
+            return PositionPerThread(store.open(rest.split("/", 1)[0]))
+        return PositionPerThread(store.open_staged(rest))
 
     def info(self, path: str, **_kwargs: Any) -> dict[str, Any]:
         store, kind, rest = self.resolve(path)

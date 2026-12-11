@@ -6,7 +6,7 @@ from pathlib import Path
 
 import duckdb
 
-from minibrain.data.duckfs import register
+from minibrain.encryption.duck import register
 from minibrain.tasks.contracts import MAX_LABELS
 from minibrain.tasks.examples import ASSISTANT, Example, Turn, turns_of, well_formed, with_passages
 
