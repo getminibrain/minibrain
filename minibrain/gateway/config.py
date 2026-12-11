@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.engine_certificates import engine_trust
 from minibrain.connections.vault import unseal
-from minibrain.coordinator_link import GATEWAY_KEY_ENV, CoordinatorLink
+from minibrain.coordinator_link import GATEWAY_KEY_ENV, CoordinatorLink, token_refused
 from minibrain.lifecycle import STOPPING
 from minibrain.models.deployments import (
     deployed_base,
@@ -171,6 +171,8 @@ class GatewayConfig:
     engine_tls: dict[str, Any] = field(default_factory=dict)
     upstream: dict[str, Upstream] = field(default_factory=dict)
     telemetry: dict[str, Any] = field(default_factory=dict)
+    limits: dict[str, Any] = field(default_factory=dict)
+    built_at: float = 0.0
 
     def to_json(self) -> str:
         return json.dumps(asdict(self))
@@ -196,6 +198,8 @@ class GatewayConfig:
             engine_tls=dict(data.get("engine_tls", {})),
             upstream={name: Upstream(**found) for name, found in data.get("upstream", {}).items()},
             telemetry=dict(data.get("telemetry", {})),
+            limits=dict(data.get("limits", {})),
+            built_at=float(data.get("built_at") or 0.0),
         )
 
 
@@ -359,6 +363,7 @@ def build_config(session: Session, store: ArtifactStore, settings: Settings, eng
         engine_tls=engine_trust(session, policy).as_dict(),
         upstream=upstream,
         telemetry=shared_values(policy.values, lambda token, context: unseal(settings, token, context)),
+        limits={STALE_HOURS: policy[STALE_POLICY]},
     )
     return replace(config, version=hash_of(config.stable_json()))
 
@@ -432,6 +437,14 @@ def gateway_id(kind: str) -> str:
 
 
 REPORT_SECONDS = 10.0
+STALE_POLICY = "gateway_stale_hours"
+STALE_HOURS = "stale_hours"
+DEFAULT_STALE_HOURS = 24.0
+STALE_TEXT = (
+    "this gateway has not heard from a coordinator for more than {hours} hours, so it answers no call until one "
+    "answers it again"
+)
+REFUSED_TEXT = "a coordinator refused this gateway's token, so it answers no call until one accepts it"
 FIRST_RETRY_SECONDS = 1.0
 MAX_RETRY_SECONDS = 30.0
 CHANGE_POLL_SECONDS = 0.5
@@ -439,6 +452,8 @@ CHANGE_POLL_SECONDS = 0.5
 
 class ConfigSource(Protocol):
     def current(self) -> GatewayConfig: ...
+
+    def serving_problem(self) -> str | None: ...
 
 
 class LocalConfig:
@@ -473,6 +488,9 @@ class LocalConfig:
         if self.max_age <= 0 or time.monotonic() - self.built_at > self.max_age:
             return self.rebuild()
         return self.config
+
+    def serving_problem(self) -> str | None:
+        return None
 
     async def wait_for_change(self, version: str, timeout: float) -> GatewayConfig:
         deadline = time.monotonic() + timeout
@@ -514,12 +532,37 @@ class RemoteConfig:
         self.report = report
         self.link = CoordinatorLink(log, f"at {url}", "--coordinator-url", token=GATEWAY_KEY_ENV)
         self.config = GatewayConfig.from_json(cache.read_text()) if cache.exists() else EMPTY
+        self.clock: Callable[[], float] = time.time
+        self.heard = self.saved_heard()
+        self.refused = False
+
+    def saved_heard(self) -> float:
+        try:
+            return float(self.heard_file().read_text())
+        except (OSError, ValueError):
+            return self.config.built_at
+
+    def heard_file(self) -> Path:
+        return self.cache.with_name(f"{self.cache.name}.heard")
 
     def current(self) -> GatewayConfig:
         return self.config
 
+    def serving_problem(self) -> str | None:
+        if self.refused:
+            return REFUSED_TEXT
+        if self.config.version == EMPTY.version:
+            return None
+        hours = float(self.config.limits.get(STALE_HOURS) or DEFAULT_STALE_HOURS)
+        if self.clock() - self.heard <= hours * 3600:
+            return None
+        return STALE_TEXT.format(hours=f"{hours:g}")
+
     def poll(self, wait: float) -> bool:
         fresh = self.fetch(self.config.version, wait)
+        self.refused = False
+        self.heard = self.clock()
+        place(self.heard_file(), f"{self.heard}")
         if fresh is None or fresh.version == self.config.version:
             return False
         self.config = fresh
@@ -535,6 +578,7 @@ class RemoteConfig:
                 self.report(self.config)
                 delay = FIRST_RETRY_SECONDS
             except Exception as error:
+                self.refused = self.refused or token_refused(error)
                 refused = refusal_of(error)
                 if refused is not None:
                     self.link.tell(

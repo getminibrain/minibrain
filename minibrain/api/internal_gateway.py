@@ -1,4 +1,6 @@
 import hmac
+import time
+from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Any
 
@@ -295,7 +297,8 @@ async def config(request: Request, version: str = "", wait: float = 0.0) -> Resp
     current = await source.wait_for_change(version, max(0.0, min(wait, MAX_WAIT_SECONDS)))
     if current.version == version:
         return Response(status_code=304, headers={"ETag": current.version})
-    return Response(content=current.to_json(), media_type="application/json", headers={"ETag": current.version})
+    sent = replace(current, built_at=time.time())
+    return Response(content=sent.to_json(), media_type="application/json", headers={"ETag": current.version})
 
 
 @router.post("/logs", status_code=204, dependencies=GatewayOnly)

@@ -85,6 +85,21 @@ FIELDS: tuple[Field, ...] = (
         ),
     ),
     Field(
+        "gateway_stale_hours",
+        "Gateway without coordinator",
+        "Standalone gateways stop answering after this long alone.",
+        "int",
+        24,
+        maximum=24 * 30,
+        minimum=1,
+        detail=(
+            "A gateway answers from its saved configuration while no coordinator answers it, so keys deleted or "
+            "models undeployed meanwhile keep working there until this ends; it then answers 503 until a coordinator "
+            "answers again. A coordinator that refuses the gateway's token stops it at once."
+        ),
+        unit="hours",
+    ),
+    Field(
         "reference_models",
         "Reference models",
         "Score, label and route calls with OpenAI, Anthropic or Google.",

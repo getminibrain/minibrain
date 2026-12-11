@@ -109,7 +109,7 @@ coordinator directly. Ports and zones: [Network and ports](../operate/network.md
 | Zones | With `--zone` on workers and gateways, replicas spread across zones and each gateway prefers its own ([Zones](../install/machines.md#zones)). One install serves one region |
 | Files by content | Uploads, dataset versions, adapters, checkpoints, results and logs are stored once under their SHA-256 and never changed. Workers keep local copies and check each file's hash |
 | Jobs in the database | Leases and retries sit in one table, with no message broker, and work on SQLite. A job that loses its lease is stopped, and each attempt writes its own output |
-| Configuration up to a second stale | Gateways never read the database for a request, so a revoked key works for up to a second |
+| Configuration up to a second stale | Gateways never read the database for a request, so while a coordinator answers them a revoked key works for up to a second. A standalone gateway no coordinator answers keeps its saved configuration for at most the **Gateway without coordinator** policy (24 hours by default), then answers 503 |
 | HTTP, not gRPC | Check-ins carry a few requests a second and inference is bound by the GPU; HTTP streaming serves both |
 | One package for every process | One install and one version on every machine, at the cost of a large install |
 

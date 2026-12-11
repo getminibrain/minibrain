@@ -73,6 +73,9 @@ FeedbackSink = Callable[[Submission], int]
 
 def gateway_config(request: Request) -> GatewayConfig:
     source: ConfigSource = request.app.state.gateway_config
+    problem = source.serving_problem()
+    if problem is not None:
+        raise HTTPException(status_code=503, detail=problem)
     return source.current()
 
 

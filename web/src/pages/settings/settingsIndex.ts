@@ -1039,6 +1039,15 @@ export const NETWORK = {
             ["certificate authority", "fingerprint", "ca", "tls", "engines", "expiry"],
         ),
     }),
+    gateways: section("Gateways", {
+        gatewayStaleHours: policy("gateway_stale_hours", [
+            "stale",
+            "offline gateway",
+            "coordinator down",
+            "saved configuration",
+            "revoked keys",
+        ]),
+    }),
     destinations: section("Destinations", {
         list: onSection(
             setting(

@@ -57,6 +57,7 @@ In the order of the Settings sidebar:
 | Network (`network`) | Network | Open: Allowlist and Offline narrow it | Downloads, S3 imports, catalogue updates, connections, HTTPS JSON sources, reference models, usage statistics and **Send feedback** ([What leaves your network](network.md#what-leaves-your-network)) |
 | Allowed hosts (`allowed_hosts`) | Network | Empty | The hosts reached when Network is Allowlist |
 | Engine TLS (`engine_tls`) | Network | On | Gateway calls to engines on other machines ([Engine TLS](network.md#engine-tls)) |
+| Gateway without coordinator (`gateway_stale_hours`) | Network | 24 hours; 1 to 720 | Standalone gateways: past it without hearing from a coordinator, from the time it last answered or the saved configuration's, `/v1` and `/readyz` answer 503 ([How serving works](../reference/how-serving-works.md)) |
 | Master key (`encryption`, `vault_*`, `hsm_*`, `kms_*`) | Encryption | Local key file | Files the coordinator stores ([Encryption at rest](encryption.md), [Key providers](key-providers.md)) |
 | SIEM export (`siem_protocol`, `siem_host`, `siem_port`, `siem_ca_bundle`) | Audit log | Off | [Send events to a SIEM](audit.md#send-events-to-a-siem) |
 | Audit log retention (`audit_retention_days`) | Audit log | 0, keep all | [Retention](audit.md#retention) |

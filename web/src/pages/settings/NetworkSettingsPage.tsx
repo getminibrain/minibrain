@@ -1,4 +1,4 @@
-import { IconWorld, IconWorldUpload } from "@tabler/icons-react";
+import { IconRouter, IconWorld, IconWorldUpload } from "@tabler/icons-react";
 import { Badge, SettingsGroup, SettingsRow, Tooltip, TooltipContent, TooltipTrigger } from "obp-ui";
 import { type InstallInfo, useInstallInfo } from "~/api/installQueries";
 import { CopyButton } from "~/components/CopyButton";
@@ -129,6 +129,14 @@ export function NetworkSettingsPage() {
                     >
                         {network && <EngineCaRow tls={network.engine_tls} />}
                     </PolicySection>
+                )}
+                {policies.data && (
+                    <PolicySection
+                        icon={IconRouter}
+                        section={NETWORK.gateways}
+                        description="How long standalone gateways answer without a coordinator."
+                        byName={byName}
+                    />
                 )}
                 {network && <Destinations network={network} />}
                 <PolicyChangesNote />

@@ -139,7 +139,9 @@ MINIBRAIN_GATEWAY_TOKEN=<token> minibrain gateway --coordinator-url https://mini
 
 - Put a TLS load balancer in front of port 8100, with `/readyz` as its health check. Apps use its address followed by
   `/v1` ([Base URL](../api/overview.md#base-url)).
-- A gateway keeps its last configuration on disk and answers from it while the coordinator restarts. It logs once why
+- A gateway keeps its last configuration on disk and answers from it while the coordinator restarts, for at most the
+  **Gateway without coordinator** policy (24 hours by default); then `/v1` and `/readyz` answer 503 until a
+  coordinator answers again, and at once if a coordinator refuses its token. It logs once why
   it cannot reach the coordinator, such as `connection refused`, or `it answered 401 Unauthorized` for a wrong token.
 - Gateways check each engine's certificate against the coordinator's engine CA, which comes with the configuration.
   Keep gateways and GPU machines on one private network all the same.

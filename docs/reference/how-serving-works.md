@@ -58,7 +58,11 @@ sequenceDiagram
 | Which replica | The gateway's own memory: requests in flight, sticky bindings, health checks every 5 seconds |
 | Request log and the key's last use | Buffered and sent in batches about every 2 seconds |
 
-- Configuration is up to about a second stale: a revoked key stays valid for at most a second.
+- Configuration is up to about a second stale while a coordinator answers the gateway: a revoked key stays valid
+  for at most a second. When none answers, a standalone gateway keeps its saved configuration, revoked keys
+  included, for at most the **Gateway without coordinator** policy, 24 hours by default, and then answers 503
+  until one answers ([Policies](../operate/policies.md#the-policies)). A coordinator that refuses its token
+  stops it at once.
 - Each gateway, the one in `minibrain serve` included, answers at most `MINIBRAIN_GATEWAY_CONCURRENCY` chat and text
   completions at once (64 by default). One more gets a 503 with `Retry-After` at once
   ([Busy and starting models](../api/overview.md#busy-and-starting-models)). The same limit caps the reference-model

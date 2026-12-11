@@ -159,6 +159,9 @@ def create_gateway_app(
         version = request.app.state.gateway_config.current().version
         if version == "empty":
             raise HTTPException(status_code=503, detail="no config yet")
+        problem = request.app.state.gateway_config.serving_problem()
+        if problem is not None:
+            raise HTTPException(status_code=503, detail=problem)
         return {"status": "ready", "config": version}
 
     @app.get(f"{own}/metrics", response_class=PlainTextResponse)
