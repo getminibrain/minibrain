@@ -1,23 +1,37 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, signedInAdmin } from "./admin";
+import { signedInAdmin } from "./admin";
 
 const HOME = { name: "Home", level: 1 } as const;
+const PERSON = { email: "idle-viewer@example.com", password: "a viewer who walks away" };
+const KEEP_ADMIN_MS = 20_000;
 
 test("a page left open reaches the idle timeout, after asking a minute before", async ({
     browser,
     request,
+    baseURL,
 }) => {
     test.setTimeout(300_000);
     const headers = await signedInAdmin(request);
-    const shortened = await request.put("/api/policies/session_idle_minutes", {
-        headers,
-        data: { value: 1 },
-    });
-    expect(shortened.ok(), await shortened.text()).toBeTruthy();
-    const context = await browser.newContext();
+    const keepAdmin = setInterval(() => void request.get("/api/auth/session"), KEEP_ADMIN_MS);
+    const context = await browser.newContext({ baseURL });
     try {
+        const shortened = await request.put("/api/policies/session_idle_minutes", {
+            headers,
+            data: { value: 1 },
+        });
+        expect(shortened.ok(), await shortened.text()).toBeTruthy();
+        const invited = await request.post("/api/accounts", {
+            headers,
+            data: { email: PERSON.email, role: "viewer" },
+        });
+        expect(invited.ok(), await invited.text()).toBeTruthy();
+        const link = new URL((await invited.json()).path, baseURL);
+        const token = new URLSearchParams(link.hash.slice(1)).get("token");
+        const reset = await context.request.post("/api/auth/reset", {
+            data: { token, password: PERSON.password },
+        });
+        expect(reset.ok(), await reset.text()).toBeTruthy();
         const page = await context.newPage();
-        expect((await page.request.post("/api/auth/login", { data: ADMIN })).ok()).toBeTruthy();
         await page.goto("/");
         await expect(page.getByRole("heading", HOME)).toBeVisible();
         const warning = page.getByRole("dialog", { name: "Still there?" });
@@ -30,11 +44,11 @@ test("a page left open reaches the idle timeout, after asking a minute before", 
         ).toBeVisible({ timeout: 180_000 });
     } finally {
         await context.close();
-        const again = await signedInAdmin(request);
         const restored = await request.put("/api/policies/session_idle_minutes", {
-            headers: again,
+            headers,
             data: { value: 480 },
         });
+        clearInterval(keepAdmin);
         expect(restored.ok(), await restored.text()).toBeTruthy();
     }
 });
