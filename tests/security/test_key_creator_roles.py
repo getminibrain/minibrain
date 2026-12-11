@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from minibrain.auth.roles import Role
-from minibrain.registry.models import User
+from minibrain.registry.models import ApiKey, User
 from minibrain.settings import Settings
 from tests.conftest import Harness
 from tests.test_keys import chat, headers, two_models
@@ -54,3 +54,12 @@ def test_a_key_stops_on_v1_when_its_creators_groups_no_longer_give_a_role(proxie
     assert key_id in {grant.key_id for grant in grants.rebuild().keys.values()}
     assert client.get("/api/auth/session", headers=as_person("bea", "bea@example.com", "")).status_code == 200
     assert key_id not in {grant.key_id for grant in grants.rebuild().keys.values()}
+
+
+def test_a_key_from_before_accounts_existed_keeps_answering(harness: Harness, tmp_path: Path) -> None:
+    two_models(harness, tmp_path)
+    key = headers(harness.client.post("/api/keys", json=BASE_KEY).json())
+    with harness.sessions() as session:
+        session.execute(update(ApiKey).values(created_by_id=None))
+        session.commit()
+    assert called(harness, key) == 200

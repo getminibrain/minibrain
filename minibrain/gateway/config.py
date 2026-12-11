@@ -402,7 +402,7 @@ def grants_of_people_with_a_role(session: Session, auth: AuthConfig) -> dict[str
     creators = {key.created_by_id for key in keys if key.created_by_id is not None}
     people = list(session.scalars(select(User).where(User.id.in_(creators)))) if creators else []
     held = {user_id for user_id, role in roles_for(session, people, auth).items() if role is not None}
-    return {key.digest: grant_of(key) for key in keys if key.created_by_id in held}
+    return {key.digest: grant_of(key) for key in keys if key.created_by_id is None or key.created_by_id in held}
 
 
 def worker_zones(session: Session) -> dict[str, str]:
