@@ -41,9 +41,9 @@ In the order of the Settings sidebar:
 | Policy (`name`) | Page | Default | Enforced at |
 |---|---|---|---|
 | Role for new people (`default_role`) | Sign-in | No role | Single sign-on and proxy people with no mapped group ([Roles](accounts.md#roles)) |
-| Sign-in idle timeout (`session_idle_minutes`) | Sign-in | 480 minutes; 0 is off | Every session ([Sessions](accounts.md#sessions)) |
+| Sign-in idle timeout (`session_idle_minutes`) | Sign-in | 480 minutes; 0 is off, at most 129,600 (90 days) | Every session ([Sessions](accounts.md#sessions)) |
 | Session lifetime (`session_hours`) | Sign-in | 168 hours; 1 to 2,160 | Every session |
-| API key expiry (`key_expiry_days`) | Sign-in | 0, never | New keys ([API key expiry](#api-key-expiry)) |
+| API key expiry (`key_expiry_days`) | Sign-in | 0, never; at most 3,650 | New keys ([API key expiry](#api-key-expiry)) |
 | Folder sources (`data_folders`) | Data | Empty: none | Folder sources and Delta Lake tables read only these folders and below ([TLS in DuckDB extensions](network.md#tls-in-duckdb-extensions)) |
 | Model sources (`model_sources`) | Models | Approved publishers | Downloads and retries. **Any model** also allows Add from Hugging Face; **Imports only** allows no download |
 | Allowed licences (`licence_mode`, `licences`) | Models | Only selected licences: those reviewed for commercial use | Downloads, retries, Add from Hugging Face |
