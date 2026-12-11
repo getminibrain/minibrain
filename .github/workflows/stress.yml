@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "The commit, branch or tag whose tests run"
+        description: "The branch, tag or full 40-character commit SHA whose tests run"
         type: string
         default: main
       python:
