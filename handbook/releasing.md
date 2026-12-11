@@ -160,6 +160,9 @@ hand on its published files; the stable version follows once it passes. A fix on
   `git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z`.
 - A tag whose Sign and attest job fails has pushed and tagged its images but has no GitHub Release. Fix the cause,
   delete the tag and push it again: the image tags move to the new digests.
+- A test process that crashes natively (`Fatal Python error: Segmentation fault` in the Tests step) leaves a core
+  file in the Python job. The failed job then runs gdb on it and uploads the native backtrace of every thread as
+  the artifact `crash-backtraces-python-<version>` on the run's summary page, kept 7 days; the core is not uploaded.
 - A version can be released once: GitHub refuses a second release for the same tag, and PyPI never takes the same
   version twice. After a published mistake, release the next patch or `rc`.
 

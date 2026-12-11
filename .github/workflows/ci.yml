@@ -63,9 +63,15 @@ jobs:
         run: uv run python -m scripts.release check
       - name: Pyright
         run: uv run pyright
+      - name: Write core files of crashed test processes into the workspace
+        if: inputs.skip-tests != true
+        run: |
+          mkdir -p "${GITHUB_WORKSPACE}/.cores"
+          echo "${GITHUB_WORKSPACE}/.cores/core.%e.%p" | sudo tee /proc/sys/kernel/core_pattern
       - name: Tests
         if: inputs.skip-tests != true
         run: |
+          ulimit -c unlimited || echo "::warning::core files stay off: the hard limit is $(ulimit -H -c)"
           uv tool install --quiet py-spy==0.4.4
           spy="$(command -v py-spy || echo "$HOME/.local/bin/py-spy")"
           (
@@ -84,7 +90,32 @@ jobs:
           exit "$status"
       - name: Wall-clock tests, alone
         if: inputs.skip-tests != true
-        run: uv run pytest -q -m serial
+        run: |
+          ulimit -c unlimited || echo "::warning::core files stay off: the hard limit is $(ulimit -H -c)"
+          uv run pytest -q -m serial
+      - name: Native backtrace of every crashed test process
+        if: failure() && inputs.skip-tests != true
+        run: |
+          shopt -s nullglob
+          cores=("${GITHUB_WORKSPACE}"/.cores/core.*)
+          if [ "${#cores[@]}" -eq 0 ]; then
+            echo "No test process left a core file"
+            exit 0
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends gdb
+          python="$(uv run python -c 'import os, sys; print(os.path.realpath(sys.executable))')"
+          mkdir -p "${RUNNER_TEMP}/backtraces"
+          for core in "${cores[@]}"; do
+            gdb -batch -ex "thread apply all bt" "$python" "$core" > "${RUNNER_TEMP}/backtraces/$(basename "$core").txt" 2>&1 || true
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() && inputs.skip-tests != true
+        with:
+          name: crash-backtraces-python-${{ matrix.python }}
+          path: ${{ runner.temp }}/backtraces
+          if-no-files-found: ignore
+          retention-days: 7
 
   pii:
     name: Personal data with the real Presidio and spaCy
