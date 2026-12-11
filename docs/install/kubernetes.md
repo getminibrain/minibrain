@@ -75,6 +75,7 @@ The worker shows online in the pool `gpu`. Deploy a model there and call it thro
 | `offline` | `false` | `MINIBRAIN_OFFLINE`, `HF_HUB_OFFLINE` and `HF_DATASETS_OFFLINE` on the coordinator and the workers |
 | `tokens.existingSecret` | empty: the chart makes `minibrain-tokens` | Your own Secret with the keys `gateway-token`, `worker-token` and `metrics-token` |
 | `coordinator.ingress`, `gateway.ingress` | off | Ingresses for the coordinator (path `/`) and the gateways (path `/v1`) |
+| `coordinator.ingress.trustedProxies` | empty | The addresses the ingress controller connects from, as CIDRs: `MINIBRAIN_TRUSTED_PROXIES` on the coordinator ([Ingress and TLS](#ingress-and-tls)) |
 | `metrics` | off | `/metrics`, ServiceMonitors and alert rules ([Metrics and alerts](#metrics-and-alerts)) |
 
 `coordinator`, `gateway` and each pool also take `resources`, `nodeSelector`, `tolerations`, `affinity`,
@@ -167,8 +168,12 @@ two. Name the TLS Secret under `tls` and your controller's settings under `annot
 - Sign-in needs HTTPS ([TLS](../operate/network.md#tls)).
 - Uploads to the coordinator stream up to their own limits, and `/v1` bodies go up to 8 MiB: set the controller's
   body limit to match, and its read timeout above your longest answer.
-- The coordinator sees the controller as the client of every request. Before you set `config.auth.proxy.addresses`,
-  read [Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy).
+- The coordinator sees the controller as the client of every request. Set `coordinator.ingress.trustedProxies` to the
+  addresses the controller's pods connect from, such as the pod network's CIDR, so the sign-in limits count each person
+  and the session cookie knows the page is HTTPS
+  ([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)).
+  `config.auth.proxy.addresses` is only for a proxy that signs people in: read
+  [Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy) first.
 - The chart has no NetworkPolicy. One you add must let gateway pods reach worker pods on 8300 to 8399, gateway and
   worker pods reach the coordinator on 8000, and the coordinator reach gateway pods on 8100
   ([Network and ports](../operate/network.md#trust-zones)).

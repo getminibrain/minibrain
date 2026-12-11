@@ -28,8 +28,10 @@ SECTIONS = (
     "catalogue",
     "connections",
     "telemetry",
+    "server",
 )
 AUTH_KEYS = ("default_role", "roles", "admins", "proxy", "oidc")
+SERVER_KEYS = ("trusted_proxies",)
 LOCKED_BY = {FILE: "set in minibrain.yaml", ENVIRONMENT: "set by the server's environment"}
 MAX_HOURLY_PRICE = 1_000_000
 
@@ -230,7 +232,9 @@ def auth_problems(config: dict[str, Any]) -> list[str]:
     from minibrain.auth.config import AuthConfigError, load_auth
 
     section = raw_section(config, "auth")
-    warnings = unknown_keys("auth", section, AUTH_KEYS)
+    warnings = unknown_keys("auth", section, AUTH_KEYS) + unknown_keys(
+        "server", raw_section(config, "server"), SERVER_KEYS
+    )
     if "default_role" in section:
         try:
             coerce(BY_NAME["default_role"], section["default_role"])

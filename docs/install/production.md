@@ -70,9 +70,12 @@ The coordinator creates and migrates its tables, then listens on `127.0.0.1:8000
 Point the proxy at port 8000 and give people, workers and gateways the `https://` address
 ([TLS](../operate/network.md#tls)).
 
-The coordinator sees the proxy as the client of every request, so the sign-in limit of 30 attempts in 5 minutes per
-address counts everyone together. `auth.proxy.addresses` trusts the proxy's `X-Forwarded-For` and its identity
-headers: read [Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy) first.
+List the address the proxy connects from in `server.trusted_proxies`, or `MINIBRAIN_TRUSTED_PROXIES`. Otherwise the
+coordinator sees the proxy as the client of every request: the sign-in limits count everyone together, and one
+stranger's wrong passwords lock an account for everybody
+([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)). `auth.proxy.addresses` is
+only for a proxy that signs people in
+([Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy)).
 
 ### 3. Create the first admin
 

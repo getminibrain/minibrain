@@ -53,6 +53,9 @@ auth:
     client_secret_file: /run/secrets/oidc
     trust_email: false                # true takes the email without email_verified, as Entra needs
 
+server:
+  trusted_proxies: [10.0.0.9/32]      # TLS proxies whose X-Forwarded-For and -Proto count; never identity headers
+
 logging:
   format: json                        # text or json
 
@@ -171,6 +174,7 @@ what to provide on the new server. Starting on the exported file gives the same 
 | `MINIBRAIN_JOIN_TOKEN` | On a worker, its pool's join token ([Join tokens](machines.md#join-tokens)) |
 | `MINIBRAIN_ADMIN_EMAIL`, `MINIBRAIN_ADMIN_PASSWORD_FILE` | The first admin, created on the first start ([First admin](first-admin.md)) |
 | `MINIBRAIN_OIDC_CLIENT_SECRET` | The single sign-on client secret ([Accounts and sign-in](../operate/accounts.md)) |
+| `MINIBRAIN_TRUSTED_PROXIES` | The TLS proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` count, comma-separated, in place of `server.trusted_proxies` ([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)) |
 | `MINIBRAIN_LOG_FORMAT` | `json` for one JSON object per log line ([Logs](../operate/logs.md)) |
 | `MINIBRAIN_METRICS_TOKEN`, `MINIBRAIN_METRICS_ADDRESSES` | Turn on `/metrics` for Prometheus ([Metrics](../operate/metrics.md)) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME` | Export to your OpenTelemetry collector ([OpenTelemetry](../operate/opentelemetry.md)) |

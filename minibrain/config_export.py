@@ -7,6 +7,7 @@ import yaml
 from sqlalchemy.orm import Session
 
 from minibrain import policy, provision, shared_secrets
+from minibrain.auth.config import TRUSTED_PROXIES_ENV
 from minibrain.connections.spec import S3
 from minibrain.connections.store import config_of, list_connections, reference
 from minibrain.data.limits import load_limits
@@ -49,6 +50,14 @@ def exported_auth(notes: list[str]) -> dict[str, Any]:
         if os.environ.get(OIDC_CREDENTIAL_ENV, "").strip():
             notes.append(f"auth.oidc: set {OIDC_CREDENTIAL_ENV}, or name a file in auth.oidc.client_secret_file")
         section["oidc"] = oidc
+    return section
+
+
+def exported_server() -> dict[str, Any]:
+    section = dict(provision.raw_section(provision.read_file(), "server"))
+    given = os.environ.get(TRUSTED_PROXIES_ENV, "").strip()
+    if given:
+        section["trusted_proxies"] = [item.strip() for item in given.split(",") if item.strip()]
     return section
 
 
@@ -120,6 +129,7 @@ def export(session: Session, settings: Settings) -> tuple[dict[str, Any], list[s
         "auth": exported_auth(notes),
         "logging": {"format": log_format()},
         "metrics": exported_metrics(notes),
+        "server": exported_server(),
         "storage": exported_storage(session, settings, notes),
         "data": asdict(limits) | {"checks_off": list(limits.checks_off)},
         "compute": exported_compute(session),

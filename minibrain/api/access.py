@@ -13,7 +13,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from minibrain.auth.accounts import CSRF_HEADER, SESSION_COOKIE, csrf_matches
 from minibrain.auth.addresses import ip_of
 from minibrain.auth.clients import CLIENT_HEADER
-from minibrain.auth.config import ProxyConfig
+from minibrain.auth.config import AuthConfig
 from minibrain.auth.gate import Identity, RequestFacts, identify
 from minibrain.auth.identity import CURRENT, Person, current_role
 from minibrain.auth.key_access import CURRENT_KEY, KEY_SIGN_IN, bearer_token, current_key
@@ -47,10 +47,10 @@ SECURITY_HEADERS = (
 )
 
 
-def forwarded_client(value: str | None, proxy: ProxyConfig) -> str | None:
+def forwarded_client(value: str | None, auth: AuthConfig) -> str | None:
     hops = [hop.strip() for hop in (value or "").split(",") if hop.strip()]
     for hop in reversed(hops):
-        if not proxy.trusts(hop):
+        if not auth.forwards(hop):
             return hop if ip_of(hop) is not None else None
     return hops[0] if hops else None
 
@@ -81,13 +81,13 @@ class TrustedProxy:
         key = getattr(scope["app"].state, "front_door_key", None) if scope["type"] in ("http", "websocket") else None
         if key:
             scope = through_front_door(scope, key)
-        proxy = scope["app"].state.auth.proxy if scope["type"] in ("http", "websocket") else None
+        auth: AuthConfig | None = scope["app"].state.auth if scope["type"] in ("http", "websocket") else None
         client = scope.get("client")
-        if proxy is not None and client and proxy.trusts(client[0]):
+        if auth is not None and client and auth.forwards(client[0]):
             headers = Headers(scope=scope)
             scope = dict(scope)
-            scope[VIA_PROXY] = True
-            forwarded = forwarded_client(", ".join(headers.getlist("x-forwarded-for")), proxy)
+            scope[VIA_PROXY] = auth.proxy is not None and auth.proxy.trusts(client[0])
+            forwarded = forwarded_client(", ".join(headers.getlist("x-forwarded-for")), auth)
             if forwarded:
                 scope["client"] = (forwarded, 0)
             scheme = headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()

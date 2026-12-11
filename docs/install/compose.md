@@ -63,6 +63,7 @@ MINIBRAIN_DATABASE_URL=postgresql+psycopg://minibrain:password@db.internal/minib
 | `MINIBRAIN_IMAGE` | `ghcr.io/getminibrain/minibrain:cuda` | The image; a version tag pins a release |
 | `MINIBRAIN_MODELS_DIR` | `./models` | The host folder mounted at `/models` |
 | `MINIBRAIN_DATABASE_URL` | empty: SQLite on the volume | Metadata in Postgres |
+| `MINIBRAIN_TRUSTED_PROXIES` | empty | The address your TLS proxy connects from, as the container sees it, such as the compose network's gateway `172.18.0.1` for a proxy on the host ([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)) |
 | `MINIBRAIN_OFFLINE`, `HF_HUB_OFFLINE` | `0` | `1` turns off outbound calls ([Air-gapped installs](air-gapped.md)) |
 
 The file passes only these into the container. Add any other variable from [Configuration](configuration.md) under
@@ -126,6 +127,7 @@ restarts and asks again with a new code.
 | `MINIBRAIN_JOIN_TOKEN` | empty: wait for approval | The pool's join token |
 | `MINIBRAIN_MODELS_DIR` | `./models` | The host folder mounted read-only at `/models` in the coordinator |
 | `MINIBRAIN_METRICS_TOKEN` | empty: off | Turns on `/metrics` on the coordinator and the gateway; 16 characters or more ([Metrics](../operate/metrics.md)) |
+| `MINIBRAIN_TRUSTED_PROXIES` | empty | On the coordinator, the address your TLS proxy connects from, as the container sees it ([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)) |
 | `MINIBRAIN_OFFLINE`, `HF_HUB_OFFLINE` | `0` | `1` turns off outbound calls on the coordinator and the worker ([Air-gapped installs](air-gapped.md)) |
 | `COMPOSE_PROFILES` | empty | `postgres` starts Postgres as well |
 | `POSTGRES_PASSWORD`, `MINIBRAIN_DATABASE_URL` | empty | Postgres's password and the coordinator's database ([Keep metadata in Postgres](#keep-metadata-in-postgres)) |

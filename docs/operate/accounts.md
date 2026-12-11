@@ -123,7 +123,7 @@ Access groups decide which documents in a model's index a person reads
 | Storage | PBKDF2-HMAC-SHA256, 600,000 iterations, random 16-byte salt. An unknown account costs the same time as a wrong password. A password kept with weaker settings is hashed again with these at its next sign-in |
 | Rate limit | One client address gets 30 sign-in attempts in 5 minutes, then 429 until the oldest ages out. Failed single sign-ons count too |
 | Lockout | 10 wrong passwords for one account from one address within 15 minutes lock that account from that address for 15 minutes. Guessing from one place cannot lock an Admin out everywhere. A new password clears the lockouts |
-| Client address | The connecting peer, or what a [trusted proxy](#sign-in-through-a-reverse-proxy) forwards |
+| Client address | The connecting peer, or what a proxy listed in `server.trusted_proxies` or `auth.proxy.addresses` forwards ([Client addresses behind a proxy](#client-addresses-behind-a-proxy)) |
 
 ## Sessions
 
@@ -132,7 +132,7 @@ Access groups decide which documents in a model's index a person reads
 | Token | Signing in sets a random 256-bit token in an HttpOnly, SameSite=Lax cookie. The database keeps only its SHA-256 |
 | Timeouts | **Sign-in idle timeout**: 480 minutes by default; 0 turns it off. **Session lifetime**: 168 hours by default, 1 to 2,160. Both are under **Settings › Sign-in › Roles and sessions** |
 | End | Signing out, a new password and turning an account off end its sessions at once |
-| Secure flag | Set when the request is HTTPS, a trusted proxy says it was (`X-Forwarded-Proto`), or the page's origin is HTTPS. Plain HTTP on `localhost`, `127.0.0.1` or `::1` gets no Secure flag. Plain HTTP on any other address does, so the browser keeps no session and the sign-in page says to use TLS or localhost |
+| Secure flag | Set when the request is HTTPS, a listed proxy says it was (`X-Forwarded-Proto`), or the page's origin is HTTPS. Plain HTTP on `localhost`, `127.0.0.1` or `::1` gets no Secure flag. Plain HTTP on any other address does, so the browser keeps no session and the sign-in page says to use TLS or localhost |
 | CSRF | Every state-changing `/api` call carries `X-CSRF-Token`, an HMAC-SHA256 of the session under a per-install key. The UI adds it |
 
 ## Your account
@@ -259,6 +259,29 @@ minibrain speaks OpenID Connect only. Broker a SAML provider through Keycloak, w
    `email`, `firstName` and `lastName`, and one **Advanced Attribute to Group** per group you map.
 3. The Group Membership mapper from [Keycloak](#keycloak) puts those groups in the token.
 
+## Client addresses behind a proxy
+
+Behind a TLS proxy, load balancer or ingress, minibrain sees the proxy as the client of every request. The sign-in
+limits then count everyone together: one stranger's wrong passwords lock an account for everybody. List the addresses
+the proxy connects from, and minibrain takes each person's address from its `X-Forwarded-For` and the scheme from its
+`X-Forwarded-Proto`:
+
+```yaml title="minibrain.yaml"
+server:
+  trusted_proxies: [10.0.0.9/32]
+```
+
+- `MINIBRAIN_TRUSTED_PROXIES`, comma-separated, does the same and wins over the file. An entry that is not an address
+  or network stops the start with the reason.
+- Identity headers from these addresses are ignored: only `auth.proxy.addresses` signs people in.
+- The proxy appends the address that reached it to `X-Forwarded-For`, as nginx, Caddy, Traefik, HAProxy and cloud load
+  balancers do. minibrain reads the header from the right, past every listed proxy, so a value a client sends is not
+  taken as its address.
+- `minibrain serve` passes on the address that connected: a proxy on the same machine connects from `127.0.0.1`, and
+  listing `127.0.0.1/32` lets any process on that machine name an address too.
+- The address shows in your sessions and in the audit log, and the scheme decides the session cookie's Secure flag,
+  also behind a proxy that rewrites `Host` to `localhost`.
+
 ## Sign in through a reverse proxy
 
 ```yaml title="minibrain.yaml"
@@ -271,7 +294,10 @@ auth:
   `X-Forwarded-Preferred-Username` (the name shown). `user_header`, `email_header`, `groups_header` and `name_header`
   rename them.
 - The headers count only from the addresses or networks in `addresses`, which cannot be empty, and are ignored from
-  anywhere else. So do `X-Forwarded-For` and `X-Forwarded-Proto`.
+  anywhere else. So do `X-Forwarded-For` and `X-Forwarded-Proto`, which also count from `server.trusted_proxies`.
+- A proxy listed here removes the identity headers a client sends before it adds its own, as oauth2-proxy does. A
+  proxy that only adds TLS goes in `server.trusted_proxies` instead: listed here, it would pass a client's own
+  `X-Forwarded-User` on, and that client would sign in as anyone.
 - List the address minibrain sees the proxy connect from; the access log shows it.
 - People sign out at the proxy, such as oauth2-proxy's `/oauth2/sign_out`; minibrain shows no **Sign out** for them.
 

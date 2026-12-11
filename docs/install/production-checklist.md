@@ -26,6 +26,8 @@ to build the layout are in [Deploy in production](production.md); this page chec
 
 - [ ] TLS in front of the coordinator and the gateways; workers given the coordinator's `https://` address
   ([TLS](../operate/network.md#tls)).
+- [ ] The TLS proxy's address in `server.trusted_proxies`, so the sign-in limits count each person
+  ([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)).
 - [ ] Only the ports each zone needs are open, and nothing else reaches the GPU machines ([Trust
   zones](../operate/network.md#trust-zones)).
 - [ ] The proxy in front of gateways and coordinators caps request bodies too: 8 MiB for `/v1`, 16 MiB for

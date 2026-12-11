@@ -66,6 +66,10 @@
     secretKeyRef:
       name: {{ include "minibrain.tokensSecret" . }}
       key: worker-token
+{{- with .Values.coordinator.ingress.trustedProxies }}
+- name: MINIBRAIN_TRUSTED_PROXIES
+  value: {{ join "," . | quote }}
+{{- end }}
 {{- if include "minibrain.hasDatabase" . }}
 - name: MINIBRAIN_DATABASE_URL
   valueFrom:

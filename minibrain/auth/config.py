@@ -15,6 +15,8 @@ EMAIL_HEADER = "x-forwarded-email"
 GROUPS_HEADER = "x-forwarded-groups"
 NAME_HEADER = "x-forwarded-preferred-username"
 OIDC_CREDENTIAL_ENV = "MINIBRAIN_OIDC_CLIENT_SECRET"
+TRUSTED_PROXIES_ENV = "MINIBRAIN_TRUSTED_PROXIES"
+TRUSTED_PROXIES = "server.trusted_proxies"
 
 
 class AuthConfigError(Exception):
@@ -53,10 +55,16 @@ class AuthConfig:
     proxy: ProxyConfig | None = None
     oidc: OidcConfig | None = None
     admins: frozenset[str] = frozenset()
+    forwarders: tuple[Network, ...] = ()
 
     @property
     def external(self) -> bool:
         return self.proxy is not None or self.oidc is not None
+
+    def forwards(self, address: str | None) -> bool:
+        found = ip_of(address)
+        networks = (*self.forwarders, *(self.proxy.networks if self.proxy is not None else ()))
+        return found is not None and any(found in network for network in networks)
 
     def lists_admin(self, email: str | None, subject: str) -> bool:
         return bool(self.admins) and ((email or "").strip().lower() in self.admins or subject.lower() in self.admins)
@@ -66,15 +74,30 @@ class AuthConfig:
         return highest(role for group, role in self.roles.items() if group in wanted)
 
 
-def networks_of(values: Any) -> tuple[Network, ...]:
+def networks_of(values: Any, label: str = "auth.proxy.addresses") -> tuple[Network, ...]:
     items = values if isinstance(values, list) else [values] if values else []
     found: list[Network] = []
     for item in items:
         try:
             found.append(ipaddress.ip_network(str(item).strip(), strict=False))
         except ValueError as error:
-            raise AuthConfigError(f"auth.proxy.addresses: {item} is not an address or network") from error
+            raise AuthConfigError(f"{label}: {item} is not an address or network") from error
     return tuple(found)
+
+
+def listed(value: str | list[Any]) -> list[str]:
+    items = value.split(",") if isinstance(value, str) else value
+    return [str(item).strip() for item in items if str(item).strip()]
+
+
+def forwarders_of(section: dict[str, Any]) -> tuple[Network, ...]:
+    given = os.environ.get(TRUSTED_PROXIES_ENV, "").strip()
+    if given:
+        return networks_of(listed(given), TRUSTED_PROXIES_ENV)
+    found = section.get("trusted_proxies")
+    if found is not None and not isinstance(found, list | str):
+        raise AuthConfigError(f"{TRUSTED_PROXIES} is a list of addresses or networks, such as [10.0.0.5/32]")
+    return networks_of(listed(found or []), TRUSTED_PROXIES)
 
 
 def header_of(section: dict[str, Any], key: str, default: str) -> str:
@@ -184,4 +207,5 @@ def load_auth() -> AuthConfig:
         proxy=proxy_of(section.get("proxy")),
         oidc=oidc_of(section.get("oidc")),
         admins=admins_of(section.get("admins")),
+        forwarders=forwarders_of(config_section("server")),
     )
