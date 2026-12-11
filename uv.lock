@@ -1347,7 +1347,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "datasets" },
     { name = "duckdb", specifier = ">=2.0.0" },
-    { name = "fastapi" },
+    { name = "fastapi", specifier = ">=0.133.1" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "httpx2", specifier = ">=2.16.0" },
     { name = "llama-cpp-python", marker = "extra == 'llamacpp'", specifier = ">=0.3.36" },
