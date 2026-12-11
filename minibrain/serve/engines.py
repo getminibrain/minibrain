@@ -8,6 +8,7 @@ from contextlib import ExitStack
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -18,7 +19,7 @@ from minibrain.models.hardware import LOCAL_POOL
 from minibrain.releases import refusal
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, OutputFormatError
 from minibrain.serve.sampling import UnsupportedParameterError
-from minibrain.serve.tls import EngineTrust, TrustedClient, address_problem, untrusted_reason
+from minibrain.serve.tls import EngineTrust, Identities, TrustedClient, address_problem, untrusted_reason
 from minibrain.telemetry.trace import forwarded
 from minibrain.worker import HttpClient
 
@@ -37,6 +38,7 @@ IDLE_SECONDS = 900.0
 KEEP_EVERY = 60.0
 PROBE_SECONDS = 5.0
 FAILED_STATUS = 500
+DEFAULT_PORTS = {"https": 443, "http": 80}
 
 log = logging.getLogger("minibrain.engines")
 
@@ -51,6 +53,11 @@ Engines = Callable[[], dict[str, list[dict[str, str]]]]
 Placements = Callable[[], dict[str, dict[str, int]]]
 Trust = Callable[[], dict[str, Any]]
 DRAIN_TIMEOUT = httpx.Timeout(10.0, connect=3.0)
+
+
+def origin(url: str) -> tuple[str, int]:
+    parts = urlsplit(url)
+    return parts.hostname or "", parts.port or DEFAULT_PORTS.get(parts.scheme, 80)
 
 
 def pool_of(entry: dict[str, str]) -> str:
@@ -194,7 +201,15 @@ class EngineBackend:
     def client(self, kind: TrustedClient, current: HttpClient, pool: str) -> HttpClient:
         if current is not kind.client:
             return current
-        return kind.for_pool(self.trust, pool, pool == LOCAL_POOL)
+        return kind.for_pool(self.trust, pool, pool == LOCAL_POOL, self.identities(pool))
+
+    def identities(self, pool: str) -> Identities:
+        def at(host: str, port: int) -> frozenset[str]:
+            entries = [entry for found in self.reachable().values() for entry in found if in_pool(entry, pool)]
+            here = [entry for entry in entries if origin(entry["url"]) == (host, port)]
+            return frozenset(entry["id"] for entry in here if entry.get("id"))
+
+        return at
 
     def refresh(self) -> EngineTrust:
         trust = EngineTrust.from_dict(self.trust_source())

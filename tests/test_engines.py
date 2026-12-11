@@ -192,7 +192,7 @@ def test_registered_engines_join_the_config(harness: Harness, hub: Path) -> None
     harness.client.post("/internal/gateway/engines", json=body, headers=harness.gateway_headers)
     config = harness.app.state.gateway_config.rebuild()
     assert config.engines["tiny"] == [
-        {"url": "http://gpu-09:8200", "engine": "sglang", "pool": "rack", "state": "ready"}
+        {"id": "e-9", "url": "http://gpu-09:8200", "engine": "sglang", "pool": "rack", "state": "ready"}
     ]
 
 

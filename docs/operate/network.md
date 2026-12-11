@@ -73,11 +73,13 @@ The coordinator is a small certificate authority for engines. There are no certi
 2. Each engine makes its own P-256 key at start. The key stays in the engine's memory and is never written to disk
    unencrypted. The engine sends a signing request through its worker, with its `--advertise` address.
 3. The coordinator checks the engine's token, as for every engine call, and issues a certificate for that one address,
-   valid for 90 days, signed with SHA-256. The engine serves HTTPS on it.
+   naming the engine's pool and the engine, valid for 90 days, signed with SHA-256. An engine asks only under its own
+   ID: the ID of another pool's engine answers 403. The engine serves HTTPS on it.
 4. Gateways get the CA certificate and the revocation list with their configuration. They check that the engine's
    certificate chains to the CA, names the address they connect to, has not expired and is not revoked, over TLS 1.2
-   or later. A gateway that cannot check an engine sends it nothing and says why: "the engine for qwen3-8b in pool
-   gpu-a10 failed this gateway's TLS check (https://gpu-01:8300: certificate revoked)".
+   or later, and, before they send anything, that it was issued to the pool and the engine they mean to reach. A
+   gateway that cannot check an engine sends it nothing and logs why: "the engine for qwen3-8b in pool gpu-a10 failed
+   this gateway's TLS check (https://gpu-01:8300: its certificate was issued to pool lab, not gpu-a10)".
 5. An engine renews its certificate 30 days before it expires, while it serves.
 
 | When | Certificates |
@@ -87,11 +89,10 @@ The coordinator is a small certificate authority for engines. There are no certi
 | An Admin rotates a pool's join token | Every certificate issued through the old token is revoked at once |
 
 - Gateways pick up a revocation with their next configuration, within a few seconds.
-- An address serves one pool at a time. While an engine of one pool is live at an address, a certificate for it to a
-  machine of another pool is refused (409), so one pool cannot pose as another's engine. The refused engine says why
-  on its model and asks again every minute.
-- Issuing, refusing and revoking are audited (`engine_certificate.*`). **Settings › Network** shows whether engine TLS
-  is on, the CA's SHA-256 fingerprint and how many certificates are live.
+- A certificate serves only the pool and the engine it names: gateways refuse it for any other, so one pool's machine
+  cannot pose as another pool's engine, even at the same address. Each pool gets its own certificate for an address.
+- Issuing and revoking are audited (`engine_certificate.*`). **Settings › Network** shows whether engine TLS is on,
+  the CA's SHA-256 fingerprint and how many certificates are live.
 - TLS runs in the engine's own process. SGLang and vLLM run behind it as children listening on `127.0.0.1`; MLX,
   `transformers` and llama.cpp run inside it.
 - Engines that listen on localhost, such as those on the coordinator's machine, use plain HTTP.

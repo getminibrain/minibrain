@@ -397,7 +397,8 @@ def registered_replicas(session: Session, problems: Container[str]) -> Replicas:
     zones = worker_zones(session)
     for replica in live_engines(session):
         if replica.base_model not in problems:
-            entry = {"url": replica.url, "engine": replica.engine, "pool": replica.pool, "state": replica.state}
+            entry = {"id": replica.id, "url": replica.url, "engine": replica.engine, "pool": replica.pool}
+            entry |= {"state": replica.state}
             zone = zones.get(replica.node_id)
             found.setdefault(replica.base_model, []).append(entry | ({"zone": zone} if zone else {}))
     return found

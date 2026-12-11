@@ -11,10 +11,8 @@ from sqlalchemy import ColumnElement, and_, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from minibrain import shared_secrets
-from minibrain.auth.join_tokens import refuse
 from minibrain.policy import Policy
-from minibrain.registry.compute import ENGINE_FRESH, STOPPED
-from minibrain.registry.models import SYSTEM_ACTOR, AuditEvent, EngineCertificate, EngineReplica, now
+from minibrain.registry.models import SYSTEM_ACTOR, AuditEvent, EngineCertificate, now
 from minibrain.registry.settings_store import read, write
 from minibrain.serve.tls import EngineTrust, fingerprint, general_name, host_of, secure, stays_plain
 from minibrain.settings import Settings
@@ -26,10 +24,8 @@ LIFETIME = timedelta(days=90)
 AUTHORITY_LIFETIME = timedelta(days=3650)
 BACKDATE = timedelta(minutes=5)
 KEPT_AFTER_EXPIRY = timedelta(days=30)
-STARTING = timedelta(minutes=5)
 GATEWAY_SOURCE = "gateway token"
 ISSUED = "engine_certificate.issue"
-REFUSED = "engine_certificate.refused"
 REVOKED_ACTION = "engine_certificate.revoke"
 CREATED = "engine_certificate.authority"
 MACHINE_REMOVED = "machine removed"
@@ -41,10 +37,6 @@ NAME_LIMIT = 64
 
 class CertificateProblem(Exception):
     status = 422
-
-
-class NameTakenError(CertificateProblem):
-    status = 409
 
 
 @dataclass(frozen=True)
@@ -180,41 +172,22 @@ def requested_key(csr: str) -> ec.EllipticCurvePublicKey:
     return key
 
 
-def holder(session: Session, name: str, pool: str) -> EngineCertificate | None:
-    moment = now()
-    serving = select(EngineReplica.id).where(
-        EngineReplica.id == EngineCertificate.engine_id,
-        EngineReplica.state != STOPPED,
-        EngineReplica.seen_at >= moment - ENGINE_FRESH,
-    )
-    live = select(EngineCertificate).where(
-        EngineCertificate.name == name,
-        EngineCertificate.pool != pool,
-        EngineCertificate.revoked_at.is_(None),
-        EngineCertificate.expires_at > moment,
-        or_(serving.exists(), EngineCertificate.issued_at >= moment - STARTING),
-    )
-    return session.scalar(live.order_by(EngineCertificate.id).limit(1))
-
-
-def taken_text(name: str, held: EngineCertificate) -> str:
-    return (
-        f"the coordinator certified {name} for a live engine on {held.host} in pool {held.pool}, and an "
-        f"address serves one pool "
-        "at a time; stop that engine or advertise another address for this machine"
-    )
-
-
 def leaf(
-    authority: Authority, key: ec.EllipticCurvePublicKey, name: str, pool: str, moment: datetime
+    authority: Authority,
+    key: ec.EllipticCurvePublicKey,
+    name: str,
+    pool: str,
+    moment: datetime,
+    engine_id: str | None = None,
 ) -> x509.Certificate:
-    subject = x509.Name(
-        [
-            x509.NameAttribute(NameOID.ORGANIZATION_NAME, ORGANISATION),
-            x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, pool[:NAME_LIMIT]),
-            x509.NameAttribute(NameOID.COMMON_NAME, name[:NAME_LIMIT]),
-        ]
-    )
+    attributes = [
+        x509.NameAttribute(NameOID.ORGANIZATION_NAME, ORGANISATION),
+        x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, pool[:NAME_LIMIT]),
+        x509.NameAttribute(NameOID.COMMON_NAME, name[:NAME_LIMIT]),
+    ]
+    if engine_id:
+        attributes.append(x509.NameAttribute(NameOID.USER_ID, engine_id[:NAME_LIMIT]))
+    subject = x509.Name(attributes)
     expires = min(moment + LIFETIME, authority.certificate.not_valid_after_utc)
     return (
         x509.CertificateBuilder()
@@ -241,16 +214,10 @@ def forget_expired(session: Session) -> None:
 def issue(session: Session, settings: Settings, asked: CertificateAsk, source: str, address: str | None) -> str:
     name = certified_name(asked.url)
     key = requested_key(asked.csr)
-    held = holder(session, name, asked.pool)
-    if held is not None:
-        problem = taken_text(name, held)
-        detail = {"pool": asked.pool, "host": asked.host, "reason": problem, "address": address}
-        refuse(session, name, detail, action=REFUSED)
-        raise NameTakenError(problem)
     forget_expired(session)
     made = authority(session, settings)
     moment = now()
-    certificate = leaf(made, key, name, asked.pool, moment)
+    certificate = leaf(made, key, name, asked.pool, moment, asked.engine_id)
     row = EngineCertificate(
         serial=format(certificate.serial_number, "x"),
         fingerprint=fingerprint(certificate),

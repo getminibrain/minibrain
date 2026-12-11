@@ -219,6 +219,7 @@ def engine_certificate(
     address = address_of(request)
     if caller is not None:
         admit(session, caller, body.pool, body.host, ENGINE, address)
+        own_engine(session, caller, body.id, address)
     if not load_policy(session)["engine_tls"]:
         session.commit()
         return CertificateIssued(certificate=None)

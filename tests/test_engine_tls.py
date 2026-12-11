@@ -13,7 +13,7 @@ import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.x509.oid import ExtendedKeyUsageOID
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -233,25 +233,24 @@ def test_coordinator_certifies_only_what_an_engine_may_claim(harness: Harness) -
     )
 
 
-def test_a_live_engine_keeps_its_address_from_other_pools(harness: Harness) -> None:
+def test_each_pool_gets_its_own_certificate_naming_its_pool_and_engine(harness: Harness) -> None:
     place_trial(harness, QWEN3_0_6B.key, POOL)
     rack = engine_token(harness)
     lab = engine_token(harness, RACK_WORKER | {"id": "w-lab", "host": "gpu-02", "pool": "lab"})
-    assert asked(harness, rack, f"https://{NAME}:1").status_code == 200
-    taken = asked(harness, lab, f"https://{NAME}:3", pool="lab", host="gpu-02")
-    assert taken.status_code == 409
-    assert taken.json()["detail"] == (
-        f"the coordinator certified {NAME} for a live engine on gpu-01 in pool rack, and an address serves one "
-        f"pool at a time; "
-        "stop that engine or advertise another address for this machine"
-    )
-    assert actions(harness, "engine_certificate.refused")[0].detail["pool"] == "lab"
-    assert asked(harness, rack, f"https://{NAME}:2", host="gpu-03").status_code == 200
     announce_engine(harness, rack, "ready")
-    age_certificates(harness)
-    assert asked(harness, lab, f"https://{NAME}:3", pool="lab", host="gpu-02").status_code == 409
-    announce_engine(harness, rack, "stopped")
-    assert asked(harness, lab, f"https://{NAME}:3", pool="lab", host="gpu-02").status_code == 200
+    issued = asked(harness, rack, f"https://{NAME}:1")
+    assert issued.status_code == 200
+    for_lab = asked(harness, lab, f"https://{NAME}:3", pool="lab", host="gpu-02")
+    assert for_lab.status_code == 200
+    subjects = [
+        x509.load_pem_x509_certificate(found.json()["certificate"].encode()).subject for found in (issued, for_lab)
+    ]
+    pools = [subject.get_attributes_for_oid(NameOID.ORGANIZATIONAL_UNIT_NAME)[0].value for subject in subjects]
+    engines = [subject.get_attributes_for_oid(NameOID.USER_ID)[0].value for subject in subjects]
+    assert pools == [POOL, "lab"] and engines == [f"e-{POOL}-{RACK.host}", "e-lab-gpu-02"]
+    posing = ask_body(f"https://{NAME}:3", pool="lab", host="gpu-02") | {"id": f"e-{POOL}-{RACK.host}"}
+    refused = harness.client.post(CERTIFICATES, json=posing, headers=bearer(lab))
+    assert refused.status_code == 403
 
 
 @pytest.mark.usefixtures("names")

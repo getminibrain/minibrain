@@ -5,7 +5,7 @@ import secrets
 import ssl
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -18,8 +18,9 @@ import uvicorn
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 
-from minibrain.pinned_http import PinnedBackend
+from minibrain.pinned_http import PinnedBackend, SocketOption
 from minibrain.releases import refusal
 
 HTTPS = "https"
@@ -241,6 +242,79 @@ class EngineTrust:
         return context
 
 
+Identities = Callable[[str, int], frozenset[str]]
+
+
+class IdentityRefused(httpcore.ConnectError):
+    pass
+
+
+def subject_values(certificate: x509.Certificate, oid: x509.ObjectIdentifier) -> set[str]:
+    return {str(attribute.value) for attribute in certificate.subject.get_attributes_for_oid(oid)}
+
+
+def identity_problem(peer: bytes | None, pool: str, engines: frozenset[str]) -> str | None:
+    if not peer:
+        return "the engine presented no certificate"
+    certificate = x509.load_der_x509_certificate(peer)
+    pools = subject_values(certificate, NameOID.ORGANIZATIONAL_UNIT_NAME)
+    if pools != {pool}:
+        return f"its certificate was issued to pool {', '.join(sorted(pools)) or 'none'}, not {pool}"
+    named = subject_values(certificate, NameOID.USER_ID)
+    if named and engines and not named & engines:
+        return "its certificate was issued to another engine of this pool"
+    return None
+
+
+class IdentityStream(httpcore.NetworkStream):
+    def __init__(self, stream: httpcore.NetworkStream, pool: str, engines: frozenset[str]) -> None:
+        self.stream = stream
+        self.pool = pool
+        self.engines = engines
+
+    def read(self, max_bytes: int, timeout: float | None = None) -> bytes:
+        return self.stream.read(max_bytes, timeout)
+
+    def write(self, buffer: bytes, timeout: float | None = None) -> None:
+        self.stream.write(buffer, timeout)
+
+    def close(self) -> None:
+        self.stream.close()
+
+    def start_tls(
+        self, ssl_context: ssl.SSLContext, server_hostname: str | None = None, timeout: float | None = None
+    ) -> httpcore.NetworkStream:
+        secured = self.stream.start_tls(ssl_context, server_hostname, timeout)
+        found = secured.get_extra_info("ssl_object")
+        peer = found.getpeercert(True) if found is not None else None
+        problem = identity_problem(peer, self.pool, self.engines)
+        if problem is not None:
+            secured.close()
+            raise IdentityRefused(problem)
+        return secured
+
+    def get_extra_info(self, info: str) -> Any:
+        return self.stream.get_extra_info(info)
+
+
+class IdentityBackend(PinnedBackend):
+    def __init__(self, pool: str, identities: Identities) -> None:
+        super().__init__()
+        self.pool = pool
+        self.identities = identities
+
+    def connect_tcp(
+        self,
+        host: str,
+        port: int,
+        timeout: float | None = None,
+        local_address: str | None = None,
+        socket_options: Iterable[SocketOption] | None = None,
+    ) -> httpcore.NetworkStream:
+        stream = super().connect_tcp(host, port, timeout, local_address, socket_options)
+        return IdentityStream(stream, self.pool, self.identities(host, port))
+
+
 class EngineTransport(httpx.HTTPTransport):
     def __init__(self, context: ssl.SSLContext, network: httpcore.NetworkBackend) -> None:
         super().__init__(trust_env=False)
@@ -267,12 +341,12 @@ class TrustedClient:
             self.remote = {}
         return self.client
 
-    def for_pool(self, trust: EngineTrust, pool: str, local: bool) -> httpx.Client:
+    def for_pool(self, trust: EngineTrust, pool: str, local: bool, identities: Identities) -> httpx.Client:
         found = self.follow(trust)
         if local:
             return found
         if pool not in self.remote:
-            transport = EngineTransport(trust.context(), PinnedBackend())
+            transport = EngineTransport(trust.context(), IdentityBackend(pool, identities))
             self.remote[pool] = httpx.Client(timeout=self.timeout, transport=transport, trust_env=False)
         return self.remote[pool]
 
@@ -283,6 +357,8 @@ def untrusted_reason(error: BaseException) -> str | None:
     while found is not None and id(found) not in seen:
         if isinstance(found, ssl.SSLCertVerificationError):
             return str(found.verify_message or found.reason or found)
+        if isinstance(found, IdentityRefused):
+            return str(found)
         seen.add(id(found))
         found = found.__cause__ or found.__context__
     return None
