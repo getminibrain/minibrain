@@ -74,10 +74,16 @@ export type ImportCheck = Schemas["ImportCheck"];
 export type TrainFitInfo = Schemas["TrainFitInfo"];
 
 const CSRF_HEADER = "X-CSRF-Token";
+const BACKGROUND_HEADER = "X-Minibrain-Background";
+const ACTIVE_FOR_MS = 60_000;
+const INPUT_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const signedOutListeners = new Set<() => void>();
+const idleListeners = new Set<() => void>();
 let csrfToken: string | null = null;
+let lastInput = Date.now();
+let idleEnd: number | null = null;
 
 export function setCsrfToken(token: string | null): void {
     csrfToken = token;
@@ -88,9 +94,42 @@ export function onSignedOut(listener: () => void): () => void {
     return () => signedOutListeners.delete(listener);
 }
 
+export function markActivity(): void {
+    lastInput = Date.now();
+}
+
+export function lastActivity(): number {
+    return lastInput;
+}
+
+export function idleEndsAt(): number | null {
+    return idleEnd;
+}
+
+export function onIdleEnd(listener: () => void): () => void {
+    idleListeners.add(listener);
+    return () => idleListeners.delete(listener);
+}
+
+function setIdleEnd(next: number | null): void {
+    idleEnd = next;
+    for (const listener of idleListeners) {
+        listener();
+    }
+}
+
+if (typeof window !== "undefined") {
+    for (const name of INPUT_EVENTS) {
+        window.addEventListener(name, markActivity, { capture: true, passive: true });
+    }
+}
+
 function guarded(method: string, headers: Headers): Headers {
     if (csrfToken && !SAFE_METHODS.has(method.toUpperCase())) {
         headers.set(CSRF_HEADER, csrfToken);
+    }
+    if (Date.now() - lastInput > ACTIVE_FOR_MS) {
+        headers.set(BACKGROUND_HEADER, "1");
     }
     return headers;
 }
@@ -107,7 +146,7 @@ function reasonText(header: string): string | null {
     if (kind === "idle" && count > 0) {
         return count % 60 === 0
             ? `You were signed out after ${count / 60} ${count === 60 ? "hour" : "hours"} without activity.`
-            : `You were signed out after ${count} minutes without activity.`;
+            : `You were signed out after ${count} ${count === 1 ? "minute" : "minutes"} without activity.`;
     }
     if (kind === "expired" && count > 0) {
         return count % 24 === 0
@@ -127,10 +166,15 @@ export function clearSignOutReason(): void {
 
 function noticeSignedOut(response: Response): Response {
     const ended = response.headers.get("x-signed-out");
+    const left = Number(response.headers.get("x-signed-out-in") ?? Number.NaN);
+    if (Number.isFinite(left)) {
+        setIdleEnd(Date.now() + left * 1000);
+    }
     if (ended) {
         signedOutReason = reasonText(ended) ?? signedOutReason;
     }
     if (response.status === 401 || ended) {
+        setIdleEnd(null);
         for (const listener of signedOutListeners) {
             listener();
         }
@@ -142,6 +186,15 @@ export async function apiFetch(url: string, init: RequestInit = {}): Promise<Res
     const method = init.method ?? "GET";
     const headers = guarded(method, new Headers(init.headers));
     return noticeSignedOut(await settled(fetch(url, { ...init, headers })));
+}
+
+export async function stayActive(): Promise<void> {
+    markActivity();
+    await apiFetch("/api/auth/session");
+}
+
+export async function checkSignedIn(): Promise<void> {
+    await apiFetch("/api/auth/session");
 }
 
 export const api = createClient<paths>();

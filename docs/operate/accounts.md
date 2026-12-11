@@ -133,6 +133,7 @@ Access groups decide which documents in a model's index a person reads
 |---|---|
 | Token | Signing in sets a random 256-bit token in an HttpOnly, SameSite=Lax cookie. The database keeps only its SHA-256 |
 | Timeouts | **Sign-in idle timeout**: 480 minutes by default; 0 turns it off. **Session lifetime**: 168 hours by default, 1 to 2,160. Both are under **Settings › Sign-in › Roles and sessions** |
+| What counts as use | What a person does, a click, a key or a scroll, and what the UI loads within a minute of it. What the UI loads on its own after that, such as a list refreshing or the bell, does not, so a page left open still reaches the idle timeout. A minute before it, the UI asks **Still there?** with **Stay signed in**; at the end it shows the sign-in page with the reason |
 | End | Signing out, a new password and turning an account off end its sessions at once |
 | Secure flag | Set when the request is HTTPS, a listed proxy says it was (`X-Forwarded-Proto`), or the page's origin is HTTPS. Plain HTTP on `localhost`, `127.0.0.1` or `::1` gets no Secure flag. Plain HTTP on any other address does, so the browser keeps no session and the sign-in page says to use TLS or localhost |
 | CSRF | Every state-changing `/api` call carries `X-CSRF-Token`, an HMAC-SHA256 of the session under a per-install key. The UI adds it |

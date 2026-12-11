@@ -32,6 +32,7 @@ PROXY = "proxy"
 TOKEN_BYTES = 32
 RESET_LIFETIME = timedelta(hours=24)
 TOUCH_EVERY = timedelta(seconds=60)
+WARNED_FOR = 60
 AGENT_LENGTH = 300
 NAME_LENGTH = 200
 MAX_GROUPS = 200
@@ -183,24 +184,40 @@ def session_alive(row: LoginSession, limits: Lifetimes, moment: datetime) -> boo
     return ends > moment and not idle_session(row, limits, moment)
 
 
-def checked_session(session: Session, token: str) -> tuple[LoginSession | None, str | None]:
+def checked_session(
+    session: Session, token: str, used: bool = True
+) -> tuple[LoginSession | None, str | None, int | None]:
     row = session.scalar(select(LoginSession).where(LoginSession.token_hash == token_digest(token)))
     if row is None:
-        return None, None
+        return None, None, None
     moment = now()
     limits = lifetimes(session)
     idle = idle_session(row, limits, moment)
     if not session_alive(row, limits, moment) or row.user.disabled:
         session.delete(row)
         if row.user.disabled:
-            return None, None
+            return None, None, None
         if idle and limits.idle is not None:
-            return None, f"idle:{int(limits.idle.total_seconds() // 60)}"
-        return None, f"expired:{int(limits.absolute.total_seconds() // 3600)}"
-    touch_every = min(TOUCH_EVERY, limits.idle / 4) if limits.idle is not None else TOUCH_EVERY
-    if moment - row.last_seen_at > touch_every:
+            return None, f"idle:{int(limits.idle.total_seconds() // 60)}", None
+        return None, f"expired:{int(limits.absolute.total_seconds() // 3600)}", None
+    if used and (moment - row.last_seen_at > touch_interval(limits) or ending(row, limits, moment)):
         row.last_seen_at = moment
-    return row, None
+    return row, None, idle_seconds_left(row, limits, moment)
+
+
+def touch_interval(limits: Lifetimes) -> timedelta:
+    return min(TOUCH_EVERY, limits.idle / 4) if limits.idle is not None else TOUCH_EVERY
+
+
+def idle_seconds_left(row: LoginSession, limits: Lifetimes, moment: datetime) -> int | None:
+    if limits.idle is None:
+        return None
+    return max(0, int((row.last_seen_at + limits.idle - moment).total_seconds()))
+
+
+def ending(row: LoginSession, limits: Lifetimes, moment: datetime) -> bool:
+    left = idle_seconds_left(row, limits, moment)
+    return left is not None and left <= WARNED_FOR
 
 
 def end_session(session: Session, token: str) -> None:

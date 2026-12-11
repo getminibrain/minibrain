@@ -32,6 +32,7 @@ class RequestFacts:
     headers: dict[str, str] = field(default_factory=dict)
     bearer: str | None = None
     client: str | None = None
+    background: bool = False
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,7 @@ class Identity:
     ended: str | None = None
     key: KeyUse | None = None
     unknown: str | None = None
+    idle_left: int | None = None
 
 
 def proxy_identity(session: Session, config: AuthConfig, facts: RequestFacts) -> Identity | None:
@@ -98,9 +100,9 @@ def identify(session: Session, facts: RequestFacts, config: AuthConfig) -> Ident
     if proxied is not None:
         return proxied
     if facts.token:
-        row, ended = checked_session(session, facts.token)
+        row, ended, left = checked_session(session, facts.token, used=not facts.background)
         if row is not None:
             person = person_for(session, row.user, config)
-            return Identity(person=person, csrf_subject=f"session:{row.token_hash}")
+            return Identity(person=person, csrf_subject=f"session:{row.token_hash}", idle_left=left)
         return Identity(person=None, ended=ended)
     return Identity(person=None)

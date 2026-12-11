@@ -25,6 +25,7 @@ import {
 import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 import { usePerson, useSession, useSignOut } from "~/api/authQueries";
 import { FEEDBACK_LABEL, FeedbackDialog } from "~/components/FeedbackDialog";
+import { IdleWarning } from "~/components/IdleWarning";
 import { CollapsedNotificationBell, NotificationBell } from "~/components/Notifications";
 import { SettingsSearch } from "~/components/SettingsSearch";
 import { WhatsNewDialog } from "~/components/WhatsNewDialog";
@@ -309,6 +310,7 @@ export function Shell() {
                         <Outlet />
                     </AppShell>
                     <TeardownToasts />
+                    <IdleWarning />
                 </Gate>
             </ToastProvider>
         </UIProvider>

@@ -1,5 +1,5 @@
 import hmac
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from typing import Annotated, Any
 
@@ -37,6 +37,8 @@ PUBLIC_PATHS = frozenset(
 )
 SIGN_IN_NEEDED = "Sign in to use minibrain"
 SIGNED_OUT_HEADER = "X-Signed-Out"
+SIGNED_OUT_IN_HEADER = "X-Signed-Out-In"
+BACKGROUND_HEADER = "x-minibrain-background"
 CSRF_MISSING = "This request has no valid CSRF token. Reload the page and try again."
 NO_ROLE = "You do not have access yet. Ask an admin to give you a role."
 SECURITY_HEADERS = (
@@ -108,6 +110,7 @@ def facts_of(scope: Scope) -> RequestFacts:
         headers={name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope["headers"]},
         bearer=bearer_token(headers.get("authorization")),
         client=headers.get(CLIENT_HEADER),
+        background=headers.get(BACKGROUND_HEADER, "").strip() == "1",
     )
 
 
@@ -120,7 +123,7 @@ def resolve(state: Any, facts: RequestFacts) -> Identity:
 
 def still_allowed(state: Any, facts: RequestFacts, level: Role) -> bool:
     with state.sessions() as session:
-        person = identify(session, facts, state.auth).person
+        person = identify(session, replace(facts, background=True), state.auth).person
     return person is not None and person.role is not None and allows(person.role, level)
 
 
@@ -191,6 +194,8 @@ class Identify:
             return
         if ended is not None:
             send = with_header(send, SIGNED_OUT_HEADER, found.ended or "")
+        if found.idle_left is not None:
+            send = with_header(send, SIGNED_OUT_IN_HEADER, str(found.idle_left))
         scope.setdefault("state", {})["identity"] = found
         person = found.person
         source = KEY_SIGN_IN if found.key is not None else person.source if person is not None else ""
