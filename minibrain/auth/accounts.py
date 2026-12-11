@@ -443,7 +443,7 @@ def provider_role_event(user: User, before: Role | None, after: Role | None) -> 
 
 
 def refresh_external(session: Session, config: AuthConfig, user: User, address: str | None, groups: list[str]) -> None:
-    new_email = address is not None and address != user.email
+    new_email = address != user.email and (address is not None or user.source == OIDC)
     new_groups = groups != list(user.groups or [])
     if not (new_email or new_groups):
         return

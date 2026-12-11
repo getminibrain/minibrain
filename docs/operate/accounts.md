@@ -179,8 +179,8 @@ auth:
 | `ca_bundle` | system CAs | A PEM file, for a provider behind an internal CA |
 | `trust_email` | `false` | Take `email` without `email_verified` |
 
-- The email is taken only when the provider marks it verified. Without it the person signs in with no email, and
-  `auth.admins` emails do not match them.
+- The email is taken only when the provider marks it verified at that sign-in. Without it the person signs in with no
+  email, an email kept from an earlier sign-in included, and `auth.admins` emails do not match them.
 - A group change at the provider takes effect at the person's next sign-in; a role change is audited as
   `account.provider_role` ([Sign-in events](audit.md#sign-in-events)).
 - Signing out ends the minibrain session only. On shared computers, sign out at the provider too.

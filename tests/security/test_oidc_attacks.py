@@ -10,8 +10,9 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from joserfc import jwt
 
+from minibrain.settings import Settings
 from tests.fake_oidc import CLIENT_ID, ISSUER, Grant
-from tests.test_oidc import Sso, error_of, sign_in, sso
+from tests.test_oidc import OIDC, Sso, error_of, sign_in, sso, sso_install
 
 __all__ = ["sso"]
 
@@ -101,3 +102,21 @@ def test_a_signed_id_token_for_other_audiences_signs_nobody_in(sso: Sso) -> None
     sso.provider.token_claims = {"aud": ["another-app", "a-third-app"]}
     assert error_of(sign_in(sso, sso.browser())) == "unverified"
     assert sso.users() == []
+
+
+def test_auth_admins_count_an_email_only_while_the_provider_verifies_it(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for found in sso_install(settings, monkeypatch, {"oidc": OIDC, "admins": ["boss@example.com"]}):
+        found.provider.claims = {"sub": "boss-1", "email": "boss@example.com", "email_verified": True}
+        verified = found.browser()
+        sign_in(found, verified)
+        assert verified.get("/api/auth/session").json()["person"]["role"] == "admin"
+        found.provider.claims = {"sub": "boss-1", "email": "boss@example.com", "email_verified": False}
+        unverified = found.browser()
+        sign_in(found, unverified)
+        person = unverified.get("/api/auth/session").json()["person"]
+        assert (person["email"], person["role"]) == (None, None)
+        assert verified.get("/api/policies").status_code == 403
+        [change] = found.events("account.provider_role")
+        assert (change.detail["from"], change.detail["to"]) == ("admin", None)
