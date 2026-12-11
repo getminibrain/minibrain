@@ -160,7 +160,7 @@ export function TargetVerdict({
     if (meeting) {
         return (
             <p className="flex items-baseline gap-2 tabular-nums">
-                <StatusDot tone="success" className="translate-y-[-1px]" />
+                <StatusDot tone="success" />
                 <span>
                     <span className="font-medium">No training needed:</span>
                     {` v${meeting.number} scores ${percent(meeting.score)} on ${scoredOn(meeting)}, at or above ${goal}. Deploy it as it is.`}
@@ -175,7 +175,7 @@ export function TargetVerdict({
     const gap = `${pointsSize(target - baseline.score)} pts short of ${goal}`;
     return (
         <p className="flex items-baseline gap-2 tabular-nums">
-            <StatusDot tone="warning" className="translate-y-[-1px]" />
+            <StatusDot tone="warning" />
             <span>
                 {compact
                     ? "A trained version has to close the gap. "
