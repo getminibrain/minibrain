@@ -2,7 +2,7 @@ import json
 import re
 import threading
 from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -55,6 +55,7 @@ CANDIDATE = re.compile(r'"([^"]+)"')
 ERROR_FILE = re.compile(r"^\s*file = (.+)$", re.MULTILINE)
 SOURCE_TABLE = "source"
 QUERY_TIMEOUT_SECONDS = 30
+FINISH_QUERY = "SELECT 1"
 TABLE_NAME_LENGTH = 48
 HAS_PERSONAL_DATA = "has_personal_data"
 PERSONAL_DATA_MASKED = "personal_data_masked"
@@ -363,7 +364,13 @@ def sandbox(
             raise SourceError(readable_error(error)) from error
         finally:
             timer.cancel()
+            finish_query(connection)
             connection.close()
+
+
+def finish_query(connection: duckdb.DuckDBPyConnection) -> None:
+    with suppress(duckdb.Error):
+        connection.execute(FINISH_QUERY).fetchall()
 
 
 @lru_cache(maxsize=1)
