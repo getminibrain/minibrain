@@ -148,7 +148,7 @@ def test_sglang_and_vllm_parse_xml_calls_natively(tmp_path: Path) -> None:
     spec = replace(QWEN3_0_6B, path=str(tmp_path), tools=QWEN_XML)
     assert launch_command(spec, 1)[-4:] == ["--tool-call-parser", "qwen3_coder", "--reasoning-parser", "qwen3"]
     glm = replace(spec, tools=GLM, reasoning=TOGGLE_OPEN)
-    assert vllm_command(glm, 1)[-5:] == [
+    assert vllm_command(glm, tmp_path / "vllm.sock")[-5:] == [
         "--enable-auto-tool-choice",
         "--tool-call-parser",
         "glm47",

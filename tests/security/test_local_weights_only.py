@@ -32,7 +32,7 @@ def loaders(spec: BaseModelSpec) -> dict[str, Callable[[], Any]]:
         "dtype": lambda: train.base_dtype(spec),
         "generation settings": lambda: export.generation_config(spec, cast(Any, None)),
         "engine folder": lambda: local_dir(spec),
-        "vLLM": lambda: vllm_backend.launch_command(spec, 18450),
+        "vLLM": lambda: vllm_backend.launch_command(spec, Path("vllm.sock")),
         "SGLang": lambda: sglang_backend.launch_command(spec, 18451),
         "GGUF": lambda: gguf_path(replace(spec, weights_file="model.gguf", format="gguf")),
     }

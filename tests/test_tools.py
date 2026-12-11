@@ -375,7 +375,7 @@ def test_sglang_and_vllm_parse_tool_calls_natively(tmp_path: Path) -> None:
     spec = replace(QWEN3_0_6B, path=str(tmp_path))
     (tmp_path / "config.json").write_text("{}")
     assert launch_command(spec, 1)[-4:-2] == ["--tool-call-parser", "qwen"]
-    flags = vllm_command(replace(spec, tools=LLAMA3, reasoning=None), 1)[-3:]
+    flags = vllm_command(replace(spec, tools=LLAMA3, reasoning=None), tmp_path / "vllm.sock")[-3:]
     assert flags == ["--enable-auto-tool-choice", "--tool-call-parser", "llama3_json"]
     assert "--tool-call-parser" not in launch_command(replace(spec, tools=None), 1)
     log = tmp_path / "requests.jsonl"

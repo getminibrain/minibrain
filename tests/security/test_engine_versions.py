@@ -45,12 +45,12 @@ def test_an_engine_server_without_a_readable_version_is_never_started(
 ) -> None:
     spec = reporting(monkeypatch, tmp_path, version)
     with pytest.raises(EngineTooOldError, match=r"0\.11\.1 or later"):
-        vllm_backend.started_command(spec, 18452)
+        vllm_backend.started_command(spec, tmp_path / "vllm.sock")
 
 
 def test_current_engine_servers_start(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     spec = reporting(monkeypatch, tmp_path, "1.0.0")
-    assert "vllm.entrypoints.openai.api_server" in vllm_backend.started_command(spec, 18452)
+    assert "vllm.entrypoints.openai.api_server" in vllm_backend.started_command(spec, tmp_path / "vllm.sock")
     assert "sglang.launch_server" in sglang_backend.started_command(spec, 18453)
 
 
