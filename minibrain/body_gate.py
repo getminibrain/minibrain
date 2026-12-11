@@ -10,7 +10,7 @@ from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from minibrain.auth.engine_tokens import signed_claim
-from minibrain.auth.join_requests import MACHINE_PREFIX
+from minibrain.auth.join_requests import MACHINE_PREFIX, REQUEST_PREFIX
 from minibrain.auth.join_tokens import INVALID_GATEWAY, INVALID_WORKER, LOCAL_KEY_FILE, find, is_join_token
 from minibrain.auth.key_access import UNKNOWN_KEY, bearer_token
 from minibrain.body_limit import (
@@ -125,6 +125,9 @@ def coordinator_known(sessions: sessionmaker[Session], settings: Settings) -> Kn
             if token.startswith(MACHINE_PREFIX):
                 digest = token_digest(token)
                 return session.scalar(select(JoinRequest.id).where(JoinRequest.credential_digest == digest)) is not None
+            if token.startswith(REQUEST_PREFIX):
+                digest = token_digest(token)
+                return session.scalar(select(JoinRequest.id).where(JoinRequest.digest == digest)) is not None
         return False
 
     return known

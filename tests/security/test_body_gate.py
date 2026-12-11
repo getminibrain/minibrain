@@ -226,3 +226,16 @@ def test_at_most_four_large_bodies_are_read_at_once(monkeypatch: pytest.MonkeyPa
 
     anyio.run(run)
     assert statuses[0] == 503 and statuses[1:] == [200] * 5
+
+
+def test_a_waiting_machine_reads_its_request_through_a_proxy_that_streams_bodies(harness: Harness) -> None:
+    key = "mbr_" + "w" * 43
+    asked = harness.client.post(
+        "/internal/join/requests", json={"host": "gpu-w", "hardware": {}}, headers={"Authorization": f"Bearer {key}"}
+    )
+    assert asked.status_code == 201
+    streamed = {"Authorization": f"Bearer {key}", "Transfer-Encoding": "chunked"}
+    answer = harness.client.get("/internal/join/requests/self", headers=streamed)
+    assert answer.status_code == 200 and answer.json()["state"] == "pending"
+    stranger = {"Authorization": "Bearer mbr_" + "s" * 43, "Transfer-Encoding": "chunked"}
+    assert harness.client.get("/internal/join/requests/self", headers=stranger).status_code == 401
