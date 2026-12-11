@@ -39,9 +39,7 @@ INTERNAL_PREFIX = "/internal/"
 RELAY_PREFIX = "/internal/relay/"
 WORKER_PREFIX = "/internal/worker/"
 GATEWAY_PREFIX = "/internal/gateway/"
-PUBLIC_BODIES = frozenset(
-    {"/api/auth/login", "/api/auth/setup", "/api/auth/reset", "/api/auth/oidc/callback", "/internal/join/requests"}
-)
+PUBLIC_BODIES = frozenset({"/api/auth/login", "/api/auth/setup", "/api/auth/reset", "/internal/join/requests"})
 UNKNOWN = "This request's credential is missing or unknown"
 CHALLENGE = {"WWW-Authenticate": 'Bearer realm="minibrain"'}
 BUSY = "This server is reading as many large requests as it takes at once; try again in 5 s."
@@ -51,6 +49,15 @@ Known = Callable[[Scope, str], bool]
 
 def gated(path: str) -> bool:
     return path.startswith(GATED_PREFIXES)
+
+
+def carries_body(scope: Scope) -> bool:
+    if scope.get("method") in BODY_METHODS:
+        return True
+    declared = declared_length(scope)
+    if declared is not None:
+        return declared > 0
+    return "transfer-encoding" in Headers(scope=scope)
 
 
 def large(scope: Scope) -> bool:
@@ -150,7 +157,7 @@ class BodyGate:
         self.large = anyio.Semaphore(LARGE_AT_ONCE)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or scope.get("method") not in BODY_METHODS or not gated(scope["path"]):
+        if scope["type"] != "http" or not gated(scope["path"]) or not carries_body(scope):
             await self.app(scope, receive, send)
             return
         path = scope["path"]

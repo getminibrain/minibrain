@@ -1,19 +1,32 @@
+from collections.abc import Iterator
 from typing import Any, cast
 
 import anyio
+import httpx
 import pytest
+from fastapi import FastAPI
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
+from starlette.routing import Route
 
 from minibrain import body_gate
+from minibrain.api.access import PUBLIC_PATHS, SIGN_IN_NEEDED
 from minibrain.auth.join_tokens import INVALID_GATEWAY, INVALID_WORKER
-from minibrain.body_gate import BodyGate
+from minibrain.auth.key_access import UNKNOWN_KEY
+from minibrain.body_gate import PUBLIC_BODIES, BodyGate
+from minibrain.body_limit import BODY_METHODS
 from minibrain.gateway.errors import RELAY_ONLY
+from minibrain.gateway.front_door import open_front_door
 from tests.conftest import Harness
+from tests.security.test_route_matrix import flat
+from tests.test_access import filled
 
 MIB = 1024 * 1024
+STRANGE_KEY = "mb_" + "x" * 40
+FORGED_SESSION = (b"cookie", b"minibrain_session=forged")
 
 
-def scope_for(path: str, length: int, token: str | None = None) -> dict[str, Any]:
+def scope_for(path: str, length: int, token: str | None = None, method: str = "POST") -> dict[str, Any]:
     headers = [(b"content-type", b"application/json"), (b"content-length", str(length).encode())]
     if token is not None:
         headers.append((b"authorization", f"Bearer {token}".encode()))
@@ -21,7 +34,7 @@ def scope_for(path: str, length: int, token: str | None = None) -> dict[str, Any
         "type": "http",
         "asgi": {"version": "3.0", "spec_version": "2.4"},
         "http_version": "1.1",
-        "method": "POST",
+        "method": method,
         "scheme": "http",
         "path": path,
         "raw_path": path.encode(),
@@ -94,6 +107,21 @@ def test_a_refused_body_gets_the_routes_own_reason_and_a_bearer_challenge(
     assert answer.headers["www-authenticate"].startswith("Bearer")
 
 
+@pytest.mark.parametrize(
+    ("headers", "detail"),
+    [
+        ({}, SIGN_IN_NEEDED),
+        ({"cookie": "minibrain_session=forged"}, SIGN_IN_NEEDED),
+        ({"authorization": f"Bearer {STRANGE_KEY}"}, UNKNOWN_KEY),
+    ],
+)
+def test_a_refused_api_body_gets_the_session_checks_own_reason(
+    harness: Harness, headers: dict[str, str], detail: str
+) -> None:
+    answer = TestClient(harness.app).post("/api/playground/chat", content=b"{}", headers=headers)
+    assert answer.status_code == 401 and answer.json()["detail"] == detail
+
+
 def test_a_known_credential_gets_its_body_read(harness: Harness) -> None:
     secret = harness.client.post("/api/keys", json={"name": "app", "all_models": True}).json()["secret"]
     harness.gateway.state.gateway_config.poll(0)
@@ -110,6 +138,49 @@ def test_routes_open_to_strangers_read_at_most_64_kib(harness: Harness, path: st
     assert (status, read) == (413, False)
     status, read = call(harness.app, scope_for(path, 70 * 1024), b"a" * 70 * 1024)
     assert status == 413
+
+
+def routes_of(app: FastAPI) -> list[tuple[str, str]]:
+    found = []
+    for route in flat(app.routes):
+        assert isinstance(route, APIRoute | Route), f"{route!r} needs a place in the body gate"
+        found += [(method, route.path) for method in sorted(route.methods or ())]
+    return found
+
+
+def strangers(method: str, path: str) -> Iterator[dict[str, Any]]:
+    yield scope_for(path, 2 * MIB, None, method)
+    yield scope_for(path, 2 * MIB, STRANGE_KEY, method)
+    forged = scope_for(path, 2 * MIB, None, method)
+    forged["headers"].append(FORGED_SESSION)
+    yield forged
+
+
+@pytest.mark.parametrize("which", ["app", "gateway"])
+def test_no_route_reads_a_strangers_body_beyond_the_public_cap(harness: Harness, which: str) -> None:
+    app = getattr(harness, which)
+    opened = []
+    for method, path in routes_of(app):
+        for scope in strangers(method, filled(path)):
+            status, read = call(app, scope)
+            refused = status == 401 or (path in PUBLIC_BODIES and status == 413)
+            if read or (method in BODY_METHODS and not refused):
+                opened.append((method, path, status))
+    assert opened == []
+
+
+def test_the_public_list_is_exactly_the_routes_that_take_a_body_from_anyone(harness: Harness) -> None:
+    taking = {path for method, path in routes_of(harness.app) if method in BODY_METHODS}
+    assert taking.issuperset(PUBLIC_BODIES)
+    assert {path for path in taking if path in PUBLIC_PATHS} == {path for path in PUBLIC_BODIES if path in PUBLIC_PATHS}
+
+
+def test_the_front_door_hands_a_strangers_body_to_the_coordinators_refusal(harness: Harness) -> None:
+    door = FastAPI()
+    open_front_door(door, "http://coordinator", "front-door-key", transport=httpx.ASGITransport(app=harness.app))
+    body = b"[" + b"{}," * MIB + b"{}]"
+    answer = TestClient(door).post("/api/playground/chat", content=body, headers={"content-type": "application/json"})
+    assert answer.status_code == 401 and answer.json()["detail"] == SIGN_IN_NEEDED
 
 
 @pytest.mark.parametrize(("path", "limit"), [("/v1/x", 8), ("/internal/worker/x", 16), ("/internal/gateway/logs", 32)])
