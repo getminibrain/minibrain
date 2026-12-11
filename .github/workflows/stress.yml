@@ -1,0 +1,79 @@
+name: Stress
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "The commit, branch or tag whose tests run"
+        type: string
+        default: main
+      python:
+        description: "Python version"
+        type: choice
+        options: ["3.13", "3.12"]
+        default: "3.13"
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.13.7"
+
+jobs:
+  tests:
+    name: Tests, copy ${{ matrix.copy }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ inputs.python }}
+          enable-cache: true
+      - name: Install
+        run: uv sync --locked
+      - name: Write core files of crashed test processes into the workspace
+        run: |
+          mkdir -p "${GITHUB_WORKSPACE}/.cores"
+          echo "${GITHUB_WORKSPACE}/.cores/core.%e.%p" | sudo tee /proc/sys/kernel/core_pattern
+      - name: Tests
+        env:
+          MINIBRAIN_TELEMETRY: "0"
+        run: |
+          ulimit -c unlimited || echo "::warning::core files stay off: the hard limit is $(ulimit -H -c)"
+          status=0
+          uv run pytest -q -n auto -m "not serial" --timeout=600 --timeout-method=signal || status=$?
+          echo "pytest exit status: ${status}"
+      - name: Count crashed test processes
+        id: crashes
+        run: |
+          shopt -s nullglob
+          cores=("${GITHUB_WORKSPACE}"/.cores/core.*)
+          echo "count=${#cores[@]}" >> "$GITHUB_OUTPUT"
+          echo "Copy ${{ matrix.copy }}: ${#cores[@]} crashed test processes" >> "$GITHUB_STEP_SUMMARY"
+      - name: Native backtrace of every crashed test process
+        if: steps.crashes.outputs.count != '0'
+        run: |
+          shopt -s nullglob
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends gdb
+          python="$(uv run python -c 'import os, sys; print(os.path.realpath(sys.executable))')"
+          mkdir -p "${RUNNER_TEMP}/backtraces"
+          for core in "${GITHUB_WORKSPACE}"/.cores/core.*; do
+            gdb -batch -ex "thread apply all bt" "$python" "$core" > "${RUNNER_TEMP}/backtraces/$(basename "$core").txt" 2>&1 || true
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.crashes.outputs.count != '0'
+        with:
+          name: crash-backtraces-copy-${{ matrix.copy }}
+          path: ${{ runner.temp }}/backtraces
+          if-no-files-found: ignore
+          retention-days: 7
