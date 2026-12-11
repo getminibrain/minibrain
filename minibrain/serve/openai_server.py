@@ -1,5 +1,6 @@
 import json
 import os
+import secrets
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -22,6 +23,10 @@ MAX_LORA_RANK = 64
 MAX_LORAS_PER_BATCH = 8
 
 Command = Callable[[BaseModelSpec, int], list[str]]
+
+
+def bearer(key: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {key}"}
 
 
 def error_message(response: httpx.Response) -> str:
@@ -107,7 +112,8 @@ class OpenAIServerBackend:
         self.servers: dict[str, tuple[str, Supervisor]] = {}
         self.adapters: dict[str, set[str]] = {}
         self.lock = threading.Lock()
-        self.http = httpx.Client(timeout=httpx.Timeout(300.0, connect=5.0))
+        self.key = secrets.token_urlsafe(32)
+        self.http = httpx.Client(timeout=httpx.Timeout(300.0, connect=5.0), headers=bearer(self.key))
 
     def environment(self) -> dict[str, str]:
         return only_runtime({})
@@ -131,7 +137,7 @@ class OpenAIServerBackend:
             if found is not None:
                 return found[0]
             port = free_port()
-            command = self.command(spec, port)
+            command = self.launched(spec, port)
             supervisor = Supervisor(
                 f"{self.device} {spec.key}", command, with_interpreter_tools(self.environment(), command[0])
             )
@@ -141,6 +147,9 @@ class OpenAIServerBackend:
             self.adapters[spec.key] = set()
         self.wait_healthy(url)
         return url
+
+    def launched(self, spec: BaseModelSpec, port: int) -> list[str]:
+        return self.command(spec, port)
 
     def admin_headers(self) -> dict[str, str]:
         return {}

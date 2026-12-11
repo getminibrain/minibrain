@@ -171,6 +171,17 @@ the coordinator when it announces. Without it, or with another pool's, an engine
 So nobody on the GPU network can skip API keys, safety models and request logs by calling an engine directly, and one
 pool cannot call another's engines. The coordinator reaches models through a gateway too.
 
+The SGLang or vLLM server behind an engine listens on `127.0.0.1` only, with a random key of its own that the engine
+sends on every call; the key never appears on a command line, where other accounts on the machine could read it.
+
+| Server | How it gets its key | What the key covers |
+|---|---|---|
+| SGLang | A file only minibrain's account reads, named with `--config`; its admin key in its environment | Every route but health and metrics; loading and unloading adapters and weights need the admin key |
+| vLLM | `VLLM_API_KEY` in its environment; its development routes are kept off | Routes under `/v1`, loading and unloading adapters included. Some of vLLM's own routes, such as `/invocations` and `/tokenize`, take no key |
+
+Other accounts on a GPU machine or the coordinator's machine can still reach those vLLM routes on `127.0.0.1`: give
+those machines no other interactive accounts.
+
 ## What leaves your network
 
 The **Network** policy governs every outbound call made for people's work: Open (the default), Allowlist (only

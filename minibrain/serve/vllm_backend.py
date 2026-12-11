@@ -89,7 +89,8 @@ class VllmBackend(OpenAIServerBackend):
         super().__init__(materialize, command, startup_seconds)
 
     def environment(self) -> dict[str, str]:
-        return only_runtime({"VLLM_ALLOW_RUNTIME_LORA_UPDATING": "True"})
+        given = {"VLLM_ALLOW_RUNTIME_LORA_UPDATING": "True", "VLLM_SERVER_DEV_MODE": "0", "VLLM_API_KEY": self.key}
+        return only_runtime(given)
 
     def load_path(self) -> str:
         return "/v1/load_lora_adapter"

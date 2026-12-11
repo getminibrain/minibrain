@@ -9,7 +9,7 @@ STARTED = time.monotonic()
 WARMUP_SECONDS = 0.5
 
 
-def handler(log: Path) -> type[BaseHTTPRequestHandler]:
+def handler(log: Path, key: str | None) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def reply(self, status: int, body: dict) -> None:
             data = json.dumps(body).encode()
@@ -23,6 +23,9 @@ def handler(log: Path) -> type[BaseHTTPRequestHandler]:
             key = os.environ.get("SGLANG_ADMIN_API_KEY")
             return bool(key) and self.headers.get("Authorization") == f"Bearer {key}"
 
+        def keyed(self) -> bool:
+            return key is None or self.headers.get("Authorization") == f"Bearer {key}"
+
         def do_GET(self) -> None:
             warm = time.monotonic() - STARTED > WARMUP_SECONDS
             self.reply(200 if warm and self.path == "/health" else 503, {})
@@ -33,6 +36,9 @@ def handler(log: Path) -> type[BaseHTTPRequestHandler]:
                 out.write(json.dumps({"path": self.path, "body": body}) + "\n")
             if self.path in ("/load_lora_adapter", "/unload_lora_adapter") and not self.admin():
                 self.reply(403, {"error": "This endpoint requires admin API key"})
+                return
+            if self.path not in ("/load_lora_adapter", "/unload_lora_adapter") and not self.keyed():
+                self.reply(401, {"error": "Unauthorized"})
                 return
             if self.path.endswith("/load_lora_adapter"):
                 self.reply(200, {"success": True})
@@ -110,6 +116,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--log", type=Path, required=True)
+    parser.add_argument("--config", type=Path)
     args = parser.parse_args()
     args.log.with_suffix(".env.json").write_text(json.dumps({"PATH": os.environ.get("PATH", "")}))
-    ThreadingHTTPServer(("127.0.0.1", args.port), handler(args.log)).serve_forever()
+    key = json.loads(args.config.read_text()).get("api-key") if args.config else None
+    ThreadingHTTPServer(("127.0.0.1", args.port), handler(args.log, key)).serve_forever()

@@ -1,5 +1,8 @@
+import json
 import secrets
+import shutil
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -29,8 +32,10 @@ from minibrain.serve.openai_server import (
 )
 from minibrain.serve.select import require_version, sglang_python
 from minibrain.serve.structured import choice_grammar
+from minibrain.serve.tls import write_private
 from minibrain.serve.weights import local_dir
 
+KEY_FILE = "keys.json"
 TOOL_PARSERS = {
     HERMES: "qwen",
     QWEN_XML: "qwen3_coder",
@@ -90,6 +95,23 @@ class SglangBackend(OpenAIServerBackend):
     ) -> None:
         super().__init__(materialize, command, startup_seconds)
         self.admin_key = secrets.token_urlsafe(32)
+        self.folder: Path | None = None
+
+    def launched(self, spec: BaseModelSpec, port: int) -> list[str]:
+        return [*self.command(spec, port), "--config", str(self.key_file())]
+
+    def key_file(self) -> Path:
+        if self.folder is None:
+            self.folder = Path(tempfile.mkdtemp(prefix="minibrain-sglang-"))
+        path = self.folder / KEY_FILE
+        write_private(path, json.dumps({"api-key": self.key}).encode())
+        return path
+
+    def close(self) -> None:
+        super().close()
+        if self.folder is not None:
+            shutil.rmtree(self.folder, ignore_errors=True)
+            self.folder = None
 
     def environment(self) -> dict[str, str]:
         return only_runtime({"SGLANG_ADMIN_API_KEY": self.admin_key})
