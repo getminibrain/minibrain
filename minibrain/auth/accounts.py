@@ -130,11 +130,16 @@ def claim_first_admin(session: Session) -> None:
     if admins_exist(session) or session.get(Setting, FIRST_ADMIN) is not None:
         raise ConflictError(TAKEN)
     session.add(Setting(key=FIRST_ADMIN, value=True, updated_at=now()))
+    first_admin_step(session, session.flush)
 
 
 def commit_first_admin(session: Session) -> None:
+    first_admin_step(session, session.commit)
+
+
+def first_admin_step(session: Session, step: Callable[[], None]) -> None:
     try:
-        session.commit()
+        step()
     except IntegrityError as error:
         session.rollback()
         raise ConflictError(TAKEN) from error

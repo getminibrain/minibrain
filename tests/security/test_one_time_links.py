@@ -36,6 +36,19 @@ def test_the_setup_link_keeps_its_token_where_no_server_or_log_sees_it() -> None
         assert (parts.path, parts.query, parts.fragment) == ("/setup", "", "token=a-one-time-token")
 
 
+def test_one_setup_link_makes_one_admin_however_many_use_it_at_once(install: Install) -> None:
+    token = install.setup_token()
+
+    def claim(email: str) -> Callable[[], Response]:
+        body = {"token": token, "email": email, "password": PASSWORD}
+        return lambda: install.browser().post("/api/auth/setup", json=body)
+
+    answers = at_once([claim(email) for email in ("ada@example.com", "mallory@example.com", "eve@example.com")])
+    assert answers.count(200) == 1 and {status for status in answers if status != 200} <= {403, 409}
+    with install.sessions() as session:
+        assert len(session.scalars(select(User)).all()) == 1
+
+
 def test_one_password_link_sets_one_password_however_many_use_it_at_once(install: Install) -> None:
     admin = set_up(install)
     link = invite(admin, "bea@example.com")
