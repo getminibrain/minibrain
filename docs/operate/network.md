@@ -93,8 +93,8 @@ The coordinator is a small certificate authority for engines. There are no certi
   cannot pose as another pool's engine, even at the same address. Each pool gets its own certificate for an address.
 - Issuing and revoking are audited (`engine_certificate.*`). **Settings › Network** shows whether engine TLS is on,
   the CA's SHA-256 fingerprint and how many certificates are live.
-- TLS runs in the engine's own process. SGLang and vLLM run behind it as children listening on `127.0.0.1`; MLX,
-  `transformers` and llama.cpp run inside it.
+- TLS runs in the engine's own process. SGLang and vLLM run behind it as children, SGLang on `127.0.0.1` and vLLM
+  on a Unix socket; MLX, `transformers` and llama.cpp run inside it.
 - Engines that listen on localhost, such as those on the coordinator's machine, use plain HTTP.
 
 ### Turn engine TLS off
@@ -180,16 +180,16 @@ the coordinator when it announces. Without it, or with another pool's, an engine
 So nobody on the GPU network can skip API keys, safety models and request logs by calling an engine directly, and one
 pool cannot call another's engines. The coordinator reaches models through a gateway too.
 
-The SGLang or vLLM server behind an engine listens on `127.0.0.1` only, with a random key of its own that the engine
+The SGLang or vLLM server behind an engine listens only on its machine, with a random key of its own that the engine
 sends on every call; the key never appears on a command line, where other accounts on the machine could read it.
 
-| Server | How it gets its key | What the key covers |
-|---|---|---|
-| SGLang | A file only minibrain's account reads, named with `--config`; its admin key in its environment | Every route but health and metrics; loading and unloading adapters and weights need the admin key |
-| vLLM | `VLLM_API_KEY` in its environment; its development routes are kept off | Routes under `/v1`, loading and unloading adapters included. Some of vLLM's own routes, such as `/invocations` and `/tokenize`, take no key |
+| Server | Where it listens | How it gets its key | What the key covers |
+|---|---|---|---|
+| SGLang | `127.0.0.1` | A file only minibrain's account reads, named with `--config`; its admin key in its environment | Every route but health and metrics; loading and unloading adapters and weights need the admin key |
+| vLLM | A Unix socket in a folder only minibrain's account opens; no TCP port | `VLLM_API_KEY` in its environment; its development routes are kept off | Routes under `/v1`, loading and unloading adapters included. Some of vLLM's own routes, such as `/invocations` and `/tokenize`, take no key, so only minibrain's account reaches them through the socket |
 
-Other accounts on a GPU machine or the coordinator's machine can still reach those vLLM routes on `127.0.0.1`: give
-those machines no other interactive accounts.
+Other accounts on a GPU machine or the coordinator's machine reach only SGLang's health and metrics: still give those
+machines no other interactive accounts.
 
 ## What leaves your network
 

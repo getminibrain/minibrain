@@ -32,8 +32,8 @@ to build the layout are in [Deploy in production](production.md); this page chec
   `/internal`, more only for uploads ([Errors](../api/overview.md#errors)).
 - [ ] **Engine TLS** stays on under **Settings › Network**, unless a service mesh with mutual TLS carries the traffic
   between gateways and GPU machines ([Engine TLS](../operate/network.md#engine-tls)).
-- [ ] GPU machines and coordinator machines have no other interactive accounts: engine servers listen on their
-  `127.0.0.1` ([Engines answer only gateways](../operate/network.md#engines-answer-only-gateways)).
+- [ ] GPU machines and coordinator machines have no other interactive accounts: engine servers listen on the machine
+  itself ([Engines answer only gateways](../operate/network.md#engines-answer-only-gateways)).
 - [ ] The Network policy set to Allowlist or Offline if the install must not reach the internet ([What leaves your
   network](../operate/network.md#what-leaves-your-network)).
 - [ ] Sign-in through your identity provider, and roles mapped from its groups ([Single sign-on with

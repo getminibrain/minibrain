@@ -79,10 +79,16 @@ def test_parts_that_are_not_text_are_refused_before_any_engine_is_called(harness
 
 
 @pytest.mark.parametrize("module", [vllm_backend, sglang_backend], ids=["vllm", "sglang"])
-def test_vllm_and_sglang_listen_on_loopback_and_load_no_code_from_a_model(module: Any, tmp_path: Path) -> None:
+def test_engine_servers_listen_only_on_this_machine_and_load_no_code_from_a_model(module: Any, tmp_path: Path) -> None:
     (tmp_path / "config.json").write_text("{}")
-    command = module.launch_command(replace(QWEN3_0_6B, path=str(tmp_path)), 18690)
-    assert command[command.index("--host") + 1] == "127.0.0.1"
+    spec = replace(QWEN3_0_6B, path=str(tmp_path))
+    if module is vllm_backend:
+        command = module.launch_command(spec, tmp_path / "vllm.sock")
+        assert command[command.index("--uds") + 1] == str(tmp_path / "vllm.sock")
+        assert "--host" not in command and "--port" not in command
+    else:
+        command = module.launch_command(spec, 18690)
+        assert command[command.index("--host") + 1] == "127.0.0.1"
     flags = {part for part in command if part.startswith("--")}
     refused = {"--trust-remote-code", "--chat-template", "--allowed-local-media-path", "--allow-credentials"}
     assert not flags & refused

@@ -210,7 +210,7 @@ def test_sglang_and_vllm_parse_reasoning_natively(tmp_path: Path) -> None:
     (tmp_path / "config.json").write_text("{}")
     assert launch_command(spec, 1)[-2:] == ["--reasoning-parser", "qwen3"]
     gpt_oss = replace(spec, tools=HARMONY, reasoning=EFFORT)
-    assert vllm_command(gpt_oss, 1)[-5:] == [
+    assert vllm_command(gpt_oss, tmp_path / "vllm.sock")[-5:] == [
         "--enable-auto-tool-choice",
         "--tool-call-parser",
         "openai",

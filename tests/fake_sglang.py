@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import socketserver
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -114,10 +115,14 @@ def handler(log: Path, key: str | None) -> type[BaseHTTPRequestHandler]:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--port", type=int)
+    parser.add_argument("--uds", type=Path)
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--config", type=Path)
     args = parser.parse_args()
     args.log.with_suffix(".env.json").write_text(json.dumps({"PATH": os.environ.get("PATH", "")}))
+    if args.uds is not None:
+        served = handler(args.log, os.environ.get("VLLM_API_KEY"))
+        socketserver.ThreadingUnixStreamServer(str(args.uds), served).serve_forever()
     key = json.loads(args.config.read_text()).get("api-key") if args.config else None
     ThreadingHTTPServer(("127.0.0.1", args.port), handler(args.log, key)).serve_forever()

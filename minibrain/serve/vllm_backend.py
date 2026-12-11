@@ -1,7 +1,12 @@
+import itertools
+import shutil
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+
+import httpx
 
 from minibrain.base_models import BaseModelSpec
 from minibrain.child_env import only_runtime
@@ -47,7 +52,25 @@ def parser_flags(spec: BaseModelSpec) -> list[str]:
     return found + (["--reasoning-parser", reasoning] if reasoning else [])
 
 
-def launch_command(spec: BaseModelSpec, port: int) -> list[str]:
+class EngineSockets(httpx.BaseTransport):
+    def __init__(self) -> None:
+        self.found: dict[str, httpx.HTTPTransport] = {}
+
+    def add(self, host: str, path: Path) -> None:
+        self.found[host] = httpx.HTTPTransport(uds=str(path))
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        found = self.found.get(request.url.host)
+        if found is None:
+            raise httpx.ConnectError(f"no vLLM server answers as {request.url.host}", request=request)
+        return found.handle_request(request)
+
+    def close(self) -> None:
+        for found in self.found.values():
+            found.close()
+
+
+def launch_command(spec: BaseModelSpec, socket: Path) -> list[str]:
     return [
         vllm_python() or sys.executable,
         "-m",
@@ -56,10 +79,8 @@ def launch_command(spec: BaseModelSpec, port: int) -> list[str]:
         str(local_dir(spec)),
         "--served-model-name",
         spec.key,
-        "--host",
-        "127.0.0.1",
-        "--port",
-        str(port),
+        "--uds",
+        str(socket),
         "--enable-lora",
         "--max-lora-rank",
         str(MAX_LORA_RANK),
@@ -70,23 +91,46 @@ def launch_command(spec: BaseModelSpec, port: int) -> list[str]:
     ]
 
 
-def started_command(spec: BaseModelSpec, port: int) -> list[str]:
-    command = launch_command(spec, port)
+def started_command(spec: BaseModelSpec, socket: Path) -> list[str]:
+    command = launch_command(spec, socket)
     require_version(command[0], "vllm")
     return command
 
 
-class VllmBackend(OpenAIServerBackend):
+class VllmBackend(OpenAIServerBackend[Path]):
     engine = "vLLM"
     device = "vllm"
 
     def __init__(
         self,
         materialize: Callable[[dict[str, Any]], Path],
-        command: Command = started_command,
+        command: Command[Path] = started_command,
         startup_seconds: float = STARTUP_SECONDS,
     ) -> None:
+        self.sockets = EngineSockets()
+        self.numbers = itertools.count()
+        self.folder: Path | None = None
         super().__init__(materialize, command, startup_seconds)
+
+    def transport(self) -> httpx.BaseTransport:
+        return self.sockets
+
+    def listen(self, spec: BaseModelSpec) -> tuple[Path, str]:
+        if self.folder is None:
+            self.folder = Path(tempfile.mkdtemp(prefix="minibrain-vllm-"))
+        host = f"vllm-{next(self.numbers)}"
+        socket = self.folder / f"{host}.sock"
+        self.sockets.add(host, socket)
+        return socket, f"http://{host}"
+
+    def prepare(self, where: Path) -> None:
+        where.unlink(missing_ok=True)
+
+    def close(self) -> None:
+        super().close()
+        if self.folder is not None:
+            shutil.rmtree(self.folder, ignore_errors=True)
+            self.folder = None
 
     def environment(self) -> dict[str, str]:
         given = {"VLLM_ALLOW_RUNTIME_LORA_UPDATING": "True", "VLLM_SERVER_DEV_MODE": "0", "VLLM_API_KEY": self.key}

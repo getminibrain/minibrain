@@ -5,6 +5,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +23,7 @@ STARTUP_SECONDS = 900.0
 MAX_LORA_RANK = 64
 MAX_LORAS_PER_BATCH = 8
 
-Command = Callable[[BaseModelSpec, int], list[str]]
+type Command[L] = Callable[[BaseModelSpec, L], list[str]]
 
 
 def bearer(key: str) -> dict[str, str]:
@@ -96,14 +97,14 @@ def with_interpreter_tools(environment: dict[str, str], interpreter: str) -> dic
     return environment | {"PATH": f"{folder}{os.pathsep}{path}" if path else folder}
 
 
-class OpenAIServerBackend:
+class OpenAIServerBackend[L]:
     engine = ""
     device = ""
 
     def __init__(
         self,
         materialize: Callable[[dict[str, Any]], Path],
-        command: Command,
+        command: Command[L],
         startup_seconds: float = STARTUP_SECONDS,
     ) -> None:
         self.materialize = materialize
@@ -113,10 +114,24 @@ class OpenAIServerBackend:
         self.adapters: dict[str, set[str]] = {}
         self.lock = threading.Lock()
         self.key = secrets.token_urlsafe(32)
-        self.http = httpx.Client(timeout=httpx.Timeout(300.0, connect=5.0), headers=bearer(self.key))
+        self.http = httpx.Client(
+            timeout=httpx.Timeout(300.0, connect=5.0),
+            headers=bearer(self.key),
+            transport=self.transport(),
+            trust_env=False,
+        )
 
     def environment(self) -> dict[str, str]:
         return only_runtime({})
+
+    def transport(self) -> httpx.BaseTransport | None:
+        return None
+
+    def listen(self, spec: BaseModelSpec) -> tuple[L, str]:
+        raise NotImplementedError
+
+    def prepare(self, where: L) -> None:
+        return None
 
     def wait_healthy(self, url: str) -> None:
         deadline = time.monotonic() + self.startup_seconds
@@ -130,26 +145,24 @@ class OpenAIServerBackend:
         raise EngineUnavailableError(f"{self.engine} did not become healthy at {url}")
 
     def load(self, spec: BaseModelSpec) -> str:
-        from minibrain.serve.engines import free_port
-
         with self.lock:
             found = self.servers.get(spec.key)
             if found is not None:
                 return found[0]
-            port = free_port()
-            command = self.launched(spec, port)
+            where, url = self.listen(spec)
+            command = self.launched(spec, where)
+            environment = with_interpreter_tools(self.environment(), command[0])
             supervisor = Supervisor(
-                f"{self.device} {spec.key}", command, with_interpreter_tools(self.environment(), command[0])
+                f"{self.device} {spec.key}", command, environment, prepare=partial(self.prepare, where)
             )
             supervisor.start()
-            url = f"http://127.0.0.1:{port}"
             self.servers[spec.key] = (url, supervisor)
             self.adapters[spec.key] = set()
         self.wait_healthy(url)
         return url
 
-    def launched(self, spec: BaseModelSpec, port: int) -> list[str]:
-        return self.command(spec, port)
+    def launched(self, spec: BaseModelSpec, where: L) -> list[str]:
+        return self.command(spec, where)
 
     def admin_headers(self) -> dict[str, str]:
         return {}

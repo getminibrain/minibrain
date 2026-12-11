@@ -124,7 +124,7 @@ def test_engine_commands_carry_the_memory_fraction(monkeypatch: pytest.MonkeyPat
     monkeypatch.setenv(CEILING_ENV, "0.60")
     sglang = sglang_backend.launch_command(spec, 9000)
     assert sglang[sglang.index("--mem-fraction-static") + 1] == "0.60"
-    vllm = vllm_backend.launch_command(spec, 9000)
+    vllm = vllm_backend.launch_command(spec, tmp_path / "vllm.sock")
     assert vllm[vllm.index("--gpu-memory-utilization") + 1] == "0.25"
 
 

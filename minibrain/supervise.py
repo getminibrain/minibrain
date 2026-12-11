@@ -23,12 +23,18 @@ class Run(Protocol):
 
 class Supervisor:
     def __init__(
-        self, name: str, command: list[str], env: dict[str, str], runs: Callable[[], Run] | None = None
+        self,
+        name: str,
+        command: list[str],
+        env: dict[str, str],
+        runs: Callable[[], Run] | None = None,
+        prepare: Callable[[], None] | None = None,
     ) -> None:
         self.name = name
         self.command = command
         self.env = env
         self.runs = runs
+        self.prepare = prepare
         self.stop = threading.Event()
         self.process: subprocess.Popen[bytes] | None = None
         self.restarts = 0
@@ -52,6 +58,8 @@ class Supervisor:
         failures = 0
         while not self.stop.is_set():
             started = time.monotonic()
+            if self.prepare is not None:
+                self.prepare()
             run = self.runs() if self.runs is not None else None
             self.process = self.spawn(run)
             if run is not None:

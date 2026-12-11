@@ -83,22 +83,28 @@ def started_command(spec: BaseModelSpec, port: int) -> list[str]:
     return command
 
 
-class SglangBackend(OpenAIServerBackend):
+class SglangBackend(OpenAIServerBackend[int]):
     engine = "SGLang"
     device = "sglang"
 
     def __init__(
         self,
         materialize: Callable[[dict[str, Any]], Path],
-        command: Command = started_command,
+        command: Command[int] = started_command,
         startup_seconds: float = STARTUP_SECONDS,
     ) -> None:
         super().__init__(materialize, command, startup_seconds)
         self.admin_key = secrets.token_urlsafe(32)
         self.folder: Path | None = None
 
-    def launched(self, spec: BaseModelSpec, port: int) -> list[str]:
-        return [*self.command(spec, port), "--config", str(self.key_file())]
+    def listen(self, spec: BaseModelSpec) -> tuple[int, str]:
+        from minibrain.serve.engines import free_port
+
+        port = free_port()
+        return port, f"http://127.0.0.1:{port}"
+
+    def launched(self, spec: BaseModelSpec, where: int) -> list[str]:
+        return [*self.command(spec, where), "--config", str(self.key_file())]
 
     def key_file(self) -> Path:
         if self.folder is None:

@@ -39,7 +39,7 @@ OTHER_CLIENTS = {
     ("mcp/stdio.py", "serve"): "the MCP bridge to the coordinator address the user gave",
     ("mcp/http.py", "__call__"): "MCP over HTTP to this install's own API",
     ("models/copies.py", "bucket_client"): "presigned bucket links the coordinator signed; no redirects",
-    ("serve/openai_server.py", "__init__"): "the engine to its own vLLM or SGLang server on 127.0.0.1",
+    ("serve/openai_server.py", "__init__"): "the engine to its own vLLM socket or SGLang port on this machine",
     ("serve/engine.py", "create_engine_app"): "the engine to its coordinator",
     ("telemetry/usage.py", "post"): "usage statistics: the caller checks the policy first, no redirects",
     ("serve/engine_socket.py", "engine_socket_app"): "the engine socket relay on this machine",

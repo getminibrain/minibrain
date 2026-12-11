@@ -151,15 +151,15 @@ def logged_bodies(log: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in log.read_text().splitlines()]
 
 
-def server_command(log: Path) -> Any:
+def server_command(log: Path, listen: str) -> Any:
     script = Path(__file__).parent / "fake_sglang.py"
-    return lambda _spec, port: [sys.executable, str(script), "--port", str(port), "--log", str(log)]
+    return lambda _spec, where: [sys.executable, str(script), listen, str(where), "--log", str(log)]
 
 
 def test_sglang_and_vllm_receive_only_what_was_set(tmp_path: Path) -> None:
-    for kind in (SglangBackend, VllmBackend):
+    for kind, listen in ((SglangBackend, "--port"), (VllmBackend, "--uds")):
         log = tmp_path / f"{kind.__name__}.jsonl"
-        backend = kind(lambda _artifact: tmp_path, command=server_command(log), startup_seconds=30)
+        backend = kind(lambda _artifact: tmp_path, command=server_command(log, listen), startup_seconds=30)
         sampling = replace(CHOSEN, stop=("###",))
         adapter = AdapterRef("support@2", {"id": "x"})
         try:
