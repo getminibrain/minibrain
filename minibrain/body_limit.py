@@ -11,7 +11,12 @@ from minibrain.storage import GIB, RESERVE_BYTES, free_bytes, size_text
 
 MIB = 1024 * 1024
 DEFAULT_LIMIT = 16 * MIB
-PREFIX_LIMITS = (("/v1/", 32 * MIB), ("/api/playground/", 32 * MIB), ("/internal/", 256 * MIB))
+PREFIX_LIMITS = (
+    ("/v1/", 8 * MIB),
+    ("/api/playground/", 32 * MIB),
+    ("/internal/gateway/logs", 32 * MIB),
+    ("/internal/", 16 * MIB),
+)
 UPLOAD_PATHS = frozenset({"/api/sources"})
 DEFAULT_UPLOAD_LIMIT = 10 * GIB
 ROOM_EVERY = 64 * MIB

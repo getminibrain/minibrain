@@ -109,7 +109,7 @@ def test_the_coordinator_reaches_models_only_through_a_gateway(harness: Harness)
         assert relay.complete(REQUEST).text
         assert asked == [QWEN3_0_6B.key]
         refused = RelayBackend("http://testserver", "wrong", asked.append, http=gateway)
-        with pytest.raises(EngineUnavailableError, match="only the coordinator relays"):
+        with pytest.raises(EngineUnavailableError, match="credential is missing or unknown"):
             refused.complete(REQUEST)
     with pytest.raises(EngineUnavailableError, match="MINIBRAIN_GATEWAY_URL"):
         NoGateway().complete(REQUEST)
@@ -162,7 +162,7 @@ def test_the_coordinator_drains_engines_only_through_a_gateway(harness: Harness)
         assert "authorization" in {name.lower() for name in headers}
         with pytest.raises(EngineUnavailableError, match="no engine of this gateway's configuration"):
             drain("http://169.254.169.254", "rack", [], [])
-        with pytest.raises(EngineUnavailableError, match="only the coordinator relays"):
+        with pytest.raises(EngineUnavailableError, match="credential is missing or unknown"):
             GatewayDrain("http://testserver", "wrong", http=gateway)(known, "rack", [], [])
     with pytest.raises(EngineUnavailableError, match="MINIBRAIN_GATEWAY_URL"):
         no_gateway_drain(known, "rack", [], [])

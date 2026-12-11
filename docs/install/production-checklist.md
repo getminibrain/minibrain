@@ -28,6 +28,8 @@ to build the layout are in [Deploy in production](production.md); this page chec
   ([TLS](../operate/network.md#tls)).
 - [ ] Only the ports each zone needs are open, and nothing else reaches the GPU machines ([Trust
   zones](../operate/network.md#trust-zones)).
+- [ ] The proxy in front of gateways and coordinators caps request bodies too: 8 MiB for `/v1`, 16 MiB for
+  `/internal`, more only for uploads ([Errors](../api/overview.md#errors)).
 - [ ] **Engine TLS** stays on under **Settings › Network**, unless a service mesh with mutual TLS carries the traffic
   between gateways and GPU machines ([Engine TLS](../operate/network.md#engine-tls)).
 - [ ] GPU machines and coordinator machines have no other interactive accounts: engine servers listen on their

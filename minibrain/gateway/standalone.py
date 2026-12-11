@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import PlainTextResponse, Response
 
+from minibrain.body_gate import RELAY_PREFIX, BodyGate, gateway_known
 from minibrain.body_limit import limit_bodies
 from minibrain.data.feedback import Submission
 from minibrain.gateway import routes
@@ -152,6 +153,8 @@ def create_gateway_app(
     app.add_exception_handler(Unavailable, unavailable_answer)
     app.add_exception_handler(RequestValidationError, invalid_body)
     limit_bodies(app)
+    known = gateway_known(lambda: source.current().keys, token)
+    app.add_middleware(BodyGate, known=known, checked=("/v1/", RELAY_PREFIX))
     app.add_middleware(RequestContext)
     app.include_router(routes.router)
     app.include_router(relay_router(token))

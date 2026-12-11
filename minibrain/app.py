@@ -91,6 +91,7 @@ from minibrain.auth.oidc import OidcClient
 from minibrain.auth.passwords import PasswordError
 from minibrain.auth.throttle import TooManyAttempts
 from minibrain.backup.upgrade import migrate_safely
+from minibrain.body_gate import INTERNAL_PREFIX, PUBLIC_BODIES, BodyGate, coordinator_known
 from minibrain.body_limit import limit_bodies
 from minibrain.connections.spec import ConnectionProblem
 from minibrain.connections.store import sync_declared
@@ -117,7 +118,7 @@ from minibrain.jobs.queue import JobStateError, LeaseError, SqlJobQueue
 from minibrain.jobs.removal import DeleteRefused
 from minibrain.leader import Leader, leader_for
 from minibrain.maintenance import purge_forever, score_live_forever, seal_forever
-from minibrain.mcp.http import mcp_route
+from minibrain.mcp.http import MCP_PATH, mcp_route
 from minibrain.models.catalog import seed
 from minibrain.models.engine_waits import EngineWaits
 from minibrain.models.gpu_book import GpuBook
@@ -391,6 +392,8 @@ def create_app(
     app.add_exception_handler(OpenAIError, openai_error)
     app.add_exception_handler(RequestValidationError, invalid_body)
     limit_bodies(app, uploads=upload_limit, folders=upload_folders, stored=artifact_folders)
+    known = coordinator_known(sessions, settings)
+    app.add_middleware(BodyGate, known=known, public=PUBLIC_BODIES, checked=(INTERNAL_PREFIX, MCP_PATH))
     app.add_middleware(PeerAddress)
     app.add_middleware(Identify)
     app.add_middleware(TrustedProxy)

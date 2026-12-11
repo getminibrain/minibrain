@@ -162,6 +162,15 @@ from the same host and address replaces the older one.
 - Making and rotating tokens, first joins, requests, approvals, denials, revocations and refusals are audited
   (`join_token.*`, `join_request.*`); refusals at most once per credential, reason and address in 10 minutes.
 
+### Bodies are read only for known callers
+
+A call to `/v1`, `/internal` or `/mcp` without a known credential (an API key, a machine credential, an engine
+token or the gateway token) answers 401 before its body is read, and `/api` refuses one without a session or key
+the same way. Sign-in, setup, password reset and join requests, open to anyone, read at most 64 KiB. Bodies are
+capped at 8 MiB on `/v1`, 16 MiB on `/internal` (32 MiB for a gateway's request logs) and 16 MiB elsewhere,
+uploads aside, and each process reads at most 4 bodies over 1 MiB at once: a fifth waits up to 5 seconds, then
+answers 503.
+
 ### Engines answer only gateways
 
 Every call to an engine, health checks included, carries a call token for the engine's pool: HMAC-SHA256 of the pool

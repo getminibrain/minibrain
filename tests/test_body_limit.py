@@ -35,12 +35,16 @@ def test_oversized_bodies_are_refused_before_sign_in(harness: Harness) -> None:
 
 
 def test_oversized_gateway_bodies_get_an_openai_error(harness: Harness) -> None:
-    anonymous = TestClient(harness.gateway, raise_server_exceptions=False)
-    json = {"content-type": "application/json"}
+    secret = harness.client.post("/api/keys", json={"name": "app", "all_models": True}).json()["secret"]
+    harness.gateway.state.gateway_config.poll(0)
+    caller = TestClient(harness.gateway, raise_server_exceptions=False)
+    json = {"content-type": "application/json", "authorization": f"Bearer {secret}"}
     for content in (b"a" * 9 * KIB, chunks(10 * KIB)):
-        refused = anonymous.post("/v1/chat/completions", content=content, headers=json)
+        refused = caller.post("/v1/chat/completions", content=content, headers=json)
         assert refused.status_code == 413 and refused.json()["error"]["code"] == "body_too_large"
-    assert anonymous.post("/v1/chat/completions", content=b"a" * 5 * KIB, headers=json).status_code == 400
+    assert caller.post("/v1/chat/completions", content=b"a" * 5 * KIB, headers=json).status_code == 400
+    anonymous = {"content-type": "application/json"}
+    assert caller.post("/v1/chat/completions", content=b"a" * 9 * KIB, headers=anonymous).status_code == 401
 
 
 def test_source_and_artifact_uploads_stream_past_the_limit(harness: Harness) -> None:

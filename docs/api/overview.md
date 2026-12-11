@@ -154,15 +154,15 @@ Most refusals are an OpenAI `error` object, with the field at fault in `param`:
 | Status | When | Do |
 |---|---|---|
 | 400 | A field is invalid, out of range, or not supported by this model or its engine | Fix the field `param` names |
-| 401 | The key is missing, unknown or expired | Send a valid key |
+| 401 | The key is missing, unknown or expired. A call without a known key is refused before its body is read | Send a valid key |
 | 403 | The key does not cover this model | Edit the key's scope |
 | 404 | No model has this name, or it is not deployed (`model_not_found`) | Deploy it, or call the version the message names |
 | 409 | The version was trained on base weights that changed since | Restore the base's files, or train a new version |
-| 413 | The body is over 32 MiB (`body_too_large`) | Send less |
+| 413 | The body is over 8 MiB (`body_too_large`) | Send less |
 | 422 | The answer does not match `response_format` or the model's JSON schema | [Structured output](structured-output.md#how-the-answer-is-checked) |
 | 429 | An upstream route's provider is rate-limiting (`upstream_rate_limited`) | Wait as `Retry-After` says |
 | 502 | An upstream route's provider failed or refused the key (`upstream_…`) | Read the message; fix the route's key |
-| 503 | The gateway is answering as many calls as it takes (`overloaded`), an engine is starting, or a safety model cannot check the call | Retry after `Retry-After` |
+| 503 | The gateway is answering as many calls as it takes, or reading 4 bodies over 1 MiB at once and this one waited 5 seconds (`overloaded`), an engine is starting, or a safety model cannot check the call | Retry after `Retry-After` |
 
 minibrain itself does not rate-limit keys.
 

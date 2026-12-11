@@ -165,8 +165,8 @@ helm install minibrain ./minibrain/deploy/helm/minibrain -n minibrain -f my-valu
 two. Name the TLS Secret under `tls` and your controller's settings under `annotations`.
 
 - Sign-in needs HTTPS ([TLS](../operate/network.md#tls)).
-- Uploads to the coordinator stream with no size limit, and `/v1` bodies go up to 32 MiB: raise the controller's body
-  limit, and its read timeout above your longest answer.
+- Uploads to the coordinator stream up to their own limits, and `/v1` bodies go up to 8 MiB: set the controller's
+  body limit to match, and its read timeout above your longest answer.
 - The coordinator sees the controller as the client of every request. Before you set `config.auth.proxy.addresses`,
   read [Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy).
 - The chart has no NetworkPolicy. One you add must let gateway pods reach worker pods on 8300 to 8399, gateway and
