@@ -116,7 +116,7 @@ function ToneIcon({ tone }: { tone: NotificationTone }) {
         <Icon
             role="img"
             aria-label={TONE_WORDS[tone]}
-            className={cn("mt-0.5 size-4 shrink-0", TONE_TEXT[tone])}
+            className={cn("size-5 shrink-0", TONE_TEXT[tone])}
         />
     );
 }
