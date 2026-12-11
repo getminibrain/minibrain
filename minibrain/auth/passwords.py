@@ -66,6 +66,14 @@ def hash_password(password: str) -> str:
     return f"{SCHEME}${ITERATIONS}${encoded(salt)}${encoded(key)}"
 
 
+def needs_rehash(stored: str | None) -> bool:
+    parts = (stored or "").split("$")
+    if len(parts) != 4 or parts[0] != SCHEME or not parts[1].isdigit():
+        return True
+    _, iterations, salt, key = parts
+    return int(iterations) < ITERATIONS or len(decoded(salt)) < SALT_BYTES or len(decoded(key)) < KEY_BYTES
+
+
 def verify_password(password: str, stored: str | None) -> bool:
     parts = (stored or "").split("$")
     if len(parts) != 4 or parts[0] != SCHEME:

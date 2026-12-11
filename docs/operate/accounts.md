@@ -120,7 +120,7 @@ Access groups decide which documents in a model's index a person reads
 |---|---|
 | Length | 12 to 1,024 characters, not only spaces, NFKC-normalised. No rules about mixing letters, digits or symbols, and no forced changes: a long passphrase is the strongest choice, and pasting from a password manager works everywhere |
 | Common passwords | A new password is checked against a list of 10,000 common passwords that ships with minibrain, ignoring case. One on the list is refused with "This password is too common". The check runs on the server and sends nothing anywhere, so it works on air-gapped installs. The list is the most common entries of 12 characters or more from [Pwdb-Public](https://github.com/ignis-sec/Pwdb-Public) (MIT licence). Single sign-on and proxy accounts have no password in minibrain, so the check does not apply to them |
-| Storage | PBKDF2-HMAC-SHA256, 600,000 iterations, random 16-byte salt. An unknown account costs the same time as a wrong password |
+| Storage | PBKDF2-HMAC-SHA256, 600,000 iterations, random 16-byte salt. An unknown account costs the same time as a wrong password. A password kept with weaker settings is hashed again with these at its next sign-in |
 | Rate limit | One client address gets 30 sign-in attempts in 5 minutes, then 429 until the oldest ages out. Failed single sign-ons count too |
 | Lockout | 10 wrong passwords for one account from one address within 15 minutes lock that account from that address for 15 minutes. Guessing from one place cannot lock an Admin out everywhere. A new password clears the lockouts |
 | Client address | The connecting peer, or what a [trusted proxy](#sign-in-through-a-reverse-proxy) forwards |

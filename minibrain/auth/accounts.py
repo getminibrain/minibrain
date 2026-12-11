@@ -16,7 +16,7 @@ from minibrain.auth import throttle
 from minibrain.auth.config import AuthConfig
 from minibrain.auth.identity import Person, handle_of
 from minibrain.auth.key_groups import trim_keys_of
-from minibrain.auth.passwords import PasswordError, check_strength, hash_password, verify_password
+from minibrain.auth.passwords import PasswordError, check_strength, hash_password, needs_rehash, verify_password
 from minibrain.auth.roles import Role, role_of
 from minibrain.registry.models import AuditEvent, LoginSession, Setting, User, now
 from minibrain.registry.service import ConflictError, NotFoundError, token_digest
@@ -277,6 +277,8 @@ def sign_in(session: Session, email: str, password: str, address: str | None) ->
         raise SignInError(WRONG)
     if user.disabled:
         raise SignInError(TURNED_OFF)
+    if needs_rehash(user.password_hash):
+        user.password_hash = hash_password(password)
     throttle.forget_failures(session, typed, place)
     return user
 
