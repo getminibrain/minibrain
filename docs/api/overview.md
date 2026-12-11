@@ -98,7 +98,7 @@ in curl, Python, JavaScript and common frameworks; **Agent (MCP)** has the setup
 - **Use › Connect** on a model creates a key for that model alone in one click. The model's **API keys** tab lists
   the keys that can call it.
 - **Edit scope** and **Revoke** are in each key's row menu. Gateways get the change within a second.
-- Turning off an account deletes the keys it created.
+- Turning off an account deletes the keys it created. While the person who created a key holds no role, the key answers 401 on `/v1`, as a revoked one does, and works again once they get a role; a Viewer's keys keep working.
 
 Send the key as a bearer token on every request: `Authorization: Bearer mb_…`.
 

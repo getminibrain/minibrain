@@ -346,7 +346,7 @@ def create_app(
     if backend is None:
         backend = relay_for(settings, app.state.demand)
     app.state.backend = backend
-    app.state.gateway_config = LocalConfig(sessions, app.state.store, settings, max_age=config_max_age)
+    app.state.gateway_config = LocalConfig(sessions, app.state.store, settings, app.state.auth, max_age=config_max_age)
     app.state.teardowns = Teardowns(sessions, settings, app.state.gateway_config, drain_for(settings))
     app.state.request_logs = LogBuffer(database_sink(sessions))
     minutes = stream_minutes(app.state.gateway_config.current)

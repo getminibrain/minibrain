@@ -17,6 +17,8 @@ from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.artifacts import ArtifactStore
+from minibrain.auth.accounts import roles_for
+from minibrain.auth.config import AuthConfig
 from minibrain.auth.engine_certificates import engine_trust
 from minibrain.connections.vault import unseal
 from minibrain.coordinator_link import GATEWAY_KEY_ENV, CoordinatorLink, token_refused
@@ -292,7 +294,9 @@ def base_route(base: BaseModel) -> Route:
     return base_route_for(base.id)
 
 
-def build_config(session: Session, store: ArtifactStore, settings: Settings, engines: Replicas) -> GatewayConfig:
+def build_config(
+    session: Session, store: ArtifactStore, settings: Settings, engines: Replicas, auth: AuthConfig
+) -> GatewayConfig:
     policy = load_policy(session)
     teardowns = list(session.scalars(select(Teardown)))
     deleting = {item.model_id for item in teardowns if item.kind == TeardownKind.DELETE}
@@ -348,7 +352,7 @@ def build_config(session: Session, store: ArtifactStore, settings: Settings, eng
     for forward in upstream.values():
         models.setdefault(forward.owner, []).append(forward.name)
     models = {owner: sorted(names, key=lambda name: ("@" in name, name)) for owner, names in models.items()}
-    keys = {key.digest: grant_of(key) for key in session.scalars(live_keys())}
+    keys = grants_of_people_with_a_role(session, auth)
     config = GatewayConfig(
         version="",
         routes=routes,
@@ -391,6 +395,14 @@ def upstream_routes(session: Session, policy: Policy, taken: set[str]) -> dict[s
 def live_keys() -> Select[ApiKey]:
     creator = select(User.id).where(User.id == ApiKey.created_by_id, User.disabled.is_(True))
     return select(ApiKey).where(or_(ApiKey.created_by_id.is_(None), ~creator.exists()))
+
+
+def grants_of_people_with_a_role(session: Session, auth: AuthConfig) -> dict[str, Grant]:
+    keys = list(session.scalars(live_keys()))
+    creators = {key.created_by_id for key in keys if key.created_by_id is not None}
+    people = list(session.scalars(select(User).where(User.id.in_(creators)))) if creators else []
+    held = {user_id for user_id, role in roles_for(session, people, auth).items() if role is not None}
+    return {key.digest: grant_of(key) for key in keys if key.created_by_id in held}
 
 
 def worker_zones(session: Session) -> dict[str, str]:
@@ -472,11 +484,13 @@ class LocalConfig:
         sessions: sessionmaker[Session],
         store: ArtifactStore,
         settings: Settings,
+        auth: AuthConfig,
         max_age: float = 1.0,
     ) -> None:
         self.sessions = sessions
         self.store = store
         self.settings = settings
+        self.auth = auth
         self.max_age = max_age
         self.config = EMPTY
         self.built_at = 0.0
@@ -486,9 +500,9 @@ class LocalConfig:
         with self.lock, self.sessions() as session:
             advance_moves(session)
             session.commit()
-            draft = build_config(session, self.store, self.settings, {})
+            draft = build_config(session, self.store, self.settings, {}, self.auth)
             replicas = registered_replicas(session, draft.problems)
-            config = build_config(session, self.store, self.settings, replicas) if replicas else draft
+            config = build_config(session, self.store, self.settings, replicas, self.auth) if replicas else draft
         self.built_at = time.monotonic()
         if config.version != self.config.version:
             self.config = config
