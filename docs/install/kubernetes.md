@@ -169,9 +169,10 @@ two. Name the TLS Secret under `tls` and your controller's settings under `annot
 - Uploads to the coordinator stream up to their own limits, and `/v1` bodies go up to 8 MiB: set the controller's
   body limit to match, and its read timeout above your longest answer.
 - The coordinator sees the controller as the client of every request. Set `coordinator.ingress.trustedProxies` to the
-  addresses the controller's pods connect from, such as the pod network's CIDR, so the sign-in limits count each person
-  and the session cookie knows the page is HTTPS
-  ([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)).
+  addresses the controller's pods connect from, so the sign-in limits count each person and the session cookie knows
+  the page is HTTPS ([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)). The
+  pod network's CIDR works when the controller's addresses change, but then any pod can name a client address too,
+  never a person.
   `config.auth.proxy.addresses` is only for a proxy that signs people in: read
   [Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy) first.
 - The chart has no NetworkPolicy. One you add must let gateway pods reach worker pods on 8300 to 8399, gateway and
