@@ -42,7 +42,7 @@ from minibrain.registry.files import ArtifactKind
 from minibrain.registry.models import Artifact, Version
 from minibrain.retrieval.service import Plan, access_of, hit_dict
 from minibrain.serve.engine_output import LOG_LIMIT, TAIL_LINES
-from minibrain.serve.tls import address_problem
+from minibrain.serve.tls import address_problem, stays_plain
 
 MAX_WAIT_SECONDS = 30.0
 ENGINE_EXTRAS = {"error", "code", "metrics", "tail", "log"}
@@ -194,6 +194,7 @@ def register_engine(
         admit(session, caller, body.pool, body.host, ENGINE, address_of(request))
         own_engine(session, caller, body.id, address_of(request))
         placed_here(request, session, caller, body.base_model)
+        reached_from_elsewhere(caller, body.url)
     replica = record_engine(session, EngineReport(**body.model_dump(exclude=ENGINE_EXTRAS)))
     if body.metrics is not None:
         metrics.record(node_id(body.pool, body.host), body.metrics)
@@ -255,6 +256,16 @@ def placed_here(request: Request, session: Session, caller: Caller, key: str) ->
     detail = {"pool": caller.pool, "reason": NOT_PLACED, "address": address_of(request)}
     refuse(session, caller.target, detail, {"base_model": key})
     raise HTTPException(status_code=403, detail=f"{NOT_PLACED} {caller.pool}")
+
+
+def reached_from_elsewhere(caller: Caller, url: str) -> None:
+    if caller.pool == LOCAL_POOL or not stays_plain(url):
+        return
+    detail = (
+        f"an engine in pool {caller.pool} is reached by gateways on other machines, never at a loopback address; "
+        "start the worker with --advertise set to an address they reach"
+    )
+    raise HTTPException(status_code=422, detail=detail)
 
 
 def placed_in_pool(key: str, request: Request, session: SessionDep, caller: EngineCaller) -> None:

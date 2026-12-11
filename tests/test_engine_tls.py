@@ -18,6 +18,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from minibrain import pinned_http
 from minibrain.auth.engine_calls import call_token
 from minibrain.auth.engine_certificates import KEY_NAME, leaf, new_authority
 from minibrain.base_models import QWEN3_0_6B
@@ -116,11 +117,16 @@ def rogue(name: str) -> Ask:
 @pytest.fixture
 def names(monkeypatch: pytest.MonkeyPatch) -> None:
     real = socket.getaddrinfo
+    checked = pinned_http.reachable
 
     def resolve(host: Any, *args: Any, **kwargs: Any) -> Any:
         return real("127.0.0.1" if host in (NAME, OTHER) else host, *args, **kwargs)
 
+    def reachable(host: str) -> list[str]:
+        return ["127.0.0.1"] if host in (NAME, OTHER) else checked(host)
+
     monkeypatch.setattr(socket, "getaddrinfo", resolve)
+    monkeypatch.setattr(pinned_http, "reachable", reachable)
 
 
 def engine_app(harness: Harness, backend: FakeBackend, pool: str = POOL) -> FastAPI:

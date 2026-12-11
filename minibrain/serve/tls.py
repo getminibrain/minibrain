@@ -12,12 +12,14 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
+import httpcore
 import httpx
 import uvicorn
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
+from minibrain.pinned_http import PinnedBackend
 from minibrain.releases import refusal
 
 HTTPS = "https"
@@ -25,6 +27,9 @@ MINIMUM_VERSION = ssl.TLSVersion.TLSv1_2
 RENEW_BEFORE = timedelta(days=30)
 CERTIFICATES_PATH = "/internal/gateway/certificates"
 MAX_WAIT_SECONDS = 30.0
+CONNECTIONS = 100
+KEPT_CONNECTIONS = 20
+KEEP_ALIVE_SECONDS = 5.0
 
 log = logging.getLogger("minibrain.tls")
 
@@ -236,17 +241,40 @@ class EngineTrust:
         return context
 
 
+class EngineTransport(httpx.HTTPTransport):
+    def __init__(self, context: ssl.SSLContext, network: httpcore.NetworkBackend) -> None:
+        super().__init__(trust_env=False)
+        self._pool = httpcore.ConnectionPool(
+            ssl_context=context,
+            network_backend=network,
+            max_connections=CONNECTIONS,
+            max_keepalive_connections=KEPT_CONNECTIONS,
+            keepalive_expiry=KEEP_ALIVE_SECONDS,
+        )
+
+
 class TrustedClient:
     def __init__(self, timeout: httpx.Timeout) -> None:
         self.timeout = timeout
         self.trust = EngineTrust()
         self.client = httpx.Client(timeout=timeout, verify=self.trust.context())
+        self.remote: dict[str, httpx.Client] = {}
 
     def follow(self, trust: EngineTrust) -> httpx.Client:
         if trust != self.trust:
             self.trust = trust
             self.client = httpx.Client(timeout=self.timeout, verify=trust.context())
+            self.remote = {}
         return self.client
+
+    def for_pool(self, trust: EngineTrust, pool: str, local: bool) -> httpx.Client:
+        found = self.follow(trust)
+        if local:
+            return found
+        if pool not in self.remote:
+            transport = EngineTransport(trust.context(), PinnedBackend())
+            self.remote[pool] = httpx.Client(timeout=self.timeout, transport=transport, trust_env=False)
+        return self.remote[pool]
 
 
 def untrusted_reason(error: BaseException) -> str | None:

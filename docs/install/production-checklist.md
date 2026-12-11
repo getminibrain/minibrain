@@ -28,6 +28,8 @@ to build the layout are in [Deploy in production](production.md); this page chec
   ([TLS](../operate/network.md#tls)).
 - [ ] Only the ports each zone needs are open, and nothing else reaches the GPU machines ([Trust
   zones](../operate/network.md#trust-zones)).
+- [ ] **Engine TLS** stays on under **Settings › Network**, unless a service mesh with mutual TLS carries the traffic
+  between gateways and GPU machines ([Engine TLS](../operate/network.md#engine-tls)).
 - [ ] The Network policy set to Allowlist or Offline if the install must not reach the internet ([What leaves your
   network](../operate/network.md#what-leaves-your-network)).
 - [ ] Sign-in through your identity provider, and roles mapped from its groups ([Single sign-on with

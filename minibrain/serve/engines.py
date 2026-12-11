@@ -191,6 +191,11 @@ class EngineBackend:
         self.probe: HttpClient = self.checks.client
         self.balancer = balancer or Balancer(zone=zone)
 
+    def client(self, kind: TrustedClient, current: HttpClient, pool: str) -> HttpClient:
+        if current is not kind.client:
+            return current
+        return kind.for_pool(self.trust, pool, pool == LOCAL_POOL)
+
     def refresh(self) -> EngineTrust:
         trust = EngineTrust.from_dict(self.trust_source())
         if self.http is self.calls.client:
@@ -250,9 +255,12 @@ class EngineBackend:
         stack = ExitStack()
         headers = self.headers_for(pool) | forwarded()
         if not stream:
-            return self.http.request("POST", f"{url}/generate", json=body, headers=headers), stack
+            return self.client(self.calls, self.http, pool).request(
+                "POST", f"{url}/generate", json=body, headers=headers
+            ), stack
         try:
-            streamed = self.streaming.stream("POST", f"{url}/generate", json=body | {"stream": True}, headers=headers)
+            streaming = self.client(self.streams, self.streaming, pool)
+            streamed = streaming.stream("POST", f"{url}/generate", json=body | {"stream": True}, headers=headers)
             response = stack.enter_context(streamed)
             if response.status_code != 200:
                 response.read()
@@ -368,11 +376,13 @@ class EngineBackend:
         if url not in known:
             raise LookupError(f"no engine of this gateway's configuration listens at {url}")
         self.refresh()
-        return drain_engine(self.http, url, self.headers_for(pool), routes, adapters)
+        return drain_engine(self.client(self.calls, self.http, pool), url, self.headers_for(pool), routes, adapters)
 
     def check(self, url: str, pool: str) -> str:
         try:
-            response = self.probe.request("GET", f"{url}/health", headers=self.headers_for(pool))
+            response = self.client(self.checks, self.probe, pool).request(
+                "GET", f"{url}/health", headers=self.headers_for(pool)
+            )
         except (httpx.TransportError, OSError):
             return "down"
         return "ready" if response.status_code == 200 else "loading" if response.status_code == 503 else "down"

@@ -29,7 +29,7 @@ PLACED_ONLY = "an engine token gets only the weights of models placed in pool"
 
 
 def announce(harness: Harness, base: str, **extra: Any) -> Response:
-    body = {"id": "rack-engine", "host": "rack-1", "url": "http://127.0.0.1:9", "engine": "vllm", "pool": ELSEWHERE}
+    body = {"id": "rack-engine", "host": "rack-1", "url": "http://rack-1:9", "engine": "vllm", "pool": ELSEWHERE}
     body |= {"base_model": base, "state": "failed", "code": NO_MEMORY, "error": "out of memory"} | extra
     return harness.client.post("/internal/gateway/engines", json=body, headers=rack(harness))
 
@@ -79,7 +79,7 @@ def test_a_machine_never_rewrites_the_engine_record_of_another_pool(harness: Har
         victim_id, url = victim.id, victim.url
     refused = announce(harness, BASE, id=victim_id, state="ready", code=None)
     assert refused.status_code == 403
-    failure = {"id": victim_id, "base_model": BASE, "pool": ELSEWHERE, "host": "rack-1", "url": "http://127.0.0.1:9"}
+    failure = {"id": victim_id, "base_model": BASE, "pool": ELSEWHERE, "host": "rack-1", "url": "http://rack-1:9"}
     failure |= {"reason": "crashed", "error": "gone"}
     worker = {"id": "rack-1", "host": "rack-1", "kinds": [], "pool": ELSEWHERE}
     reported = harness.internal("/engines/failed", {"worker": worker, "failure": failure})

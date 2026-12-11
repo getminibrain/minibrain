@@ -34,7 +34,7 @@ UNREACHABLE = [
     "http://224.0.0.1:8300",
     "http://240.0.0.1:8300",
 ]
-REACHABLE = ["http://gpu-1:8300", "http://10.0.0.5:8300/", "http://127.0.0.1:8300", "http://[::1]:8300", "http://gpu-1"]
+REACHABLE = ["http://gpu-1:8300", "http://10.0.0.5:8300/", "http://gpu-1"]
 
 
 def bearer(token: str) -> dict[str, str]:

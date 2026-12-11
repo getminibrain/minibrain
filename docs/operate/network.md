@@ -36,6 +36,11 @@ are, and what minibrain sends outside your network.
 - Gateways reach engines at the worker's `--advertise` address, one port per engine from `--engine-ports`. An engine
   address is `http://` or `https://`, a host and a port, nothing more: the coordinator refuses one with a user, path,
   query or fragment, or on an unspecified, link-local, multicast or reserved IP address (422), and gateways skip it.
+  A machine of a pool other than `local` never announces a loopback address (422): gateways on other machines would
+  reach their own.
+- Gateways reach a pool's engines, the `local` pool's aside, through a resolver they check: a name that resolves to
+  a loopback, link-local, unspecified, multicast or reserved address is refused, with or without engine TLS, and the
+  gateway connects to the address it checked. Keep engine TLS on ([Engine TLS](#engine-tls)).
 - `minibrain serve` listens on `127.0.0.1:8000` unless `--host` or `--port` say otherwise. Its gateway answers there:
   `/v1` itself, everything else passed to the coordinator, which listens on a free port on `127.0.0.1` only.
 
