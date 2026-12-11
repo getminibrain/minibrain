@@ -7,7 +7,7 @@ from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, func, or_, select, tuple_
+from sqlalchemy import delete, func, or_, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -45,6 +45,7 @@ PROVIDER_ROLE = "account.provider_role"
 NO_ROLE = "No group maps to a role"
 WRONG_CURRENT = "Your current password is wrong"
 UNCHANGED = "Choose a password different from your current one"
+SPENT_LINK = "This link has expired or was already used. Ask an admin for a new one."
 
 
 class AccountError(Exception):
@@ -288,10 +289,19 @@ def issue_reset(user: User) -> str:
 
 
 def redeem_reset(session: Session, token: str, password: str) -> User:
-    user = session.scalar(select(User).where(User.reset_hash == token_digest(token)))
+    digest = token_digest(token)
+    user = session.scalar(select(User).where(User.reset_hash == digest))
     expired = user is None or user.reset_expires_at is None or user.reset_expires_at <= now()
     if user is None or expired or user.disabled:
-        raise AccountError("This link has expired or was already used. Ask an admin for a new one.")
+        raise AccountError(SPENT_LINK)
+    spent = session.execute(
+        update(User)
+        .where(User.id == user.id, User.reset_hash == digest)
+        .values(reset_hash=None, reset_expires_at=None)
+        .execution_options(synchronize_session=False)
+    )
+    if getattr(spent, "rowcount", 0) != 1:
+        raise AccountError(SPENT_LINK)
     set_password(session, user, password)
     return user
 
