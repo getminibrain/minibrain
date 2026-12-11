@@ -427,7 +427,7 @@ def gateway(
         zone=zone,
         address=advertised_url(host, port),
     )
-    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, access_log=parent is None))
+    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, proxy_headers=False, access_log=parent is None))
     quiet_lifecycle()
     if parent is None:
         line = start_line(f"gateway on {local_url(host, port)} · coordinator {coordinator_url}", settings.home)
