@@ -89,7 +89,7 @@ from minibrain.auth.email_trust import audit_email_trust
 from minibrain.auth.first_run import SetupTokenError
 from minibrain.auth.oidc import OidcClient
 from minibrain.auth.passwords import PasswordError
-from minibrain.auth.throttle import TooManyAttempts
+from minibrain.auth.throttle import ChecksBusy, TooManyAttempts
 from minibrain.backup.upgrade import migrate_safely
 from minibrain.body_gate import INTERNAL_PREFIX, PUBLIC_BODIES, BodyGate, coordinator_known
 from minibrain.body_limit import limit_bodies
@@ -195,6 +195,7 @@ ERROR_STATUS: dict[type[Exception], int] = {
     SignInError: 401,
     WrongPassword: 403,
     TooManyAttempts: 429,
+    ChecksBusy: 429,
     SetupTokenError: 403,
     EncryptionError: 422,
     KeyUnavailableError: 503,
@@ -214,8 +215,14 @@ def error_body(error: Exception) -> dict[str, Any]:
     return {"detail": str(error)}
 
 
+def retry_after(error: Exception) -> dict[str, str] | None:
+    seconds = error.seconds if isinstance(error, TooManyAttempts | ChecksBusy) else None
+    return {"Retry-After": str(seconds)} if seconds is not None else None
+
+
 async def domain_error(_request: Request, error: Exception) -> JSONResponse:
-    return JSONResponse(status_code=ERROR_STATUS.get(type(error), 400), content=error_body(error))
+    status = ERROR_STATUS.get(type(error), 400)
+    return JSONResponse(status_code=status, content=error_body(error), headers=retry_after(error))
 
 
 def mount_web(app: FastAPI, dist: Path, ui_url: str | None = None) -> None:

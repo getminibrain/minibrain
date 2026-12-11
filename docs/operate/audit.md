@@ -44,7 +44,8 @@ under **Settings › Audit log**.
 
 - A failed single sign-on names the person only once their ID token has verified; before that the actor is `unknown`.
 - No event holds a token, a sign-in code or the provider's error text; the server log keeps that.
-- Attempts beyond 30 per address in 5 minutes are refused without an event, so nobody fills the log from outside
+- Attempts beyond 30 per address in 5 minutes, those an account's wait refuses, and those refused while the server is
+  checking 4 other passwords get no event, so one address adds at most 30 failed sign-ins in 5 minutes
   ([Passwords](accounts.md#passwords)).
 
 ## Download events

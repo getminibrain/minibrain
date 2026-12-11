@@ -264,17 +264,17 @@ def sign_in(session: Session, email: str, password: str, address: str | None) ->
     moment = now()
     place = address or ""
     typed = email.strip().lower()[:NAME_LENGTH]
-    throttle.forget_old(session, moment)
-    throttle.check_address(session, place, moment)
-    attempt = throttle.record(session, place, typed, moment)
-    locked = throttle.lock_ends(session, place, typed, moment)
-    if locked is not None:
-        verify_password(password, None)
-        raise SignInError(f"Too many failed sign-ins. Try again in {throttle.minutes_until(moment, locked)} minutes.")
-    user = local_for(session, email)
-    if not verify_password(password, user.password_hash if user is not None else None) or user is None:
-        attempt.failed = True
+    with throttle.one_check():
+        attempt, locked = throttle.begin(session, place, typed, moment)
+        if locked is not None:
+            verify_password(password, None)
+            minutes = throttle.minutes_until(moment, locked)
+            raise SignInError(f"Too many failed sign-ins. Try again in {minutes} minutes.")
+        user = local_for(session, email)
+        known = verify_password(password, user.password_hash if user is not None else None)
+    if user is None or not known:
         raise SignInError(WRONG)
+    attempt.failed = False
     if user.disabled:
         raise SignInError(TURNED_OFF)
     if needs_rehash(user.password_hash):
@@ -332,17 +332,16 @@ def check_current_password(session: Session, user: User, password: str, address:
     moment = now()
     place = address or ""
     typed = user.subject[:NAME_LENGTH]
-    throttle.forget_old(session, moment)
-    throttle.check_address(session, place, moment)
-    attempt = throttle.record(session, place, typed, moment)
-    locked = throttle.lock_ends(session, place, typed, moment)
-    if locked is not None:
-        verify_password(password, None)
-        minutes = throttle.minutes_until(moment, locked)
-        raise throttle.TooManyAttempts(f"Too many wrong passwords. Try again in {minutes} minutes.")
-    if not verify_password(password, user.password_hash):
-        attempt.failed = True
+    with throttle.one_check():
+        attempt, locked = throttle.begin(session, place, typed, moment)
+        if locked is not None:
+            verify_password(password, None)
+            minutes = throttle.minutes_until(moment, locked)
+            raise throttle.TooManyAttempts(f"Too many wrong passwords. Try again in {minutes} minutes.")
+        known = verify_password(password, user.password_hash)
+    if not known:
         raise WrongPassword(WRONG_CURRENT)
+    attempt.failed = False
 
 
 def change_password(

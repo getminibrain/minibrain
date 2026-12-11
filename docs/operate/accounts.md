@@ -123,6 +123,8 @@ Access groups decide which documents in a model's index a person reads
 | Storage | PBKDF2-HMAC-SHA256, 600,000 iterations, random 16-byte salt. An unknown account costs the same time as a wrong password. A password kept with weaker settings is hashed again with these at its next sign-in |
 | Rate limit | One client address gets 30 sign-in attempts in 5 minutes, then 429 until the oldest ages out. Failed single sign-ons count too |
 | Lockout | 10 wrong passwords for one account from one address within 15 minutes lock that account from that address for 15 minutes. Guessing from one place cannot lock an Admin out everywhere. A new password clears the lockouts |
+| Many places | After 30 wrong passwords for one account within 15 minutes, from any addresses, each further try for it waits: 1 second after the last wrong one, doubling every 5 more, at most 60 seconds. Earlier tries answer 429 with `Retry-After`. It slows guessing from many addresses and never locks the account |
+| Load | Each coordinator checks at most 4 passwords at once; another sign-in at that moment answers 429 with `Retry-After: 1`. A password check holds no lock on the database |
 | Client address | The connecting peer, or what a proxy listed in `server.trusted_proxies` or `auth.proxy.addresses` forwards ([Client addresses behind a proxy](#client-addresses-behind-a-proxy)) |
 
 ## Sessions
