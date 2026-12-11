@@ -26,7 +26,17 @@ from minibrain.api.uploads import store_body
 from minibrain.artifacts import ArtifactError, Packing, is_artifact_id, plain_name
 from minibrain.auth.engine_tokens import engine_token
 from minibrain.auth.join_requests import credential_caller
-from minibrain.auth.join_tokens import LOCAL_KEY_FILE, WORKER, Caller, address_of, admit, bearer, own_engine, refuse
+from minibrain.auth.join_tokens import (
+    INVALID_WORKER,
+    LOCAL_KEY_FILE,
+    WORKER,
+    Caller,
+    address_of,
+    admit,
+    bearer,
+    own_engine,
+    refuse,
+)
 from minibrain.connections.s3 import job_env
 from minibrain.connections.spec import ConnectionProblem
 from minibrain.connections.store import get_connection, resolve
@@ -66,7 +76,7 @@ def worker_caller(request: Request, session: SessionDep, authorization: Annotate
         return Caller(LOCAL_POOL)
     found = credential_caller(session, token, address_of(request))
     if found is None:
-        raise HTTPException(status_code=401, detail="invalid worker token")
+        raise HTTPException(status_code=401, detail=INVALID_WORKER)
     return found
 
 

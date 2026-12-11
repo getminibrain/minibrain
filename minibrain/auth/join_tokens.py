@@ -22,6 +22,8 @@ POOL_PATTERN = r"^[a-z0-9][a-z0-9._-]{0,62}$"
 REFUSED = "join_token.refused"
 JOINED = "join_token.joined"
 LOCAL_TARGET = "local worker token"
+INVALID_WORKER = "invalid worker token"
+INVALID_GATEWAY = "invalid gateway token"
 QUIET = timedelta(minutes=10)
 NOTE_EVERY = timedelta(minutes=1)
 OTHER_POOL_ENGINE = "a machine reports only the engines of its own pool"

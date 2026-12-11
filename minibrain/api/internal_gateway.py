@@ -21,7 +21,16 @@ from minibrain.auth.engine_calls import call_token
 from minibrain.auth.engine_certificates import GATEWAY_SOURCE, CertificateAsk, CertificateProblem, issue
 from minibrain.auth.engine_tokens import engine_caller as derived_caller
 from minibrain.auth.join_requests import credential_caller
-from minibrain.auth.join_tokens import ENGINE, Caller, address_of, admit, bearer, own_engine, refuse
+from minibrain.auth.join_tokens import (
+    ENGINE,
+    INVALID_GATEWAY,
+    Caller,
+    address_of,
+    admit,
+    bearer,
+    own_engine,
+    refuse,
+)
 from minibrain.data.feedback import Submission, record
 from minibrain.gateway.config import LocalConfig
 from minibrain.gateway.logs import CHAT_KIND, LogEntry, database_sink
@@ -65,7 +74,7 @@ def engine_caller(request: Request, session: SessionDep, authorization: Annotate
         return joined
     derived = derived_caller(session, settings, token, address_of(request)) if token else None
     if derived is None:
-        raise HTTPException(status_code=401, detail="invalid gateway token")
+        raise HTTPException(status_code=401, detail=INVALID_GATEWAY)
     return derived
 
 

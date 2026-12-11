@@ -5,7 +5,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from minibrain import body_gate
+from minibrain.auth.join_tokens import INVALID_GATEWAY, INVALID_WORKER
 from minibrain.body_gate import BodyGate
+from minibrain.gateway.errors import RELAY_ONLY
 from tests.conftest import Harness
 
 MIB = 1024 * 1024
@@ -75,14 +77,17 @@ def test_the_gateway_refuses_a_v1_body_without_a_known_key_before_reading_it(har
         ("/mcp", "mb_unknown", "invalid API key"),
         ("/mcp", None, body_gate.NO_KEY),
         ("/internal/upstream/v1/chat/completions", "mb_unknown", "invalid API key"),
-        ("/internal/worker/check-in", "mbm_unknown", body_gate.UNKNOWN),
+        ("/internal/worker/check-in", "mbm_unknown", INVALID_WORKER),
+        ("/internal/worker/check-in", "mbj_" + "x" * 43, INVALID_WORKER),
+        ("/internal/gateway/engines", "mbm_unknown", INVALID_GATEWAY),
+        ("/internal/relay/generate", "wrong", RELAY_ONLY),
     ],
 )
 def test_a_refused_body_gets_the_routes_own_reason_and_a_bearer_challenge(
     harness: Harness, path: str, token: str | None, detail: str
 ) -> None:
     headers = {"authorization": f"Bearer {token}"} if token else {}
-    app = harness.gateway if path.startswith("/v1/") else harness.app
+    app = harness.gateway if path.startswith(("/v1/", "/internal/relay/")) else harness.app
     with TestClient(app) as client:
         answer = client.post(path, content=b"{}", headers=headers)
     assert answer.status_code == 401 and answer.json()["detail"] == detail

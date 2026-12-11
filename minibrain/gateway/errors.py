@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse, Response
 
 from minibrain.telemetry.call import current_call
 
+RELAY_ONLY = "only the coordinator relays calls through a gateway"
+
 log = logging.getLogger("minibrain.gateway")
 CHAT_PATHS = frozenset({"/v1/chat/completions", "/v1/completions", "/api/playground/chat/completions"})
 

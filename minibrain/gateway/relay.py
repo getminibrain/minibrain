@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from minibrain.base_models import BaseModelSpec
+from minibrain.gateway.errors import RELAY_ONLY
 from minibrain.ml.completion import Piece
 from minibrain.releases import refusal
 from minibrain.serve.backend import (
@@ -67,7 +68,7 @@ def relay_router(token: str) -> APIRouter:
     def from_coordinator(authorization: Annotated[str, Header()] = "") -> None:
         given = authorization.removeprefix("Bearer ").strip()
         if not hmac.compare_digest(given.encode(), token.encode()):
-            raise HTTPException(status_code=401, detail="only the coordinator relays calls through a gateway")
+            raise HTTPException(status_code=401, detail=RELAY_ONLY)
 
     @router.post(RELAY_PATH, dependencies=[Depends(from_coordinator)], include_in_schema=False)
     def relay(body: RelayBody, incoming: Request) -> Response:

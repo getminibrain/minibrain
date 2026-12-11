@@ -11,7 +11,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from minibrain.auth.engine_tokens import signed_claim
 from minibrain.auth.join_requests import MACHINE_PREFIX
-from minibrain.auth.join_tokens import LOCAL_KEY_FILE, find, is_join_token
+from minibrain.auth.join_tokens import INVALID_GATEWAY, INVALID_WORKER, LOCAL_KEY_FILE, find, is_join_token
 from minibrain.auth.key_access import UNKNOWN_KEY, bearer_token
 from minibrain.body_limit import (
     BODY_METHODS,
@@ -23,7 +23,7 @@ from minibrain.body_limit import (
     declared_length,
     too_large_response,
 )
-from minibrain.gateway.errors import OpenAIError
+from minibrain.gateway.errors import RELAY_ONLY, OpenAIError
 from minibrain.mcp.http import MCP_PATH, NO_KEY
 from minibrain.registry.models import ApiKey, JoinRequest
 from minibrain.registry.service import KEY_PREFIX, token_digest
@@ -37,6 +37,8 @@ LARGE_WAIT_SECONDS = 5.0
 GATED_PREFIXES = ("/v1/", "/internal/", "/mcp", "/api/")
 INTERNAL_PREFIX = "/internal/"
 RELAY_PREFIX = "/internal/relay/"
+WORKER_PREFIX = "/internal/worker/"
+GATEWAY_PREFIX = "/internal/gateway/"
 PUBLIC_BODIES = frozenset(
     {"/api/auth/login", "/api/auth/setup", "/api/auth/reset", "/api/auth/oidc/callback", "/internal/join/requests"}
 )
@@ -64,6 +66,12 @@ def unknown_text(path: str, token: str) -> str:
         return NO_KEY
     if path == MCP_PATH or path.startswith((OPENAI_PREFIX, UPSTREAM_PREFIX)):
         return UNKNOWN_KEY
+    if path.startswith(WORKER_PREFIX):
+        return INVALID_WORKER
+    if path.startswith(GATEWAY_PREFIX):
+        return INVALID_GATEWAY
+    if path.startswith(RELAY_PREFIX):
+        return RELAY_ONLY
     return UNKNOWN
 
 
