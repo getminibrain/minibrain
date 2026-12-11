@@ -1,4 +1,5 @@
 import ipaddress
+from urllib.parse import urlsplit
 
 
 def ip_of(host: str | None) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
@@ -21,3 +22,8 @@ def loopback_name(host: str | None) -> bool:
         return True
     found = ip_of(lowered)
     return found is not None and found.is_loopback
+
+
+def https_or_loopback(url: str) -> bool:
+    parts = urlsplit(url)
+    return parts.scheme == "https" or (parts.scheme == "http" and loopback_name(parts.hostname))

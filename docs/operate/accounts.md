@@ -170,7 +170,7 @@ auth:
 
 | Key | Default | Does |
 |---|---|---|
-| `issuer` | | Must equal the provider's discovery `issuer`, apart from a trailing slash |
+| `issuer` | | Must equal the provider's discovery `issuer`, apart from a trailing slash. `https://`, or `http://` on a loopback address only: any other plain-HTTP issuer stops the start, and a provider whose discovery names a plain-HTTP endpoint is refused |
 | `client_id` | | The client registered at the provider |
 | `label` | `single sign-on` | The button text: **Sign in with** `label` |
 | `scopes` | `openid`, `email`, `profile` | Must include `openid` |

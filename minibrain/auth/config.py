@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from minibrain.auth.addresses import ip_of
+from minibrain.auth.addresses import https_or_loopback, ip_of
 from minibrain.auth.roles import Role, highest, role_of
 from minibrain.policy import config_section
 
@@ -154,6 +154,8 @@ def oidc_of(section: Any) -> OidcConfig | None:
     client_id = text_of(section, "client_id")
     if not issuer or urlparse(issuer).scheme not in ("https", "http") or not client_id:
         raise AuthConfigError("auth.oidc needs an issuer URL and a client_id")
+    if not https_or_loopback(issuer):
+        raise AuthConfigError(f"auth.oidc.issuer {issuer} is plain http: use https://, or http:// on this machine only")
     if section.get("client_secret") is not None:
         raise AuthConfigError(
             "auth.oidc.client_secret writes the secret into minibrain.yaml; set MINIBRAIN_OIDC_CLIENT_SECRET or "

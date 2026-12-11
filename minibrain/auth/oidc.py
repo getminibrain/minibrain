@@ -15,6 +15,7 @@ from joserfc.errors import JoseError
 from joserfc.jwk import KeySet
 
 from minibrain.auth.accounts import TURNED_OFF, csrf_for, csrf_matches, unique_groups
+from minibrain.auth.addresses import https_or_loopback
 from minibrain.auth.config import OidcConfig
 from minibrain.auth.passwords import decoded, encoded
 
@@ -119,6 +120,8 @@ def endpoint(document: dict[str, Any], name: str) -> str:
     value = document.get(name)
     if not isinstance(value, str) or urlparse(value).scheme not in ("https", "http"):
         raise OidcError(f"The identity provider's configuration has no {name}", "misconfigured")
+    if not https_or_loopback(value):
+        raise OidcError(f"The identity provider's {name} is plain http: {value[:300]}", "misconfigured")
     return value
 
 
