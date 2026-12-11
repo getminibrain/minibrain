@@ -19,6 +19,7 @@ from minibrain.data.runs import (
     QueryCancelled,
     cancelled,
     cap,
+    caps,
     out_of_room,
     spill_space,
     watched,
@@ -283,13 +284,20 @@ def add_functions(connection: duckdb.DuckDBPyConnection) -> None:
     connection.create_function(PERSONAL_DATA_MASKED, personal_data_masked, [VARCHAR], VARCHAR, side_effects=False)
 
 
+def thread_pools(tables: Sequence[Table]) -> dict[str, int]:
+    pools = {"threads": caps().threads}
+    if all(table.remote is None for table in tables):
+        pools["async_threads"] = 0
+    return pools
+
+
 def connect(
     tables: Sequence[Table],
     aliases: dict[str, str] | None = None,
     output: Path | None = None,
     spill: Path | None = None,
 ) -> duckdb.DuckDBPyConnection:
-    connection = duckdb.connect(config=offline_config())
+    connection = duckdb.connect(config={**offline_config(), **thread_pools(tables)})
     try:
         register(connection)
         add_functions(connection)
