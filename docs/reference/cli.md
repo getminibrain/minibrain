@@ -67,7 +67,7 @@ minibrain v0.1.2 · serve on http://127.0.0.1:8000 · home /home/me/.minibrain
 ------------------------------------------------------------------------------
   minibrain has no admin account yet. Create it with this one-time setup link:
 
-    http://127.0.0.1:8000/setup?token=…
+    http://127.0.0.1:8000/setup#token=…
 ------------------------------------------------------------------------------
 
 Thank you for using minibrain. Ideas or problems: https://github.com/getminibrain/minibrain/discussions
@@ -288,7 +288,7 @@ minibrain admin setup-link --url https://minibrain.example.com
 ------------------------------------------------------------------------------
   minibrain has no admin account yet. Create it with this one-time setup link:
 
-    https://minibrain.example.com/setup?token=…
+    https://minibrain.example.com/setup#token=…
 
   Earlier setup links no longer work.
 ------------------------------------------------------------------------------

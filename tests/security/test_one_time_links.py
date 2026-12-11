@@ -1,9 +1,11 @@
 import threading
 from collections.abc import Callable
+from urllib.parse import urlsplit
 
 from httpx2 import Response
 from sqlalchemy import select
 
+from minibrain.auth.first_run import setup_link
 from minibrain.registry.models import LoginSession, User
 from tests.test_accounts import PASSWORD, Install, install, invite, set_up
 
@@ -26,6 +28,12 @@ def at_once(calls: list[Callable[[], Response]]) -> list[int]:
     for thread in threads:
         thread.join()
     return sorted(found)
+
+
+def test_the_setup_link_keeps_its_token_where_no_server_or_log_sees_it() -> None:
+    for base in ("https://minibrain.example.com/", "http://127.0.0.1:8000"):
+        parts = urlsplit(setup_link(base, "a-one-time-token"))
+        assert (parts.path, parts.query, parts.fragment) == ("/setup", "", "token=a-one-time-token")
 
 
 def test_one_password_link_sets_one_password_however_many_use_it_at_once(install: Install) -> None:

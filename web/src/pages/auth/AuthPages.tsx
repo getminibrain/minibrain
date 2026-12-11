@@ -463,9 +463,13 @@ const SETUP_TOKEN_INFO = (
     </>
 );
 
-function tokenFromQuery(): string {
-    const query = typeof window === "undefined" ? "" : window.location.search;
-    return new URLSearchParams(query).get("token")?.trim() ?? "";
+function tokenFromLink(): string {
+    if (typeof window === "undefined") {
+        return "";
+    }
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("token");
+    const query = new URLSearchParams(window.location.search).get("token");
+    return (fragment ?? query)?.trim() ?? "";
 }
 
 function AdminForm({ linkToken }: { linkToken: string }) {
@@ -549,7 +553,7 @@ function AdminForm({ linkToken }: { linkToken: string }) {
 }
 
 export function SetupPage() {
-    const [linkToken] = useState(tokenFromQuery);
+    const [linkToken] = useState(tokenFromLink);
     return (
         <AuthFrame
             title="Welcome"

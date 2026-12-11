@@ -22,7 +22,7 @@ On the first start with no admin, minibrain prints a one-time setup link once it
 ```text
   minibrain has no admin account yet. Create it with this one-time setup link:
 
-    http://127.0.0.1:8000/setup?token=…
+    http://127.0.0.1:8000/setup#token=…
 ```
 
 1. Open the link. The page says **Welcome**.

@@ -8,7 +8,7 @@ type Row = { key: string; availability: { state: string } };
 type Entry = { id: string; variants: { id: string }[] };
 
 export async function signedInAdmin(request: APIRequestContext): Promise<Csrf> {
-    const token = new URL(setupLink()).searchParams.get("token");
+    const token = new URLSearchParams(new URL(setupLink()).hash.slice(1)).get("token");
     let found = await request.post("/api/auth/setup", { data: { token, ...ADMIN } });
     if (!found.ok()) found = await request.post("/api/auth/login", { data: ADMIN });
     expect(found.ok(), await found.text()).toBeTruthy();

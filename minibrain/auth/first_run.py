@@ -75,7 +75,7 @@ def setup_open(session: Session, config: AuthConfig) -> bool:
 
 
 def setup_link(base: str, token: str) -> str:
-    return f"{base.rstrip('/')}{SETUP_PATH}?token={token}"
+    return f"{base.rstrip('/')}{SETUP_PATH}#token={token}"
 
 
 def issue_setup_token(session: Session, actor: str) -> str:

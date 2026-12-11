@@ -23,7 +23,7 @@ docker run -d --name minibrain --restart unless-stopped --stop-timeout 30 \
 docker logs minibrain | grep setup
 ```
 
-The second command prints the one-time setup link, `http://127.0.0.1:8000/setup?token=…`: open it to create the
+The second command prints the one-time setup link, `http://127.0.0.1:8000/setup#token=…`: open it to create the
 admin account ([First admin](first-admin.md)).
 
 | Flag | Why |

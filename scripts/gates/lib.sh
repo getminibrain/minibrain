@@ -138,7 +138,7 @@ has_status() {
 }
 
 setup_token_from() {
-    grep -o '/setup?token=[A-Za-z0-9_-]*' | head -n 1 | sed 's/.*token=//'
+    grep -o '/setup#token=[A-Za-z0-9_-]*' | head -n 1 | sed 's/.*token=//'
 }
 
 create_admin() {

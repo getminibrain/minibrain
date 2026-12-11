@@ -601,11 +601,11 @@ def test_setup_link_on_the_command_line(
 ) -> None:
     run_cli(monkeypatch, "admin", "setup-link")
     first = capsys.readouterr().out
-    assert "http://127.0.0.1:8000/setup?token=" in first and "Earlier setup links no longer work" in first
+    assert "http://127.0.0.1:8000/setup#token=" in first and "Earlier setup links no longer work" in first
     run_cli(monkeypatch, "admin", "setup-link", "--url", "https://minibrain.corp/")
     second = capsys.readouterr().out
     old = first.split("token=", 1)[1].split()[0]
-    token = second.split("https://minibrain.corp/setup?token=", 1)[1].split()[0]
+    token = second.split("https://minibrain.corp/setup#token=", 1)[1].split()[0]
     for install in start(home):
         body = {"email": ADMIN, "password": PASSWORD}
         assert install.client.post("/api/auth/setup", json=body | {"token": old}).status_code == 403
@@ -684,7 +684,7 @@ def announced(found: FirstRun, base: str, capsys: pytest.CaptureFixture[str]) ->
 
 def test_serve_prints_the_setup_link_once_it_listens(capsys: pytest.CaptureFixture[str]) -> None:
     link = announced(FirstRun(token="abc"), "http://localhost:5173", capsys)
-    assert "\n    http://localhost:5173/setup?token=abc\n" in link
+    assert "\n    http://localhost:5173/setup#token=abc\n" in link
     assert "minibrain admin setup-link" not in link
     waiting = announced(FirstRun(waiting=True), "http://127.0.0.1:8000", capsys)
     assert "token=" not in waiting and "minibrain admin setup-link" in waiting

@@ -143,7 +143,7 @@ def test_serve_says_one_start_line_on_stderr(capsys: pytest.CaptureFixture[str])
     )
     captured = capsys.readouterr()
     assert captured.err == "minibrain 0.1.2 · coordinator on x\n"
-    assert "setup?token=abc" in captured.out
+    assert "setup#token=abc" in captured.out
 
 
 def record(level: int, message: str, *args: Any) -> logging.LogRecord:
