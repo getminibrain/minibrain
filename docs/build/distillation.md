@@ -9,6 +9,11 @@ Distillation trains a model of your own on another model's answers. If your app 
 send those calls through minibrain, turn the logged calls into a dataset and train on it. Once your model scores well
 enough against the one you call today, switch your app over by changing the model name.
 
+:::caution
+Most providers limit training a model on their model's answers. Read your agreement with the provider before you
+train on logged calls ([Check the provider's terms](#check-the-providers-terms)).
+:::
+
 ## Distil a model
 
 Needs: an Admin for step 1, the Builder role for the rest.
@@ -34,6 +39,20 @@ The route can stay for other apps, or be deleted under **Settings › Reference 
 
 Claude on Amazon Bedrock works too, through a VPC or on-premises endpoint, so the calls never leave your network
 ([Claude on Amazon Bedrock](reference-models.md#claude-on-amazon-bedrock)).
+
+## Check the provider's terms
+
+A provider's terms decide whether you may train on its model's answers. The terms differ by provider and change, so
+read the agreement your organisation signed. In December 2026 the public terms said:
+
+| Provider | Document | What it says |
+|---|---|---|
+| OpenAI | Services Agreement | Forbids using its output to develop models that compete with OpenAI's products and services. Models that mainly categorise, classify or organise data, such as classifiers, are excepted when no third party gets them |
+| Anthropic | Usage Policy | Forbids using Claude's outputs to train a model without Anthropic's prior authorisation |
+| Google | Gemini API Additional Terms of Service | Forbids using the service to develop models that compete with it |
+
+Scoring a reference model on your held-out rows trains nothing ([Reference models](reference-models.md)). A model you
+run yourself is covered by its own licence ([Licences and policies](models.md#licences-and-policies)).
 
 ## Add the calls as a source
 
