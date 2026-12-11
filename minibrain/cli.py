@@ -94,10 +94,9 @@ def banner(lines: list[str]) -> str:
     return "\n".join(["", RULE, *(f"  {line}" if line else "" for line in lines), RULE, ""])
 
 
-def setup_banner(link: str, note: str = "Lost it? minibrain admin setup-link prints a new one.") -> str:
-    return banner(
-        ["minibrain has no admin account yet. Create it with this one-time setup link:", "", f"  {link}", "", note]
-    )
+def setup_banner(link: str, note: str | None = None) -> str:
+    lines = ["minibrain has no admin account yet. Create it with this one-time setup link:", "", f"  {link}"]
+    return banner([*lines, "", note] if note else lines)
 
 
 def sso_banner(way_in: str, base: str) -> str:

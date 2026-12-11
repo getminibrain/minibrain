@@ -23,8 +23,6 @@ On the first start with no admin, minibrain prints a one-time setup link once it
   minibrain has no admin account yet. Create it with this one-time setup link:
 
     http://127.0.0.1:8000/setup?token=…
-
-  Lost it? minibrain admin setup-link prints a new one.
 ```
 
 1. Open the link. The page says **Welcome**.

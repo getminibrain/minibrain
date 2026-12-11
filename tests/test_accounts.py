@@ -685,7 +685,7 @@ def announced(found: FirstRun, base: str, capsys: pytest.CaptureFixture[str]) ->
 def test_serve_prints_the_setup_link_once_it_listens(capsys: pytest.CaptureFixture[str]) -> None:
     link = announced(FirstRun(token="abc"), "http://localhost:5173", capsys)
     assert "\n    http://localhost:5173/setup?token=abc\n" in link
-    assert "minibrain admin setup-link" in link
+    assert "minibrain admin setup-link" not in link
     waiting = announced(FirstRun(waiting=True), "http://127.0.0.1:8000", capsys)
     assert "token=" not in waiting and "minibrain admin setup-link" in waiting
     assert announced(FirstRun(), "http://127.0.0.1:8000", capsys) == ""
