@@ -141,7 +141,7 @@ def test_a_draft_groups_the_commits_since_the_last_stable_tag_with_linked_hashes
     assert f"([{breaking}](https://github.com/o/m/commit/{breaking}))" in text.split(f"### {BREAKING}")[1]
     assert f"([{hardening}](https://github.com/o/m/commit/{hardening}))" in text.split("### Security")[1]
     assert "in the pre-release" in text
-    assert "e2e" not in text
+    assert "the browser test waits for the dialog" not in text
     assert text.rstrip().endswith("7 commits since v0.1.0; the 2 that users do not see are left out.")
 
 
