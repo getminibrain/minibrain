@@ -46,6 +46,7 @@ OTHER_CLIENTS = {
     ("serve/engine_socket.py", "engine_client"): "the engine socket on this machine",
     ("serve/tls.py", "__init__"): "gateway to engines with the install's engine certificates",
     ("serve/tls.py", "follow"): "gateway to engines with the install's engine certificates",
+    ("serve/tls.py", "for_pool"): "gateway to another pool's engines, resolver-pinned, certificate names checked",
     ("data/extensions.py", "download"): "a CLI command an operator runs by hand to fetch DuckDB extensions",
     ("gateway/front_door.py", "open_front_door"): "the front door to its own coordinator on this machine",
     ("gateway/relay.py", "__init__"): "gateway to engines it routes to",
