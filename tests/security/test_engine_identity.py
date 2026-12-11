@@ -1,8 +1,10 @@
+import socket
+
 import pytest
 
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
-from minibrain.serve.engines import EngineBackend, free_port
+from minibrain.serve.engines import EngineBackend
 from minibrain.serve.tls import ServingCertificate, asker
 from tests.conftest import FakeBackend, Harness
 from tests.placed import place_trial
@@ -10,7 +12,19 @@ from tests.test_engine_tls import NAME, POOL, RACK_WORKER, engine_app, engine_to
 
 CHAT = [{"role": "user", "content": "secret"}]
 LAB_WORKER = RACK_WORKER | {"id": "w-lab", "host": "gpu-02", "pool": "lab"}
+PORTS = range(18660, 18700)
 pytestmark = pytest.mark.usefixtures(names.__name__)
+
+
+def free_port() -> int:
+    for port in PORTS:
+        with socket.socket() as probe:
+            try:
+                probe.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            return port
+    raise RuntimeError("no free port in 18660-18699")
 
 
 def certified(harness: Harness, token: str, pool: str, engine: str, port: int) -> ServingCertificate:
