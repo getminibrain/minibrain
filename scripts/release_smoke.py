@@ -20,7 +20,7 @@ import httpx
 ADMIN = {"email": "smoke@example.com", "password": "correct horse battery staple"}
 MODEL = {"name": "Smoke travel desk", "preset": "classify", "dataset": "demo-travel-intents"}
 QUESTION = "My flight to Lisbon was cancelled, can I get my money back?"
-TOKEN = re.compile(r"/setup\?token=([A-Za-z0-9_\-]+)")
+TOKEN = re.compile(r"/setup#token=([A-Za-z0-9_\-]+)")
 STOP_SECONDS = 60.0
 SLOW_STOP_SECONDS = 15.0
 

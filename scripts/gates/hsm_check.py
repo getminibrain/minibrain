@@ -12,7 +12,7 @@ import httpx
 MINIBRAIN, LIBRARY, LOG = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 HOME = Path(os.environ["MINIBRAIN_HOME"])
 ADMIN = {"email": "hsm@example.com", "password": "correct horse battery staple"}
-TOKEN = re.compile(r"/setup\?token=([A-Za-z0-9_\-]+)")
+TOKEN = re.compile(r"/setup#token=([A-Za-z0-9_\-]+)")
 FILES = re.compile(
     r"Files: (\d+) \((\d+) under the current key, (\d+) under older keys, (\d+) not encrypted, (\d+) unreadable\)"
 )
