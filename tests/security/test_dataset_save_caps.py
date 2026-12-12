@@ -17,10 +17,7 @@ from tests.test_datasets import upload
 SETTINGS = (
     "SELECT current_setting('memory_limit'), current_setting('threads'), current_setting('max_temp_directory_size')"
 )
-HEAVY = (
-    "SELECT count(*) AS n FROM (SELECT i % 1000000 AS k, string_agg(i::VARCHAR, ',') AS s FROM range(6000000) t(i) "
-    "GROUP BY k)"
-)
+HEAVY = "SELECT count(DISTINCT s) AS n FROM (SELECT repeat(i::VARCHAR, 6) AS s FROM range(1000000) t(i))"
 
 
 def test_save_caps_follow_the_rule() -> None:

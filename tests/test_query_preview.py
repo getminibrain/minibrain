@@ -196,10 +196,7 @@ SETTINGS = (
     "SELECT current_setting('threads') AS threads, current_setting('memory_limit') AS memory, "
     "current_setting('temp_directory') AS spill"
 )
-BIG_AGGREGATE = (
-    "SELECT count(*) AS n FROM (SELECT i % 1000000 AS k, string_agg(i::VARCHAR, ',') AS s FROM range(6000000) t(i) "
-    "GROUP BY k)"
-)
+BIG_AGGREGATE = "SELECT count(DISTINCT s) AS n FROM (SELECT repeat(i::VARCHAR, 6) AS s FROM range(1000000) t(i))"
 
 
 def sandbox_settings() -> list[object]:
