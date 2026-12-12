@@ -76,7 +76,7 @@ class CountPenalty(LogitsProcessor):
         self.presence = presence
         self.frequency = frequency
 
-    def __call__(self, input_ids: torch.LongTensor, scores: torch.FloatTensor) -> torch.FloatTensor:
+    def __call__(self, input_ids: torch.LongTensor, scores: torch.Tensor) -> torch.Tensor:
         generated = input_ids[:, self.prompt_length :]
         for row in range(generated.shape[0]):
             tokens, counts = torch.unique(generated[row], return_counts=True)
