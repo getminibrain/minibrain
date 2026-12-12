@@ -91,7 +91,7 @@ class CompletionRequest:
         return prefill(self.base.tools, self.tools, self.think())
 
     def template_kwargs(self) -> dict[str, Any]:
-        found = self.base.template_kwargs | reasoning_kwargs(self.base.reasoning, self.reasoning)
+        found = self.base.template_kwargs | reasoning_kwargs(self.base.reasoning, self.reasoning, self.base.efforts)
         return found | self.template_extra
 
     def reader(self) -> Reader:

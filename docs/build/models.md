@@ -41,6 +41,12 @@ architecture minibrain's engines serve, and safetensors weights.
 
 Gemma 4, and Gemma 3 from 4B up, train and serve on text only ([Multimodal bases](training.md#multimodal-bases)).
 
+Qwen 4 (Qwen4 35B A3B) is served by the `transformers` engine until your vLLM or SGLang release supports it, so its
+side sheet lists Transformers only and its answers come much slower than from vLLM or SGLang. Where one of those is
+installed, minibrain tries it first and falls back to `transformers` when it cannot load the model (unless `--engine`
+names one), so a release that supports Qwen 4 speeds it up with no change on your side. It needs transformers 5.26 or
+later, as minibrain installs.
+
 The catalogue ships with each release. An Admin checks for a newer one under **Settings › Models › Model catalogue**
 (**Check for updates**, or **Check every day**). The check reads `https://getminibrain.com/catalog.json`
 (`MINIBRAIN_CATALOG_URL` names another), never Hugging Face, and follows the Network policy. Entries that need a newer

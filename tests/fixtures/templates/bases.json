@@ -551,5 +551,12 @@
       "eos_token": "<|endoftext|>",
       "pad_token": "<|endoftext|>"
     }
+  },
+  "qwen4-35b-a3b": {
+    "template": "qwen4-35b-a3b",
+    "tokens": {
+      "eos_token": "<|im_end|>",
+      "pad_token": "<|endoftext|>"
+    }
   }
 }

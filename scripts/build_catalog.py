@@ -122,6 +122,19 @@ CANDIDATES: list[dict[str, Any]] = [
         "fp8": "Qwen/Qwen3.6-35B-A3B-FP8",
     },
     {
+        "repo": "Qwen/Qwen4-35B-A3B",
+        "family": "qwen",
+        "generation": "4",
+        "tokens": QWEN3_TOKENS,
+        "fp8": "Qwen/Qwen4-35B-A3B-FP8",
+        "params_b": 35.0,
+        "tier": "L",
+        "runtimes": ["transformers"],
+        "description": "Qwen's newest generation: a 35B mixture of experts (3B active per token) with 20B of n-gram "
+        "lookup tables held in RAM; minibrain trains and serves it on text, leaving its vision encoder as it is. "
+        "Until your vLLM or SGLang release supports Qwen 4, the slower transformers engine serves it.",
+    },
+    {
         "repo": "Qwen/Qwen3.5-122B-A10B",
         "family": "qwen",
         "generation": "3.5",
@@ -341,6 +354,7 @@ TOOL_GENERATIONS = {
     ("qwen", "3.5"),
     ("qwen", "3.6"),
     ("qwen", "3.8"),
+    ("qwen", "4"),
     ("qwen-coder", "3.2601"),
     ("granite", "4.2"),
     ("glm", "4.5"),
@@ -353,6 +367,7 @@ THINKING_GENERATIONS = {
     ("qwen", "3.5"),
     ("qwen", "3.6"),
     ("qwen", "3.8"),
+    ("qwen", "4"),
     ("granite", "4.2"),
     ("glm", "5.2"),
     ("smollm", "3"),
@@ -478,7 +493,10 @@ class Builder:
             return None
         entry_id = previous["id"] if previous else slug(repo)
         variant = self.variant(entry_id, repo, info, "bf16", {})
-        params = ((info.get("safetensors") or {}).get("total") or variant["weights_bytes"] / 2) / 1e9
+        params = (
+            candidate.get("params_b")
+            or ((info.get("safetensors") or {}).get("total") or variant["weights_bytes"] / 2) / 1e9
+        )
         moe = (
             "moe" in architecture
             or "num_experts" in config
@@ -486,7 +504,7 @@ class Builder:
             or has_experts(config)
             or architecture == "gpt_oss"
         )
-        size_tier = tier(params, moe and params > 15, variant["weights_bytes"] / 1e9)
+        size_tier = candidate.get("tier") or tier(params, moe and params > 15, variant["weights_bytes"] / 1e9)
         if size_tier == "XL":
             variant["runtimes"] = ["sglang", "vllm"]
         if embedding:
@@ -497,6 +515,9 @@ class Builder:
             if fp8 is not None:
                 requires = {"accelerator": "cuda", "note": "FP8 weights need an NVIDIA GPU (CUDA)."}
                 variants.append(self.variant(entry_id, candidate["fp8"], fp8, "fp8", requires))
+        if candidate.get("runtimes"):
+            for found in variants:
+                found["runtimes"] = list(candidate["runtimes"])
         if candidate.get("gguf"):
             gguf = self.gguf_variant(entry_id, candidate["gguf"])
             if gguf is not None:

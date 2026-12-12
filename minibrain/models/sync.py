@@ -5,6 +5,7 @@ import httpx
 from packaging.version import InvalidVersion, Version
 
 from minibrain.artifacts import plain_name
+from minibrain.base_models import TOKENIZER_COMPAT
 from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
 from minibrain.models.catalog import unreachable_text
 from minibrain.outbound import OutboundRefusedError, Rule, outbound_client, rule_of
@@ -35,13 +36,18 @@ def runnable(entry: dict[str, Any], current: Version | None) -> bool:
     return current is None or needed <= current
 
 
+def catalogue_path(path: str) -> bool:
+    folder, _, name = path.rpartition("/")
+    return folder in ("", TOKENIZER_COMPAT) and plain_name(name)
+
+
 def unsafe_names(entry: dict[str, Any]) -> list[str]:
     listed = entry["variants"] if isinstance(entry["variants"], list) else []
     variants = [variant for variant in listed if isinstance(variant, dict)]
     ids = [entry["id"], *(variant.get("id") for variant in variants)]
     paths = [item.get("path") for variant in variants for item in variant.get("files") or [] if isinstance(item, dict)]
     bad_ids = [str(found) for found in ids if not isinstance(found, str) or not CATALOGUE_ID.fullmatch(found)]
-    bad_paths = [str(found) for found in paths if not isinstance(found, str) or not plain_name(found)]
+    bad_paths = [str(found) for found in paths if not isinstance(found, str) or not catalogue_path(found)]
     return bad_ids + bad_paths
 
 

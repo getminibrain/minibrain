@@ -1,11 +1,11 @@
 import hashlib
 import io
 import tarfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
-from minibrain.backup.archive import CHECKSUMS, MANIFEST, checksums_text
+from minibrain.backup.archive import CHECKSUMS, MANIFEST, allowed, checksums_text
 from minibrain.backup.create import create_backup
 from minibrain.backup.restore import StepFailed, restore_backup
 from minibrain.encryption.hsm import HsmConfig, Pkcs11Token
@@ -60,6 +60,8 @@ HOSTILE = {
     "hard link": entry("home/models/x/hard", tarfile.LNKTYPE, "/etc/hosts"),
     "device": entry("home/models/x/null", tarfile.CHRTYPE),
     "folder": entry("home/models/x", tarfile.DIRTYPE),
+    "nested model file": entry("home/models/x/sub/tokenizer.json"),
+    "code in the tokenizer folder": entry("home/models/x/tokenizer-compat/tokenization_qwen4.py"),
 }
 
 
@@ -127,3 +129,10 @@ def test_a_restored_config_says_what_it_trusts_and_never_loads_a_library_from_th
     ]
     with pytest.raises(KeyUnavailableError, match="which minibrain writes"):
         Pkcs11Token(HsmConfig(library=str(planted), token="t"), "pin")
+
+
+def test_a_backup_holds_a_models_compatible_tokenizer_and_nothing_else_nested() -> None:
+    assert allowed(PurePosixPath("home/models/x/tokenizer-compat/tokenizer.json"))
+    assert allowed(PurePosixPath("home/models/x/config.json"))
+    assert not allowed(PurePosixPath("home/models/x/tokenizer-compat/tokenization_qwen4.py"))
+    assert not allowed(PurePosixPath("home/models/x/tokenizer-compat/deeper/tokenizer.json"))

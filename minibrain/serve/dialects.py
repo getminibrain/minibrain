@@ -23,6 +23,8 @@ EFFORT = "effort"
 ALWAYS = "always"
 EFFORTS = ("low", "medium", "high")
 TEMPLATE_EFFORTS = ("low", "medium")
+ACCEPTED_EFFORTS = re.compile(r"reasoning_effort\s+not\s+in\s+\(([^)]*)\)")
+QUOTED = re.compile(r"""['"]([a-z]+)['"]""")
 TAGS = "tags"
 OPEN = "open"
 
@@ -110,6 +112,11 @@ def detect_reasoning(template: str | None) -> str | None:
     return None
 
 
+def template_efforts(template: str | None) -> tuple[str, ...] | None:
+    found = ACCEPTED_EFFORTS.search(template or "")
+    return tuple(QUOTED.findall(found.group(1))) if found else None
+
+
 def reasoning_choices(style: str | None) -> tuple[str, ...]:
     if style in TOGGLES:
         return (NONE, *EFFORTS)
@@ -118,11 +125,12 @@ def reasoning_choices(style: str | None) -> tuple[str, ...]:
     return ()
 
 
-def reasoning_kwargs(style: str | None, effort: str | None) -> dict[str, Any]:
+def reasoning_kwargs(style: str | None, effort: str | None, accepted: tuple[str, ...] | None = None) -> dict[str, Any]:
     if effort is None:
         return {}
     if style in TOGGLES:
-        effort_kwargs = {"reasoning_effort": effort} if effort in TEMPLATE_EFFORTS else {}
+        levels = TEMPLATE_EFFORTS if accepted is None else accepted
+        effort_kwargs = {"reasoning_effort": effort} if effort in levels else {}
         return {"enable_thinking": effort != NONE} | effort_kwargs
     if style == EFFORT:
         return {"reasoning_effort": effort}

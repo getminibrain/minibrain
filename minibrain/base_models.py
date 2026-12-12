@@ -4,6 +4,13 @@ from typing import Any
 
 QWEN_STOP_TOKENS = ("<|im_end|>", "<|endoftext|>")
 CONFIG_FILE = "config.json"
+TOKENIZER_COMPAT = "tokenizer-compat"
+TOKENIZER_JSON = "tokenizer.json"
+
+
+def tokenizer_folder(folder: Path) -> Path:
+    compat = folder / TOKENIZER_COMPAT
+    return compat if (compat / TOKENIZER_JSON).is_file() else folder
 
 
 class MissingWeightsError(Exception):
@@ -24,6 +31,7 @@ class BaseModelSpec:
     content_hash: str | None = None
     tools: str | None = None
     reasoning: str | None = None
+    efforts: tuple[str, ...] | None = None
     guard: str | None = None
     artifact: dict[str, Any] | None = None
 
@@ -44,7 +52,8 @@ class BaseModelSpec:
         return found
 
     def as_dict(self) -> dict[str, Any]:
-        return asdict(self) | {"stop_tokens": list(self.stop_tokens)}
+        efforts = list(self.efforts) if self.efforts is not None else None
+        return asdict(self) | {"stop_tokens": list(self.stop_tokens), "efforts": efforts}
 
     @staticmethod
     def from_dict(data: dict[str, Any]) -> "BaseModelSpec":
@@ -61,6 +70,7 @@ class BaseModelSpec:
             content_hash=data.get("content_hash"),
             tools=data.get("tools"),
             reasoning=data.get("reasoning"),
+            efforts=tuple(data["efforts"]) if data.get("efforts") is not None else None,
             guard=data.get("guard"),
             artifact=dict(data["artifact"]) if data.get("artifact") else None,
         )

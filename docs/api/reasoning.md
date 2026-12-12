@@ -59,7 +59,7 @@ minibrain reads how a model reasons from its chat template:
 
 | Models | `none` | `low`, `medium`, `high` | Left out |
 |---|---|---|---|
-| Qwen3 (not the 2507 Instruct models), Qwen3.5, Qwen3.6, Qwen3.8, Granite 4.2, GLM-4.5 and later, SmolLM3 | Off | On | Off for the catalogue's Qwen, Granite and GLM bases; otherwise the template's default (SmolLM3 reasons) |
+| Qwen3 (not the 2507 Instruct models), Qwen3.5, Qwen3.6, Qwen3.8, Qwen 4, Granite 4.2, GLM-4.5 and later, SmolLM3 | Off | On | Off for the catalogue's Qwen, Granite and GLM bases; otherwise the template's default (SmolLM3 reasons) |
 | gpt-oss | 400 | Reasons at that effort | Reasons at its default effort |
 | DeepSeek-R1 and its distills, Olmo 3 Think, Qwen3 Thinking 2507 | 400 | 400 | Always reasons |
 | Every other model | Accepted, changes nothing | 400 | Does not reason |
@@ -67,12 +67,13 @@ minibrain reads how a model reasons from its chat template:
 A custom model reasons as its base does. One that answers with labels or a JSON schema does not reason: `none` is
 accepted and an effort is a 400.
 
-Where the template also takes an effort, `low` and `medium` are passed on and `high` keeps the template's own top
-level:
+Where the template also takes an effort, minibrain passes on the levels it accepts and leaves the others to the
+template's default:
 
 | Models | `low` | `medium` | `high` |
 |---|---|---|---|
 | Qwen3.8 | `low` | `medium` | `xhigh`, its default |
+| Qwen 4 | `low` | `high`, its default | `high` |
 | Granite 4.2 | Thinks briefly | Its default | Its default |
 | GLM-5.2 | Max | Max | Max, its default |
 | Others in the first row | Same as `high` | Same as `high` | Thinks |

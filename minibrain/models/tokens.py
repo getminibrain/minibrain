@@ -7,6 +7,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
+from minibrain.base_models import tokenizer_folder
 from minibrain.models.copies import BUCKET
 from minibrain.models.registry import gguf_file, model_folder
 from minibrain.registry.models import BaseModel, CatalogModel
@@ -113,8 +114,8 @@ def stamp_of(folder: Path, names: tuple[str, ...]) -> Stamp:
 def counter_for(settings: Settings, base: BaseModel) -> Loaded:
     if base.store == BUCKET:
         return Loaded(None, IN_BUCKET)
-    folder = model_folder(settings, base)
     weights = gguf_file(base)
+    folder = model_folder(settings, base) if weights else tokenizer_folder(model_folder(settings, base))
     names = (*TOKENIZER_FILES, weights) if weights else TOKENIZER_FILES
     return loaded(folder, weights, stamp_of(folder, names))
 

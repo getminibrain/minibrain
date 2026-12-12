@@ -1,5 +1,7 @@
 from typing import Any, Literal
 
+from minibrain.base_models import TOKENIZER_COMPAT
+
 PUBLISHERS = {
     "Qwen": "Qwen",
     "google": "Google",
@@ -123,6 +125,7 @@ SUPPORTED_ARCHITECTURES = {
     "glm4_moe",
     "glm4_moe_lite",
     "glm_moe_dsa",
+    "qwen4_moe",
 }
 
 WITH_ENCODERS = {"gemma3", "gemma3n", "gemma4", "gemma4_unified"}
@@ -148,8 +151,10 @@ KEEP_FILES = {
 
 
 def needed(path: str) -> bool:
-    duplicate = path.startswith("consolidated")
-    return "/" not in path and not duplicate and (path in KEEP_FILES or path.endswith(".safetensors"))
+    folder, _, name = path.rpartition("/")
+    if folder:
+        return folder == TOKENIZER_COMPAT and name in KEEP_FILES
+    return not path.startswith("consolidated") and (path in KEEP_FILES or path.endswith(".safetensors"))
 
 
 def config_quantization(config: dict[str, Any]) -> str | None:

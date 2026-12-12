@@ -46,7 +46,7 @@ from minibrain.registry.service import (
     free_address,
     require_free_name,
 )
-from minibrain.serve.dialects import detect_guard, detect_reasoning, detect_tools
+from minibrain.serve.dialects import detect_guard, detect_reasoning, detect_tools, template_efforts
 from minibrain.serve.rendering import TemplateText
 from minibrain.settings import Settings
 from minibrain.storage import missing_room, staging_room
@@ -175,6 +175,7 @@ def spec_for(settings: Settings, model: BaseModel) -> BaseModelSpec:
         content_hash=content_hash(model.files),
         tools=detect_tools(template),
         reasoning=detect_reasoning(template),
+        efforts=template_efforts(template),
         guard=detect_guard(model.repo, model.name),
     )
 

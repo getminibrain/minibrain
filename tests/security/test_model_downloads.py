@@ -54,6 +54,8 @@ def test_the_bundled_catalogue_passes_the_name_check() -> None:
         {"variant": {"files": [entry("a/../../../x/y/resolve/main/z")]}},
         {"variant": {"files": [entry("/etc/cron.d/x")]}},
         {"variant": {"files": [entry("..")]}},
+        {"variant": {"files": [entry("tokenizer-compat/../../planted.pth")]}},
+        {"variant": {"files": [entry("other/tokenizer.json")]}},
         {"variant": {"id": "../tiny"}},
         {"id": ".."},
         {"id": "a/b"},
@@ -62,6 +64,10 @@ def test_the_bundled_catalogue_passes_the_name_check() -> None:
 def test_a_synced_catalogue_entry_never_names_a_folder(changes: dict[str, Any]) -> None:
     with pytest.raises(FinalError, match="with a folder in it"):
         validate(catalogue(**changes))
+
+
+def test_a_synced_catalogue_entry_may_name_the_compatible_tokenizer_folder() -> None:
+    assert validate(catalogue(variant={"files": [entry("tokenizer-compat/tokenizer.json")]}))
 
 
 @pytest.mark.parametrize("path", ["../../planted.pth", "../tiny-2/config.json", "/etc/cron.d/minibrain"])

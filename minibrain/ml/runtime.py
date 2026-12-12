@@ -21,7 +21,7 @@ from transformers import (
     PreTrainedTokenizerBase,
 )
 
-from minibrain.base_models import BaseModelSpec
+from minibrain.base_models import BaseModelSpec, tokenizer_folder
 from minibrain.ml.completion import Completion
 from minibrain.ml.devices import pick_device, weights_dtype
 from minibrain.serve.rendering import TemplateTools, as_text, chat_text
@@ -50,7 +50,7 @@ def stop_ids(tokenizer: PreTrainedTokenizerBase, tokens: tuple[str, ...]) -> lis
 
 
 def load_tokenizer(spec: BaseModelSpec, padding_side: str = "left") -> PreTrainedTokenizerBase:
-    tokenizer = AutoTokenizer.from_pretrained(spec.folder(), local_files_only=True)
+    tokenizer = AutoTokenizer.from_pretrained(tokenizer_folder(spec.folder()), local_files_only=True)
     tokenizer.padding_side = padding_side
     return tokenizer
 

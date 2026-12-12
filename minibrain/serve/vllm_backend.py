@@ -32,7 +32,7 @@ from minibrain.serve.openai_server import (
     OpenAIServerBackend,
 )
 from minibrain.serve.select import require_version, vllm_python
-from minibrain.serve.weights import local_dir
+from minibrain.serve.weights import local_dir, tokenizer_flags
 
 TOOL_PARSERS = {
     HERMES: "hermes",
@@ -88,6 +88,7 @@ def launch_command(spec: BaseModelSpec, socket: Path) -> list[str]:
         str(MAX_LORAS_PER_BATCH),
         *memory_flags("--gpu-memory-utilization", FRACTION_ENV),
         *parser_flags(spec),
+        *tokenizer_flags("--tokenizer", spec),
     ]
 
 

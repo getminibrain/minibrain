@@ -1,5 +1,5 @@
 {
- "snapshot": "2026-12-04T12:00",
+ "snapshot": "2026-12-12T09:58",
  "source": "https://huggingface.co",
  "entries": [
   {
@@ -26,7 +26,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 12852598,
+   "popularity": 11967045,
    "context_tokens": 40960,
    "released": "2025-04-27",
    "license": "apache-2.0",
@@ -163,7 +163,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 2423199,
+   "popularity": 1923194,
    "context_tokens": 40960,
    "released": "2025-04-27",
    "license": "apache-2.0",
@@ -310,7 +310,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 3085956,
+   "popularity": 3154590,
    "context_tokens": 40960,
    "released": "2025-04-27",
    "license": "apache-2.0",
@@ -462,7 +462,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 5410511,
+   "popularity": 5301566,
    "context_tokens": 40960,
    "released": "2025-04-27",
    "license": "apache-2.0",
@@ -695,7 +695,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 13356073,
+   "popularity": 12840215,
    "context_tokens": 40960,
    "released": "2025-04-27",
    "license": "apache-2.0",
@@ -846,7 +846,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 3936978,
+   "popularity": 4472519,
    "context_tokens": 40960,
    "released": "2025-04-27",
    "license": "apache-2.0",
@@ -1042,7 +1042,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 1038296,
+   "popularity": 1029393,
    "context_tokens": 40960,
    "released": "2025-04-27",
    "license": "apache-2.0",
@@ -1206,7 +1206,7 @@
      "requires": {}
     }
    ],
-   "superseded_by": "qwen3.6-35b-a3b",
+   "superseded_by": "qwen4-35b-a3b",
    "position": 6
   },
   {
@@ -1233,7 +1233,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 209468,
+   "popularity": 191950,
    "context_tokens": 40960,
    "released": "2025-04-27",
    "license": "apache-2.0",
@@ -1929,7 +1929,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 15653870,
+   "popularity": 16957430,
    "context_tokens": 262144,
    "released": "2025-08-05",
    "license": "apache-2.0",
@@ -2052,7 +2052,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 694973,
+   "popularity": 708253,
    "context_tokens": 262144,
    "released": "2025-07-28",
    "license": "apache-2.0",
@@ -2216,7 +2216,7 @@
      "requires": {}
     }
    ],
-   "superseded_by": "qwen3.6-35b-a3b",
+   "superseded_by": "qwen4-35b-a3b",
    "position": 9
   },
   {
@@ -2241,7 +2241,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 1931976,
+   "popularity": 1757447,
    "context_tokens": 262144,
    "released": "2025-07-31",
    "license": "apache-2.0",
@@ -2437,7 +2437,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 1695471,
+   "popularity": 1794830,
    "context_tokens": 262144,
    "released": "2026-02-28",
    "license": "apache-2.0",
@@ -2553,7 +2553,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 4804140,
+   "popularity": 3902789,
    "context_tokens": 262144,
    "released": "2026-02-28",
    "license": "apache-2.0",
@@ -2669,7 +2669,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 3052533,
+   "popularity": 3410964,
    "context_tokens": 262144,
    "released": "2026-02-27",
    "license": "apache-2.0",
@@ -2790,7 +2790,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 5389044,
+   "popularity": 4567556,
    "context_tokens": 262144,
    "released": "2026-02-27",
    "license": "apache-2.0",
@@ -2921,7 +2921,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 4953420,
+   "popularity": 4163194,
    "context_tokens": 262144,
    "released": "2026-08-05",
    "license": "apache-2.0",
@@ -3523,7 +3523,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 2904166,
+   "popularity": 3152135,
    "context_tokens": 262144,
    "released": "2026-04-15",
    "license": "apache-2.0",
@@ -4018,8 +4018,525 @@
      }
     }
    ],
-   "superseded_by": null,
+   "superseded_by": "qwen4-35b-a3b",
    "position": 16
+  },
+  {
+   "id": "qwen4-35b-a3b",
+   "name": "Qwen4 35B A3B",
+   "description": "Qwen's newest generation: a 35B mixture of experts (3B active per token) with 20B of n-gram lookup tables held in RAM; minibrain trains and serves it on text, leaving its vision encoder as it is. Until your vLLM or SGLang release supports Qwen 4, the slower transformers engine serves it.",
+   "provider": "Qwen",
+   "repo": "Qwen/Qwen4-35B-A3B",
+   "capabilities": [
+    "Chat",
+    "Classification",
+    "Extraction",
+    "Reasoning",
+    "Tools"
+   ],
+   "recommended": false,
+   "recommendation": null,
+   "gated": false,
+   "stop_tokens": [
+    "<|im_end|>",
+    "<|endoftext|>"
+   ],
+   "template_kwargs": {
+    "enable_thinking": false
+   },
+   "min_version": "0.2.0rc1",
+   "popularity": 244580,
+   "context_tokens": 1048576,
+   "released": "2026-12-03",
+   "license": "apache-2.0",
+   "license_name": "Apache 2.0",
+   "license_summary": "Permissive: commercial use, changes and redistribution allowed; keep the licence and notices.",
+   "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+   "family": "qwen",
+   "generation": "4",
+   "architecture": "qwen4_moe",
+   "tier": "L",
+   "params_b": 35.0,
+   "moe": true,
+   "shape": {
+    "hidden": 2048,
+    "layers": 40,
+    "vocab": 248320,
+    "heads": 16,
+    "kv_heads": 2,
+    "head_dim": 256,
+    "intermediate": 4608,
+    "tied": false
+   },
+   "variants": [
+    {
+     "id": "qwen4-35b-a3b:bf16:safetensors",
+     "label": "BF16 safetensors",
+     "format": "safetensors",
+     "precision": "bf16",
+     "repo": "Qwen/Qwen4-35B-A3B",
+     "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+     "files": [
+      {
+       "path": "LICENSE",
+       "size": 11544,
+       "sha256": null
+      },
+      {
+       "path": "config.json",
+       "size": 3831,
+       "sha256": null
+      },
+      {
+       "path": "generation_config.json",
+       "size": 201,
+       "sha256": null
+      },
+      {
+       "path": "model-00001-of-00033.safetensors",
+       "size": 3840087952,
+       "sha256": "8c92922add67a7155277f19a690a2c55714d8076cacfee9d773be4a81c1d8980"
+      },
+      {
+       "path": "model-00002-of-00033.safetensors",
+       "size": 3840087968,
+       "sha256": "d2a8ff40a2b7c3b35748dea244a2ccd6e39a8cb7a9fffa27d5bf7e1afd40fefb"
+      },
+      {
+       "path": "model-00003-of-00033.safetensors",
+       "size": 3840087968,
+       "sha256": "cfd22a6460b68b546f030d45ec2b3aadb8533ec7bf892ec7465f5fb17eaebe71"
+      },
+      {
+       "path": "model-00004-of-00033.safetensors",
+       "size": 3840087968,
+       "sha256": "04315039a4bf4e8db8015ea58252997982064e70ff1c05de0f8b012d99e3b1be"
+      },
+      {
+       "path": "model-00005-of-00033.safetensors",
+       "size": 3840087968,
+       "sha256": "41d12065433d708ff932f6afab0023fdf7a11cb739ed48cafd683614f583a044"
+      },
+      {
+       "path": "model-00006-of-00033.safetensors",
+       "size": 3840087968,
+       "sha256": "d1ed925b6c04a25805199b398ddc6b36c13a65fe533a1d5760b98c3e6918fdce"
+      },
+      {
+       "path": "model-00007-of-00033.safetensors",
+       "size": 3840087968,
+       "sha256": "0bd48269eebf069e28e7ae44f1b63313e10a69c2bcfa1319d2240d3a2d892751"
+      },
+      {
+       "path": "model-00008-of-00033.safetensors",
+       "size": 3840087968,
+       "sha256": "c1db7c60efe11de5d13915f2fb76cbaff5377fc10ec1888aaf800c36cb893779"
+      },
+      {
+       "path": "model-00009-of-00033.safetensors",
+       "size": 3840087976,
+       "sha256": "e46d2f21ee3bacce976e531a09bc08b37609e9ed4c4929cf9b973592b9efe640"
+      },
+      {
+       "path": "model-00010-of-00033.safetensors",
+       "size": 3840087976,
+       "sha256": "5351b09ce9de1f430a3c50b90a1b6b6c17eef3b3299d8468ffc378b0908a5017"
+      },
+      {
+       "path": "model-00011-of-00033.safetensors",
+       "size": 3657863056,
+       "sha256": "fffcdb3f48d07ba205a2c268e33de09fdbe8e6f84134a84f61c2f24bba984e81"
+      },
+      {
+       "path": "model-00012-of-00033.safetensors",
+       "size": 3758097088,
+       "sha256": "40d540e2978e05d088f83514012da5d0af293fc93bfb6805922915eddc41bbfd"
+      },
+      {
+       "path": "model-00013-of-00033.safetensors",
+       "size": 3221226048,
+       "sha256": "9f0e53b093e383e5094d78776288912ddd6f22cb455ae11911167e207d6f6561"
+      },
+      {
+       "path": "model-00014-of-00033.safetensors",
+       "size": 3221226048,
+       "sha256": "b90ae5dfa42b65d406537bf7325bf66e2458e535271c8988b259ee7705d56cb0"
+      },
+      {
+       "path": "model-00015-of-00033.safetensors",
+       "size": 3221226048,
+       "sha256": "c7981bd332476b6f129b9b06a082b5200792eaa23c78a8f66c45c78b601c93e0"
+      },
+      {
+       "path": "model-00016-of-00033.safetensors",
+       "size": 3221226048,
+       "sha256": "d16bc0f0645b20b3e69b62c9b0ad70464cf4507158da52af3d4a41dbcea16eb6"
+      },
+      {
+       "path": "model-00017-of-00033.safetensors",
+       "size": 3221291720,
+       "sha256": "29ff0d4b9865f8f3eb8f9b880838d694784f2d30e073ce9778db59d221be74bb"
+      },
+      {
+       "path": "model-00018-of-00033.safetensors",
+       "size": 3221226048,
+       "sha256": "a09b09057cdb1621da2715158b94b9f90ba69aec5ca7e2e854fdd0ef7e3bab2a"
+      },
+      {
+       "path": "model-00019-of-00033.safetensors",
+       "size": 3238003400,
+       "sha256": "3aef173e0c7d7d9d57cad34ca7fd8ddf25cd388d954b66584351a1cbe1477ee8"
+      },
+      {
+       "path": "model-00020-of-00033.safetensors",
+       "size": 3223389032,
+       "sha256": "5fe2bf09c2b79565ba1e7ca0b9073696b2c7f640c4fbae14ea764b7e1cfaee29"
+      },
+      {
+       "path": "model-00021-of-00033.safetensors",
+       "size": 3225420512,
+       "sha256": "3ce355340220964cec43e80402abdead97509ced363795275813aa17111f0607"
+      },
+      {
+       "path": "model-00022-of-00033.safetensors",
+       "size": 3221226048,
+       "sha256": "f3c4b078e4cbe7922797294fbabe4a2c9d53c86dce2f1248a7efbbe6e1120e84"
+      },
+      {
+       "path": "model-00023-of-00033.safetensors",
+       "size": 3221242576,
+       "sha256": "87a0ffac7540780cd412f98ffffd4036b1f944699bd59c8fea445e3f24eac4a4"
+      },
+      {
+       "path": "model-00024-of-00033.safetensors",
+       "size": 3221226048,
+       "sha256": "47f2123ba0debbacf836e9eba9c14b41455f1ffb9a290e55938900f8436a4285"
+      },
+      {
+       "path": "model-00025-of-00033.safetensors",
+       "size": 3222274752,
+       "sha256": "6431fbd1cc52602fb46e742c2a216522212ed3ba4cebc157a107b0251bcb86be"
+      },
+      {
+       "path": "model-00026-of-00033.safetensors",
+       "size": 3221226048,
+       "sha256": "8c23f517390f25e7c0055f106d3e62617f36a8e8155c4b11564d1ff1713baba8"
+      },
+      {
+       "path": "model-00027-of-00033.safetensors",
+       "size": 3292529656,
+       "sha256": "eaa49b3fea36f5f95493041e681e93bb87b593a5e96d64a852cc7200bb0c2f3a"
+      },
+      {
+       "path": "model-00028-of-00033.safetensors",
+       "size": 3223323344,
+       "sha256": "bc0b4441e9367b0bac72c40d5dc34ae289237c9bb9890f1c7d5e74f87f655990"
+      },
+      {
+       "path": "model-00029-of-00033.safetensors",
+       "size": 3221291736,
+       "sha256": "52b574aedde474bc0628d10f5ba200cc7940ae6827ca9925ec438ef0fc058e4c"
+      },
+      {
+       "path": "model-00030-of-00033.safetensors",
+       "size": 3221242576,
+       "sha256": "e740b7b0c20952d7b1469da82fe041473f8e5527b93f71781b4c894050ffc865"
+      },
+      {
+       "path": "model-00031-of-00033.safetensors",
+       "size": 3990681344,
+       "sha256": "666d902ca53b8fe0be9053cb79a30337ded64a500432c16094e75c77c9e0f0b3"
+      },
+      {
+       "path": "model-00032-of-00033.safetensors",
+       "size": 3983571640,
+       "sha256": "38bdaf8a27f15e6d82ae29932db913535edf8cff958e08f18d55a12726930a24"
+      },
+      {
+       "path": "model-00033-of-00033.safetensors",
+       "size": 1775812056,
+       "sha256": "2d1211f241b8887c6b9cd19a67b52e0ddb8d5d23dc33d9fbb9e6dd9e09c1de6e"
+      },
+      {
+       "path": "model.safetensors.index.json",
+       "size": 150088,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer-compat/chat_template.jinja",
+       "size": 11897,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer-compat/merges.txt",
+       "size": 3600846,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer-compat/tokenizer.json",
+       "size": 13305274,
+       "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+      },
+      {
+       "path": "tokenizer-compat/tokenizer_config.json",
+       "size": 8645,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer-compat/vocab.json",
+       "size": 6970804,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 7334,
+       "sha256": null
+      }
+     ],
+     "size_bytes": 113670793016,
+     "weights_bytes": 113646722552,
+     "runtimes": [
+      "transformers"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "qwen4-35b-a3b:fp8:safetensors",
+     "label": "FP8 safetensors",
+     "format": "safetensors",
+     "precision": "fp8",
+     "repo": "Qwen/Qwen4-35B-A3B-FP8",
+     "revision": "96ea0a8503cae69ab63ba4710bce595e50d2998e",
+     "files": [
+      {
+       "path": "LICENSE",
+       "size": 11544,
+       "sha256": null
+      },
+      {
+       "path": "config.json",
+       "size": 62190,
+       "sha256": null
+      },
+      {
+       "path": "generation_config.json",
+       "size": 201,
+       "sha256": null
+      },
+      {
+       "path": "model-00001-of-00033.safetensors",
+       "size": 1920045114,
+       "sha256": "590b39795890b183ec2611a98426cb940769ab4ed0ec99d37c1483dc93250554"
+      },
+      {
+       "path": "model-00002-of-00033.safetensors",
+       "size": 1920044992,
+       "sha256": "1b259768572b67f4d552398fd02d9392c6b97541473bcac720cdfd80357d8a0d"
+      },
+      {
+       "path": "model-00003-of-00033.safetensors",
+       "size": 1920044992,
+       "sha256": "7232efe5ad1b509f5395b4161fb53de238432e35c72b0e97ff441ccac0840053"
+      },
+      {
+       "path": "model-00004-of-00033.safetensors",
+       "size": 1920044992,
+       "sha256": "4edb8b804706f1c2c079846688cdeb317cbd71517e5f66626a48f4e31899f3ca"
+      },
+      {
+       "path": "model-00005-of-00033.safetensors",
+       "size": 1920044992,
+       "sha256": "2f7cf2fbc45bb3a070e7a1fe06d351485a2ce24078a211986a6af3b68989aa1b"
+      },
+      {
+       "path": "model-00006-of-00033.safetensors",
+       "size": 1920044992,
+       "sha256": "65b02d642526b9c88498b226e6fe268ad28013e8885ed325847d1e49e758376d"
+      },
+      {
+       "path": "model-00007-of-00033.safetensors",
+       "size": 1920044992,
+       "sha256": "14c77631d60cf2bbcf18de77ed508943194b52a5653a3f1777d02fce7002f95f"
+      },
+      {
+       "path": "model-00008-of-00033.safetensors",
+       "size": 1920044992,
+       "sha256": "0c1f67f91b7427f3302d025fb83e82e06664c39dec09d894b2ac0014b78611a3"
+      },
+      {
+       "path": "model-00009-of-00033.safetensors",
+       "size": 1920045000,
+       "sha256": "f4e6292823969e6255073f9d4512ee1b9730ccf5514c1bbafc4beab2f39dbba6"
+      },
+      {
+       "path": "model-00010-of-00033.safetensors",
+       "size": 1920045000,
+       "sha256": "25bca5d4e2298594af8968bea60b4ca6031c2d7f97aafb47b41636114c349d8d"
+      },
+      {
+       "path": "model-00011-of-00033.safetensors",
+       "size": 1841239424,
+       "sha256": "dcf8a4a0de7b8ec037346419730efa457c6c9af816e0e1b7793c3e2f3612e3f8"
+      },
+      {
+       "path": "model-00012-of-00033.safetensors",
+       "size": 1880020064,
+       "sha256": "0fe1c383327a46b88fb6d5b575b625a9bf25de4186c2944186655846d6c4eef0"
+      },
+      {
+       "path": "model-00013-of-00033.safetensors",
+       "size": 1611445048,
+       "sha256": "1ccd75d58b0acbbcd293bf880ff22cd9410a2af8ae8cd0c3d7e506f57b085d8c"
+      },
+      {
+       "path": "model-00014-of-00033.safetensors",
+       "size": 1611445048,
+       "sha256": "7fedd361d91743099116970af1618aed011337eab391bc9ea4910cb3a485fee5"
+      },
+      {
+       "path": "model-00015-of-00033.safetensors",
+       "size": 1611445048,
+       "sha256": "1f701e139138ea97f8d78224f15a4238906cc8bdff7a636cf98e41159eabe6cb"
+      },
+      {
+       "path": "model-00016-of-00033.safetensors",
+       "size": 1611446584,
+       "sha256": "994f5895c63e83e04094fe0d1de00d1952c5d9fcf1ed6a0aa8e2456e54868027"
+      },
+      {
+       "path": "model-00017-of-00033.safetensors",
+       "size": 1611513792,
+       "sha256": "e18e5f4039ec4a64fa876679544cddde10a9391a229a42c3f49b73f7e825d5cf"
+      },
+      {
+       "path": "model-00018-of-00033.safetensors",
+       "size": 1611448120,
+       "sha256": "c8064280afc7f6f5db62a0b440fab295143bbb733206c70c0fdcc9ba03f34d25"
+      },
+      {
+       "path": "model-00019-of-00033.safetensors",
+       "size": 1628225560,
+       "sha256": "2638b74dec33c509cc40747582221690321afc7a137ad73e23e6b603033745da"
+      },
+      {
+       "path": "model-00020-of-00033.safetensors",
+       "size": 1613611120,
+       "sha256": "a7a852d73d7f667ec5dc8134e905aefc481bcaf37c59be99cc637cd76f5a1274"
+      },
+      {
+       "path": "model-00021-of-00033.safetensors",
+       "size": 1615642608,
+       "sha256": "b274bbd769a5336ae1d0349429d559f5d3856359be3bded0ae24b6801f055fb2"
+      },
+      {
+       "path": "model-00022-of-00033.safetensors",
+       "size": 1611448120,
+       "sha256": "4688193b50b7c161d9eec8c54517f7daa780efce5e55b6d91b2943bc430de7f4"
+      },
+      {
+       "path": "model-00023-of-00033.safetensors",
+       "size": 1611464648,
+       "sha256": "c0b41f8fdcea2908d02fb919d16251b13c7a8cb8e9ed0b474a5ec5dcf855f596"
+      },
+      {
+       "path": "model-00024-of-00033.safetensors",
+       "size": 1611448120,
+       "sha256": "0f751896eeb14d9a1d2b1d5e06d5bcff6286ac2dd9c42c6f19a53184c0d1b1ab"
+      },
+      {
+       "path": "model-00025-of-00033.safetensors",
+       "size": 1612496832,
+       "sha256": "1fcc83952a05816836530bce4eb7157a4205b88bb6f98a115b2b92c5ace8c9b9"
+      },
+      {
+       "path": "model-00026-of-00033.safetensors",
+       "size": 1611448120,
+       "sha256": "eea002917b42fc5943672758014f188b0367834ae89e05c25703580045292891"
+      },
+      {
+       "path": "model-00027-of-00033.safetensors",
+       "size": 1682752024,
+       "sha256": "99c8abd88da7007b948b3f247c7376b1fb57caf6cb2c6a47ccb68589f5820180"
+      },
+      {
+       "path": "model-00028-of-00033.safetensors",
+       "size": 1613545432,
+       "sha256": "90df3470c7652c5e9afd5a9b31df9dc249fd0d5e08314d50fde5f8bda69f81f5"
+      },
+      {
+       "path": "model-00029-of-00033.safetensors",
+       "size": 1611513808,
+       "sha256": "fb4b395a1b844972323c5d23963643b5a014373f0ed5ebe0f958e6bfdd0900f5"
+      },
+      {
+       "path": "model-00030-of-00033.safetensors",
+       "size": 1611464648,
+       "sha256": "056888b2ef57e7e69a7ca0af343189f766272c7984835fb486ba40edae4ffe92"
+      },
+      {
+       "path": "model-00031-of-00033.safetensors",
+       "size": 2380878184,
+       "sha256": "24af2a2940a18bda08409d2be50d53778b8ddacc9d11d403b0a95441a05e6f8d"
+      },
+      {
+       "path": "model-00032-of-00033.safetensors",
+       "size": 3983573400,
+       "sha256": "3673dc5c3af753b83c52a1e654b7c5fd2337f9d8d43b5d90b406050f73293c6e"
+      },
+      {
+       "path": "model-00033-of-00033.safetensors",
+       "size": 1775814456,
+       "sha256": "59865f32c67e822cb00fec3e8ba42fc2c5e151618d2d912c725619882c13ff58"
+      },
+      {
+       "path": "model.safetensors.index.json",
+       "size": 7340981,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer-compat/chat_template.jinja",
+       "size": 11897,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer-compat/merges.txt",
+       "size": 3600846,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer-compat/tokenizer.json",
+       "size": 13305274,
+       "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+      },
+      {
+       "path": "tokenizer-compat/tokenizer_config.json",
+       "size": 8645,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer-compat/vocab.json",
+       "size": 6970804,
+       "sha256": null
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 7334,
+       "sha256": null
+      }
+     ],
+     "size_bytes": 60197099982,
+     "weights_bytes": 60165780266,
+     "runtimes": [
+      "transformers"
+     ],
+     "requires": {
+      "accelerator": "cuda",
+      "note": "FP8 weights need an NVIDIA GPU (CUDA)."
+     }
+    }
+   ],
+   "superseded_by": null,
+   "position": 17
   },
   {
    "id": "qwen3.5-122b-a10b",
@@ -4045,7 +4562,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 175480,
+   "popularity": 128538,
    "context_tokens": 262144,
    "released": "2026-02-24",
    "license": "apache-2.0",
@@ -4589,7 +5106,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 17
+   "position": 18
   },
   {
    "id": "qwen3.5-397b-a17b",
@@ -4615,7 +5132,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 137913,
+   "popularity": 126567,
    "context_tokens": 262144,
    "released": "2026-02-16",
    "license": "apache-2.0",
@@ -5709,7 +6226,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 18
+   "position": 19
   },
   {
    "id": "qwen3-coder-next",
@@ -5733,7 +6250,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 366218,
+   "popularity": 368120,
    "context_tokens": 262144,
    "released": "2026-01-30",
    "license": "apache-2.0",
@@ -6277,7 +6794,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 19
+   "position": 20
   },
   {
    "id": "qwen2.5-0.5b-instruct",
@@ -6300,7 +6817,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 3448865,
+   "popularity": 3307506,
    "context_tokens": 32768,
    "released": "2024-09-16",
    "license": "apache-2.0",
@@ -6385,7 +6902,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 20
+   "position": 21
   },
   {
    "id": "qwen2.5-1.5b-instruct",
@@ -6408,7 +6925,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 4398910,
+   "popularity": 3675302,
    "context_tokens": 32768,
    "released": "2024-09-17",
    "license": "apache-2.0",
@@ -6493,7 +7010,7 @@
     }
    ],
    "superseded_by": "qwen3.5-2b",
-   "position": 21
+   "position": 22
   },
   {
    "id": "qwen2.5-7b-instruct",
@@ -6516,7 +7033,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 5820814,
+   "popularity": 5073359,
    "context_tokens": 32768,
    "released": "2024-09-16",
    "license": "apache-2.0",
@@ -6621,7 +7138,7 @@
     }
    ],
    "superseded_by": "qwen3.5-9b",
-   "position": 22
+   "position": 23
   },
   {
    "id": "qwen2.5-14b-instruct",
@@ -6644,7 +7161,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 419183,
+   "popularity": 333590,
    "context_tokens": 32768,
    "released": "2024-09-16",
    "license": "apache-2.0",
@@ -6769,7 +7286,7 @@
     }
    ],
    "superseded_by": "qwen3-14b",
-   "position": 23
+   "position": 24
   },
   {
    "id": "qwen2.5-32b-instruct",
@@ -6792,7 +7309,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 710851,
+   "popularity": 569263,
    "context_tokens": 32768,
    "released": "2024-09-17",
    "license": "apache-2.0",
@@ -6962,7 +7479,7 @@
     }
    ],
    "superseded_by": "qwen3.8-27b",
-   "position": 24
+   "position": 25
   },
   {
    "id": "qwen2.5-72b-instruct",
@@ -6985,7 +7502,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 169646,
+   "popularity": 163073,
    "context_tokens": 32768,
    "released": "2024-09-16",
    "license": "qwen",
@@ -7253,7 +7770,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 25
+   "position": 26
   },
   {
    "id": "qwen2.5-coder-7b-instruct",
@@ -7277,7 +7794,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 1652559,
+   "popularity": 1252827,
    "context_tokens": 32768,
    "released": "2024-09-17",
    "license": "apache-2.0",
@@ -7382,7 +7899,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 26
+   "position": 27
   },
   {
    "id": "gemma-4-e2b-it",
@@ -7404,7 +7921,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 2482251,
+   "popularity": 2601403,
    "context_tokens": 131072,
    "released": "2026-03-02",
    "license": "apache-2.0",
@@ -7480,7 +7997,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 27
+   "position": 28
   },
   {
    "id": "gemma-4-e4b-it",
@@ -7502,7 +8019,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 3782915,
+   "popularity": 3689876,
    "context_tokens": 131072,
    "released": "2026-03-02",
    "license": "apache-2.0",
@@ -7578,7 +8095,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 28
+   "position": 29
   },
   {
    "id": "gemma-4-26b-a4b-it",
@@ -7600,7 +8117,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 4009658,
+   "popularity": 3452253,
    "context_tokens": 262144,
    "released": "2026-03-11",
    "license": "apache-2.0",
@@ -7686,7 +8203,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 29
+   "position": 30
   },
   {
    "id": "gemma-4-31b-it",
@@ -7708,7 +8225,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 5096160,
+   "popularity": 5199607,
    "context_tokens": 262144,
    "released": "2026-03-11",
    "license": "apache-2.0",
@@ -7794,7 +8311,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 30
+   "position": 31
   },
   {
    "id": "gemma-3-1b-it",
@@ -7813,7 +8330,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 189379,
+   "popularity": 189292,
    "context_tokens": 32768,
    "released": "2025-03-10",
    "license": "gemma",
@@ -7893,7 +8410,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 31
+   "position": 32
   },
   {
    "id": "gemma-2-2b-it",
@@ -7912,7 +8429,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 251342,
+   "popularity": 284832,
    "context_tokens": 8192,
    "released": "2024-07-16",
    "license": "gemma",
@@ -7997,7 +8514,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 32
+   "position": 33
   },
   {
    "id": "gemma-2-9b-it",
@@ -8016,7 +8533,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 297702,
+   "popularity": 471435,
    "context_tokens": 8192,
    "released": "2024-06-24",
    "license": "gemma",
@@ -8111,7 +8628,7 @@
     }
    ],
    "superseded_by": "gemma-4-e4b-it",
-   "position": 33
+   "position": 34
   },
   {
    "id": "gemma-2-27b-it",
@@ -8130,7 +8647,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 19456,
+   "popularity": 17666,
    "context_tokens": 8192,
    "released": "2024-06-24",
    "license": "gemma",
@@ -8265,7 +8782,7 @@
     }
    ],
    "superseded_by": "gemma-4-31b-it",
-   "position": 34
+   "position": 35
   },
   {
    "id": "llama-3.2-1b-instruct",
@@ -8288,7 +8805,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 1375502,
+   "popularity": 1486377,
    "context_tokens": 131072,
    "released": "2024-09-18",
    "license": "llama3.2",
@@ -8368,7 +8885,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 35
+   "position": 36
   },
   {
    "id": "llama-3.2-3b-instruct",
@@ -8388,7 +8905,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 615237,
+   "popularity": 584818,
    "context_tokens": 131072,
    "released": "2024-09-18",
    "license": "llama3.2",
@@ -8478,7 +8995,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 36
+   "position": 37
   },
   {
    "id": "llama-3.1-8b-instruct",
@@ -8501,7 +9018,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 3761846,
+   "popularity": 3517310,
    "context_tokens": 131072,
    "released": "2024-07-18",
    "license": "llama3.1",
@@ -8606,7 +9123,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 37
+   "position": 38
   },
   {
    "id": "llama-3.3-70b-instruct",
@@ -8626,7 +9143,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 184223,
+   "popularity": 358066,
    "context_tokens": 131072,
    "released": "2024-11-26",
    "license": "llama3.3",
@@ -8859,7 +9376,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 38
+   "position": 39
   },
   {
    "id": "mistral-7b-instruct-v0.3",
@@ -8879,7 +9396,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 1682246,
+   "popularity": 1545270,
    "context_tokens": 32768,
    "released": "2024-05-22",
    "license": "apache-2.0",
@@ -8969,7 +9486,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 39
+   "position": 40
   },
   {
    "id": "mistral-nemo-instruct-2407",
@@ -8989,7 +9506,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 74101,
+   "popularity": 63836,
    "context_tokens": 131072,
    "released": "2024-07-17",
    "license": "apache-2.0",
@@ -9099,7 +9616,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 40
+   "position": 41
   },
   {
    "id": "mistral-small-24b-instruct-2501",
@@ -9119,7 +9636,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 80437,
+   "popularity": 78820,
    "context_tokens": 32768,
    "released": "2025-01-28",
    "license": "apache-2.0",
@@ -9244,7 +9761,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 41
+   "position": 42
   },
   {
    "id": "mixtral-8x7b-instruct-v0.1",
@@ -9263,7 +9780,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 296463,
+   "popularity": 291978,
    "context_tokens": 32768,
    "released": "2023-12-10",
    "license": "apache-2.0",
@@ -9431,7 +9948,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 42
+   "position": 43
   },
   {
    "id": "phi-3.5-mini-instruct",
@@ -9453,7 +9970,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 171883,
+   "popularity": 131381,
    "context_tokens": 131072,
    "released": "2024-08-16",
    "license": "mit",
@@ -9548,7 +10065,7 @@
     }
    ],
    "superseded_by": "phi-4-mini-instruct",
-   "position": 43
+   "position": 44
   },
   {
    "id": "phi-4-mini-instruct",
@@ -9570,7 +10087,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 298860,
+   "popularity": 279958,
    "context_tokens": 131072,
    "released": "2025-02-19",
    "license": "mit",
@@ -9675,7 +10192,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 44
+   "position": 45
   },
   {
    "id": "phi-4",
@@ -9694,7 +10211,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 179811,
+   "popularity": 219438,
    "context_tokens": 16384,
    "released": "2024-12-11",
    "license": "mit",
@@ -9819,7 +10336,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 45
+   "position": 46
   },
   {
    "id": "granite-3.1-8b-instruct",
@@ -9838,7 +10355,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 42759,
+   "popularity": 41784,
    "context_tokens": 131072,
    "released": "2024-12-06",
    "license": "apache-2.0",
@@ -9948,7 +10465,7 @@
     }
    ],
    "superseded_by": "granite-4.2-8b",
-   "position": 46
+   "position": 47
   },
   {
    "id": "granite-3.3-2b-instruct",
@@ -9969,7 +10486,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 28496,
+   "popularity": 27869,
    "context_tokens": 131072,
    "released": "2025-04-09",
    "license": "apache-2.0",
@@ -10069,7 +10586,7 @@
     }
    ],
    "superseded_by": "granite-4.2-3b",
-   "position": 47
+   "position": 48
   },
   {
    "id": "granite-3.3-8b-instruct",
@@ -10088,7 +10605,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 86364,
+   "popularity": 42751,
    "context_tokens": 131072,
    "released": "2025-04-09",
    "license": "apache-2.0",
@@ -10198,7 +10715,7 @@
     }
    ],
    "superseded_by": "granite-4.2-8b",
-   "position": 48
+   "position": 49
   },
   {
    "id": "granite-4.2-3b",
@@ -10223,7 +10740,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 43462,
+   "popularity": 38609,
    "context_tokens": 131072,
    "released": "2026-08-07",
    "license": "apache-2.0",
@@ -10323,7 +10840,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 49
+   "position": 50
   },
   {
    "id": "granite-4.2-8b",
@@ -10348,7 +10865,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 52928,
+   "popularity": 59619,
    "context_tokens": 131072,
    "released": "2026-08-07",
    "license": "apache-2.0",
@@ -10458,7 +10975,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 50
+   "position": 51
   },
   {
    "id": "granite-4.2-30b",
@@ -10483,7 +11000,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 30942,
+   "popularity": 28270,
    "context_tokens": 131072,
    "released": "2026-08-07",
    "license": "apache-2.0",
@@ -10628,7 +11145,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 51
+   "position": 52
   },
   {
    "id": "llama-3.1-nemotron-nano-8b-v1",
@@ -10647,7 +11164,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 66942,
+   "popularity": 65060,
    "context_tokens": 131072,
    "released": "2025-03-16",
    "license": "nvidia-open-model-license",
@@ -10742,7 +11259,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 52
+   "position": 53
   },
   {
    "id": "deepseek-r1-distill-qwen-1.5b",
@@ -10762,7 +11279,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 459238,
+   "popularity": 481757,
    "context_tokens": 131072,
    "released": "2025-01-20",
    "license": "mit",
@@ -10837,7 +11354,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 53
+   "position": 54
   },
   {
    "id": "deepseek-r1-distill-qwen-7b",
@@ -10857,7 +11374,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 303023,
+   "popularity": 264948,
    "context_tokens": 131072,
    "released": "2025-01-20",
    "license": "mit",
@@ -10942,7 +11459,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 54
+   "position": 55
   },
   {
    "id": "deepseek-r1-distill-llama-8b",
@@ -10962,7 +11479,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 67687,
+   "popularity": 59667,
    "context_tokens": 131072,
    "released": "2025-01-20",
    "license": "mit",
@@ -11047,7 +11564,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 55
+   "position": 56
   },
   {
    "id": "deepseek-r1-distill-qwen-14b",
@@ -11067,7 +11584,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 61511,
+   "popularity": 55370,
    "context_tokens": 131072,
    "released": "2025-01-20",
    "license": "mit",
@@ -11162,7 +11679,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 56
+   "position": 57
   },
   {
    "id": "deepseek-r1-distill-qwen-32b",
@@ -11182,7 +11699,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 553059,
+   "popularity": 692955,
    "context_tokens": 131072,
    "released": "2025-01-20",
    "license": "mit",
@@ -11297,7 +11814,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 57
+   "position": 58
   },
   {
    "id": "deepseek-r1-distill-llama-70b",
@@ -11317,7 +11834,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 14650,
+   "popularity": 15164,
    "context_tokens": 131072,
    "released": "2025-01-20",
    "license": "mit",
@@ -11475,7 +11992,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 58
+   "position": 59
   },
   {
    "id": "deepseek-v3",
@@ -11494,7 +12011,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 875858,
+   "popularity": 1065343,
    "context_tokens": 163840,
    "released": "2024-12-25",
    "license": "deepseek",
@@ -12372,7 +12889,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 59
+   "position": 60
   },
   {
    "id": "gpt-oss-20b",
@@ -12393,7 +12910,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 5188235,
+   "popularity": 5514326,
    "context_tokens": 131072,
    "released": "2025-08-04",
    "license": "apache-2.0",
@@ -12493,7 +13010,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 60
+   "position": 61
   },
   {
    "id": "gpt-oss-120b",
@@ -12514,7 +13031,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 2205931,
+   "popularity": 1847281,
    "context_tokens": 131072,
    "released": "2025-08-04",
    "license": "apache-2.0",
@@ -12672,7 +13189,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 61
+   "position": 62
   },
   {
    "id": "olmo-2-1b-instruct",
@@ -12693,7 +13210,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 62210,
+   "popularity": 109883,
    "context_tokens": 4096,
    "released": "2025-04-29",
    "license": "apache-2.0",
@@ -12778,7 +13295,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 62
+   "position": 63
   },
   {
    "id": "olmo-2-1124-7b-instruct",
@@ -12797,7 +13314,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 42832,
+   "popularity": 40966,
    "context_tokens": 4096,
    "released": "2024-12-18",
    "license": "apache-2.0",
@@ -12897,7 +13414,7 @@
     }
    ],
    "superseded_by": "olmo-3-7b-instruct",
-   "position": 63
+   "position": 64
   },
   {
    "id": "olmo-2-1124-13b-instruct",
@@ -12916,7 +13433,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 18729,
+   "popularity": 12714,
    "context_tokens": 4096,
    "released": "2024-12-18",
    "license": "apache-2.0",
@@ -13031,7 +13548,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 64
+   "position": 65
   },
   {
    "id": "olmo-3-7b-instruct",
@@ -13053,7 +13570,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 119000,
+   "popularity": 105574,
    "context_tokens": 65536,
    "released": "2025-11-19",
    "license": "apache-2.0",
@@ -13158,7 +13675,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 65
+   "position": 66
   },
   {
    "id": "olmo-3.1-32b-instruct",
@@ -13180,7 +13697,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 20394,
+   "popularity": 26533,
    "context_tokens": 65536,
    "released": "2025-12-10",
    "license": "apache-2.0",
@@ -13340,7 +13857,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 66
+   "position": 67
   },
   {
    "id": "olmo-3-7b-think",
@@ -13363,7 +13880,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 76593,
+   "popularity": 85610,
    "context_tokens": 65536,
    "released": "2025-11-18",
    "license": "apache-2.0",
@@ -13468,7 +13985,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 67
+   "position": 68
   },
   {
    "id": "olmo-3.1-32b-think",
@@ -13491,7 +14008,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 7625,
+   "popularity": 7809,
    "context_tokens": 65536,
    "released": "2025-12-10",
    "license": "apache-2.0",
@@ -13651,7 +14168,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 68
+   "position": 69
   },
   {
    "id": "smollm2-360m-instruct",
@@ -13670,7 +14187,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 229643,
+   "popularity": 231952,
    "context_tokens": 8192,
    "released": "2024-10-31",
    "license": "apache-2.0",
@@ -13755,7 +14272,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 69
+   "position": 70
   },
   {
    "id": "smollm2-1.7b-instruct",
@@ -13776,7 +14293,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 207144,
+   "popularity": 216531,
    "context_tokens": 8192,
    "released": "2024-10-31",
    "license": "apache-2.0",
@@ -13861,7 +14378,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 70
+   "position": 71
   },
   {
    "id": "smollm3-3b",
@@ -13882,7 +14399,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 137849,
+   "popularity": 161434,
    "context_tokens": 65536,
    "released": "2025-07-08",
    "license": "apache-2.0",
@@ -13972,7 +14489,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 71
+   "position": 72
   },
   {
    "id": "glm-4-9b-0414",
@@ -13995,7 +14512,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 23754,
+   "popularity": 27316,
    "context_tokens": 32768,
    "released": "2025-04-07",
    "license": "mit",
@@ -14100,7 +14617,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 72
+   "position": 73
   },
   {
    "id": "glm-4-32b-0414",
@@ -14123,7 +14640,7 @@
    ],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 8803,
+   "popularity": 13720,
    "context_tokens": 32768,
    "released": "2025-04-07",
    "license": "mit",
@@ -14278,7 +14795,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 73
+   "position": 74
   },
   {
    "id": "glm-4.5-air",
@@ -14305,7 +14822,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 397012,
+   "popularity": 263729,
    "context_tokens": 131072,
    "released": "2025-07-20",
    "license": "mit",
@@ -14613,7 +15130,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 74
+   "position": 75
   },
   {
    "id": "glm-4.6",
@@ -14640,7 +15157,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 21493,
+   "popularity": 15179,
    "context_tokens": 202752,
    "released": "2025-09-29",
    "license": "mit",
@@ -15178,7 +15695,7 @@
     }
    ],
    "superseded_by": "glm-4.7",
-   "position": 75
+   "position": 76
   },
   {
    "id": "glm-4.7-flash",
@@ -15205,7 +15722,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 1010663,
+   "popularity": 793992,
    "context_tokens": 202752,
    "released": "2026-01-19",
    "license": "mit",
@@ -15520,7 +16037,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 76
+   "position": 77
   },
   {
    "id": "glm-4.7",
@@ -15547,7 +16064,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 47084,
+   "popularity": 44070,
    "context_tokens": 202752,
    "released": "2025-12-22",
    "license": "mit",
@@ -16085,7 +16602,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 77
+   "position": 78
   },
   {
    "id": "glm-5.2",
@@ -16112,7 +16629,7 @@
     "enable_thinking": false
    },
    "min_version": "0.2.0rc1",
-   "popularity": 978765,
+   "popularity": 1159290,
    "context_tokens": 1048576,
    "released": "2026-06-16",
    "license": "mit",
@@ -17600,7 +18117,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 78
+   "position": 79
   },
   {
    "id": "llama-guard-3-1b",
@@ -17617,7 +18134,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 122772,
+   "popularity": 174543,
    "context_tokens": 131072,
    "released": "2024-09-20",
    "license": "llama3.2",
@@ -17697,7 +18214,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 79
+   "position": 80
   },
   {
    "id": "llama-guard-3-8b",
@@ -17714,7 +18231,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 102686,
+   "popularity": 93322,
    "context_tokens": 131072,
    "released": "2024-07-22",
    "license": "llama3.1",
@@ -17819,7 +18336,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 80
+   "position": 81
   },
   {
    "id": "shieldgemma-2b",
@@ -17836,7 +18353,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 2485,
+   "popularity": 2024,
    "context_tokens": 8192,
    "released": "2024-07-16",
    "license": "gemma",
@@ -17921,7 +18438,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 81
+   "position": 82
   },
   {
    "id": "shieldgemma-9b",
@@ -17938,7 +18455,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 5576,
+   "popularity": 2995,
    "context_tokens": 8192,
    "released": "2024-07-16",
    "license": "gemma",
@@ -18033,7 +18550,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 82
+   "position": 83
   },
   {
    "id": "qwen3guard-gen-0.6b",
@@ -18050,7 +18567,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 93897,
+   "popularity": 91654,
    "context_tokens": 32768,
    "released": "2025-09-23",
    "license": "apache-2.0",
@@ -18135,7 +18652,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 83
+   "position": 84
   },
   {
    "id": "qwen3guard-gen-4b",
@@ -18152,7 +18669,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 13921,
+   "popularity": 18665,
    "context_tokens": 32768,
    "released": "2025-09-23",
    "license": "apache-2.0",
@@ -18252,7 +18769,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 84
+   "position": 85
   },
   {
    "id": "qwen3guard-gen-8b",
@@ -18269,7 +18786,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 55508,
+   "popularity": 23599,
    "context_tokens": 32768,
    "released": "2025-09-23",
    "license": "apache-2.0",
@@ -18379,7 +18896,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 85
+   "position": 86
   },
   {
    "id": "gpt-oss-safeguard-20b",
@@ -18396,7 +18913,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 47155,
+   "popularity": 56852,
    "context_tokens": 131072,
    "released": "2025-09-18",
    "license": "apache-2.0",
@@ -18407,7 +18924,7 @@
    "generation": "1",
    "architecture": "gpt_oss",
    "tier": "L",
-   "params_b": 21.51,
+   "params_b": 20.91,
    "moe": true,
    "shape": {
     "hidden": 2880,
@@ -18496,7 +19013,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 86
+   "position": 87
   },
   {
    "id": "gpt-oss-safeguard-120b",
@@ -18513,7 +19030,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 23517,
+   "popularity": 24634,
    "context_tokens": 131072,
    "released": "2025-09-18",
    "license": "apache-2.0",
@@ -18671,7 +19188,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 87
+   "position": 88
   },
   {
    "id": "granite-embedding-30m-english",
@@ -18688,7 +19205,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 41236,
+   "popularity": 45335,
    "context_tokens": 514,
    "released": "2024-12-04",
    "license": "apache-2.0",
@@ -18765,7 +19282,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 88
+   "position": 89
   },
   {
    "id": "granite-embedding-107m-multilingual",
@@ -18782,7 +19299,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 53128,
+   "popularity": 46994,
    "context_tokens": 514,
    "released": "2024-12-04",
    "license": "apache-2.0",
@@ -18849,7 +19366,7 @@
     }
    ],
    "superseded_by": "granite-embedding-97m-multilingual-r2",
-   "position": 89
+   "position": 90
   },
   {
    "id": "granite-embedding-97m-multilingual-r2",
@@ -18866,7 +19383,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 235922,
+   "popularity": 209439,
    "context_tokens": 32768,
    "released": "2026-04-20",
    "license": "apache-2.0",
@@ -18933,7 +19450,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 90
+   "position": 91
   },
   {
    "id": "granite-embedding-311m-multilingual-r2",
@@ -18950,7 +19467,7 @@
    "stop_tokens": [],
    "template_kwargs": {},
    "min_version": "0.2.0rc1",
-   "popularity": 56902,
+   "popularity": 55614,
    "context_tokens": 32768,
    "released": "2026-04-20",
    "license": "apache-2.0",
@@ -19017,7 +19534,7 @@
     }
    ],
    "superseded_by": null,
-   "position": 91
+   "position": 92
   }
  ]
 }

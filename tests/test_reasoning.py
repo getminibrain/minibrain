@@ -25,6 +25,7 @@ from minibrain.serve.dialects import (
     reader_for,
     reasoning_choices,
     reasoning_kwargs,
+    template_efforts,
     think_mode,
 )
 from minibrain.serve.sglang_backend import SglangBackend, launch_command
@@ -65,6 +66,12 @@ def test_templates_say_how_a_model_reasons() -> None:
     assert reasoning_kwargs(TOGGLE_OPEN, "high") == {"enable_thinking": True}
     assert reasoning_kwargs(EFFORT, "high") == {"reasoning_effort": "high"}
     assert reasoning_kwargs(TOGGLE, None) == {} and reasoning_kwargs(None, "high") == {}
+    qwen4 = template_efforts((TEMPLATES / "qwen4-35b-a3b.jinja").read_text())
+    assert qwen4 == ("xhigh", "high", "low", "off")
+    assert template_efforts((TEMPLATES / "qwen3.8-27b.jinja").read_text()) == ("xhigh", "medium", "low")
+    assert template_efforts(THINKING_TEMPLATE) is None and template_efforts(None) is None
+    assert reasoning_kwargs(TOGGLE_OPEN, "medium", qwen4) == {"enable_thinking": True}
+    assert reasoning_kwargs(TOGGLE_OPEN, "high", qwen4) == {"enable_thinking": True, "reasoning_effort": "high"}
     assert think_mode(TOGGLE, {}) == TAGS and think_mode(TOGGLE, {"enable_thinking": False}) is None
     assert think_mode(TOGGLE_OPEN, {}) == OPEN and think_mode(TOGGLE_OPEN, {"enable_thinking": False}) is None
     assert think_mode(ALWAYS, {}) == OPEN and think_mode(EFFORT, {}) is None
@@ -72,7 +79,8 @@ def test_templates_say_how_a_model_reasons() -> None:
 
 def prompt_for(name: str, effort: str | None) -> str:
     text = (TEMPLATES / f"{name}.jinja").read_text()
-    kwargs: dict[str, Any] = reasoning_kwargs(detect_reasoning(text), effort) if effort else {"enable_thinking": False}
+    style, accepted = detect_reasoning(text), template_efforts(text)
+    kwargs: dict[str, Any] = reasoning_kwargs(style, effort, accepted) if effort else {"enable_thinking": False}
     rendered, _ = render_jinja_template(conversations=[ASK], chat_template=text, add_generation_prompt=True, **kwargs)
     return rendered[0]
 
@@ -88,6 +96,12 @@ def prompt_for(name: str, effort: str | None) -> str:
             "Reasoning effort is set to low",
         ),
         ("granite-4.2-8b", "<think></think>", "", "{reasoning effort: low}"),
+        (
+            "qwen4-35b-a3b",
+            "<think></think>",
+            "Reasoning effort is set to high",
+            "Reasoning effort is set to low",
+        ),
         ("glm-5.2", "<|assistant|><think></think>", "Reasoning Effort: Max", "Reasoning Effort: Max"),
     ],
 )

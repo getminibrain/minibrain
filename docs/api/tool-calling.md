@@ -113,7 +113,7 @@ own template, so imported models of these families work too:
 | Format | Families |
 |---|---|
 | JSON in `<tool_call>` | Qwen 2.5, Qwen3, Qwen3 2507, Hermes, SmolLM3 |
-| XML in `<tool_call>`: `<function=…>` with `<parameter=…>` | Qwen3.5, Qwen3.6, Qwen3.8, Qwen3 Coder, Granite 4.2 |
+| XML in `<tool_call>`: `<function=…>` with `<parameter=…>` | Qwen3.5, Qwen3.6, Qwen3.8, Qwen 4, Qwen3 Coder, Granite 4.2 |
 | GLM: `<arg_key>` and `<arg_value>` in `<tool_call>` | GLM-4.5, GLM-4.6, GLM-4.7, GLM-5.2 |
 | Llama JSON | Llama 3.1, 3.2 and 3.3 |
 | `[TOOL_CALLS]` | Mistral 7B v0.3, Mistral Nemo |

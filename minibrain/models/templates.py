@@ -11,7 +11,12 @@ MAX_KEYS = 100_000
 FIXED = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
 STRING = 8
 ARRAY = 9
-TEMPLATE_FILES = ("chat_template.jinja", "chat_template.json", "tokenizer_config.json")
+TEMPLATE_FILES = (
+    "tokenizer-compat/chat_template.jinja",
+    "chat_template.jinja",
+    "chat_template.json",
+    "tokenizer_config.json",
+)
 TOKENIZER_CONFIG = "tokenizer_config.json"
 
 Opener = Callable[[str], bytes | None]

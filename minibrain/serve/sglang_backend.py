@@ -33,7 +33,7 @@ from minibrain.serve.openai_server import (
 from minibrain.serve.select import require_version, sglang_python
 from minibrain.serve.structured import choice_grammar
 from minibrain.serve.tls import write_private
-from minibrain.serve.weights import local_dir
+from minibrain.serve.weights import local_dir, tokenizer_flags
 
 KEY_FILE = "keys.json"
 TOOL_PARSERS = {
@@ -74,6 +74,7 @@ def launch_command(spec: BaseModelSpec, port: int) -> list[str]:
         str(MAX_LORAS_PER_BATCH),
         *memory_flags("--mem-fraction-static", CEILING_ENV),
         *parser_flags(spec),
+        *tokenizer_flags("--tokenizer-path", spec),
     ]
 
 

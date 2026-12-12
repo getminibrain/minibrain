@@ -118,7 +118,7 @@ def home_file(part: str, rest: tuple[str, ...]) -> bool:
     if part == "secrets":
         return len(rest) == 1 and rest[0] in SECRET_FILES
     if part == "models":
-        return len(rest) == 2 and plain_name(rest[0]) and model_file(rest[1])
+        return len(rest) in (2, 3) and plain_name(rest[0]) and model_file("/".join(rest[1:]))
     return False
 
 
