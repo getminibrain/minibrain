@@ -215,6 +215,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - **Contributing.** [CONTRIBUTING.md](https://github.com/getminibrain/minibrain/blob/main/CONTRIBUTING.md) says how to
   send a pull request, a first one asks its author to sign the contributor licence agreement by a comment, and new
   issues start from a short **Bug report** or **Feature request** form.
+- **Qwen 4.** Qwen4 35B A3B and its FP8 copy are in the catalogue. Until your vLLM or SGLang release supports it, the
+  slower `transformers` engine serves it, and a supporting release speeds it up with no change on your side.
 
 ### Changed
 
@@ -332,6 +334,14 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   text and chart lines, and dark mode is a little lighter with visible borders.
 - **Quieter `minibrain serve`.** It prints no line per request, stops at once on Ctrl+C or SIGTERM even while a job
   runs, and a gateway or worker that loses the coordinator says once why and once when it is back.
+- **Create a dataset, redesigned.** Auto and SQL are tabs over one bar with the source, what each row is and the input
+  and answer columns, and the address keeps the tab. The panel on the right has Overview, Steps, Quality and
+  Transcripts: Steps is a numbered list whose options show their settings once they are on, Quality says what each
+  check looks for and counts the problems on its tab, and a failed query shows its error where the rows would be.
+- **Tags as chips.** Wherever tags are edited, Enter or a comma adds one and the tags already in use are offered.
+- **Delete says what is in the way.** Deleting a dataset lists the models that train on it, and deleting a source the
+  datasets that read it, each linked, instead of a greyed-out menu item.
+- **DuckDB 2.0.1,** whose read-ahead no longer outlives a closed connection.
 
 ### Fixed
 
