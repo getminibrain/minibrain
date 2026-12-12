@@ -12,8 +12,10 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "obp-ui";
-import { useRef, useState } from "react";
-import { FORM_GROUP_GAP, FormGroup, FormRow } from "~/components/FormRows";
+import { type ReactNode, useRef, useState } from "react";
+import { FormHint, FormRow, FormRows } from "~/components/FormRows";
+import { Amount, PersonalPatternRow } from "./CleanupGroup";
+import type { Cleanup } from "./cleanup";
 import {
     ACTIONS,
     BUILT_IN_KINDS,
@@ -50,7 +52,7 @@ function ActionSelect({
             disabled={disabled}
             onValueChange={(next) => next && onChange(next as PiiAction)}
         >
-            <SelectTrigger aria-label={label} className="w-full max-w-56">
+            <SelectTrigger aria-label={label} className="w-36">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -153,28 +155,154 @@ export function patternsProblem(recognisers: Recogniser[]): string | null {
     return null;
 }
 
-export function StepsForm({
+type LongChoice = "keep" | "drop" | "split";
+
+const LONG_CHOICES: { value: LongChoice; label: string }[] = [
+    { value: "drop", label: "Drop them" },
+    { value: "split", label: "Split into pieces" },
+];
+
+function longChoiceOf(steps: Steps["steps"], cleanup: Cleanup | null): LongChoice {
+    if (findStep(steps, "chunk")) {
+        return "split";
+    }
+    return cleanup?.max_tokens ? "drop" : "keep";
+}
+
+function LongInputsRow({
+    steps,
+    cleanup,
+    maxTokens,
+    onSteps,
+    onCleanup,
+}: {
+    steps: Steps["steps"];
+    cleanup: Cleanup | null;
+    maxTokens: number;
+    onSteps: (steps: Steps["steps"]) => void;
+    onCleanup: (cleanup: Cleanup) => void;
+}) {
+    const choice = longChoiceOf(steps, cleanup);
+    const chunk = findStep(steps, "chunk");
+    const choices = cleanup ? LONG_CHOICES : LONG_CHOICES.filter((item) => item.value !== "drop");
+    const choose = (next: LongChoice) => {
+        onSteps(
+            next === "split"
+                ? withStep(steps, { step: "chunk", ...CHUNK_DEFAULTS })
+                : withoutStep(steps, "chunk"),
+        );
+        if (cleanup) {
+            onCleanup({ ...cleanup, max_tokens: next === "drop" ? maxTokens : null });
+        }
+    };
+    return (
+        <FormRow
+            id="step-long"
+            label="Long inputs"
+            align="start"
+            tip="Drop a row whose input runs past a number of tokens, estimated from its length, or split the input into pieces at a paragraph, line, sentence or word, each piece keeping the row's answer."
+            check={{
+                checked: choice !== "keep",
+                onCheckedChange: (on) => choose(on ? (cleanup ? "drop" : "split") : "keep"),
+            }}
+        >
+            <div className="flex flex-wrap items-center gap-2">
+                <Select value={choice} onValueChange={(next) => next && choose(next as LongChoice)}>
+                    <SelectTrigger aria-label="What to do with long inputs" className="w-44">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {choices.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                                {item.label}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                {choice === "drop" && cleanup && (
+                    <Amount
+                        label="Keep inputs up to this many tokens"
+                        value={cleanup.max_tokens ?? maxTokens}
+                        min={1}
+                        max={1_000_000}
+                        unit="tokens"
+                        disabled={false}
+                        onChange={(value) => onCleanup({ ...cleanup, max_tokens: value })}
+                    />
+                )}
+                {choice === "split" && (
+                    <>
+                        <NumberField
+                            aria-label="Most characters in a piece"
+                            value={chunk?.size ?? CHUNK_DEFAULTS.size}
+                            min={200}
+                            max={100_000}
+                            step={100}
+                            unit="chars"
+                            format={WHOLE}
+                            onValueChange={(next) =>
+                                next !== null &&
+                                onSteps(
+                                    withStep(steps, {
+                                        step: "chunk",
+                                        size: next,
+                                        overlap: Math.min(
+                                            chunk?.overlap ?? CHUNK_DEFAULTS.overlap,
+                                            Math.floor(next / 2),
+                                        ),
+                                    }),
+                                )
+                            }
+                            groupClassName="w-36"
+                        />
+                        <NumberField
+                            aria-label="Characters a piece repeats from the one before"
+                            value={chunk?.overlap ?? CHUNK_DEFAULTS.overlap}
+                            min={0}
+                            max={Math.floor((chunk?.size ?? CHUNK_DEFAULTS.size) / 2)}
+                            step={50}
+                            unit="overlap"
+                            format={WHOLE}
+                            onValueChange={(next) =>
+                                next !== null &&
+                                onSteps(
+                                    withStep(steps, {
+                                        step: "chunk",
+                                        size: chunk?.size ?? CHUNK_DEFAULTS.size,
+                                        overlap: next,
+                                    }),
+                                )
+                            }
+                            groupClassName="w-36"
+                        />
+                    </>
+                )}
+            </div>
+        </FormRow>
+    );
+}
+
+export function TextSteps({
     value,
-    namesModel,
+    cleanup,
+    maxTokens,
+    note,
     onChange,
+    onCleanup,
 }: {
     value: Steps;
-    namesModel: string | null | undefined;
+    cleanup: Cleanup | null;
+    maxTokens: number;
+    note: ReactNode;
     onChange: (value: Steps) => void;
+    onCleanup: (cleanup: Cleanup) => void;
 }) {
-    const { steps, recognisers } = value;
+    const { steps } = value;
     const setSteps = (next: Steps["steps"]) => onChange({ ...value, steps: next });
-    const chunk = findStep(steps, "chunk");
-    const scrub = findStep(steps, "pii_scrub");
     const near = findStep(steps, "dedupe_near");
-    const actions = scrub?.actions ?? {};
-    const setAction = (kind: string, action: PiiAction) =>
-        setSteps(withStep(steps, { step: "pii_scrub", actions: { ...actions, [kind]: action } }));
-    const patternNames = recognisers.map((item) => patternKey(item.name)).filter(Boolean);
-    const problem = patternsProblem(recognisers);
     return (
-        <div className={`flex flex-col ${FORM_GROUP_GAP}`}>
-            <FormGroup>
+        <>
+            <FormRows labels="narrow">
                 <FormRow
                     id="step-strip-html"
                     label="Strip HTML"
@@ -189,132 +317,18 @@ export function StepsForm({
                             ),
                     }}
                 >
-                    <span className="text-sm text-muted-foreground">Tags and entities</span>
+                    {null}
                 </FormRow>
-                <FormRow
-                    id="step-chunk"
-                    label="Chunk long inputs"
-                    tip="Splits an input longer than the size into pieces, at a paragraph, line, sentence or word where it can. Each piece keeps the row's answer."
-                    check={{
-                        checked: Boolean(chunk),
-                        onCheckedChange: (on) =>
-                            setSteps(
-                                on
-                                    ? withStep(steps, { step: "chunk", ...CHUNK_DEFAULTS })
-                                    : withoutStep(steps, "chunk"),
-                            ),
-                    }}
-                >
-                    <NumberField
-                        aria-label="Most characters in a piece"
-                        value={chunk?.size ?? CHUNK_DEFAULTS.size}
-                        min={200}
-                        max={100_000}
-                        step={100}
-                        unit="chars"
-                        format={WHOLE}
-                        disabled={!chunk}
-                        onValueChange={(next) =>
-                            next !== null &&
-                            setSteps(
-                                withStep(steps, {
-                                    step: "chunk",
-                                    size: next,
-                                    overlap: Math.min(
-                                        chunk?.overlap ?? CHUNK_DEFAULTS.overlap,
-                                        Math.floor(next / 2),
-                                    ),
-                                }),
-                            )
-                        }
-                        groupClassName="w-36"
-                    />
-                    <NumberField
-                        aria-label="Characters a piece repeats from the one before"
-                        value={chunk?.overlap ?? CHUNK_DEFAULTS.overlap}
-                        min={0}
-                        max={Math.floor((chunk?.size ?? CHUNK_DEFAULTS.size) / 2)}
-                        step={50}
-                        unit="overlap"
-                        format={WHOLE}
-                        disabled={!chunk}
-                        onValueChange={(next) =>
-                            next !== null &&
-                            setSteps(
-                                withStep(steps, {
-                                    step: "chunk",
-                                    size: chunk?.size ?? CHUNK_DEFAULTS.size,
-                                    overlap: next,
-                                }),
-                            )
-                        }
-                        groupClassName="w-36"
-                    />
-                </FormRow>
-            </FormGroup>
-            <FormGroup>
-                <FormRow
-                    id="step-pii-scrub"
-                    label="Scrub personal data"
-                    tip="Acts on each kind it finds in every message and answer. A fake is consistent: the same value always becomes the same fake, so the model does not learn placeholder tags."
-                    check={{
-                        checked: Boolean(scrub),
-                        onCheckedChange: (on) =>
-                            setSteps(
-                                on
-                                    ? withStep(steps, { step: "pii_scrub", actions })
-                                    : withoutStep(steps, "pii_scrub"),
-                            ),
-                    }}
-                >
-                    <span className="text-sm text-muted-foreground">
-                        {namesModel
-                            ? `Names and places with Presidio (${namesModel}), the rest by pattern`
-                            : "By pattern; names and places need a names model (Settings, Data)"}
-                    </span>
-                </FormRow>
-                {scrub &&
-                    BUILT_IN_KINDS.map((kind) => (
-                        <FormRow
-                            key={kind.key}
-                            label={kind.label}
-                            detail={kind.names && !namesModel ? "Not looked for" : undefined}
-                        >
-                            <ActionSelect
-                                label={kind.label}
-                                value={actions[kind.key] ?? "keep"}
-                                disabled={Boolean(kind.names && !namesModel)}
-                                onChange={(action) => setAction(kind.key, action)}
-                            />
-                        </FormRow>
-                    ))}
-                {scrub &&
-                    patternNames.map((name) => (
-                        <FormRow key={`kind-${name}`} label={name}>
-                            <ActionSelect
-                                label={name}
-                                value={actions[name] ?? "keep"}
-                                onChange={(action) => setAction(name, action)}
-                            />
-                        </FormRow>
-                    ))}
-                <FormRow
-                    label="Your patterns"
-                    align="start"
-                    tip="Regular expressions for internal IDs, such as customer numbers or employee IDs. The checks count them as personal data, and the scrub can act on them."
-                >
-                    <PatternRows
-                        recognisers={recognisers}
-                        onChange={(next) => onChange({ ...value, recognisers: next })}
-                    />
-                </FormRow>
-                {problem && <p className="text-sm text-destructive sm:col-span-2">{problem}</p>}
-                <p className="text-sm text-muted-foreground sm:col-span-2">{NOT_A_GUARANTEE}</p>
-            </FormGroup>
-            <FormGroup>
+                <LongInputsRow
+                    steps={steps}
+                    cleanup={cleanup}
+                    maxTokens={maxTokens}
+                    onSteps={setSteps}
+                    onCleanup={onCleanup}
+                />
                 <FormRow
                     id="step-dedupe-near"
-                    label="Remove near duplicates"
+                    label="Near duplicates"
                     tip="Drops a row whose input shares this much of its text with an earlier one, once case and punctuation are ignored (MinHash over five-character pieces)."
                     check={{
                         checked: Boolean(near),
@@ -349,7 +363,104 @@ export function StepsForm({
                         groupClassName="w-40"
                     />
                 </FormRow>
-            </FormGroup>
-        </div>
+            </FormRows>
+            {note && <FormHint>{note}</FormHint>}
+        </>
+    );
+}
+
+export function PersonalSteps({
+    value,
+    cleanup,
+    namesModel,
+    note,
+    onChange,
+    onCleanup,
+}: {
+    value: Steps;
+    cleanup: Cleanup | null;
+    namesModel: string | null | undefined;
+    note: ReactNode;
+    onChange: (value: Steps) => void;
+    onCleanup: (cleanup: Cleanup) => void;
+}) {
+    const { steps, recognisers } = value;
+    const setSteps = (next: Steps["steps"]) => onChange({ ...value, steps: next });
+    const scrub = findStep(steps, "pii_scrub");
+    const actions = scrub?.actions ?? {};
+    const setAction = (kind: string, action: PiiAction) =>
+        setSteps(withStep(steps, { step: "pii_scrub", actions: { ...actions, [kind]: action } }));
+    const patternNames = recognisers.map((item) => patternKey(item.name)).filter(Boolean);
+    const problem = patternsProblem(recognisers);
+    return (
+        <>
+            <FormRows labels="narrow">
+                {cleanup && <PersonalPatternRow cleanup={cleanup} onChange={onCleanup} />}
+                <FormRow
+                    id="step-pii-scrub"
+                    label="Scrub"
+                    tip={`Acts on each kind it finds in every message and answer when a version is saved; a fake is the same for the same value. ${namesModel ? `Names and places with Presidio (${namesModel}), the rest by pattern.` : "Names and places need a names model (Settings, Data)."} ${NOT_A_GUARANTEE}`}
+                    check={{
+                        checked: Boolean(scrub),
+                        onCheckedChange: (on) =>
+                            setSteps(
+                                on
+                                    ? withStep(steps, { step: "pii_scrub", actions })
+                                    : withoutStep(steps, "pii_scrub"),
+                            ),
+                    }}
+                >
+                    {scrub && (
+                        <ul className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 pl-6">
+                            {BUILT_IN_KINDS.map((kind) => (
+                                <li key={kind.key} className="contents">
+                                    <span className="truncate">{kind.label}</span>
+                                    {kind.names && !namesModel ? (
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <span className="justify-self-end text-sm text-muted-foreground">
+                                                    Off
+                                                </span>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                Needs a names model, under Settings, Data
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    ) : (
+                                        <ActionSelect
+                                            label={kind.label}
+                                            value={actions[kind.key] ?? "keep"}
+                                            onChange={(action) => setAction(kind.key, action)}
+                                        />
+                                    )}
+                                </li>
+                            ))}
+                            {patternNames.map((name) => (
+                                <li key={`kind-${name}`} className="contents">
+                                    <span className="truncate font-mono text-sm">{name}</span>
+                                    <ActionSelect
+                                        label={name}
+                                        value={actions[name] ?? "keep"}
+                                        onChange={(action) => setAction(name, action)}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </FormRow>
+                <FormRow
+                    label="Your patterns"
+                    align="start"
+                    tip="Regular expressions for internal IDs, such as customer numbers or employee IDs. The checks count them as personal data, and the scrub can act on them."
+                >
+                    <PatternRows
+                        recognisers={recognisers}
+                        onChange={(next) => onChange({ ...value, recognisers: next })}
+                    />
+                </FormRow>
+            </FormRows>
+            {problem && <p className="text-sm text-destructive">{problem}</p>}
+            {note && <FormHint>{note}</FormHint>}
+        </>
     );
 }

@@ -1,5 +1,5 @@
 import { NumberField, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "obp-ui";
-import { FormGroup, FormRow } from "~/components/FormRows";
+import { FormRow, FormRows } from "~/components/FormRows";
 import type { Cleanup } from "./cleanup";
 
 export type CleanupDefaults = { rare: number; maxTokens: number; perLabel: number };
@@ -16,7 +16,7 @@ const PERSONAL_CHOICES = [
     { value: "drop", label: "Drop those rows" },
 ];
 
-function Choice({
+export function Choice({
     label,
     value,
     choices,
@@ -49,7 +49,7 @@ function Choice({
     );
 }
 
-function Amount({
+export function Amount({
     label,
     value,
     min,
@@ -81,7 +81,7 @@ function Amount({
     );
 }
 
-export function CleanupGroup({
+export function LabelCleanup({
     cleanup,
     defaults,
     onChange,
@@ -92,7 +92,7 @@ export function CleanupGroup({
 }) {
     const set = (patch: Partial<Cleanup>) => onChange({ ...cleanup, ...patch });
     return (
-        <FormGroup>
+        <FormRows labels="narrow">
             <FormRow
                 id="cleanup-conflicts"
                 label="Several labels"
@@ -148,42 +148,35 @@ export function CleanupGroup({
                     onChange={(value) => set({ rare: value })}
                 />
             </FormRow>
-            <FormRow
-                id="cleanup-long"
-                label="Long inputs"
-                tip="Drops rows whose input runs past this many tokens, estimated from its length."
-                check={{
-                    checked: Boolean(cleanup.max_tokens),
-                    onCheckedChange: (on) => set({ max_tokens: on ? defaults.maxTokens : null }),
-                }}
-            >
-                <Amount
-                    label="Keep inputs up to this many tokens"
-                    value={cleanup.max_tokens ?? defaults.maxTokens}
-                    min={1}
-                    max={1_000_000}
-                    unit="tokens"
-                    disabled={!cleanup.max_tokens}
-                    onChange={(value) => set({ max_tokens: value })}
-                />
-            </FormRow>
-            <FormRow
-                id="cleanup-personal"
-                label="Personal data"
-                tip="Masks or drops emails, phone numbers, card numbers and IBANs found by pattern. Names and addresses can slip through."
-                check={{
-                    checked: Boolean(cleanup.personal_data),
-                    onCheckedChange: (on) => set({ personal_data: on ? "mask" : null }),
-                }}
-            >
-                <Choice
-                    label="Emails, phone numbers, card numbers and IBANs"
-                    value={cleanup.personal_data ?? "mask"}
-                    choices={PERSONAL_CHOICES}
-                    disabled={!cleanup.personal_data}
-                    onChange={(value) => set({ personal_data: value as Cleanup["personal_data"] })}
-                />
-            </FormRow>
-        </FormGroup>
+        </FormRows>
+    );
+}
+
+export function PersonalPatternRow({
+    cleanup,
+    onChange,
+}: {
+    cleanup: Cleanup;
+    onChange: (cleanup: Cleanup) => void;
+}) {
+    const set = (patch: Partial<Cleanup>) => onChange({ ...cleanup, ...patch });
+    return (
+        <FormRow
+            id="cleanup-personal"
+            label="By pattern"
+            tip="Masks or drops emails, phone numbers, card numbers and IBANs found by pattern, in the preview and in every version. Names and addresses can slip through: the scrub below finds them."
+            check={{
+                checked: Boolean(cleanup.personal_data),
+                onCheckedChange: (on) => set({ personal_data: on ? "mask" : null }),
+            }}
+        >
+            <Choice
+                label="Emails, phone numbers, card numbers and IBANs"
+                value={cleanup.personal_data ?? "mask"}
+                choices={PERSONAL_CHOICES}
+                disabled={!cleanup.personal_data}
+                onChange={(value) => set({ personal_data: value as Cleanup["personal_data"] })}
+            />
+        </FormRow>
     );
 }

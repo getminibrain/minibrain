@@ -1,4 +1,4 @@
-import { IconChevronDown, IconGitCompare, IconSchool } from "@tabler/icons-react";
+import { IconChevronDown, IconGitCompare, IconSchool, IconTable } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
 import {
     Button,
@@ -51,6 +51,7 @@ import {
 import { type FolderIndex, datasetCompareHref, datasetHref } from "./catalogue";
 import {
     AboutPart,
+    DescriptionPart,
     Fact,
     Facts,
     ItemHeader,
@@ -277,6 +278,7 @@ function VersionPreview({
     const empty = "This version holds no rows.";
     return (
         <RowsPreview
+            controlsBelow
             records={records.map(answerRecord)}
             total={rows.data?.total}
             loading={rows.isLoading}
@@ -338,6 +340,7 @@ function SavedVersion({
     const header = (
         <ItemHeader
             title={dataset.name}
+            icon={<IconTable />}
             described={dataset}
             detail={
                 <>
@@ -376,6 +379,7 @@ function SavedVersion({
         <>
             <ViewingNotice number={number} latest={latest?.number ?? number} slug={dataset.slug} />
             <VersionStats datasetVersion={datasetVersion} stats={stats} />
+            <DescriptionPart text={dataset.description} />
             <AboutPart title="Data quality" tip={checksCaption(datasetVersion) || undefined}>
                 <ChecksList datasetVersion={datasetVersion} dataset={dataset.slug} readOnly />
             </AboutPart>

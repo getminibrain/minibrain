@@ -1,4 +1,4 @@
-import { IconTrash, IconX } from "@tabler/icons-react";
+import { IconLayoutGridAdd, IconTrash, IconX } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
@@ -249,6 +249,7 @@ export function SourceTable({
                     </Button>
                     <div className="ml-auto flex flex-wrap items-center gap-2">
                         <Button size="sm" onClick={() => onMake(chosen)}>
+                            <IconLayoutGridAdd />
                             Make a dataset
                         </Button>
                         <Button variant="destructive" size="sm" onClick={() => setDeleting(chosen)}>

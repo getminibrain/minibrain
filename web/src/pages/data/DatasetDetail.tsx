@@ -1,4 +1,4 @@
-import { IconFolderDown, IconPencil, IconSchool } from "@tabler/icons-react";
+import { IconFolderDown, IconPencil, IconSchool, IconTable } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -54,10 +54,13 @@ import { Clamp, QUERY_HELP } from "./QueryEditor";
 import { RowsPreview } from "./RowsPreview";
 import { DatasetSchemaNote } from "./SchemaChange";
 import { DEFAULT_VIEW, TranscriptsView, type Viewpoint, useQueryTranscripts } from "./Transcripts";
+import { DependentsList } from "./UsedBy";
 import { type FolderIndex, type ItemRef, datasetEditHref, itemHref, sourceRef } from "./catalogue";
 import { MoveDialog, type MoveTarget, folderRef } from "./folderDialogs";
+import { LabelChip, isShortLabel } from "./labelChip";
 import {
     AboutPart,
+    DescriptionPart,
     Fact,
     Facts,
     ItemHeader,
@@ -72,6 +75,7 @@ import {
 import { naturalSort } from "./resultColumns";
 import { ANSWER, answerRecord } from "./roles";
 import { stepSummary, stepsOf } from "./steps";
+import { modelsUsing } from "./usedItems";
 
 const SPLITS: [string, string][] = [
     ["train", "Training"],
@@ -439,9 +443,13 @@ export function rowSummary(record: unknown): ReactNode {
     return (
         <>
             <span className="min-w-0 flex-1 truncate">{row.input ?? "–"}</span>
-            <span className="max-w-[40%] shrink-0 truncate font-mono text-sm text-syntax-string">
-                {row.answer ?? "–"}
-            </span>
+            {isShortLabel(row.answer) ? (
+                <LabelChip label={row.answer} className="max-w-[40%] shrink-0" />
+            ) : (
+                <span className="max-w-[40%] shrink-0 truncate font-mono text-sm text-syntax-string">
+                    {row.answer ?? "–"}
+                </span>
+            )}
         </>
     );
 }
@@ -481,6 +489,7 @@ function DatasetPreview({ dataset }: { dataset: DatasetSummary }) {
         : "No query yet. Use Edit query to pick the columns.";
     return (
         <RowsPreview
+            controlsBelow
             records={(preview.data?.rows ?? []).map(answerRecord)}
             total={preview.data?.quality.rows}
             loading={preview.isLoading}
@@ -542,6 +551,7 @@ export function DatasetDetail({
     const header = (
         <ItemHeader
             title={dataset.name}
+            icon={<IconTable />}
             described={dataset}
             detail={
                 <>
@@ -594,10 +604,7 @@ export function DatasetDetail({
                             <IconFolderDown />
                             Move to…
                         </DropdownMenuItem>
-                        <DeleteMenuItem
-                            blocked={dataset.delete_lock ?? null}
-                            onSelect={() => setDeleting(true)}
-                        />
+                        <DeleteMenuItem onSelect={() => setDeleting(true)} />
                     </ItemMenu>
                 </>
             }
@@ -605,6 +612,10 @@ export function DatasetDetail({
     );
     const about = (
         <>
+            <DescriptionPart
+                text={dataset.description}
+                onEdit={() => router.history.push(datasetEditHref(dataset.slug))}
+            />
             <ErrorLine error={remove.error} />
             {dataset.error && !dataset.schema_change?.blocking && (
                 <p className="text-destructive">{`The query fails: ${dataset.error}`}</p>
@@ -662,8 +673,11 @@ export function DatasetDetail({
                 description={datasetDeleteNote(dataset.model_names ?? [])}
                 confirmLabel="Delete"
                 destructive
+                blocked={dataset.delete_lock ?? null}
                 onConfirm={() => remove.mutateAsync().catch(() => undefined)}
-            />
+            >
+                <DependentsList items={modelsUsing(dataset)} />
+            </ConfirmDialog>
         </>
     );
 }

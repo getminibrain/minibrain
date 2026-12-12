@@ -260,25 +260,40 @@ storage**, **Databases**, **Lakehouse**, **HTTPS JSON** and **Upstream routes**.
 
 ## Create a dataset
 
-**New dataset** (from **Add**, or **Create dataset** on a source) shows three tabs on the left, in the order you
-build a dataset: **Query**, **Steps** and **Details**, with a live preview of the rows on the right. To start one from
-several sources at once, tick them in a source list and choose **Make a dataset**. Datasets are shared: several models
-can train on the same one. **New folder** groups them; drag a dataset onto a folder, or use **Move to…** in its menu.
-Deleting a folder deletes the folders and datasets inside it, after a confirm that counts them; it is refused while a
-model uses a dataset inside.
+**New dataset** (from **Add**, or **Create dataset** on a source) is one page: the name and **Create dataset** at the
+top; **Auto** and **SQL** as tabs over a bar with everything that shapes the rows; the rows themselves below it; and
+**Overview**, **Steps**, **Quality** and **Transcripts** in the panel on the right. The address keeps the tab you are
+on (`?mode=sql` or `?mode=auto`), so a reload or a shared link opens it there. To start one from several sources at
+once, tick them in a source list and choose **Make a dataset**. Datasets are shared: several models can train on the
+same one. **New folder** groups them; drag a dataset onto a folder, or use **Move to…** in its menu. Deleting a folder
+deletes the folders and datasets inside it, after a confirm that counts them; it is refused while a model uses a
+dataset inside. Deleting a dataset lists the models that train on it, each linked, and is refused while one of their
+jobs runs; deleting a source lists the datasets that read it, which go first.
 
-1. On the **Query** tab, under **Pick columns**, choose the **Source**. **Combine** adds more sources, joined by
-   column name.
-2. minibrain proposes the columns and says why, one line each ([Proposed columns](#proposed-columns)). **Accept**
-   keeps them, or change any column under **Use as**: **Input** (text the model reads), **Context** (passages or
-   background added below the input as numbered sources, [Context columns](#context-columns)), **Answer** (what it
-   should give) or **—** (not used).
-3. Under **Rows**, keep **Skip those rows** (rows with no answer) on unless the empty answers mean something.
-4. Optionally add [filters and held-out rows](#filters-and-held-out-rows), turn on **Clean up** steps and, on the
-   **Steps** tab, [built-in steps](#built-in-steps), then check the preview's **Quality** findings and
-   **Transcripts**.
-5. Name the dataset in the title, add a description and tags on the **Details** tab if you like, and click
-   **Create dataset**. This saves version 1.
+1. Pick the source: the page opens with your sources listed (search them when there are many), or use the first
+   button of the bar. Its menu lists every source: click one to use it, or **+** to combine it with the ones in use,
+   joined by column name.
+2. minibrain proposes what each row is and its columns ([Proposed columns](#proposed-columns)). The next button says
+   what each row is: **Pairs** (an input and its answer), **Chats** or **Messages** ([Conversations](#conversations)).
+3. For **Pairs**, the two buttons after it are the input and the answer, each showing its column's name. The input's
+   menu ticks the columns the model is given, and its **As context** list the columns added below the input as
+   numbered sources ([Context columns](#context-columns)). The answer's menu ticks what the model should reply; it
+   shows how many values a column has, so a column of a few repeating labels stands out.
+4. **Steps** in the right panel lists, in order, what changes the rows: **Rows** (skip rows with no answer, on by
+   default, [filters and held-out rows](#filters-and-held-out-rows)), **Labels**, **Text** and **Personal data**
+   ([built-in steps](#built-in-steps)). Tick an option to turn it on; its settings show once it is on. The tab counts
+   the options that are on.
+5. Check the badge beside **Create dataset**, which reads **Ready to train** or how many findings need attention.
+   **Overview** shows what the dataset is built from, the verdict and the counts of rows, labels, empty and repeated
+   inputs, then **Description** and **Tags**, then each finding under **Needs attention** with its rows and a fix.
+   **Quality** lists every check, each with a line on what it looks for, and its tab counts the checks that stop
+   training (red) and the warnings (amber).
+6. Name the dataset in the title, add a description and tags if you like, and click **Create dataset**. This saves
+   version 1.
+
+The rows show as **Records** or a **Table**; the buttons at the bottom of the rows switch between them, expand every
+record, and set the records to the full width or a shorter, easier line (the choice is kept). Tags are typed as
+chips: Enter or a comma adds one, and the tags already used on other sources and datasets are offered as you type.
 
 Several **Input** columns are read one after the other, a line each. Several **Answer** columns become one JSON
 object with a field for each, the answer an [Extract](extract.md) model gives.
@@ -304,6 +319,9 @@ are numbered one after the other, and empty values are left out. Answers that ci
 their citations. To train a model for the passages your own retrieval finds and call it with them, see
 [Your own RAG](your-own-rag.md).
 
+**Labels** and parts of **Text** and **Personal data** are clean-up steps that run in the query itself, so the rows
+in the middle show them:
+
 | Clean-up step | What it does |
 |---|---|
 | Several labels | For an input that carries more than one label: keep its most common label, or drop the input |
@@ -319,8 +337,8 @@ you to pick them.
 ### Proposed columns
 
 When you pick a source, minibrain reads up to 200 rows sampled from its first 2,000 and proposes the columns from
-their names, types and values. No model is involved, and the same rows always give the same proposal. **Proposed
-for** shows the preset the data looks like (**Best fit**); pick another preset to see what it would use.
+their names, types and values. No model is involved, and the same rows always give the same proposal. It picks the
+columns for the preset the data looks like:
 
 | Preset | Proposes |
 |---|---|
@@ -331,8 +349,8 @@ for** shows the preset the data looks like (**Best fit**); pick another preset t
 | Answer | A question and an answer column, and a column named like `passages`, `contexts`, `documents` or `chunks` as context |
 | Chat assistant, Custom | A column of chat turns, rows of turns that make conversations, or a question and an answer column |
 
-For every preset, a `split` column with a value such as `test` holds those rows out. **Use proposal** puts the
-proposed columns back after you change them; **Propose columns** proposes again on a dataset you are editing.
+For every preset, a `split` column with a value such as `test` holds those rows out. Picking another source proposes
+again.
 
 ### Filters and held-out rows
 
@@ -345,28 +363,31 @@ proposed columns back after you change them; **Propose columns** proposes again 
 
 ### Conversations
 
-**Rows hold** says what one row is:
+The button after the source says what one row is:
 
-- **Input and answer**: one example a row, as above.
-- **Chat column**: a column of user and assistant turns in OpenAI's chat format.
-- **One row a turn**: a log with a row per message. Pick the **Conversation** column that groups the rows, the
-  **Role** column and its values for the user's and the assistant's turns (turns with other roles are left out), the
-  **Text** and the **Order**. Each conversation becomes one example, answered by its last assistant turn.
+- **Pairs**: one example a row, as above.
+- **Chats**: a column of user and assistant messages in OpenAI's chat format. The bar shows one button, the
+  conversation column; the last assistant message is the answer.
+- **Messages**: a log with a row per message. The bar shows four buttons: the **Conversation** column that groups the
+  rows, the **Role** column, the **Text** and the **Order**. The **Role** menu also says which of its values are the
+  **User** and the **Assistant**; messages with other values are left out. Each conversation becomes one example,
+  answered by its last assistant message.
 
 ### From columns to SQL and back
 
-**SQL**, folded at the end of the **Query** tab, opens to the DuckDB SQL the columns write. It runs in the same
-locked-down sandbox as SQL you write. **Edit SQL**, or **Write SQL** at the top of the tab, opens it in the SQL
-editor. While the SQL is still only picked columns, filters, held-out rows and clean-up steps over whole sources,
-**Pick columns** shows it as columns again; otherwise the editor says why it cannot, such as "it joins tables", and
-going back to columns drops the SQL you wrote.
+**SQL** at the top opens the DuckDB SQL the columns write in the SQL editor. It runs in the same
+locked-down sandbox as SQL you write. While the SQL is still only picked columns, filters, held-out rows and clean-up
+steps over whole sources, **Auto** shows it as columns again; otherwise a line under the editor says why it cannot,
+such as "it joins tables", and going back to **Auto** drops the SQL you wrote.
 
 ### Write SQL
 
-For joins, unions or anything else columns cannot show, switch to **Write SQL**: DuckDB SQL over your sources that
+For joins, unions or anything else columns cannot show, switch to **SQL**: DuckDB SQL over your sources that
 returns a column named `input` and one named `label`, or a `messages` column. A `split` column whose value is `eval`
-holds that row out. Each source is a table named after it, listed beside the editor. Versions keep only these
-columns. Queries are read-only and cannot reach other files or the network. They call DuckDB's own functions for
+holds that row out. Each source is a table named after it: **Sources** in the bar lists them with their columns and
+inserts a name at the cursor, **Examples** replaces the query with a worked one, such as a join or a union, and
+**Format** and **Run** follow them.
+Versions keep only these columns. Queries are read-only and cannot reach other files or the network. They call DuckDB's own functions for
 text, numbers, dates, lists and JSON, and only `range`, `generate_series`, `unnest`, `json_each` and `json_tree` in
 `FROM`; functions and views that read the server's settings or DuckDB's catalog, such as `current_setting()`,
 `duckdb_settings()`, `pg_settings` or `pragma_version()`, file readers and extension functions are refused, and so
@@ -378,14 +399,17 @@ FROM tickets
 WHERE category IS NOT NULL
 ```
 
-The editor completes table and column names and DuckDB functions, shows a column's type and values when you hover
-it, and marks DuckDB's errors on their line. The preview runs as you type on sources under a million rows; on larger
-ones, press **Run** (Cmd/Ctrl+Enter).
+The editor sits above the rows, with a grip between them to make it taller. It completes table and column names and
+DuckDB functions, shows a column's type and values when you hover it, and marks DuckDB's errors on their line. When a
+query fails, the rows area shows the error with its line, the end of the bar reads **The query failed**, and the badge
+at the top turns red until it runs again. **Format** tidies the query. The rows run as you stop typing on sources under
+a million rows; on larger ones, press **Run** (Cmd/Ctrl+Enter). **Auto-run** in the menu beside **Run** turns running as
+you type on or off.
 
 ### Built-in steps
 
-The editor's **Steps** tab picks steps that run on the query's rows when a version is saved, in both **Pick
-columns** and **Write SQL**. The tab shows how many are on, and the preview stays beside it. They always run in this order, and the version records each one with what it did.
+**Text** and **Personal data** under **Steps** also pick steps that run on the query's rows when a version is saved,
+in both **Auto** and **SQL**. They always run in this order, and the version records each one with what it did.
 
 | Step | What it does |
 |---|---|
@@ -400,22 +424,26 @@ emits placeholder tags. Fakes are keyed by a secret kept in the minibrain home f
 trying likely values. A fake is never one of the real values the scrub found in the same data, so no one's real number
 stands in for someone else's.
 
-The **Transcripts** tab shows the effect: what each step did to the first 200 rows, and the first 10 examples after
-the steps, marked with the steps that changed them. Steps that make more rows than the row limit, or leave none, stop
-the version with the reason. Changing the steps counts as a query change: the dataset says "Query changed since vN"
+**Transcripts** in the panel on the right shows the effect: what each step did to the first 200 rows, and the first
+10 examples after the steps, marked with the steps that changed them. Steps that make more rows than the row limit,
+or leave none, stop the version with the reason. Changing the steps counts as a query change: the dataset says "Query changed since vN"
 until a version is saved with them.
 
 ### Preview
 
-The preview beside the query has four tabs:
+The rows in the middle show the query's first rows as it returns them, before the built-in steps, as **Records** or
+as a **Table**; a column's menu in the table can make it the input or the answer. The panel on the right has four
+tabs:
 
-- **Records** and **Table**: the query's first rows as it returns them, before the built-in steps.
+- **Overview**: what the dataset is built from, the verdict and counts of the [checks](#data-quality), the dataset's
+  description and tags, and the findings that need attention.
+- **Steps**: the steps that change the rows, in order.
+- **Quality**: every check on the query's rows, what it looks for and its result.
 - **Transcripts**: the first 10 examples as a model trains on them, after the built-in steps: the system prompt,
   shown once above them, then each example's user and assistant turns and the answer. **Shown for** picks whose
   system prompt and format to use: a model that trains on the dataset (the first one by name is shown by default) or
   a new model of any preset. Without models, the preset the answers suggest is shown. The same tab on a saved
   version shows its stored rows.
-- **Quality**: the [checks](#data-quality) on the query's rows.
 
 ## Dataset versions
 
@@ -487,8 +515,8 @@ version, and so do the [rows you hold out](#filters-and-held-out-rows) in the da
 ## Data quality
 
 Every version runs checks after its built-in steps, shown under **Data quality** on the dataset and on the Training
-page. The editor's **Quality** tab runs them as you type on the query's rows, before the steps, except train and test
-overlap and near duplicates, which need the saved version:
+page. The editor's right panel runs them as you type on the query's rows, before the steps, except train
+and test overlap and near duplicates, which need the saved version:
 
 - Stops the version: no row with both an input and an answer, or every row with the same label.
 - Stops training: fewer than 10 rows (**Train a model** is greyed out and says why).

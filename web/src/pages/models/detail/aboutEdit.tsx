@@ -2,7 +2,6 @@ import { IconDeviceFloppy, IconPencil, IconX } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import {
     Button,
-    ChipInput,
     Dialog,
     DialogContent,
     DialogDescription,
@@ -11,6 +10,7 @@ import {
     DialogTitle,
     Label,
     Link,
+    TagInput,
     Textarea,
     Tooltip,
     TooltipContent,
@@ -20,7 +20,7 @@ import { type FormEvent, useState } from "react";
 import { type ModelRow, api, unwrap } from "~/api/client";
 import { FormHint } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
-import { TAG_CHIPS_HINT, editableTags } from "~/components/Tags";
+import { MAX_TAGS, TAGS_HINT, editableTags, useModelTags } from "~/components/Tags";
 import { useCan } from "~/lib/access";
 import { splitTags, useModelsRefresh } from "../dialogs";
 
@@ -52,6 +52,7 @@ function EditDialog({
     const startTags = splitTags(editableTags(row.tags));
     const startText = row.description ?? "";
     const [tags, setTags] = useState<string[]>(startTags);
+    const suggested = useModelTags();
     const [text, setText] = useState(startText);
     const save = useMutation({
         mutationFn: async (): Promise<unknown> => {
@@ -86,12 +87,13 @@ function EditDialog({
                             {EDIT_TITLES[kind]}
                         </Label>
                         {kind === "tags" ? (
-                            <ChipInput
+                            <TagInput
                                 id={id}
                                 className="min-h-24 items-start"
                                 value={tags}
+                                suggestions={suggested}
+                                max={MAX_TAGS}
                                 onValueChange={setTags}
-                                placeholder="team:fraud, customer-facing"
                             />
                         ) : (
                             <Textarea
@@ -102,7 +104,7 @@ function EditDialog({
                                 onChange={(event) => setText(event.target.value)}
                             />
                         )}
-                        {kind === "tags" && <FormHint>{TAG_CHIPS_HINT}</FormHint>}
+                        {kind === "tags" && <FormHint>{TAGS_HINT}</FormHint>}
                     </div>
                     <ErrorLine error={save.error} />
                     <DialogFooter>

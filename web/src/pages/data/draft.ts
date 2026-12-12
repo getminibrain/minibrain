@@ -41,11 +41,6 @@ export type Draft = {
     proposed: Proposed | null;
 };
 
-export const MODES = [
-    { key: "columns", label: "Pick columns" },
-    { key: "sql", label: "Write SQL" },
-];
-
 export const EMPTY_DRAFT: Draft = {
     mode: "columns",
     sources: [],

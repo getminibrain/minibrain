@@ -47,9 +47,9 @@ export const RECIPES: Recipe[] = [
         key: "duplicates",
         icon: IconCopyOff,
         label: "Remove duplicates",
-        detail: "Keep the first row of each input",
+        detail: "Keep one row of each input and label pair",
         step: () => (table) =>
-            `SELECT * FROM ${table} QUALIFY row_number() OVER (PARTITION BY ${INPUT} ORDER BY ${LABEL}) = 1`,
+            `SELECT * FROM ${table} QUALIFY row_number() OVER (PARTITION BY ${INPUT}, ${LABEL} ORDER BY ${INPUT}) = 1`,
     },
     {
         key: "conflicts",

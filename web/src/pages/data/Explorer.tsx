@@ -35,7 +35,7 @@ import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, pageFrame } from "~/components/Section";
 import { SkeletonDetail, SkeletonTree } from "~/components/Skeletons";
 import { useCan } from "~/lib/access";
-import { count, plural } from "~/lib/format";
+import { count } from "~/lib/format";
 import { useSearchParam } from "~/lib/listSearch";
 import { useResizableWidth } from "~/lib/useResizableWidth";
 import { useStoredList } from "~/lib/useStoredList";
@@ -87,6 +87,12 @@ const MISSING_TITLE: Record<ItemRef["kind"], string> = {
     folder: "Folder not found",
     dataset: "Dataset not found",
 };
+
+function withoutMode(search: string): string {
+    const params = new URLSearchParams(search);
+    params.delete("mode");
+    return params.toString();
+}
 
 function Missing({ item }: { item: ItemRef | null }) {
     return (
@@ -395,7 +401,6 @@ export function DataExplorer() {
                         Move to…
                     </DropdownMenuItem>
                     <DeleteMenuItem
-                        blocked={dataset.delete_lock ?? null}
                         onSelect={() => setAction({ kind: "delete-dataset", dataset })}
                     />
                 </TreeRowMenu>
@@ -405,7 +410,6 @@ export function DataExplorer() {
         if (!source) {
             return null;
         }
-        const readers = datasetList.filter((dataset) => usesSource(dataset, source.id)).length;
         return (
             <TreeRowMenu label={label}>
                 {open}
@@ -417,14 +421,7 @@ export function DataExplorer() {
                     <IconPencil />
                     Rename
                 </DropdownMenuItem>
-                <DeleteMenuItem
-                    blocked={
-                        readers > 0
-                            ? `Used by ${plural(readers, "dataset")}: delete those first.`
-                            : null
-                    }
-                    onSelect={() => setAction({ kind: "delete-source", source })}
-                />
+                <DeleteMenuItem onSelect={() => setAction({ kind: "delete-source", source })} />
             </TreeRowMenu>
         );
     };
@@ -460,7 +457,7 @@ export function DataExplorer() {
         split = true;
         detail = (
             <NewDatasetPage
-                key={searchStr}
+                key={withoutMode(searchStr)}
                 sources={sourceList}
                 datasets={datasetList}
                 index={index}
@@ -700,6 +697,7 @@ export function DataExplorer() {
                 action={action}
                 index={index}
                 sources={sourceList}
+                datasets={datasetList}
                 onClose={() => {
                     setAction(null);
                     focusTreeRow();

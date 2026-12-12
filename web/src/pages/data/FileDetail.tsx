@@ -5,7 +5,6 @@ import {
     ConfirmDialog,
     DataGrid,
     DropdownMenuItem,
-    FileName,
     Link,
     Tooltip,
     TooltipContent,
@@ -43,6 +42,7 @@ import { isTextType, rowRecord, typeWord } from "./columnTypes";
 import { SourceIcon } from "./icons";
 import {
     AboutPart,
+    DescriptionPart,
     EditDialog,
     type EditFocus,
     Fact,
@@ -204,6 +204,7 @@ function SourcePreview({ source }: { source: SourceSummary }) {
     }, [rows.data, source.columns]);
     return (
         <RowsPreview
+            controlsBelow
             records={records}
             total={source.rows}
             loading={rows.isLoading}
@@ -326,9 +327,11 @@ export function FileDetail({
         },
     });
     const format = tableFormat(source.kind);
+    const upload = source.kind === "upload";
     const header = (
         <ItemHeader
-            title={source.kind === "upload" ? <FileName name={source.name} /> : source.name}
+            title={upload ? fileStem(source.name) : source.name}
+            kind={upload ? fileKind(source.name) : null}
             described={source}
             icon={source.kind === "upload" || format ? <SourceIcon source={source} /> : undefined}
             detail={
@@ -374,6 +377,7 @@ export function FileDetail({
     );
     const about = (
         <>
+            <DescriptionPart text={source.description} onEdit={() => setEditing("description")} />
             <ErrorLine error={remove.error} />
             {source.error && <UnreadableNote error={source.error} />}
             <SourceStats source={source} datasets={datasets.length} />
@@ -419,4 +423,14 @@ export function FileDetail({
             />
         </>
     );
+}
+
+function fileStem(name: string): string {
+    const dot = name.lastIndexOf(".");
+    return dot > 0 ? name.slice(0, dot) : name;
+}
+
+function fileKind(name: string): string | null {
+    const dot = name.lastIndexOf(".");
+    return dot > 0 ? name.slice(dot + 1).toUpperCase() : null;
 }

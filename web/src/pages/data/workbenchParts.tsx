@@ -1,21 +1,20 @@
 import { useBlocker } from "@tanstack/react-router";
-import { ConfirmDialog, StatusDot, TabsList, TabsTrigger } from "obp-ui";
+import { ConfirmDialog } from "obp-ui";
 import { useEffect, useRef } from "react";
 import type { SourceSummary } from "~/api/client";
 import type { FixContext, Limits } from "./QualityTab";
 import type { Focus, QueryShape } from "./QueryPreview";
 import type { SchemaCheck } from "./SchemaChange";
 import { affectedStep, wrappedSql } from "./cleanup";
-import type { Details } from "./detailsForm";
 import { type Draft, chosenSources } from "./draft";
 import { compilable } from "./mapping";
 import { mentions } from "./sql";
-import type { Steps } from "./steps";
 
-export const RUN_KEYS =
-    typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent)
-        ? "⌘↵"
-        : "Ctrl+↵";
+const ON_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
+
+export const RUN_KEYS = ON_MAC ? "⌘↵" : "Ctrl+↵";
+
+export const FORMAT_KEYS = ON_MAC ? "⇧⌥F" : "Shift+Alt+F";
 
 export function queriedSources(
     draft: Draft,
@@ -155,47 +154,4 @@ export function useFocusWithin(focus: boolean) {
         return () => window.clearInterval(timer);
     }, [focus]);
     return box;
-}
-
-export type Stage = "query" | "steps" | "details";
-
-function StageMark({ problem, count }: { problem: string | null; count: number }) {
-    if (problem) {
-        return <StatusDot tone="destructive" size="sm" label={problem} />;
-    }
-    return count > 0 ? (
-        <span className="text-sm text-muted-foreground tabular-nums">{count}</span>
-    ) : null;
-}
-
-export function StageTabs({
-    steps,
-    stepsProblem,
-    details,
-    detailsProblem,
-}: {
-    steps: Steps;
-    stepsProblem: string | null;
-    details: Details;
-    detailsProblem: string | null;
-}) {
-    const picked = steps.steps.length + (steps.recognisers.length > 0 ? 1 : 0);
-    const filled = [details.description.trim() !== "", details.tags.trim() !== ""].filter(
-        Boolean,
-    ).length;
-    return (
-        <div className="flex h-10 shrink-0 items-end border-b px-3">
-            <TabsList variant="line" size="sm" aria-label="Dataset sections" className="h-9">
-                <TabsTrigger value="query">Query</TabsTrigger>
-                <TabsTrigger value="steps">
-                    Steps
-                    <StageMark problem={stepsProblem} count={picked} />
-                </TabsTrigger>
-                <TabsTrigger value="details">
-                    Details
-                    <StageMark problem={detailsProblem} count={filled} />
-                </TabsTrigger>
-            </TabsList>
-        </div>
-    );
 }

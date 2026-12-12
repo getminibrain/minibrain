@@ -1,8 +1,6 @@
-import { Input, Textarea } from "obp-ui";
-import type { ReactNode } from "react";
+import { InfoTip, Input, TagInput, Textarea } from "obp-ui";
 import { api, unwrap } from "~/api/client";
-import { FORM_ROW_GAP, FormControl, FormRow, FormRows } from "~/components/FormRows";
-import { TAGS_HINT, editableTags } from "~/components/Tags";
+import { MAX_TAGS, TAGS_HINT, editableTags, useDataTags } from "~/components/Tags";
 import { splitTags } from "../models/dialogs";
 import type { Described } from "./parts";
 
@@ -23,8 +21,6 @@ export function described(details: Details): Described {
 const SYSTEM_TAG = "minibrain:";
 
 const TAG_CHARS = 64;
-
-const MAX_TAGS = 20;
 
 function normalTag(tag: string): string {
     const text = tag.split(/\s+/).filter(Boolean).join(" ");
@@ -57,52 +53,52 @@ export function sameDetails(left: Details, right: Details): boolean {
     return a.name === b.name && a.description === b.description && a.tags.join() === b.tags.join();
 }
 
-export function DetailsForm({
+export function DetailsSections({
     details,
-    note,
     problem,
     onChange,
 }: {
     details: Details;
-    note: ReactNode;
     problem: string | null;
     onChange: (details: Details) => void;
 }) {
+    const suggested = useDataTags();
     return (
-        <div className={`flex flex-col ${FORM_ROW_GAP}`}>
-            <p className="text-sm text-muted-foreground">{note}</p>
-            <FormRows labels="narrow">
-                <FormRow id="dataset-description" label="Description" align="start">
-                    <FormControl width="wide">
-                        <Textarea
-                            id="dataset-description"
-                            value={details.description}
-                            maxLength={1000}
-                            rows={4}
-                            onChange={(event) =>
-                                onChange({ ...details, description: event.target.value })
-                            }
-                        />
-                    </FormControl>
-                </FormRow>
-                <FormRow id="dataset-tags" label="Tags" tip={TAGS_HINT} align="start">
-                    <FormControl width="wide">
-                        <Input
-                            id="dataset-tags"
-                            aria-invalid={problem ? true : undefined}
-                            aria-describedby={problem ? "dataset-tags-problem" : undefined}
-                            value={details.tags}
-                            onChange={(event) => onChange({ ...details, tags: event.target.value })}
-                        />
-                        {problem && (
-                            <span id="dataset-tags-problem" className="text-sm text-destructive">
-                                {problem}
-                            </span>
-                        )}
-                    </FormControl>
-                </FormRow>
-            </FormRows>
-        </div>
+        <>
+            <section aria-label="Description" className="flex flex-col gap-3 border-b px-4 py-4">
+                <h3 className="text-sm font-medium">
+                    <label htmlFor="dataset-description">Description</label>
+                </h3>
+                <Textarea
+                    id="dataset-description"
+                    value={details.description}
+                    maxLength={1000}
+                    rows={3}
+                    placeholder="What the rows are and what they are for"
+                    onChange={(event) => onChange({ ...details, description: event.target.value })}
+                />
+            </section>
+            <section aria-label="Tags" className="flex flex-col gap-3 border-b px-4 py-4">
+                <h3 className="flex items-center gap-1.5 text-sm font-medium">
+                    <label htmlFor="dataset-tags">Tags</label>
+                    <InfoTip label="About tags">{TAGS_HINT}</InfoTip>
+                </h3>
+                <TagInput
+                    id="dataset-tags"
+                    invalid={Boolean(problem)}
+                    aria-describedby={problem ? "dataset-tags-problem" : undefined}
+                    value={splitTags(details.tags)}
+                    suggestions={suggested}
+                    max={MAX_TAGS}
+                    onValueChange={(next) => onChange({ ...details, tags: next.join(", ") })}
+                />
+                {problem && (
+                    <span id="dataset-tags-problem" className="text-sm text-destructive">
+                        {problem}
+                    </span>
+                )}
+            </section>
+        </>
     );
 }
 
@@ -118,7 +114,7 @@ export function TitleField({
     onChange: (name: string) => void;
 }) {
     return (
-        <span className="flex min-w-32 max-w-[32rem] flex-1 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2">
             <Input
                 id="dataset-name"
                 aria-label="Dataset name"
@@ -128,7 +124,7 @@ export function TitleField({
                 aria-invalid={problem ? true : undefined}
                 aria-describedby={problem ? "dataset-name-problem" : undefined}
                 onChange={(event) => onChange(event.target.value)}
-                className="min-w-0 flex-1 border-transparent bg-transparent text-lg font-semibold hover:border-input focus-visible:border-ring"
+                className="field-sizing-content max-w-[32rem] min-w-32 border-transparent bg-transparent text-lg font-semibold hover:border-input focus-visible:border-ring"
             />
             {problem && (
                 <span

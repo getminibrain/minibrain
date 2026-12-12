@@ -5,7 +5,6 @@ export type ApiMapping = Schemas["ColumnMapping"];
 export type MappingCondition = Required<Schemas["MappingCondition"]>;
 export type MappingTurns = Required<Schemas["MappingTurns"]>;
 export type MappingProposal = Schemas["MappingProposal"];
-export type MappingReason = Schemas["MappingReason"];
 type ConditionOp = MappingCondition["op"];
 export type ColumnMapping = {
     inputs: string[];
@@ -236,20 +235,6 @@ export function sameMapping(left: ColumnMapping, right: ColumnMapping): boolean 
         sameList(left.hold_out, right.hold_out, sameCondition) &&
         left.skip_empty === right.skip_empty
     );
-}
-
-export function sameProposal(mapping: ColumnMapping, proposal: ColumnMapping): boolean {
-    return (
-        sameColumns(mapping, proposal) &&
-        sameList(mapping.hold_out, proposal.hold_out, sameCondition)
-    );
-}
-
-export function listed(items: string[]): string {
-    if (items.length <= 1) {
-        return items.join("");
-    }
-    return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }
 
 export function blankCondition(columns: string[]): MappingCondition {

@@ -1,5 +1,5 @@
 import { CheckboxField, InfoTip, cn } from "obp-ui";
-import type { ReactNode } from "react";
+import { type ReactNode, createContext, useContext } from "react";
 
 export const FORM_ROW_GAP = "gap-y-6";
 export const FORM_GROUP_GAP = "gap-10";
@@ -20,6 +20,12 @@ const COLUMNS: Record<LabelWidth, string> = {
     compact: "sm:grid-cols-[5rem_minmax(0,1fr)] sm:gap-x-4",
 };
 
+const Stacked = createContext(false);
+
+export function StackedForms({ children }: { children: ReactNode }) {
+    return <Stacked.Provider value={true}>{children}</Stacked.Provider>;
+}
+
 export function FormRows({
     labels = "wide",
     children,
@@ -27,8 +33,16 @@ export function FormRows({
     labels?: LabelWidth;
     children: ReactNode;
 }) {
+    const stacked = useContext(Stacked);
     return (
-        <div className={cn("grid grid-cols-1 gap-x-6", ROWS_GAP, COLUMNS[labels])}>{children}</div>
+        <div
+            className={cn(
+                "grid grid-cols-1 gap-x-6",
+                stacked ? "gap-y-label" : cn(ROWS_GAP, COLUMNS[labels]),
+            )}
+        >
+            {children}
+        </div>
     );
 }
 
@@ -93,6 +107,8 @@ export function FormRow({
     check?: { checked: boolean; onCheckedChange: (checked: boolean) => void };
     children: ReactNode;
 }) {
+    const stacked = useContext(Stacked);
+    const body = stacked && check && !check.checked ? null : children;
     return (
         <>
             {label === undefined ? (
@@ -100,8 +116,8 @@ export function FormRow({
             ) : (
                 <div
                     className={cn(
-                        "flex min-w-0 flex-col justify-center sm:min-h-8",
-                        LABEL_ALIGN[align],
+                        "flex min-w-0 flex-col justify-center",
+                        !stacked && cn("sm:min-h-8", LABEL_ALIGN[align]),
                     )}
                 >
                     <span className="flex items-center gap-1.5">
@@ -126,11 +142,18 @@ export function FormRow({
                     )}
                 </div>
             )}
-            <div
-                className={cn("flex min-h-8 min-w-0 flex-wrap items-center gap-2", STACKED_ROW_END)}
-            >
-                {children}
-            </div>
+            {body ? (
+                <div
+                    className={cn(
+                        "flex min-h-8 min-w-0 flex-wrap items-center gap-2",
+                        stacked ? "pb-3" : STACKED_ROW_END,
+                    )}
+                >
+                    {body}
+                </div>
+            ) : (
+                stacked && <div className="-mt-1" />
+            )}
         </>
     );
 }

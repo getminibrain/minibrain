@@ -2,7 +2,13 @@ import { type KeyboardEvent, type PointerEvent, useState } from "react";
 
 const STEP = 16;
 
-export type WidthOptions = { key: string; initial: number | null; min: number; max: number };
+export type WidthOptions = {
+    key: string;
+    initial: number | null;
+    min: number;
+    max: number;
+    edge?: "right" | "left" | "bottom";
+};
 
 function clamp(width: number, { min, max }: WidthOptions): number {
     return Math.min(max, Math.max(min, Math.round(width)));
@@ -29,6 +35,21 @@ function write(key: string, width: number | null): void {
     }
 }
 
+function sizeOf(element: Element | null, options: WidthOptions): number | null {
+    const box = element?.getBoundingClientRect();
+    if (!box) {
+        return null;
+    }
+    return options.edge === "bottom" ? box.height : box.width;
+}
+
+function along(event: { clientX: number; clientY: number }, options: WidthOptions): number {
+    return options.edge === "bottom" ? event.clientY : event.clientX;
+}
+
+const GROW_KEYS = { right: "ArrowRight", left: "ArrowLeft", bottom: "ArrowDown" };
+const SHRINK_KEYS = { right: "ArrowLeft", left: "ArrowRight", bottom: "ArrowUp" };
+
 export function useResizableWidth(options: WidthOptions) {
     const [width, setWidth] = useState(() => read(options));
     const commit = (next: number | null) => {
@@ -38,27 +59,29 @@ export function useResizableWidth(options: WidthOptions) {
     };
     const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
         event.preventDefault();
-        const startX = event.clientX;
-        const panel = event.currentTarget.parentElement;
-        const startWidth = panel?.getBoundingClientRect().width ?? width ?? options.min;
+        const start = along(event, options);
+        const startWidth =
+            sizeOf(event.currentTarget.parentElement, options) ?? width ?? options.min;
+        const sign = options.edge === "left" ? -1 : 1;
         const move = (moved: globalThis.PointerEvent) =>
-            setWidth(clamp(startWidth + moved.clientX - startX, options));
+            setWidth(clamp(startWidth + sign * (along(moved, options) - start), options));
         const stop = (ended: globalThis.PointerEvent) => {
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", stop);
-            commit(startWidth + ended.clientX - startX);
+            commit(startWidth + sign * (along(ended, options) - start));
         };
         window.addEventListener("pointermove", move);
         window.addEventListener("pointerup", stop);
     };
     const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+        const edge = options.edge ?? "right";
+        const grows = event.key === GROW_KEYS[edge];
+        if (!grows && event.key !== SHRINK_KEYS[edge]) {
             return;
         }
         event.preventDefault();
-        const panel = event.currentTarget.parentElement;
-        const current = panel?.getBoundingClientRect().width ?? width ?? options.min;
-        commit(current + (event.key === "ArrowLeft" ? -STEP : STEP));
+        const current = sizeOf(event.currentTarget.parentElement, options) ?? width ?? options.min;
+        commit(current + (grows ? STEP : -STEP));
     };
     return { width, onPointerDown, onKeyDown, reset: () => commit(options.initial) };
 }

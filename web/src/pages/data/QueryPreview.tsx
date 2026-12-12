@@ -9,7 +9,7 @@ import {
     DropdownMenuTrigger,
     cn,
 } from "obp-ui";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type QueryResponse, api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
 import { SkeletonRecords } from "~/components/Skeletons";
@@ -22,8 +22,8 @@ import {
     type Fix,
     type FixContext,
     type FixEffect,
-    QualityTab,
-    toLookAt,
+    QualityChecks,
+    QualityOverview,
     verdictOf,
 } from "./QualityTab";
 import { RowsPreview, type View } from "./RowsPreview";
@@ -346,7 +346,7 @@ function RoleMenu({
 
 export type Focus = { check: string; title: string; majority: string | null };
 
-type QualityProps = {
+export type QualityProps = {
     dataset: string | null;
     context: FixContext;
     effect: FixEffect | null;
@@ -380,13 +380,13 @@ function FocusBar({
     );
 }
 
-type TranscriptProps = {
+export type TranscriptProps = {
     dataset: string | null;
     steps: Steps;
     models: { slug: string; name: string }[];
 };
 
-function EditorTranscripts({
+export function EditorTranscripts({
     preview,
     transcripts,
 }: {
@@ -424,8 +424,10 @@ export function QueryPreviewPanel({
     waiting,
     pickable,
     onPick,
-    quality,
-    transcripts,
+    focus: focusing,
+    onShowAll,
+    errorElsewhere,
+    onOpenQuality,
 }: {
     preview: LivePreview;
     view: View;
@@ -434,24 +436,17 @@ export function QueryPreviewPanel({
     waiting: string | null;
     pickable?: string[];
     onPick?: (column: string, role: Role) => void;
-    quality: QualityProps;
-    transcripts: TranscriptProps;
+    focus: Focus | null;
+    onShowAll: () => void;
+    errorElsewhere?: string;
+    onOpenQuality: () => void;
 }) {
-    const [rowsView, setRowsView] = useState<View>("records");
-    const choose = (next: View) => {
-        onView(next);
-        if (next === "records" || next === "table") {
-            setRowsView(next);
-        }
-    };
     const { result } = preview;
     const records = recordsOf(result);
     const paired = preview.missing.length === 0 && Boolean(result?.columns.includes("input"));
-    const actionable = paired && Boolean(result?.columns.includes("label")) && quality.canFix;
     const empty = preview.sql === null ? (waiting ?? idle) : "The query returned no rows.";
     const loading = preview.sql !== null && !result && preview.running;
-    const focus = preview.filtered ? quality.focus : null;
-    const badge = preview.counted?.checks ? toLookAt(preview.counted.checks).length : 0;
+    const focus = preview.filtered ? focusing : null;
     return (
         <RowsPreview
             records={paired ? records.map(answerRecord) : records}
@@ -461,43 +456,18 @@ export function QueryPreviewPanel({
             loading={loading}
             error={preview.error}
             errorText={preview.error ? sqlMessage(errorText(preview.error)) : undefined}
+            errorElsewhere={errorElsewhere}
             marked={[paired ? ANSWER : "label"]}
             summary={paired ? rowSummary : undefined}
             empty={empty}
             view={view}
-            onView={choose}
-            strip={
-                <ShapeStrip
-                    preview={preview}
-                    waiting={waiting}
-                    onQuality={() => choose("quality")}
-                />
-            }
+            onView={onView}
+            controlsBelow
+            strip={<ShapeStrip preview={preview} waiting={waiting} onQuality={onOpenQuality} />}
             bar={
                 focus ? (
-                    <FocusBar
-                        focus={focus}
-                        rows={preview.filteredRows}
-                        onShowAll={quality.onShowAll}
-                    />
+                    <FocusBar focus={focus} rows={preview.filteredRows} onShowAll={onShowAll} />
                 ) : undefined
-            }
-            qualityBadge={badge}
-            quality={
-                <QualityTab
-                    shape={preview.counted}
-                    counting={preview.counting}
-                    dataset={quality.dataset}
-                    actionable={actionable}
-                    fixReady={quality.fixReady}
-                    context={quality.context}
-                    effect={quality.effect}
-                    onShowRows={(check) => {
-                        quality.onShowRows(check);
-                        choose(rowsView);
-                    }}
-                    onFix={quality.onFix}
-                />
             }
             table={
                 result ? (
@@ -521,7 +491,50 @@ export function QueryPreviewPanel({
                     <p className="px-3 py-2 text-muted-foreground">{empty}</p>
                 )
             }
-            example={<EditorTranscripts preview={preview} transcripts={transcripts} />}
         />
     );
+}
+
+function actionableOf(preview: LivePreview, quality: QualityProps): boolean {
+    const columns = preview.result?.columns ?? [];
+    return (
+        preview.missing.length === 0 &&
+        columns.includes("input") &&
+        columns.includes("label") &&
+        quality.canFix
+    );
+}
+
+export function QueryOverview({
+    preview,
+    quality,
+    children,
+}: {
+    preview: LivePreview;
+    quality: QualityProps;
+    children?: ReactNode;
+}) {
+    return (
+        <QualityOverview
+            stale={Boolean(preview.error)}
+            shape={preview.counted}
+            counting={preview.counting}
+            dataset={quality.dataset}
+            actionable={actionableOf(preview, quality)}
+            fixReady={quality.fixReady}
+            context={quality.context}
+            effect={quality.effect}
+            onShowRows={quality.onShowRows}
+            onFix={quality.onFix}
+        >
+            {children}
+        </QualityOverview>
+    );
+}
+
+export function QueryChecks({
+    preview,
+    dataset,
+}: { preview: LivePreview; dataset: string | null }) {
+    return <QualityChecks shape={preview.counted} counting={preview.counting} dataset={dataset} />;
 }

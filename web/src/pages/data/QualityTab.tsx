@@ -1,9 +1,13 @@
-import { IconEye, IconX } from "@tabler/icons-react";
+import {
+    IconAlertCircle,
+    IconAlertTriangle,
+    IconCircleCheck,
+    IconEye,
+    IconInfoCircle,
+    IconX,
+} from "@tabler/icons-react";
 import {
     Button,
-    Collapsible,
-    CollapsibleContent,
-    CollapsibleTrigger,
     Link,
     NumberField,
     StatusDot,
@@ -16,12 +20,13 @@ import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
+    cn,
 } from "obp-ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { usePerson } from "~/api/authQueries";
 import type { components } from "~/api/schema";
 import { ErrorLine } from "~/components/Section";
-import { StatusText, type Tone } from "~/components/models/StatusText";
+import type { Tone } from "~/components/models/StatusText";
 import { allows } from "~/lib/access";
 import { count } from "~/lib/format";
 import { keyedByText, useDismiss } from "./Checks";
@@ -124,6 +129,44 @@ export function toLookAt(checks: CheckInfo[]): Finding[] {
     return openFindings(checks).filter((check) => check.status === "warning" && !check.handled);
 }
 
+function plural(amount: number, one: string, many: string): string {
+    return `${count(amount)} ${amount === 1 ? one : many}`;
+}
+
+export function ProblemCounts({ checks }: { checks: CheckInfo[] | null | undefined }) {
+    const open = openFindings(checks ?? []);
+    const blocking = open.filter((check) => check.status === "blocked").length;
+    const warnings = toLookAt(checks ?? []).length;
+    if (blocking === 0 && warnings === 0) {
+        return null;
+    }
+    const said = [
+        blocking > 0 && plural(blocking, "check stops training", "checks stop training"),
+        warnings > 0 && plural(warnings, "warning", "warnings"),
+    ].filter(Boolean);
+    return (
+        <span className="inline-flex items-center gap-1 tabular-nums">
+            <span className="sr-only">{said.join(", ")}</span>
+            {blocking > 0 && (
+                <span
+                    aria-hidden="true"
+                    className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-destructive/12 px-1.5 text-sm leading-none font-semibold text-destructive"
+                >
+                    {count(blocking)}
+                </span>
+            )}
+            {warnings > 0 && (
+                <span
+                    aria-hidden="true"
+                    className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-warning/14 px-1.5 text-sm leading-none font-semibold text-warning"
+                >
+                    {count(warnings)}
+                </span>
+            )}
+        </span>
+    );
+}
+
 function toneOf(check: Finding): Tone {
     if (check.status === "blocked") {
         return "destructive";
@@ -150,8 +193,55 @@ export function verdictOf(checks: CheckInfo[]): { tone: Tone; text: string } {
     }
     const open = toLookAt(checks).length;
     return open > 0
-        ? { tone: "warning", text: `${open} to look at` }
+        ? { tone: "warning", text: `${open} ${open === 1 ? "needs" : "need"} attention` }
         : { tone: "success", text: "Ready to train" };
+}
+
+const TONE_ICON: Record<Tone, typeof IconCircleCheck> = {
+    success: IconCircleCheck,
+    info: IconInfoCircle,
+    warning: IconAlertTriangle,
+    destructive: IconAlertCircle,
+    neutral: IconInfoCircle,
+};
+
+const TONE_TEXT: Record<Tone, string> = {
+    success: "text-success",
+    info: "text-info",
+    warning: "text-warning",
+    destructive: "text-destructive",
+    neutral: "text-muted-foreground",
+};
+
+const TONE_FILL: Record<Tone, string> = {
+    success: "bg-success",
+    info: "bg-info",
+    warning: "bg-warning",
+    destructive: "bg-destructive",
+    neutral: "bg-muted-foreground",
+};
+
+function Verdict({ checks, shape }: { checks: CheckInfo[]; shape: QueryShape }) {
+    const verdict = verdictOf(checks);
+    const Icon = TONE_ICON[verdict.tone];
+    const sampled =
+        shape.checked !== null && shape.checked !== undefined && shape.checked < shape.rows;
+    return (
+        <div className="flex items-start gap-3 border-b px-4 py-3.5">
+            <Icon
+                aria-hidden="true"
+                className={cn("mt-0.5 size-5 shrink-0", TONE_TEXT[verdict.tone])}
+            />
+            <div className="flex min-w-0 flex-col gap-0.5">
+                <p className={cn("font-semibold", TONE_TEXT[verdict.tone])}>{verdict.text}</p>
+                <p className="text-sm text-muted-foreground tabular-nums">
+                    {sampled
+                        ? `Checked a random ${count(shape.checked ?? 0)} of ${rowsText(shape.rows)}; label balance counts every row.`
+                        : `Checked all ${rowsText(shape.rows)}.`}
+                </p>
+            </div>
+        </div>
+    );
 }
 
 function Facts({ shape }: { shape: QueryShape }) {
@@ -167,14 +257,29 @@ function Facts({ shape }: { shape: QueryShape }) {
         ["Repeated", count(quality.duplicates)],
     ];
     return (
-        <dl className="grid grid-cols-[max-content_minmax(0,1fr)_max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5 tabular-nums">
+        <dl className="grid grid-cols-3 border-b @lg/quality:grid-cols-5">
             {facts.map(([label, value]) => (
-                <div key={label} className="contents">
-                    <dt className="text-muted-foreground">{label}</dt>
-                    <dd>{value}</dd>
+                <div key={label} className="flex min-w-0 flex-col gap-0.5 px-4 py-3">
+                    <dt className="truncate text-sm text-muted-foreground">{label}</dt>
+                    <dd className="text-lg font-semibold tabular-nums">{value}</dd>
                 </div>
             ))}
         </dl>
+    );
+}
+
+function Share({ share, tone }: { share: number; tone: Tone }) {
+    return (
+        <span
+            role="img"
+            aria-label={`${percent(share)} of rows`}
+            className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-secondary"
+        >
+            <span
+                className={cn("block h-full rounded-full", TONE_FILL[tone])}
+                style={{ width: `${Math.max(4, Math.min(100, share * 100))}%` }}
+            />
+        </span>
     );
 }
 
@@ -335,7 +440,7 @@ function fixesFor(check: Finding, context: FixContext, perLabel: number): Fix[] 
     }
 }
 
-function FindingRow({
+function FindingCard({
     check,
     total,
     context,
@@ -357,53 +462,63 @@ function FindingRow({
     const [perLabel, setPerLabel] = useState(context.perLabel);
     const fixes = actionable ? fixesFor(check, context, perLabel) : [];
     const showable = actionable && SHOWN.has(check.check) && check.rows > 0;
+    const tone = toneOf(check);
+    const share = check.rows / Math.max(total, 1);
     return (
-        <li className="flex flex-col gap-2 px-4 py-3">
-            <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <StatusDot tone={toneOf(check)} />
+        <li className="flex flex-col rounded-lg border bg-card">
+            <div className="flex min-h-12 items-start gap-3 px-4 py-2.5">
+                <StatusDot tone={tone} className="mt-1" />
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="font-medium">{check.title}</span>
                     {check.rows > 0 && (
-                        <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-                            {`${rowsText(check.rows)} · ${percent(check.rows / Math.max(total, 1))}`}
+                        <span className="flex items-center gap-2 text-sm text-muted-foreground tabular-nums">
+                            <Share share={share} tone={tone} />
+                            {`${rowsText(check.rows)} · ${percent(share)}`}
                         </span>
                     )}
                 </span>
-                {showable && (
-                    <Button variant="ghost" size="sm" onClick={() => onShowRows(check)}>
-                        <IconEye />
-                        Show rows
-                    </Button>
-                )}
-                {dismiss && check.status === "warning" && !check.handled && (
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={`Dismiss ${check.title} for this dataset`}
-                                disabled={dismiss.dismiss.isPending}
-                                loading={dismiss.dismissing(check)}
-                                onClick={() => dismiss.dismiss.mutate(check)}
-                            >
-                                <IconX />
+                {(showable || (dismiss && check.status === "warning" && !check.handled)) && (
+                    <span className="flex shrink-0 items-center gap-1">
+                        {showable && (
+                            <Button variant="ghost" size="sm" onClick={() => onShowRows(check)}>
+                                <IconEye />
+                                Show rows
                             </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Dismiss for this dataset</TooltipContent>
-                    </Tooltip>
+                        )}
+                        {dismiss && check.status === "warning" && !check.handled && (
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        aria-label={`Dismiss ${check.title} for this dataset`}
+                                        disabled={dismiss.dismiss.isPending}
+                                        loading={dismiss.dismissing(check)}
+                                        onClick={() => dismiss.dismiss.mutate(check)}
+                                    >
+                                        <IconX />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Dismiss for this dataset</TooltipContent>
+                            </Tooltip>
+                        )}
+                    </span>
                 )}
             </div>
-            <p className="text-sm text-muted-foreground">
-                {check.handled ? `${check.detail} Nothing to fix.` : check.detail}
-            </p>
-            <Threshold check={check} limits={context.limits} />
-            {hasPersonalReport(check) ? (
-                <PersonalDataReport check={check} />
-            ) : (
-                <Examples check={check} />
-            )}
+            <div className="flex flex-col gap-3 border-t px-4 py-3">
+                <p className="text-muted-foreground">
+                    {check.handled ? `${check.detail} Nothing to fix.` : check.detail}
+                </p>
+                <Threshold check={check} limits={context.limits} />
+                {hasPersonalReport(check) ? (
+                    <PersonalDataReport check={check} />
+                ) : (
+                    <Examples check={check} />
+                )}
+            </div>
             {fixes.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 border-t bg-background px-4 py-2.5">
+                    <span className="mr-1 text-sm text-muted-foreground">Fix</span>
                     {fixes.map((fix) => (
                         <span key={fix.label} className="inline-flex items-center gap-2">
                             {fix.cleanup.per_label !== undefined && (
@@ -437,8 +552,9 @@ function FindingRow({
 function Effect({ effect }: { effect: FixEffect }) {
     const change = effect.after === null ? null : effect.after - effect.before;
     return (
-        <p className="flex flex-wrap items-center gap-x-2 tabular-nums">
-            <StatusText tone="success">{effect.done}</StatusText>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b bg-background px-4 py-2.5 text-sm tabular-nums">
+            <IconCircleCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
+            <span className="text-success">{effect.done}</span>
             <span className="text-muted-foreground">
                 {change === null
                     ? "Running…"
@@ -446,62 +562,80 @@ function Effect({ effect }: { effect: FixEffect }) {
                       ? "No rows dropped"
                       : `${change < 0 ? "−" : "+"}${rowsText(Math.abs(change))} · ${count(effect.before)} → ${count(effect.after)}`}
             </span>
-        </p>
+        </div>
     );
 }
 
-function Settled({
+function checkResult(check: CheckInfo, total: number): string {
+    const rows = check.rows ?? 0;
+    if (check.dismissed) {
+        return "Dismissed for this dataset";
+    }
+    if ((check.status === "warning" || check.status === "blocked") && rows > 0) {
+        return `${rowsText(rows)} · ${percent(rows / Math.max(total, 1))}`;
+    }
+    return check.detail;
+}
+
+function checkTone(check: CheckInfo): Tone {
+    if (check.dismissed || check.status === "skipped" || check.status === "off") {
+        return "neutral";
+    }
+    return toneOf(findingOf(check));
+}
+
+const CHECK_ABOUT: Record<string, string> = {
+    empty: "Counts the rows that have both an input and an answer.",
+    single_label: "A model needs at least two labels to learn a choice.",
+    duplicates: "Finds inputs that appear more than once.",
+    conflicts: "Finds the same input with different answers.",
+    balance: "Flags a label over 90% of rows, or one under 10 rows.",
+    leakage: "Finds test inputs that also appear in training.",
+    length: "Flags empty inputs and ones too long for the model.",
+    personal_data: "Looks for emails, phone and card numbers, IBANs and addresses.",
+    near_duplicates: "Finds inputs 90% alike or more to an earlier one.",
+};
+
+function AllChecks({
     checks,
+    total,
     dismiss,
 }: {
     checks: CheckInfo[];
+    total: number;
     dismiss: ReturnType<typeof useDismiss> | null;
 }) {
-    const passed = checks.filter((check) => check.status === "ok");
-    const unchecked = checks.filter(
-        (check) => check.status === "skipped" || check.status === "off",
+    const ordered = [...checks].sort(
+        (left, right) =>
+            Number(left.dismissed) - Number(right.dismissed) ||
+            RANK[left.status] - RANK[right.status],
     );
-    const dismissed = checks.filter((check) => check.dismissed);
     return (
-        <div className="flex flex-col gap-1">
-            {passed.length > 0 && (
-                <Collapsible>
-                    <CollapsibleTrigger className="flex min-h-8 items-center gap-1.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                        <StatusText tone="success">{`${passed.length} passed`}</StatusText>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                        <ul className="flex flex-col gap-2 pt-1 pb-2 pl-5">
-                            {passed.map((check) => (
-                                <li key={check.check} className="flex flex-col">
-                                    <span>{check.title}</span>
-                                    <span className="text-sm text-muted-foreground">
-                                        {check.detail}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                    </CollapsibleContent>
-                </Collapsible>
-            )}
-            {unchecked.map((check) => (
-                <p key={check.check} className="flex min-h-8 items-center gap-2">
-                    <StatusDot tone="muted" />
-                    <span>{check.title}</span>
-                    <span
-                        className="min-w-0 truncate text-sm text-muted-foreground"
-                        title={check.detail}
-                    >
-                        {check.detail}
+        <ul className="flex flex-col divide-y rounded-lg border bg-card">
+            {ordered.map((check) => (
+                <li key={check.check} className="flex items-start gap-3 px-4 py-2.5">
+                    <StatusDot tone={checkTone(check)} />
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="flex min-w-0 items-baseline gap-3">
+                            <span className="shrink-0 font-medium">{check.title}</span>
+                            <span
+                                className="min-w-0 flex-1 truncate text-right text-sm text-muted-foreground tabular-nums"
+                                title={checkResult(check, total)}
+                            >
+                                {checkResult(check, total)}
+                            </span>
+                        </span>
+                        {CHECK_ABOUT[check.check] && (
+                            <span className="text-sm text-muted-foreground">
+                                {CHECK_ABOUT[check.check]}
+                            </span>
+                        )}
                     </span>
-                </p>
-            ))}
-            {dismissed.map((check) => (
-                <p key={check.check} className="flex min-h-8 items-center gap-2">
-                    <span className="min-w-0 truncate text-muted-foreground">{`Dismissed: ${check.title}`}</span>
-                    {dismiss && (
+                    {check.dismissed && dismiss && (
                         <Button
                             variant="link"
-                            className="h-auto shrink-0 px-0"
+                            size="sm"
+                            className="h-auto shrink-0 p-0 text-sm"
                             disabled={dismiss.restore.isPending}
                             loading={dismiss.restoring(check)}
                             onClick={() => dismiss.restore.mutate(check)}
@@ -509,13 +643,37 @@ function Settled({
                             Show again
                         </Button>
                     )}
-                </p>
+                </li>
             ))}
+        </ul>
+    );
+}
+
+type QualityState = {
+    shape: QueryShape | undefined;
+    counting: boolean;
+    dataset: string | null;
+};
+
+function NotChecked({ counting, className }: { counting: boolean; className?: string }) {
+    return (
+        <p className={cn("px-4 py-3 text-muted-foreground", className)}>
+            {counting
+                ? "Checking rows…"
+                : "Run a query that returns input and label to check its rows."}
+        </p>
+    );
+}
+
+function DismissError({ dismissing }: { dismissing: ReturnType<typeof useDismiss> }) {
+    return (
+        <div className="px-4 pb-4 empty:hidden">
+            <ErrorLine error={dismissing.dismiss.error ?? dismissing.restore.error} />
         </div>
     );
 }
 
-export function QualityTab({
+export function QualityOverview({
     shape,
     counting,
     dataset,
@@ -525,10 +683,11 @@ export function QualityTab({
     effect,
     onShowRows,
     onFix,
-}: {
-    shape: QueryShape | undefined;
-    counting: boolean;
-    dataset: string | null;
+    stale = false,
+    children,
+}: QualityState & {
+    stale?: boolean;
+    children?: ReactNode;
     actionable: boolean;
     fixReady: boolean;
     context: FixContext;
@@ -540,50 +699,76 @@ export function QualityTab({
     const dismiss = dataset ? dismissing : null;
     if (!shape?.quality || !shape.checks) {
         return (
-            <p className="px-3 py-2 text-muted-foreground">
-                {counting
-                    ? "Checking rows…"
-                    : "Run a query that returns input and label to check its rows."}
-            </p>
+            <>
+                {counting && <NotChecked counting className="border-b" />}
+                {children}
+            </>
         );
     }
-    const checks = shape.checks;
-    const open = openFindings(checks);
+    const open = openFindings(shape.checks);
     const total = shape.checked ?? shape.rows;
     return (
-        <div className="flex flex-col gap-4 p-4">
-            {effect && <Effect effect={effect} />}
-            <Facts shape={shape} />
-            {shape.checked !== null &&
-                shape.checked !== undefined &&
-                shape.checked < shape.rows && (
-                    <p className="text-sm text-muted-foreground tabular-nums">
-                        {`The checks read a random ${count(shape.checked)} of the ${count(shape.rows)} rows; their counts are for those rows, except label balance, which counts every row.`}
-                    </p>
-                )}
-            {open.length > 0 && (
-                <ul className="flex flex-col divide-y rounded-lg border">
-                    {open.map((check) => (
-                        <FindingRow
-                            key={check.check}
-                            check={check}
-                            total={total}
-                            context={context}
-                            actionable={actionable}
-                            fixReady={fixReady}
-                            dismiss={dismiss}
-                            onShowRows={onShowRows}
-                            onFix={onFix}
-                        />
-                    ))}
-                </ul>
+        <div className="@container/quality flex flex-col">
+            {stale && (
+                <p className="mx-4 mt-3 rounded-md border border-dashed px-3 py-1.5 text-sm text-muted-foreground">
+                    From the last run that worked
+                </p>
             )}
-            <Settled checks={checks} dismiss={dismiss} />
-            <p className="text-sm text-muted-foreground">
+            <div className={cn("flex flex-col", stale && "opacity-60")}>
+                {effect && <Effect effect={effect} />}
+                <Verdict checks={shape.checks} shape={shape} />
+                <Facts shape={shape} />
+            </div>
+            {children}
+            {open.length > 0 && (
+                <section
+                    aria-label="Needs attention"
+                    className={cn("flex flex-col gap-2 p-4", stale && "opacity-60")}
+                >
+                    <h3 className="text-sm font-medium">Needs attention</h3>
+                    <ul className="flex flex-col gap-3">
+                        {open.map((check) => (
+                            <FindingCard
+                                key={check.check}
+                                check={check}
+                                total={total}
+                                context={context}
+                                actionable={actionable}
+                                fixReady={fixReady}
+                                dismiss={dismiss}
+                                onShowRows={onShowRows}
+                                onFix={onFix}
+                            />
+                        ))}
+                    </ul>
+                </section>
+            )}
+            <DismissError dismissing={dismissing} />
+        </div>
+    );
+}
+
+export function QualityChecks({ shape, counting, dataset }: QualityState) {
+    const dismissing = useDismiss(dataset ?? "");
+    const dismiss = dataset ? dismissing : null;
+    if (!shape?.quality || !shape.checks) {
+        return <NotChecked counting={counting} />;
+    }
+    return (
+        <div className="flex flex-col">
+            <section aria-label="All checks" className="flex flex-col gap-2 px-4 pt-4">
+                <h3 className="text-sm font-medium">All checks</h3>
+                <AllChecks
+                    checks={shape.checks}
+                    total={shape.checked ?? shape.rows}
+                    dismiss={dismiss}
+                />
+            </section>
+            <p className="px-4 pt-3 pb-4 text-sm text-muted-foreground">
                 Train and test overlap and near duplicates are checked when the version is saved,
                 after its built-in steps.
             </p>
-            <ErrorLine error={dismissing.dismiss.error ?? dismissing.restore.error} />
+            <DismissError dismissing={dismissing} />
         </div>
     );
 }

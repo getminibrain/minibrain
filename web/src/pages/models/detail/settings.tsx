@@ -8,7 +8,7 @@ import {
 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { Button, Input, Textarea, Tip, useToast } from "obp-ui";
+import { Button, Input, TagInput, Textarea, Tip, useToast } from "obp-ui";
 import { useState } from "react";
 import { type ModelDetail, type ModelRow, api, unwrap } from "~/api/client";
 import { useAllModels, usePlacement } from "~/api/queries";
@@ -16,7 +16,7 @@ import { FormRow, FormRows } from "~/components/FormRows";
 import { RequestBodies } from "~/components/RequestBodies";
 import { ErrorLine } from "~/components/Section";
 import { SettingsSection, SettingsSections } from "~/components/SettingsSection";
-import { TAGS_HINT, editableTags } from "~/components/Tags";
+import { MAX_TAGS, TAGS_HINT, editableTags, useModelTags } from "~/components/Tags";
 import { ModelAvatar as AvatarImage } from "~/components/avatar/ModelAvatar";
 import { useCan } from "~/lib/access";
 import { modelFileHref } from "~/lib/modelLinks";
@@ -53,6 +53,7 @@ function General({ row }: { row: ModelRow }) {
     const [name, setName] = useState(row.name);
     const [description, setDescription] = useState(row.description);
     const [tags, setTags] = useState(editableTags(row.tags));
+    const suggested = useModelTags();
     const [picking, setPicking] = useState(false);
     const nextTags = splitTags(tags);
     const dirty =
@@ -127,12 +128,13 @@ function General({ row }: { row: ModelRow }) {
                     />
                 </FormRow>
                 <FormRow id="settings-tags" label="Tags" tip={TAGS_HINT}>
-                    <Input
+                    <TagInput
                         id="settings-tags"
-                        value={tags}
-                        placeholder="team:support, env:prod"
-                        readOnly={locked || save.isPending}
-                        onChange={(event) => setTags(event.target.value)}
+                        value={splitTags(tags)}
+                        suggestions={suggested}
+                        max={MAX_TAGS}
+                        disabled={locked || save.isPending}
+                        onValueChange={(next) => setTags(next.join(", "))}
                         className="w-full max-w-sm"
                     />
                 </FormRow>

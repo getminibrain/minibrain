@@ -1,4 +1,5 @@
 import { Badge } from "obp-ui";
+import { useDatasets, useModels, useSources } from "~/api/queries";
 import { DEMO_TAG, DemoBadge } from "./DemoBadge";
 
 const SYSTEM_TAG_PREFIX = "minibrain:";
@@ -11,9 +12,39 @@ export function editableTags(tags: string[]): string {
     return tags.filter((tag) => !isSystemTag(tag)).join(", ");
 }
 
-export const TAGS_HINT = "Comma separated. Use key:value for structure, e.g. team:fraud.";
+export const TAGS_HINT =
+    "Enter or a comma adds a tag. Use key:value for structure, e.g. team:fraud.";
 
-export const TAG_CHIPS_HINT = "Enter or a comma adds a tag; Backspace removes the last.";
+export const MAX_TAGS = 20;
+
+function inUse(lists: ({ tags: string[] }[] | undefined)[]): string[] {
+    const found = new Set<string>();
+    for (const list of lists) {
+        for (const item of list ?? []) {
+            for (const tag of item.tags) {
+                if (!isSystemTag(tag)) {
+                    found.add(tag);
+                }
+            }
+        }
+    }
+    return [...found].sort((left, right) => left.localeCompare(right));
+}
+
+export function useModelTags(): string[] {
+    return inUse([useModels().data]);
+}
+
+export function useDataTags(): string[] {
+    return inUse([useDatasets().data, useSources().data]);
+}
+
+export function tagText(tag: string): string {
+    if (tag === DEMO_TAG) {
+        return "Demo";
+    }
+    return isSystemTag(tag) ? tag.slice(SYSTEM_TAG_PREFIX.length) : tag;
+}
 
 function TagBadge({ tag }: { tag: string }) {
     if (tag === DEMO_TAG) {

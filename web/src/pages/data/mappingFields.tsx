@@ -7,14 +7,15 @@ import {
     SelectItem,
     SelectTrigger,
     SelectValue,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
 } from "obp-ui";
-import { FormControl, FormRow, FormRows } from "~/components/FormRows";
-import type { ColumnFacts } from "./columnFacts";
+import { FormRow } from "~/components/FormRows";
 import {
     type ColumnMapping,
     type ConditionList,
     type MappingCondition,
-    type MappingTurns,
     OPS,
     blankCondition,
     needsValue,
@@ -46,155 +47,6 @@ function ColumnSelect({
                 ))}
             </SelectContent>
         </Select>
-    );
-}
-
-function ValueSelect({
-    id,
-    label,
-    value,
-    values,
-    onChange,
-}: {
-    id: string;
-    label: string;
-    value: string;
-    values: string[];
-    onChange: (value: string) => void;
-}) {
-    const choices = values.includes(value) || !value ? values : [value, ...values];
-    if (choices.length === 0) {
-        return (
-            <Input
-                id={id}
-                aria-label={label}
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-            />
-        );
-    }
-    return (
-        <Select value={value} onValueChange={(next) => onChange(String(next ?? ""))}>
-            <SelectTrigger id={id} aria-label={label} className="w-full">
-                <SelectValue placeholder="Pick a value" />
-            </SelectTrigger>
-            <SelectContent>
-                {choices.map((choice) => (
-                    <SelectItem key={choice} value={choice}>
-                        {choice}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
-
-export function ChatFields({
-    mapping,
-    columns,
-    onChange,
-}: {
-    mapping: ColumnMapping;
-    columns: string[];
-    onChange: (mapping: ColumnMapping) => void;
-}) {
-    return (
-        <FormRows labels="narrow">
-            <FormRow
-                id="mapping-messages"
-                label="Messages"
-                tip="A column of user and assistant turns, as in OpenAI's chat format. The last assistant turn is the answer."
-            >
-                <FormControl>
-                    <ColumnSelect
-                        id="mapping-messages"
-                        label="Messages column"
-                        value={mapping.messages ?? ""}
-                        columns={columns}
-                        onChange={(messages) => onChange({ ...mapping, messages })}
-                    />
-                </FormControl>
-            </FormRow>
-        </FormRows>
-    );
-}
-
-const TURN_FIELDS: { key: keyof MappingTurns; label: string; tip: string }[] = [
-    {
-        key: "conversation",
-        label: "Conversation",
-        tip: "Rows with the same value are one conversation.",
-    },
-    { key: "role", label: "Role", tip: "Says who wrote each turn." },
-    { key: "content", label: "Text", tip: "The text of each turn." },
-    { key: "order", label: "Order", tip: "Puts the turns of a conversation in order." },
-];
-
-export function TurnFields({
-    mapping,
-    columns,
-    facts,
-    onChange,
-}: {
-    mapping: ColumnMapping;
-    columns: string[];
-    facts: ColumnFacts[];
-    onChange: (mapping: ColumnMapping) => void;
-}) {
-    const turns = mapping.turns;
-    if (!turns) {
-        return null;
-    }
-    const set = (change: Partial<MappingTurns>) =>
-        onChange({ ...mapping, turns: { ...turns, ...change } });
-    const values = facts.find((item) => item.name === turns.role)?.samples ?? [];
-    return (
-        <FormRows labels="narrow">
-            {TURN_FIELDS.map((field) => (
-                <FormRow
-                    key={field.key}
-                    id={`turns-${field.key}`}
-                    label={field.label}
-                    tip={field.tip}
-                >
-                    <FormControl>
-                        <ColumnSelect
-                            id={`turns-${field.key}`}
-                            label={`${field.label} column`}
-                            value={turns[field.key]}
-                            columns={columns}
-                            onChange={(column) => set({ [field.key]: column })}
-                        />
-                    </FormControl>
-                </FormRow>
-            ))}
-            <FormRow id="turns-user" label="User turns" tip="The role value of the user's turns.">
-                <FormControl width="short">
-                    <ValueSelect
-                        id="turns-user"
-                        label="Role value of the user's turns"
-                        value={turns.user}
-                        values={values}
-                        onChange={(user) => set({ user })}
-                    />
-                </FormControl>
-            </FormRow>
-            <FormRow
-                id="turns-assistant"
-                label="Assistant turns"
-                tip="The role value of the answers. Turns with other roles are left out."
-            >
-                <FormControl width="short">
-                    <ValueSelect
-                        id="turns-assistant"
-                        label="Role value of the assistant's turns"
-                        value={turns.assistant}
-                        values={values}
-                        onChange={(assistant) => set({ assistant })}
-                    />
-                </FormControl>
-            </FormRow>
-        </FormRows>
     );
 }
 
@@ -264,13 +116,12 @@ function ConditionRow({
 
 const CONDITION_ROWS: Record<
     ConditionList,
-    { label: string; first: string; add: string; empty: string; tip: string; noun: string }
+    { label: string; first: string; add: string; tip: string; noun: string }
 > = {
     filters: {
         label: "Filter",
         first: "Keep rows where",
         add: "Add filter",
-        empty: "Every row is kept",
         tip: "Keeps only the rows where every filter matches. Values compare as the column's type, so numbers and dates compare as numbers and dates.",
         noun: "Filter",
     },
@@ -278,11 +129,44 @@ const CONDITION_ROWS: Record<
         label: "Hold out",
         first: "Hold out where",
         add: "Hold out rows",
-        empty: "Rows are held out at random",
         tip: "Rows where every condition matches are always held out: scored, never trained on. The usual share is still held out at random from the rest.",
         noun: "Hold out",
     },
 };
+
+export function AddCondition({
+    list,
+    mapping,
+    columns,
+    onChange,
+}: {
+    list: ConditionList;
+    mapping: ColumnMapping;
+    columns: string[];
+    onChange: (mapping: ColumnMapping) => void;
+}) {
+    const group = CONDITION_ROWS[list];
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                        onChange({
+                            ...mapping,
+                            [list]: [...mapping[list], blankCondition(columns)],
+                        })
+                    }
+                >
+                    <IconPlus />
+                    {group.label}
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-72">{group.tip}</TooltipContent>
+        </Tooltip>
+    );
+}
 
 export function ConditionRows({
     list,
@@ -309,12 +193,7 @@ export function ConditionRows({
         </Button>
     );
     if (conditions.length === 0) {
-        return (
-            <FormRow label={group.label} tip={group.tip}>
-                {add}
-                <span className="text-sm text-muted-foreground">{group.empty}</span>
-            </FormRow>
-        );
+        return null;
     }
     return (
         <>

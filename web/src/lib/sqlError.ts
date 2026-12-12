@@ -96,3 +96,8 @@ export function sqlProblem(
         ],
     };
 }
+
+export function problemText(problem: SqlProblem): string {
+    const where = problem.diagnostics[0];
+    return where ? `Line ${where.line}: ${problem.message}` : problem.message;
+}

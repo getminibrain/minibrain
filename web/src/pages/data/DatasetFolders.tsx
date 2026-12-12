@@ -1,4 +1,4 @@
-import { IconFolderDown, IconPencil, IconPlus } from "@tabler/icons-react";
+import { IconFolder, IconFolderDown, IconLayoutGridAdd, IconPencil } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { Button, ConfirmDialog, DropdownMenuItem, Link } from "obp-ui";
 import { Fragment, useState } from "react";
@@ -99,6 +99,7 @@ export function FolderDetail({
         <div className={`${FILL} gap-6`}>
             <ItemHeader
                 title={folder.name}
+                icon={<IconFolder />}
                 detail={
                     <>
                         {"Folder in "}
@@ -108,7 +109,7 @@ export function FolderDetail({
                 actions={
                     <>
                         <Button onClick={onNewDataset}>
-                            <IconPlus />
+                            <IconLayoutGridAdd />
                             New dataset
                         </Button>
                         <ItemMenu name={folder.name}>
@@ -203,7 +204,7 @@ export function DatasetsRoot({
                 <div className="flex shrink-0 items-center gap-2">
                     {empty && <AddDemoDataButton />}
                     <Button onClick={onNewDataset}>
-                        <IconPlus />
+                        <IconLayoutGridAdd />
                         New dataset
                     </Button>
                 </div>

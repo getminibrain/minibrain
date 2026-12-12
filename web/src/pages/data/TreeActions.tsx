@@ -4,7 +4,15 @@ import { type DatasetSummary, type SourceSummary, api, succeed, unwrap } from "~
 import type { DatasetFolder } from "~/api/dataQueries";
 import { datasetDeleteNote } from "~/lib/datasetUse";
 import { removalText } from "./DatasetFolders";
-import { type FolderIndex, type ItemRef, groupOf, sourceNameProblem, sourceRef } from "./catalogue";
+import { DependentsList } from "./UsedBy";
+import {
+    type FolderIndex,
+    type ItemRef,
+    groupOf,
+    sourceNameProblem,
+    sourceRef,
+    usesSource,
+} from "./catalogue";
 import {
     MoveDialog,
     type MoveTarget,
@@ -14,6 +22,7 @@ import {
     folderRef,
 } from "./folderDialogs";
 import { useDataRefresh } from "./parts";
+import { datasetsReading, modelsUsing } from "./usedItems";
 
 export type TreeAction =
     | { kind: "new-folder"; parentId: number | null }
@@ -86,7 +95,7 @@ export function useRemoveItem(selected: ItemRef, onSelect: (item: ItemRef) => vo
     });
 }
 
-function removalCopy(action: TreeAction, index: FolderIndex) {
+function removalCopy(action: TreeAction, index: FolderIndex, datasets: DatasetSummary[]) {
     if (action.kind === "delete-folder") {
         return {
             title: `Delete ${action.folder.name}?`,
@@ -101,9 +110,13 @@ function removalCopy(action: TreeAction, index: FolderIndex) {
             description: datasetDeleteNote(action.dataset.model_names ?? []),
             confirmLabel: "Delete",
             removal: { kind: "dataset", dataset: action.dataset } as Removal,
+            blocked: action.dataset.delete_lock ?? null,
+            used: modelsUsing(action.dataset),
         };
     }
     if (action.kind === "delete-source") {
+        const source = action.source;
+        const readers = datasets.filter((dataset) => usesSource(dataset, source.id));
         return {
             title: `Delete ${action.source.name}?`,
             description:
@@ -112,6 +125,8 @@ function removalCopy(action: TreeAction, index: FolderIndex) {
                     : "minibrain stops reading it; the data stays where it is.",
             confirmLabel: "Delete",
             removal: { kind: "source", source: action.source } as Removal,
+            blocked: readers.length > 0 ? "Delete or change these datasets first." : null,
+            used: datasetsReading(readers),
         };
     }
     return null;
@@ -121,6 +136,7 @@ export function TreeActionDialogs({
     action,
     index,
     sources,
+    datasets,
     onClose,
     onSelect,
     onRemove,
@@ -128,6 +144,7 @@ export function TreeActionDialogs({
     action: TreeAction | null;
     index: FolderIndex;
     sources: SourceSummary[];
+    datasets: DatasetSummary[];
     onClose: () => void;
     onSelect: (item: ItemRef) => void;
     onRemove: (removal: Removal) => Promise<unknown>;
@@ -138,7 +155,7 @@ export function TreeActionDialogs({
             onClose();
         }
     };
-    const removal = action ? removalCopy(action, index) : null;
+    const removal = action ? removalCopy(action, index, datasets) : null;
     const renamingSource = action?.kind === "rename-source" ? action.source : null;
     return (
         <>
@@ -194,8 +211,11 @@ export function TreeActionDialogs({
                     description={removal.description}
                     confirmLabel={removal.confirmLabel}
                     destructive
+                    blocked={"blocked" in removal ? removal.blocked : null}
                     onConfirm={() => onRemove(removal.removal).catch(() => undefined)}
-                />
+                >
+                    {"used" in removal && removal.used && <DependentsList items={removal.used} />}
+                </ConfirmDialog>
             )}
         </>
     );

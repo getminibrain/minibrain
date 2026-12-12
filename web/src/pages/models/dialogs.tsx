@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
     Checkbox,
-    ChipInput,
     Dialog,
     DialogContent,
     DialogDescription,
@@ -11,6 +10,7 @@ import {
     DialogTitle,
     Input,
     Label,
+    TagInput,
     Textarea,
 } from "obp-ui";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
@@ -18,7 +18,7 @@ import { type ModelRow, api, succeed, unwrap } from "~/api/client";
 import { keys } from "~/api/queries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
-import { TAG_CHIPS_HINT, editableTags } from "~/components/Tags";
+import { MAX_TAGS, TAGS_HINT, editableTags, useModelTags } from "~/components/Tags";
 
 export function useModelsRefresh() {
     const queryClient = useQueryClient();
@@ -52,6 +52,7 @@ export function EditModelDialog({
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [tags, setTags] = useState<string[]>([]);
+    const suggested = useModelTags();
     useEffect(() => {
         if (row) {
             setName(row.name);
@@ -112,16 +113,14 @@ export function EditModelDialog({
                             />
                         </FormRow>
                         <FormRow id="edit-tags" label="Tags" align="start">
-                            <FormControl
-                                width="full"
-                                hint={`${TAG_CHIPS_HINT} Use key:value for structure, such as team:fraud.`}
-                            >
-                                <ChipInput
+                            <FormControl width="full" hint={TAGS_HINT}>
+                                <TagInput
                                     id="edit-tags"
                                     className="max-h-24"
                                     value={tags}
+                                    suggestions={suggested}
+                                    max={MAX_TAGS}
                                     onValueChange={setTags}
-                                    placeholder="team:fraud, customer-facing"
                                 />
                             </FormControl>
                         </FormRow>

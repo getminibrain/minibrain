@@ -1,20 +1,29 @@
 import {
+    IconAlertCircle,
+    IconAlertTriangle,
     IconArrowLeft,
+    IconCircleCheck,
+    IconCode,
     IconDeviceFloppy,
+    IconLayoutGridAdd,
+    IconLoader2,
     IconPlayerPlay,
-    IconPlus,
+    IconWand,
     IconX,
 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import {
+    Badge,
     Button,
     ConfirmDialog,
     Kbd,
     Link,
+    ModeSwitch,
     type SqlEditorHandle,
     Tabs,
-    TabsContent,
+    TabsList,
+    TabsTrigger,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
@@ -24,16 +33,24 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type DatasetSummary, type SourceSummary, api, unwrap } from "~/api/client";
 import { useDataSettings } from "~/api/dataQueries";
 import { fetchCompiled, proposalOf, useCompiled, useParsed } from "~/api/mappingQueries";
-import { FORM_ROW_GAP } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
-import { sqlProblem } from "~/lib/sqlError";
+import { useSearchParam } from "~/lib/listSearch";
+import { problemText, sqlProblem } from "~/lib/sqlError";
 import { useResizableWidth } from "~/lib/useResizableWidth";
+import { BuiltFrom } from "./BuiltFrom";
+import { LabelCleanup } from "./CleanupGroup";
 import { useDatasetRefresh } from "./DatasetDetail";
-import { type Fix, limitsOf } from "./QualityTab";
-import { QueryEditor } from "./QueryEditor";
+import { AutoControls, type EditorStep, PickFirstSource, StepsPanel } from "./EditorBar";
+import { RowsStep, mappableOf } from "./MappingEditor";
+import { type Fix, ProblemCounts, limitsOf, verdictOf } from "./QualityTab";
+import { SqlHelpTip, SqlInsertControls, SqlRunControls, SqlStep } from "./QueryEditor";
 import {
     AUTO_RUN_ROWS,
+    EditorTranscripts,
     type PreviewView,
+    type QualityProps,
+    QueryChecks,
+    QueryOverview,
     QueryPreviewPanel,
     useLivePreview,
     useSettled,
@@ -45,7 +62,7 @@ import {
     useDebouncedJson,
     useSchemaCheck,
 } from "./SchemaChange";
-import { StepsForm, patternsProblem } from "./StepsForm";
+import { PersonalSteps, TextSteps, patternsProblem } from "./StepsForm";
 import {
     DATASETS_GROUP,
     type FolderIndex,
@@ -58,10 +75,10 @@ import {
     itemHref,
     sourceRef,
 } from "./catalogue";
-import { wrappedSql } from "./cleanup";
+import { type Cleanup, wrappedSql } from "./cleanup";
 import {
     type Details,
-    DetailsForm,
+    DetailsSections,
     TitleField,
     described,
     detailsOf,
@@ -87,14 +104,19 @@ import {
 } from "./draft";
 import { EMPTY_MAPPING, complete, renamedMapping, shapeOf } from "./mapping";
 import { type Described, ResizeHandle, useDataRefresh } from "./parts";
+import {
+    type Summary,
+    labelsSummary,
+    personalSummary,
+    rowsSummary,
+    textSummary,
+} from "./recipeSummary";
 import { defaultName, sharedColumns, unionSql } from "./sql";
 import { NO_STEPS, type Steps, cleanSteps, sameSteps, stepsOf } from "./steps";
 import {
     type Fixed,
     type Focusing,
     RUN_KEYS,
-    type Stage,
-    StageTabs,
     fixContext,
     focusedSql,
     queriedSources,
@@ -106,9 +128,157 @@ import {
     waitingText,
 } from "./workbenchParts";
 
-const QUERY_WIDTH = { key: "minibrain.data.editorQueryWidth", initial: null, min: 416, max: 2400 };
+const DRAWER_WIDTH = {
+    key: "minibrain.data.editorDrawerWidth",
+    initial: null,
+    min: 320,
+    max: 720,
+    edge: "left" as const,
+};
+const EDITOR_HEIGHT = {
+    key: "minibrain.data.editorSqlHeight",
+    initial: null,
+    min: 160,
+    max: 1200,
+    edge: "bottom" as const,
+};
+const MODES = [
+    { value: "columns", label: "Auto", icon: <IconWand /> },
+    { value: "sql", label: "SQL", icon: <IconCode /> },
+];
+
+type Drawer = "overview" | "steps" | "quality" | "transcripts";
+
+const DRAWER_TABS: { key: Drawer; label: string }[] = [
+    { key: "overview", label: "Overview" },
+    { key: "steps", label: "Steps" },
+    { key: "quality", label: "Quality" },
+    { key: "transcripts", label: "Transcripts" },
+];
 
 type Saving = { details: Described; body: MappingBody | null };
+
+function barStep(
+    key: string,
+    title: string,
+    about: string,
+    summary: Summary,
+    body: ReactNode,
+): EditorStep {
+    return {
+        key,
+        title,
+        about,
+        summary: summary.text,
+        tone: summary.tone,
+        active: Boolean(summary.active),
+        body,
+    };
+}
+
+function HeaderVerdict({
+    preview,
+    onOpen,
+}: {
+    preview: ReturnType<typeof useLivePreview>;
+    onOpen: () => void;
+}) {
+    if (preview.error) {
+        return (
+            <Badge variant="destructive">
+                <IconAlertCircle />
+                The query failed
+            </Badge>
+        );
+    }
+    const checks = preview.counted?.checks;
+    if (!checks) {
+        return null;
+    }
+    const verdict = verdictOf(checks);
+    const variant =
+        verdict.tone === "success"
+            ? "success"
+            : verdict.tone === "warning"
+              ? "warning"
+              : "destructive";
+    return (
+        <Badge asChild variant={variant}>
+            <button type="button" className="cursor-pointer tabular-nums" onClick={onOpen}>
+                {verdict.tone === "success" ? <IconCircleCheck /> : <IconAlertTriangle />}
+                {verdict.text}
+            </button>
+        </Badge>
+    );
+}
+
+function QueryStatus({
+    preview,
+    waiting,
+}: {
+    preview: ReturnType<typeof useLivePreview>;
+    waiting: string | null;
+}) {
+    if (preview.error) {
+        return (
+            <StatusLine tone="text-destructive" icon={<IconAlertCircle />}>
+                The query failed
+            </StatusLine>
+        );
+    }
+    if (waiting) {
+        return <StatusLine tone="text-muted-foreground">{waiting}</StatusLine>;
+    }
+    if (preview.running || (preview.counting && !preview.counted)) {
+        return (
+            <StatusLine
+                tone="text-muted-foreground"
+                icon={<IconLoader2 className="animate-spin motion-reduce:animate-none" />}
+            >
+                Running…
+            </StatusLine>
+        );
+    }
+    if (preview.sql === null) {
+        return <StatusLine tone="text-muted-foreground">Not run yet</StatusLine>;
+    }
+    return (
+        <StatusLine tone="text-success" icon={<IconCircleCheck />}>
+            No errors
+        </StatusLine>
+    );
+}
+
+function StatusLine({
+    tone,
+    icon,
+    children,
+}: {
+    tone: string;
+    icon?: ReactNode;
+    children: ReactNode;
+}) {
+    return (
+        <output
+            aria-live="polite"
+            className={cn(
+                "flex min-w-0 items-center gap-1.5 text-sm [&_svg]:size-4 [&_svg]:shrink-0",
+                tone,
+            )}
+        >
+            {icon}
+            <span className="truncate">{children}</span>
+        </output>
+    );
+}
+
+function Notice({ children }: { children: ReactNode }) {
+    return (
+        <div className="mx-3 mb-3 shrink-0 rounded-xl border border-raised-edge bg-raised px-4 py-2.5">
+            {children}
+        </div>
+    );
+}
 
 function DatasetWorkbench({
     title,
@@ -148,8 +318,8 @@ function DatasetWorkbench({
     const [baseline, setBaseline] = useState(initialDraft);
     const [details, setDetailsState] = useState(initialDetails);
     const [steps, setStepsState] = useState(initialSteps);
-    const [stage, setStage] = useState<Stage>("query");
     const [previewView, setPreviewView] = useState<PreviewView>("records");
+    const [drawer, setDrawer] = useState<Drawer>("overview");
     const settings = useDataSettings().data;
     const limits = limitsOf(settings);
     const stepsProblem = patternsProblem(steps.recognisers);
@@ -160,14 +330,17 @@ function DatasetWorkbench({
     const { compiled, error: compileError } = useCompiled(compiling);
     const parsing = useParsed(draft.sql, dataset, draft.mode === "sql");
     const [discarding, setDiscarding] = useState(false);
+    const [carriedSql, setCarriedSql] = useState<string | null>(null);
     const live = previewSql(draft, sources, compiled);
     const reading = rowsToRead(queriedSources(draft, sources, alias));
     const auto = reading !== null && reading < AUTO_RUN_ROWS;
+    const [autoChoice, setAutoChoice] = useState<boolean | null>(null);
+    const autoRun = draft.mode === "sql" ? (autoChoice ?? auto) : auto;
     const [completing, setCompleting] = useState(false);
     const { settled, stale, pausing, runNow } = useSettled(
         live,
         draft.mode === "columns",
-        auto,
+        autoRun,
         completing,
     );
     const [focusing, setFocus] = useState<Focusing | null>(null);
@@ -257,7 +430,8 @@ function DatasetWorkbench({
     const detailsChanged = !sameDetails(details, initialDetails);
     const guard = useLeaveGuard(detailsChanged || stepsChanged || !sameDraft(draft, baseline));
     const queryBox = useFocusWithin(focusQuery);
-    const split = useResizableWidth(QUERY_WIDTH);
+    const drawerWidth = useResizableWidth(DRAWER_WIDTH);
+    const editorHeight = useResizableWidth(EDITOR_HEIGHT);
     const save = useMutation({
         mutationFn: onSave,
         onSuccess: (slug) => {
@@ -285,7 +459,6 @@ function DatasetWorkbench({
     const latest = useRef({ draft, baseline });
     latest.current = { draft, baseline };
     const proposing = useRef(0);
-    const [proposeBusy, setProposeBusy] = useState(false);
     const [proposeError, setProposeError] = useState<unknown>(null);
     const propose = async (from: Draft, preset: string | null) => {
         const ids = chosenSources(from, sources).map((item) => item.id);
@@ -294,7 +467,6 @@ function DatasetWorkbench({
         }
         proposing.current += 1;
         const token = proposing.current;
-        setProposeBusy(true);
         setProposeError(null);
         try {
             const found = await proposalOf(ids, preset);
@@ -309,10 +481,6 @@ function DatasetWorkbench({
             setDraftState(next);
         } catch (error) {
             setProposeError(error);
-        } finally {
-            if (token === proposing.current) {
-                setProposeBusy(false);
-            }
         }
     };
     const proposeFirst = useRef(propose);
@@ -328,24 +496,11 @@ function DatasetWorkbench({
         setDraft(next);
         void propose(next, draft.proposed?.preset ?? null);
     };
-    const proposal = {
-        busy: proposeBusy,
-        error: proposeError,
-        onPropose: (preset: string | null) => void propose(draft, preset),
-        onAccept: () => setDraft({ ...draft, proposed: null }),
-        onRestore: () =>
-            draft.proposed &&
-            setDraft({
-                ...draft,
-                mapping: {
-                    ...draft.proposed.mapping,
-                    filters: draft.mapping.filters,
-                    skip_empty: draft.mapping.skip_empty,
-                },
-            }),
-        onDismiss: () => setDraft({ ...draft, proposed: null }),
+    const toSql = () => {
+        const next = sqlDraft(draft, compiled?.sql ?? null);
+        setCarriedSql(next.sql);
+        setDraft(next);
     };
-    const toSql = () => setDraft(sqlDraft(draft, compiled?.sql ?? null));
     const parsedMapping = parsing.current ? (parsing.parsed?.mapping ?? null) : null;
     const backToColumns = () => {
         if (parsing.parsed && parsedMapping) {
@@ -364,13 +519,62 @@ function DatasetWorkbench({
             backToColumns();
             return;
         }
-        const untouched = compiled !== null && draft.sql.trim() === compiled.sql.trim();
+        const untouched = carriedSql !== null && draft.sql.trim() === carriedSql.trim();
         if (!draft.sql.trim() || untouched) {
             setDraft({ ...draft, mode: "columns" });
             return;
         }
         setDiscarding(true);
     };
+    const wantedMode = useSearchParam("mode");
+    const following = useRef({ done: false, mode: draft.mode });
+    const latestSwitch = useRef({ toSql, backToColumns });
+    latestSwitch.current = { toSql, backToColumns };
+    useEffect(() => {
+        const state = following.current;
+        if (state.done) {
+            return;
+        }
+        if (wantedMode === "sql" && draft.mode === "columns") {
+            if (draft.sources.length === 0 || compiled || compileError) {
+                state.done = true;
+                latestSwitch.current.toSql();
+            }
+            return;
+        }
+        if (wantedMode === "auto" && draft.mode === "sql") {
+            if (parsing.parsed) {
+                state.done = true;
+                if (parsedMapping) {
+                    latestSwitch.current.backToColumns();
+                }
+            }
+            return;
+        }
+        state.done = true;
+    }, [
+        wantedMode,
+        draft.mode,
+        draft.sources.length,
+        compiled,
+        compileError,
+        parsing.parsed,
+        parsedMapping,
+    ]);
+    useEffect(() => {
+        const state = following.current;
+        if (!state.done || state.mode === draft.mode) {
+            return;
+        }
+        state.mode = draft.mode;
+        const params = new URLSearchParams(window.location.search);
+        params.set("mode", draft.mode === "sql" ? "sql" : "auto");
+        window.history.replaceState(
+            window.history.state,
+            "",
+            `${window.location.pathname}?${params.toString()}`,
+        );
+    }, [draft.mode]);
     const over = useOverLimit(save.error, save.isPending && Boolean(save.variables?.body?.sample));
     const drafted = queryChanged ? draftBody(draft, sources) : null;
     const cleaned = cleanSteps(steps);
@@ -396,6 +600,82 @@ function DatasetWorkbench({
     const saveProblem = over
         ? null
         : sqlProblem(save.error, save.variables?.body?.sql ?? undefined, draft.sql);
+    const sql = draft.mode === "sql";
+    const mappable = !sql && mappableOf(draft, sources);
+    const pair = shapeOf(draft.mapping) === "pair";
+    const cleanup = !sql && pair ? draft.cleanup : null;
+    const setCleanup = (next: Cleanup) => setDraft({ ...draft, cleanup: next });
+    const chosen = chosenSources(draft, sources);
+    const unshared = !sql && chosen.length > 1 && sharedColumns(chosen).length === 0;
+    const schemaNote = schemaChange && (
+        <SchemaChangeNote
+            change={schemaChange}
+            onSwap={schemaFresh ? (swap) => void swapColumn(swap) : undefined}
+        />
+    );
+    const editorSteps: EditorStep[] = [
+        ...(mappable
+            ? [
+                  barStep(
+                      "rows",
+                      "Rows",
+                      "Skip rows, filter them, or hold some out for testing.",
+                      rowsSummary(draft.mapping),
+                      <RowsStep draft={draft} sources={sources} onChange={setDraft} />,
+                  ),
+              ]
+            : []),
+        ...(mappable && pair
+            ? [
+                  barStep(
+                      "labels",
+                      "Labels",
+                      "Settle inputs with several answers, cap or drop labels.",
+                      labelsSummary(draft.cleanup),
+                      <LabelCleanup
+                          cleanup={draft.cleanup}
+                          defaults={{
+                              rare: limits?.minLabelRows ?? 10,
+                              maxTokens: limits?.longTokens ?? 2048,
+                              perLabel: context.perLabel,
+                          }}
+                          onChange={setCleanup}
+                      />,
+                  ),
+              ]
+            : []),
+        barStep(
+            "text",
+            "Text",
+            "Strip HTML, split long inputs, drop near duplicates.",
+            textSummary(steps, cleanup),
+            <TextSteps
+                value={steps}
+                cleanup={cleanup}
+                maxTokens={limits?.longTokens ?? 2048}
+                note={null}
+                onChange={setSteps}
+                onCleanup={setCleanup}
+            />,
+        ),
+        barStep(
+            "personal",
+            "Personal data",
+            "Mask or drop emails, numbers and names.",
+            personalSummary(steps, cleanup, stepsProblem),
+            <PersonalSteps
+                value={steps}
+                cleanup={cleanup}
+                namesModel={settings?.names.model}
+                note={null}
+                onChange={setSteps}
+                onCleanup={setCleanup}
+            />,
+        ),
+    ];
+    const stepsOn = editorSteps
+        .filter((step) => step.active)
+        .reduce((total, step) => total + step.summary.split(" · ").length, 0);
     const header = (
         <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
             <nav aria-label="Breadcrumb" className="flex shrink-0 items-center gap-1">
@@ -429,11 +709,7 @@ function DatasetWorkbench({
                 onChange={(name) => setDetails({ ...details, name })}
             />
             <div className="ml-auto flex shrink-0 items-center gap-2">
-                <Button variant="outline" disabled={live === null} onClick={run}>
-                    <IconPlayerPlay />
-                    Run
-                    <Kbd>{RUN_KEYS}</Kbd>
-                </Button>
+                <HeaderVerdict preview={preview} onOpen={() => setDrawer("overview")} />
                 <Button variant="outline" onClick={() => router.history.push(backHref)}>
                     <IconX />
                     Cancel
@@ -444,204 +720,302 @@ function DatasetWorkbench({
                     loading={save.isPending}
                     onClick={() => save.mutate({ details: described(details), body })}
                 >
-                    {creating ? <IconPlus /> : <IconDeviceFloppy />}
+                    {creating ? <IconLayoutGridAdd /> : <IconDeviceFloppy />}
                     {saveLabel}
                 </Button>
             </div>
         </header>
     );
+    const bar = (
+        <div className="shrink-0 px-3 pt-2 pb-3">
+            <ModeSwitch
+                variant="folder"
+                aria-label="Build rows with"
+                options={MODES}
+                value={draft.mode}
+                onValueChange={switchMode}
+            />
+            <div
+                role="toolbar"
+                aria-label="Rows and steps"
+                className="flex min-h-14 flex-wrap items-center gap-2 rounded-xl border border-raised-edge bg-raised p-2"
+            >
+                {sql ? (
+                    <>
+                        <SqlInsertControls draft={draft} sources={sources} editor={sqlEditor} />
+                        <SqlRunControls
+                            editor={sqlEditor}
+                            canRun={live !== null}
+                            autoRun={autoRun}
+                            onRunAll={run}
+                            onAutoRun={setAutoChoice}
+                        />
+                        <SqlHelpTip />
+                    </>
+                ) : (
+                    <>
+                        <AutoControls
+                            draft={draft}
+                            sources={sources}
+                            onPick={pickSources}
+                            onChange={setDraft}
+                        />
+                        {!auto && (
+                            <Button variant="outline" disabled={live === null} onClick={run}>
+                                <IconPlayerPlay />
+                                Run
+                                <Kbd>{RUN_KEYS}</Kbd>
+                            </Button>
+                        )}
+                    </>
+                )}
+                <span className="ml-auto flex min-w-0 items-center pr-2">
+                    <QueryStatus preview={preview} waiting={waiting} />
+                </span>
+            </div>
+        </div>
+    );
+    const saveNotice =
+        over && body ? (
+            <Notice>
+                <SampleOffer
+                    total={over.total_rows}
+                    limit={over.row_limit}
+                    seed={save.variables?.body?.sample?.seed}
+                    pending={save.isPending}
+                    onTake={(sample) =>
+                        save.mutate({
+                            details: described(details),
+                            body: { ...body, sample },
+                        })
+                    }
+                />
+            </Notice>
+        ) : (
+            saveProblem && (
+                <Notice>
+                    <ErrorLine error={saveProblem.message} />
+                </Notice>
+            )
+        );
+    const autoNotices = !sql && (
+        <>
+            {schemaNote && <Notice>{schemaNote}</Notice>}
+            {Boolean(proposeError) && (
+                <Notice>
+                    <ErrorLine error={proposeError} />
+                </Notice>
+            )}
+            {Boolean(compileError) && (
+                <Notice>
+                    <ErrorLine error={compileError} />
+                </Notice>
+            )}
+            {unshared && (
+                <Notice>
+                    <p className="text-muted-foreground">
+                        These sources share no column names.{" "}
+                        <Button
+                            variant="link"
+                            size="sm"
+                            className="h-auto p-0 text-sm"
+                            onClick={toSql}
+                        >
+                            Switch to SQL
+                        </Button>{" "}
+                        to join them or map their columns.
+                    </p>
+                </Notice>
+            )}
+        </>
+    );
+    const quality: QualityProps = {
+        dataset,
+        context,
+        effect,
+        focus,
+        canFix: draft.mode === "columns" || Boolean(draft.sql.trim()),
+        fixReady,
+        onShowRows: (check) =>
+            settled &&
+            setFocus({
+                on: settled,
+                focus: {
+                    check: check.check,
+                    title: check.title,
+                    majority:
+                        check.check === "balance" && !context.rare
+                            ? (check.table[0]?.[0] ?? null)
+                            : null,
+                },
+            }),
+        onShowAll: () => setFocus(null),
+        onFix: (fix) => void applyFix(fix),
+    };
+    const transcripts = { dataset, steps: { ...steps, recognisers: checkedPatterns }, models };
     return (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {header}
             <div className="flex min-h-0 flex-1">
-                <section
-                    ref={queryBox}
-                    aria-label="Dataset"
-                    className={cn(
-                        "relative flex min-h-0 max-w-[calc(100%-26rem)] min-w-[26rem] shrink-0 flex-col border-r",
-                        split.width === null && "w-1/2",
-                    )}
-                    style={split.width === null ? undefined : { width: split.width }}
-                >
-                    <Tabs
-                        value={stage}
-                        onValueChange={(next) => setStage(next as Stage)}
-                        className="min-h-0 flex-1 gap-0"
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    {bar}
+                    {saveNotice}
+                    {autoNotices}
+                    <section
+                        ref={queryBox}
+                        aria-label="Rows"
+                        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 px-3 pb-3"
                     >
-                        <StageTabs
-                            steps={steps}
-                            stepsProblem={stepsProblem}
-                            details={details}
-                            detailsProblem={tagProblem}
-                        />
-                        {schemaChange && (
-                            <div className="shrink-0 border-b px-6 py-4">
-                                <SchemaChangeNote
-                                    change={schemaChange}
-                                    onSwap={
-                                        schemaFresh ? (swap) => void swapColumn(swap) : undefined
-                                    }
+                        {sql && (
+                            <div
+                                className={cn(
+                                    "relative flex max-h-[70%] min-h-40 shrink-0 flex-col",
+                                    editorHeight.width === null && "h-[45%]",
+                                )}
+                                style={
+                                    editorHeight.width === null
+                                        ? undefined
+                                        : { height: editorHeight.width }
+                                }
+                            >
+                                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-raised-edge bg-card">
+                                    <SqlStep
+                                        draft={draft}
+                                        sources={sources}
+                                        problem={runProblem ?? saveProblem}
+                                        invalid={!runProblem && saveProblem !== null}
+                                        editor={sqlEditor}
+                                        mapping={{
+                                            parsed: parsing.parsed,
+                                            current: parsing.current,
+                                            onBack: backToColumns,
+                                        }}
+                                        notice={schemaNote}
+                                        onChange={setDraft}
+                                        onRun={(text) => runNow(text, live)}
+                                        onCompletingChange={setCompleting}
+                                    />
+                                </div>
+                                <ResizeHandle
+                                    label="the SQL editor"
+                                    width={editorHeight}
+                                    axis="y"
+                                    className="-bottom-3 h-3 after:inset-x-auto after:left-1/2 after:h-1 after:w-10 after:-translate-x-1/2 after:rounded-full after:bg-border"
                                 />
                             </div>
                         )}
-                        <TabsContent
-                            value="query"
-                            keepMounted
-                            className={cn(
-                                "flex min-h-0 flex-col p-6",
-                                draft.mode === "columns" && "overflow-y-auto",
+                        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-raised-edge bg-raised">
+                            {!sql && chosen.length === 0 ? (
+                                <PickFirstSource sources={sources} onPick={pickSources} />
+                            ) : (
+                                <QueryPreviewPanel
+                                    preview={preview}
+                                    errorElsewhere={
+                                        sql && runProblem ? problemText(runProblem) : undefined
+                                    }
+                                    view={previewView}
+                                    onView={setPreviewView}
+                                    waiting={waiting}
+                                    idle={
+                                        sql
+                                            ? "Write a query to see its rows."
+                                            : "Pick a source to see its rows."
+                                    }
+                                    pickable={!sql && pair ? sharedColumns(chosen) : undefined}
+                                    onPick={(column, role) =>
+                                        setDraft(
+                                            withColumnRole(
+                                                draft,
+                                                sources,
+                                                column,
+                                                role === "label" ? "answer" : "input",
+                                            ),
+                                        )
+                                    }
+                                    focus={focus}
+                                    onShowAll={() => setFocus(null)}
+                                    onOpenQuality={() => setDrawer("overview")}
+                                />
                             )}
-                        >
-                            <QueryEditor
-                                draft={draft}
-                                sources={sources}
-                                problem={draft.mode === "sql" ? (runProblem ?? saveProblem) : null}
-                                invalid={
-                                    draft.mode === "sql" && !runProblem && saveProblem !== null
-                                }
-                                onCompletingChange={setCompleting}
-                                cleanupDefaults={{
-                                    rare: limits?.minLabelRows ?? 10,
-                                    maxTokens: limits?.longTokens ?? 2048,
-                                    perLabel: context.perLabel,
-                                }}
-                                editor={sqlEditor}
-                                compiled={compiled}
-                                compileError={compileError}
-                                proposal={proposal}
-                                mapping={{
-                                    parsed: parsing.parsed,
-                                    current: parsing.current,
-                                    onBack: backToColumns,
-                                }}
-                                onChange={setDraft}
-                                onMode={switchMode}
-                                onPick={pickSources}
-                                onToSql={toSql}
-                                onRun={(text) => runNow(text, live)}
-                            />
-                        </TabsContent>
-                        <TabsContent
-                            value="steps"
-                            className={`flex min-h-0 flex-col overflow-y-auto p-6 ${FORM_ROW_GAP}`}
-                        >
-                            <p className="text-sm text-muted-foreground">
-                                Built-in steps run on the query's rows, in this order, when a
-                                version is saved.{" "}
-                                <Button
-                                    variant="link"
-                                    size="sm"
-                                    className="h-auto p-0 text-sm"
-                                    onClick={() => setPreviewView("example")}
-                                >
-                                    Transcripts
-                                </Button>{" "}
-                                shows what they do to the first rows.
-                            </p>
-                            <StepsForm
-                                value={steps}
-                                namesModel={settings?.names.model}
-                                onChange={setSteps}
-                            />
-                        </TabsContent>
-                        <TabsContent value="details" className="min-h-0 overflow-y-auto p-6">
-                            <DetailsForm
-                                details={details}
-                                note={detail}
-                                problem={tagProblem}
-                                onChange={setDetails}
-                            />
-                        </TabsContent>
-                    </Tabs>
-                    {over && body ? (
-                        <div className="shrink-0 border-t px-6 py-4">
-                            <SampleOffer
-                                total={over.total_rows}
-                                limit={over.row_limit}
-                                seed={save.variables?.body?.sample?.seed}
-                                pending={save.isPending}
-                                onTake={(sample) =>
-                                    save.mutate({
-                                        details: described(details),
-                                        body: { ...body, sample },
-                                    })
-                                }
-                            />
                         </div>
-                    ) : (
-                        saveProblem && (
-                            <div className="shrink-0 border-t px-6 py-3">
-                                <ErrorLine error={saveProblem.message} />
-                            </div>
-                        )
+                    </section>
+                </div>
+                <aside
+                    aria-label="Side panel"
+                    className={cn(
+                        "relative flex shrink-0 flex-col border-l",
+                        drawerWidth.width === null && "w-96 2xl:w-[28rem]",
                     )}
-                    <ResizeHandle label="Dataset" width={split} />
-                </section>
-                <QueryPreviewPanel
-                    preview={preview}
-                    view={previewView}
-                    onView={setPreviewView}
-                    waiting={waiting}
-                    idle={
-                        draft.mode === "sql"
-                            ? "Write a query to see its rows."
-                            : "Pick a source to see its rows."
-                    }
-                    pickable={
-                        draft.mode === "columns" && shapeOf(draft.mapping) === "pair"
-                            ? sharedColumns(chosenSources(draft, sources))
-                            : undefined
-                    }
-                    onPick={(column, role) =>
-                        setDraft(
-                            withColumnRole(
-                                draft,
-                                sources,
-                                column,
-                                role === "label" ? "answer" : "input",
-                            ),
-                        )
-                    }
-                    quality={{
-                        dataset,
-                        context,
-                        effect,
-                        focus,
-                        canFix: draft.mode === "columns" || Boolean(draft.sql.trim()),
-                        fixReady,
-                        onShowRows: (check) =>
-                            settled &&
-                            setFocus({
-                                on: settled,
-                                focus: {
-                                    check: check.check,
-                                    title: check.title,
-                                    majority:
-                                        check.check === "balance" && !context.rare
-                                            ? (check.table[0]?.[0] ?? null)
-                                            : null,
-                                },
-                            }),
-                        onShowAll: () => setFocus(null),
-                        onFix: (fix) => void applyFix(fix),
-                    }}
-                    transcripts={{
-                        dataset,
-                        steps: { ...steps, recognisers: checkedPatterns },
-                        models,
-                    }}
-                />
+                    style={drawerWidth.width === null ? undefined : { width: drawerWidth.width }}
+                >
+                    <Tabs
+                        value={drawer}
+                        onValueChange={(next) => setDrawer(next as Drawer)}
+                        className="shrink-0 border-b px-3 pt-2"
+                    >
+                        <TabsList variant="line">
+                            {DRAWER_TABS.map((tab) => (
+                                <TabsTrigger key={tab.key} value={tab.key}>
+                                    {tab.label}
+                                    {tab.key === "quality" && (
+                                        <ProblemCounts checks={preview.counted?.checks} />
+                                    )}
+                                    {tab.key === "steps" && stepsOn > 0 && (
+                                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-secondary px-1.5 text-sm leading-none font-semibold text-foreground tabular-nums">
+                                            {stepsOn}
+                                        </span>
+                                    )}
+                                </TabsTrigger>
+                            ))}
+                        </TabsList>
+                    </Tabs>
+                    <div className="min-h-0 flex-1 overflow-y-auto">
+                        {drawer === "overview" && (
+                            <BuiltFrom
+                                draft={draft}
+                                chosen={chosen}
+                                queried={queriedSources(draft, sources, alias)}
+                                steps={editorSteps}
+                                onSteps={() => setDrawer("steps")}
+                                note={detail}
+                            />
+                        )}
+                        {drawer === "overview" && (
+                            <QueryOverview preview={preview} quality={quality}>
+                                <DetailsSections
+                                    details={details}
+                                    problem={tagProblem}
+                                    onChange={setDetails}
+                                />
+                            </QueryOverview>
+                        )}
+                        {drawer === "steps" && <StepsPanel steps={editorSteps} />}
+                        {drawer === "quality" && (
+                            <QueryChecks preview={preview} dataset={dataset} />
+                        )}
+                        {drawer === "transcripts" && (
+                            <EditorTranscripts preview={preview} transcripts={transcripts} />
+                        )}
+                    </div>
+                    <ResizeHandle
+                        label="the side panel"
+                        width={drawerWidth}
+                        className="right-auto -left-1"
+                    />
+                </aside>
             </div>
             <ConfirmDialog
                 open={discarding}
                 onOpenChange={setDiscarding}
-                title="Go back to picked columns?"
-                description={`Columns cannot show this SQL${
+                title="Switch to Auto?"
+                description={`Auto cannot show this SQL${
                     parsing.parsed?.reason ? `: ${parsing.parsed.reason}` : ""
-                }. The columns come back as you last picked them, and the SQL you wrote is dropped.`}
-                confirmLabel="Pick columns"
+                }. It comes back with the columns you last picked, and the SQL you wrote is dropped.`}
+                confirmLabel="Switch to Auto"
                 destructive
-                onConfirm={() => setDraft({ ...draft, mode: "columns" })}
+                onConfirm={() => {
+                    setDraft({ ...draft, mode: "columns" });
+                }}
             />
             {guard.dialog}
         </div>

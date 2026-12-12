@@ -35,8 +35,8 @@ Needs: the Builder role.
    {"question": "How many days of leave do staff get?", "passages": [{"title": "Leave policy", "text": "Staff get 25 days of paid annual leave each year."}, {"title": "Holiday calendar", "text": "The office closes between Christmas and New Year."}], "answer": "Staff get 25 days of paid annual leave each year [1]."}
    ```
 
-2. Upload it under **Data › Add › Upload file**, then click **New dataset**. Under **Pick columns**, map the question
-   to **Input**, the passages to **Context** and the answer to **Answer**. Columns named `passages`, `contexts`,
+2. Upload it under **Data › Add › Upload file**, then click **New dataset**. In the bar, tick the question as the
+   input, the passages under **As context** in the same menu, and the answer as the answer. Columns named `passages`, `contexts`,
    `documents` or `chunks` are proposed as **Context** on their own ([Context columns](data.md#context-columns)).
 3. Open **Models › Add model** and pick the dataset. Under **Output**, click **Change** and pick **Answers with
    citations**.

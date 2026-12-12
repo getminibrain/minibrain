@@ -1,4 +1,4 @@
-import { IconDots } from "@tabler/icons-react";
+import { IconDots, IconPencil } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
@@ -13,19 +13,20 @@ import {
     DropdownMenuTrigger,
     InfoTip,
     Input,
+    TagInput,
     Textarea,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
     cn,
 } from "obp-ui";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import type { LabelCount } from "~/api/client";
 import { dataKeys } from "~/api/dataQueries";
 import { keys, useAllModels, useSources } from "~/api/queries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
-import { TAGS_HINT, Tags, editableTags } from "~/components/Tags";
+import { MAX_TAGS, TAGS_HINT, editableTags, tagText, useDataTags } from "~/components/Tags";
 import { modelPageHref } from "~/lib/modelLinks";
 import { type WidthOptions, useResizableWidth } from "~/lib/useResizableWidth";
 import { Clipped } from "../models/detail/facts";
@@ -34,7 +35,7 @@ import { sourceNameProblem } from "./catalogue";
 
 export const FILL = "flex min-h-0 flex-1 flex-col";
 
-export const FILL_GRID = "min-h-64 flex-1";
+export const FILL_GRID = "min-h-64 flex-1 rounded-lg bg-card [--data-grid-surface:var(--card)]";
 
 export type Described = { name: string; description: string; tags: string[] };
 
@@ -65,61 +66,101 @@ export function modelHref(slug: string): string {
     return modelPageHref(slug);
 }
 
-function HeaderDescription({ text }: { text: string }) {
+export function DescriptionPart({ text, onEdit }: { text: string; onEdit?: () => void }) {
     return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <p className="truncate text-base">{text}</p>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-md whitespace-pre-line">{text}</TooltipContent>
-        </Tooltip>
+        <AboutPart
+            title="Description"
+            action={
+                onEdit && (
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Edit description and tags"
+                        onClick={onEdit}
+                    >
+                        <IconPencil />
+                    </Button>
+                )
+            }
+        >
+            {text ? (
+                <p className="break-words whitespace-pre-line">{text}</p>
+            ) : (
+                <p className="text-faint">No description</p>
+            )}
+        </AboutPart>
     );
 }
 
 export function ItemHeader({
     title,
     icon,
+    kind,
     described,
     detail,
     actions,
 }: {
     title: ReactNode;
     icon?: ReactNode;
+    kind?: string | null;
     described?: Described;
     detail?: ReactNode;
     actions?: ReactNode;
 }) {
+    const meta: { key: string; node: ReactNode }[] = [
+        ...(kind ? [{ key: "kind", node: kind }] : []),
+        ...(described && detail ? [{ key: "detail", node: detail }] : []),
+        ...(described
+            ? described.tags.map((tag) => ({ key: `tag:${tag}`, node: tagText(tag) }))
+            : []),
+    ];
     return (
-        <header className="flex items-start justify-between gap-6">
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <h2 className="flex min-w-0 items-center gap-2 text-2xl font-semibold">
-                    {icon && (
-                        <span aria-hidden="true" className="shrink-0 [&>svg]:size-5">
-                            {icon}
+        <header className="flex items-center justify-between gap-6">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex h-8 min-w-0 items-center gap-3">
+                    <h2 className="flex min-w-0 items-center gap-2 text-xl font-semibold">
+                        {icon && (
+                            <span
+                                aria-hidden="true"
+                                className="flex shrink-0 text-muted-foreground [&>svg]:size-5"
+                            >
+                                {icon}
+                            </span>
+                        )}
+                        <span className="truncate">{title}</span>
+                    </h2>
+                    {meta.length > 0 && (
+                        <span className="min-w-0 truncate text-sm text-muted-foreground">
+                            {meta.map((item, index) => (
+                                <Fragment key={item.key}>
+                                    {index > 0 && " · "}
+                                    {item.node}
+                                </Fragment>
+                            ))}
                         </span>
                     )}
-                    <span className="truncate">{title}</span>
-                </h2>
-                {described?.description && <HeaderDescription text={described.description} />}
-                {described && described.tags.length > 0 && (
-                    <div className="py-1">
-                        <Tags tags={described.tags} />
-                    </div>
-                )}
-                {detail && <p className="text-muted-foreground">{detail}</p>}
+                </div>
+                {!described && detail && <p className="truncate text-muted-foreground">{detail}</p>}
             </div>
             {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </header>
     );
 }
 
+const HANDLE_AXES = {
+    x: "inset-y-0 -right-1 w-2 cursor-col-resize after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2",
+    y: "inset-x-0 -bottom-1 h-2 cursor-row-resize after:inset-x-0 after:top-1/2 after:h-0.5 after:-translate-y-1/2",
+};
+
 export function ResizeHandle({
     label,
     width,
+    axis = "x",
     className,
 }: {
     label: string;
     width: ReturnType<typeof useResizableWidth>;
+    axis?: "x" | "y";
     className?: string;
 }) {
     return (
@@ -132,12 +173,15 @@ export function ResizeHandle({
                     onKeyDown={width.onKeyDown}
                     onDoubleClick={width.reset}
                     className={cn(
-                        "absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none outline-none select-none after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 hover:after:bg-primary focus-visible:after:bg-primary",
+                        "absolute z-10 touch-none outline-none select-none after:absolute hover:after:bg-primary focus-visible:after:bg-primary",
+                        HANDLE_AXES[axis],
                         className,
                     )}
                 />
             </TooltipTrigger>
-            <TooltipContent side="right">Drag to resize, double-click to reset</TooltipContent>
+            <TooltipContent side={axis === "x" ? "right" : "bottom"}>
+                Drag to resize, double-click to reset
+            </TooltipContent>
         </Tooltip>
     );
 }
@@ -167,14 +211,14 @@ export function SplitDetail({
     preview: ReactNode;
     side?: SplitSide;
 }) {
-    const width = useResizableWidth(side.sizing);
+    const width = useResizableWidth({ ...side.sizing, edge: "left" });
     return (
         <div className="@container/detail flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="shrink-0 border-b px-panel py-panel-gap">{header}</div>
-            <div className="flex min-h-0 flex-1 flex-col @3xl/data:flex-row">
+            <div className="flex min-h-0 flex-1 flex-col @3xl/data:flex-row-reverse">
                 <div
                     className={cn(
-                        "relative flex shrink-0 flex-col border-b @3xl/data:border-r @3xl/data:border-b-0",
+                        "relative flex shrink-0 flex-col border-b @3xl/data:border-b-0 @3xl/data:border-l",
                         width.width === null && side.widths,
                     )}
                     style={width.width === null ? undefined : { width: width.width }}
@@ -191,10 +235,14 @@ export function SplitDetail({
                     <ResizeHandle
                         label={side.label}
                         width={width}
-                        className="hidden @3xl/data:block"
+                        className="hidden right-auto -left-1 @3xl/data:block"
                     />
                 </div>
-                {preview}
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col p-3">
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-raised-edge bg-raised">
+                        {preview}
+                    </div>
+                </div>
             </div>
         </div>
     );
@@ -291,6 +339,7 @@ export function EditDialog({
     const [name, setName] = useState(item.name);
     const [description, setDescription] = useState(item.description);
     const [tags, setTags] = useState(editableTags(item.tags));
+    const suggested = useDataTags();
     useEffect(() => {
         if (open) {
             setName(item.name);
@@ -350,10 +399,12 @@ export function EditDialog({
                         </FormRow>
                         <FormRow id="data-edit-tags" label="Tags" align="start">
                             <FormControl width="full" hint={TAGS_HINT}>
-                                <Input
+                                <TagInput
                                     id="data-edit-tags"
-                                    value={tags}
-                                    onChange={(event) => setTags(event.target.value)}
+                                    value={splitTags(tags)}
+                                    suggestions={suggested}
+                                    max={MAX_TAGS}
+                                    onValueChange={(next) => setTags(next.join(", "))}
                                 />
                             </FormControl>
                         </FormRow>
