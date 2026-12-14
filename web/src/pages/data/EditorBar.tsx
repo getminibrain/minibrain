@@ -817,6 +817,7 @@ export function StepsPanel({ steps }: { steps: EditorStep[] }) {
 }
 
 const FIRST_SOURCES = 6;
+const LIST_HEIGHT = `calc(${FIRST_SOURCES} * 2.75rem + ${FIRST_SOURCES + 1}px)`;
 
 export function PickFirstSource({
     sources,
@@ -851,23 +852,25 @@ export function PickFirstSource({
                     </div>
                 )}
                 {sources.length > 0 ? (
-                    shown.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No source matches.</p>
-                    ) : (
-                        <ul className="flex w-full flex-col overflow-hidden rounded-lg border bg-card">
-                            {shown.map((item) => (
-                                <li key={item.id} className="border-b last:border-b-0">
-                                    <button
-                                        type="button"
-                                        onClick={() => onPick([String(item.id)])}
-                                        className="flex h-11 w-full items-center gap-2.5 px-3 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                                    >
-                                        <SourceLine source={item} />
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    )
+                    <div className="w-full" style={many ? { minHeight: LIST_HEIGHT } : undefined}>
+                        {shown.length === 0 ? (
+                            <p className="pt-3 text-center text-sm text-muted-foreground">No source matches.</p>
+                        ) : (
+                            <ul className="flex w-full flex-col overflow-hidden rounded-lg border bg-card">
+                                {shown.map((item) => (
+                                    <li key={item.id} className="border-b last:border-b-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => onPick([String(item.id)])}
+                                            className="flex h-11 w-full items-center gap-2.5 px-3 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                                        >
+                                            <SourceLine source={item} />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
                 ) : (
                     <Button asChild>
                         <a href={DATA_PATH}>
