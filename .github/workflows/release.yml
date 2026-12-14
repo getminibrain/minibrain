@@ -13,6 +13,7 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/getminibrain/minibrain
+  BUILD_CACHE: ghcr.io/getminibrain/minibrain-build-cache
   COSIGN_VERSION: "3.1.4"
   COSIGN_SHA256: "424e2c97d0b45fd7a6b608a87f090f35633f4c23ece5f092d48bba11aaf4bbfa"
   SYFT_VERSION: "1.54.1"
@@ -200,7 +201,20 @@ jobs:
           labels: org.opencontainers.image.version=${{ needs.version.outputs.version }}
           provenance: false
           sbom: false
+          cache-from: type=registry,ref=${{ env.BUILD_CACHE }}:${{ matrix.variant }}-${{ matrix.arch }}
+          cache-to: ${{ needs.version.outputs.publish == 'true' && format('type=registry,ref={0}:{1}-{2},mode=max,ignore-error=true', env.BUILD_CACHE, matrix.variant, matrix.arch) || '' }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=${{ needs.version.outputs.publish }}
+      - name: Delete build cache layers untagged for 90 days
+        if: needs.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cutoff=$(date -u -d '90 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh api --paginate "/orgs/getminibrain/packages/container/minibrain-build-cache/versions" \
+            --jq ".[] | select((.metadata.container.tags | length) == 0 and .updated_at < \"${cutoff}\") | .id" |
+            while read -r id; do
+              gh api --method DELETE "/orgs/getminibrain/packages/container/minibrain-build-cache/versions/${id}" || true
+            done
       - name: Record the digest
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
