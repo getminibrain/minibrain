@@ -2,7 +2,7 @@
 title: Distillation
 description: Train your own model on the calls your app already makes to GPT, Claude or Gemini, then compare the two.
 sidebar:
-  order: 13
+  order: 14
 ---
 
 Distillation trains a model of your own on another model's answers. If your app already calls GPT, Claude or Gemini,

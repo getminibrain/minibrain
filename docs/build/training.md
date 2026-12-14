@@ -22,7 +22,7 @@ model with a dataset and a scored v0.
 Needs: the Builder role, and a model with a dataset of at least 10 rows.
 
 1. Open the model and click **Train**. The page reads **Train version vN of** the model.
-2. **Method**: keep **Supervised (SFT)**, or pick another ([Pick a method](#pick-a-method)).
+2. **Method**: keep **Supervised (SFT)**, or pick another ([Training methods](training-methods.md)).
 3. **Data**: the dataset version to train on, the latest by default. Accepted feedback is added to it.
 4. **Instructions**: the system prompt the version keeps. Its length shows in the base's tokens against its context.
 5. **Training**: a preset, **Fast**, **Balanced** or **Best**, or **Custom**. **Show parameters** opens every setting
@@ -50,7 +50,7 @@ Every trained version is compared with it.
 
 :::tip
 Try instructions first: the method **Instructions only** saves new instructions as a prompt-only version
-(**Create vN**), scored in a minute.
+(**Create vN**), scored in a minute ([Instructions only](training-methods.md#instructions-only)).
 :::
 
 - Train when the best prompt-only version misses the [deploy rule](evaluation.md#the-deploy-rule) or the target. On
@@ -71,19 +71,13 @@ and test examples are never trained on.
 | Reinforcement (GRPO) | Raising the graders' score when they define a good answer | The dataset's prompts, scored by the graders | A LoRA adapter |
 
 SFT is marked **Recommended**. The other three are under **More methods**, marked **Beta**: they work and are scored
-like SFT, but their settings may change between releases.
+like SFT, but their settings may change between releases. DPO and GRPO can **Start from** a ready LoRA version, such
+as the live SFT one, and keep training its adapter.
 
-- **SFT** trains a LoRA adapter: a small set of weights on top of the unchanged base. It is the fastest, needs the
-  least memory, and every LoRA version shares one loaded base when it serves.
-- **Full fine-tuning** changes every weight. It needs several times the memory of LoRA, each version stores a full
-  copy of the weights, and it serves on its own engine, holding a GPU's worth of memory of its own
-  ([Engines](../reference/how-serving-works.md#engines)).
-- **DPO** prefers the answer a reviewer accepted over the one the model gave. A pair is accepted feedback whose right
-  answer differs from the model's ([Feedback](feedback.md)).
-- **GRPO** samples several answers per prompt, scores each with the model's graders, and learns from the better ones.
-  It needs no corrected answers, and it is the slowest: about 3 times SFT per answer sampled.
-
-DPO and GRPO can **Start from** a ready LoRA version, such as the live SFT one, and keep training its adapter.
+How to run each, end to end: [Instructions only](training-methods.md#instructions-only),
+[SFT](training-methods.md#supervised-fine-tuning-sft), [QLoRA](training-methods.md#qlora),
+[Full fine-tuning](training-methods.md#full-fine-tuning), [DPO](training-methods.md#preference-tuning-dpo) and
+[GRPO](training-methods.md#reinforcement-fine-tuning-grpo).
 
 ## What a run does
 
@@ -122,10 +116,6 @@ a version trained without them answers a prompt it was not trained on. `tool_cho
 Gemma 4, and Gemma 3 from 4B up, load with image or audio encoders. minibrain trains and serves them on text: the
 adapter covers the language model's linear layers, and the encoders stay as they are. The encoders still load, so the
 memory plan counts them. Requests with images or audio are refused ([Chat completions](../api/chat-completions.md)).
-
-:::caution
-Training Gemma 4 has not yet been checked on an NVIDIA GPU.
-:::
 
 ## Follow the run
 

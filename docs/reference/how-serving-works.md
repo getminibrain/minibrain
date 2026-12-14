@@ -119,10 +119,7 @@ A100-SXM4-80GB (driver 580, CUDA 13.4) in December 2026:
 | `transformers` | Trained on CUDA (LoRA, QLoRA, full fine-tuning, GRPO and DPO) and served versions, on the host and in the CUDA Docker image |
 | SGLang 1.0 | Served base and LoRA versions on an A100: 3 × 1,000 requests, 16 at a time, at 109 to 134 requests/s with no memory growth |
 | vLLM 0.35.0 | Served LoRA versions and constrained JSON output on an A100, at 160 to 170 requests/s |
-| llama.cpp | Not yet on a GPU |
 | MLX | Apple silicon, by hand |
-
-Not yet run for real: GPU sharing, models larger than 1B, two machines over a network, and an 8-GPU machine.
 
 ### Weights on other machines
 

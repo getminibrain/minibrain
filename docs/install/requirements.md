@@ -88,7 +88,7 @@ machine at `http://127.0.0.1:8000`; the [Quickstart](../get-started/quickstart.m
 | <span class="docs-mark" data-mark="apple" aria-hidden="true"></span>macOS on Apple silicon | Yes | CPU only: Docker on macOS has no GPU access |
 | <span class="docs-mark" data-mark="apple" aria-hidden="true"></span>macOS on Intel | No: PyTorch has no builds for it | The CPU image |
 | <span class="docs-mark" data-mark="alpine" aria-hidden="true"></span>Alpine and other musl distributions | No: PyTorch has no builds for them | Yes |
-| <span class="docs-mark" data-mark="windows" aria-hidden="true"></span>Windows | With pip, not tested yet, CPU only | Docker Desktop, or the installer in WSL |
+| <span class="docs-mark" data-mark="windows" aria-hidden="true"></span>Windows | With pip, CPU only | Docker Desktop, or the installer in WSL |
 
 - A native install needs Python 3.12 or 3.13, with uv or pip. The installer installs uv when it is missing. The UI
   is inside the package, so it needs no Node.

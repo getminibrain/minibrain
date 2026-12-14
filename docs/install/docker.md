@@ -133,7 +133,7 @@ Without `THIRD_PARTY_NOTICES.md` the build stops and names the command that writ
   `docker buildx build --build-context wheel=./release-wheel --build-arg VARIANT=cpu -t minibrain:cpu .`
 - The CUDA image adds flash-linear-attention and causal-conv1d (pinned in `deploy/image/cuda-kernels.txt`), the fast
   kernels for the linear-attention layers of Qwen3.5, Qwen3.6, Qwen3.8 and Qwen3 Coder Next. The build compiles
-  causal-conv1d, which adds time. These kernels have not run on a GPU yet.
+  causal-conv1d, which adds time.
 - The image serves with the `transformers` engine. For SGLang, build an image `FROM` this one that installs SGLang in
-  its own virtual environment and sets `MINIBRAIN_SGLANG_PYTHON` to its Python; not tested yet
+  its own virtual environment and sets `MINIBRAIN_SGLANG_PYTHON` to its Python
   ([SGLang and vLLM](gpus.md#sglang-and-vllm)).

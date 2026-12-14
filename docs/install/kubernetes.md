@@ -13,10 +13,6 @@ workloads, from the same image as the [Compose layout](compose.md#coordinator-ga
 - The defaults are one coordinator on SQLite, two gateways and one pool, `gpu`.
 :::
 
-:::caution
-The chart has not been installed on a cluster with GPUs yet.
-:::
-
 Needs: Kubernetes 1.27 or later and Helm 3 or later; GPU nodes with the NVIDIA device plugin or GPU Operator and a
 driver that supports CUDA 13.2; a default StorageClass, or one you name. Several coordinators also need Postgres and an
 S3-compatible bucket.

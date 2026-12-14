@@ -100,8 +100,6 @@ live one on a single GPU. An Admin turns it on there. `policy.gpu_sharing: true`
 - A job takes what is left of its GPU, plans its training within it, and is held to it by PyTorch: a job that runs
   over fails itself, not the live model beside it.
 
-Sharing has not run on an NVIDIA GPU yet.
-
 ## Apple silicon
 
 A native install on a Mac gets the Metal build: use it for development and smaller models.

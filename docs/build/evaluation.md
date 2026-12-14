@@ -2,7 +2,7 @@
 title: Evaluation
 description: How versions are scored, the rule that decides what can be deployed, and where to read and compare scores.
 sidebar:
-  order: 14
+  order: 15
 ---
 
 Every version of a custom model is scored on rows it never trained on, by the model's graders: checks, such as

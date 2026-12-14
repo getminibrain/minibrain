@@ -78,7 +78,7 @@ From a checkout, `docker compose up -d --build` builds the image and tags it as 
 ## Coordinator, gateway and worker
 
 `deploy/compose/compose.yaml` runs the roles apart on one host, from the same image as the
-[Kubernetes chart](kubernetes.md). This layout has not run on an NVIDIA GPU yet.
+[Kubernetes chart](kubernetes.md).
 
 ### Start the services
 

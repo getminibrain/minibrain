@@ -2,7 +2,7 @@
 title: Reference models
 description: Score GPT, Claude, Gemini or any OpenAI-compatible model on your held-out rows, and forward app calls to one.
 sidebar:
-  order: 15
+  order: 16
 ---
 
 A reference model is a model you rent, such as GPT, Claude or Gemini, or Claude in your own AWS account on Amazon

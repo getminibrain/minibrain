@@ -2,7 +2,7 @@
 title: Recipes and memory
 description: Training presets and settings, how a run is fitted to a machine's memory, the devices it trains on, and the API.
 sidebar:
-  order: 12
+  order: 13
 ---
 
 A recipe is a run's settings: the values for LoRA (the small adapter trained on top of the base) and the optimiser,
@@ -20,7 +20,8 @@ The Train page's **Training** panel offers **Fast**, **Balanced** and **Best**, 
 <img class="dark:sl-hidden" src="../assets/screenshots/train-parameters-light.webp" alt="The Training panel on Balanced with its parameters open: Adapter, Optimisation, Sequence, Memory, Evaluation and Reproducibility">
 <img class="light:sl-hidden" src="../assets/screenshots/train-parameters-dark.webp" alt="The Training panel on Balanced with its parameters open: Adapter, Optimisation, Sequence, Memory, Evaluation and Reproducibility">
 
-Each method has its own presets. Each cell is the LoRA rank, the learning rate and the epochs:
+Each method has its own presets ([Training methods](training-methods.md)). Each cell is the LoRA rank, the learning
+rate and the epochs:
 
 | Method | Fast | Balanced | Best |
 |---|---|---|---|
@@ -85,7 +86,7 @@ These fields change how the run fits the machine, not what the model learns ([Me
 | Field | Default | Range | What it does | When to change it |
 |---|---|---|---|---|
 | Machine | Any: the online machine with the fastest plan | Any, or one machine of the pool | The machine the plan fits the run to | Pick one when the pool mixes GPUs and the run should fit a particular one |
-| LoRA type | Automatic: the fastest that fits | Automatic, LoRA, QLoRA | LoRA keeps the base in 16-bit on GPUs, 32-bit on Apple GPUs and CPUs; QLoRA holds it in 4 bits, in about a third of the memory, a little slower | QLoRA when the base does not fit otherwise. It needs an NVIDIA, AMD or Intel GPU |
+| LoRA type | Automatic: the fastest that fits | Automatic, LoRA, QLoRA | LoRA keeps the base in 16-bit on GPUs, 32-bit on Apple GPUs and CPUs; QLoRA holds it in 4 bits, in about a third of the memory, a little slower | QLoRA when the base does not fit otherwise. It needs an NVIDIA, AMD or Intel GPU ([QLoRA](training-methods.md#qlora)) |
 | Checkpointing | Automatic: off unless needed | Automatic, On, Off | Gradient checkpointing works out intermediate results again instead of storing them: less memory, about 25% slower | On when the run does not fit; Off when it fits and speed matters |
 
 ### Evaluation
@@ -129,15 +130,10 @@ is installed (paged on NVIDIA), AdamW otherwise.
 - The worker checks the plan against its own machine before it trains: it keeps it, plans again what you did not
   override, or fails with the reason when your overrides no longer fit.
 - QLoRA needs bitsandbytes on an NVIDIA, AMD or Intel GPU: the `qlora` extra ([Python and uv](../install/python.md)),
-  included in the Docker image.
+  included in the Docker image ([QLoRA](training-methods.md#qlora)).
 - On Apple GPUs and CPUs every method runs in fp32 when it fits. Full fine-tuning there needs about 16 bytes per
   weight, so even a 0.6B base does not fit a 16 GB Mac.
 - Quantized bases do not train ([Formats](models.md#formats)).
-
-:::caution
-The estimates were checked against LoRA runs on Apple silicon and CPU. QLoRA, NVIDIA, full fine-tuning, DPO and GRPO
-estimates have not yet been checked against a run on an NVIDIA GPU: leave some headroom there.
-:::
 
 ## Devices
 
@@ -167,7 +163,7 @@ The body takes `method` (`sft`, the default, `full`, `dpo` or `grpo`) and the fi
 `qlora`), `checkpointing`, `micro_batch`, `grad_accum`, `seq_len`, `rank` (1 to 64), `alpha`, `learning_rate`,
 `warmup` (0 to 0.5 of the steps), `scheduler`, `dropout`, `weight_decay`, `epochs`, `max_rows`, `eval_every`, `seed`,
 `machine` and `pool`; DPO and GRPO also take `start_version`, and GRPO `generations`. It also takes
-`dataset_version_id` and `instructions`.
+`dataset_version_id` and `instructions`. [Training methods](training-methods.md) has a call for each method.
 
 :::caution
 A field left out takes the API's own default, which is not the Balanced preset: rank 16, learning rate 2e-4 (1e-5 for

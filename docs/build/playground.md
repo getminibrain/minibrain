@@ -2,7 +2,7 @@
 title: Playground
 description: Chat with any model or base on the install, with every API setting, functions, presets and recent chats.
 sidebar:
-  order: 16
+  order: 17
 ---
 
 The Playground is a chat with any model on the install, in the UI. It sends the same request as

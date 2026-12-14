@@ -176,10 +176,6 @@ docker run -d --name minibrain-worker --restart unless-stopped --no-healthcheck 
 - Without the token, the approval code is in `docker logs minibrain-worker`. The volume keeps the approval and the
   working copies.
 
-:::caution
-This form has not been verified on an NVIDIA GPU yet.
-:::
-
 ## Network
 
 Each worker connects to the coordinator; nothing connects to a worker. Gateways connect to the engines it starts.

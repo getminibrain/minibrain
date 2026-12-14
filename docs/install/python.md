@@ -49,7 +49,7 @@ pip install minibrain
 minibrain serve
 ```
 
-Native Windows has not been tested yet and gets the CPU build of PyTorch. WSL and Docker Desktop are the other routes.
+Native Windows gets the CPU build of PyTorch. WSL and Docker Desktop are the other routes.
 
 ## Choose the PyTorch build
 

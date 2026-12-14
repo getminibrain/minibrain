@@ -2,7 +2,7 @@
 title: Deployments
 description: Put a version live on a pool, call versions by number, scale, move between pools and roll back.
 sidebar:
-  order: 17
+  order: 18
 ---
 
 A deployment makes one version of a model the answer to its API name, on one pool of machines. Every other version
