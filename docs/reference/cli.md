@@ -70,7 +70,8 @@ minibrain v0.1.2 · serve on http://127.0.0.1:8000 · home /home/me/.minibrain
     http://127.0.0.1:8000/setup#token=…
 ------------------------------------------------------------------------------
 
-Thank you for using minibrain. Ideas or problems: https://github.com/getminibrain/minibrain/discussions
+Thank you for using minibrain!
+Ideas or problems: https://github.com/getminibrain/minibrain/discussions
 ```
 
 While usage statistics are on, the second line says so and how to turn them off

@@ -169,5 +169,5 @@ def test_only_the_first_start_says_thanks(found: FirstRun, thanked: bool, capsys
     output = capsys.readouterr().out
     assert output.count(THANKS) == (1 if thanked else 0)
     assert THANKS == (
-        "Thank you for using minibrain. Ideas or problems: https://github.com/getminibrain/minibrain/discussions"
+        "Thank you for using minibrain!\nIdeas or problems: https://github.com/getminibrain/minibrain/discussions"
     )
