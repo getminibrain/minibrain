@@ -1,28 +1,27 @@
 <div align="center">
 
 <br>
-<br>
 
 <p>
 <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-light.svg#gh-light-mode-only" alt="minibrain" width="200">
 <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-dark.svg#gh-dark-mode-only" alt="minibrain" width="200">
 </p>
 
-<h3>Own your intelligence.</h3>
-
-<p>Train, evaluate and run your own AI models. Open source.</p>
-
+Train, evaluate and run your own AI models. Open source.<br>
 <br>
-
 [![CI](https://img.shields.io/github/actions/workflow/status/getminibrain/minibrain/ci.yml?branch=main&label=CI)](https://github.com/getminibrain/minibrain/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/getminibrain/minibrain?label=release)](https://github.com/getminibrain/minibrain/releases)
 [![Signed](https://img.shields.io/badge/signed-Sigstore-blue)](https://getminibrain.com/docs/install/verify-release)
 [![License](https://img.shields.io/github/license/getminibrain/minibrain)](https://github.com/getminibrain/minibrain/blob/main/LICENSE)
 
 [Docs](https://getminibrain.com/docs) · [Quickstart](https://getminibrain.com/docs/get-started/quickstart) ·
-[Install](https://getminibrain.com/docs/install/requirements#choose-how-to-install) · [API](https://getminibrain.com/docs/api/overview) ·
-[Changelog](https://github.com/getminibrain/minibrain/blob/main/CHANGELOG.md) ·
-[Roadmap](https://github.com/getminibrain/minibrain/blob/main/ROADMAP.md)
+[API](https://getminibrain.com/docs/api/overview) · [Changelog](https://github.com/getminibrain/minibrain/blob/main/CHANGELOG.md)
+
+<br>
+
+```sh
+$ curl -LsSf https://getminibrain.com/install.sh | sh
+```
 
 <br>
 
@@ -33,19 +32,41 @@
 
 ---
 
-A rented model runs on someone else's servers, sees every prompt you send and changes when its provider decides.
-minibrain turns your data into models you own: score a prompt-only baseline, train only when the numbers say it pays,
-and serve the winner on an OpenAI-compatible endpoint, on your own hardware or cloud.
+One open-source platform for the whole loop of building your own LLMs, open-weight and of any size:
 
-- **Any size.** From a fast task model to a private frontier endpoint, on the open model that fits the job: Qwen,
-  Gemma, Llama, GLM, gpt-oss, Mistral and more from a reviewed catalogue, or any model from Hugging Face.
-- **Eval first.** Every model starts as a baseline, scored once it has data; each trained version is compared on the
-  same held-out rows, with its cost and latency.
-- **Easy to start.** Presets for classify, extract, rewrite, text-to-SQL and answers from your documents; datasets
-  from a few picks or your own SQL.
-- **Runs where you run.** Signed releases, single sign-on, encryption with your own key manager, and fully air-gapped
-  when you need it.
-- **Yours to keep.** Weights, data, scores and logs stay on your infrastructure; export a model at any time.
+**[Data](https://getminibrain.com/docs/build/data)**<br>
+Files, folders, Postgres, MySQL, S3, Iceberg and Delta tables, or the logged calls of an upstream model, shaped with
+SQL (DuckDB) into versioned datasets with quality checks and personal-data scrubbing.
+
+**[Models](https://getminibrain.com/docs/build/models)**<br>
+Open-weight models from a reviewed catalogue (Qwen, Gemma, Llama, GLM, gpt-oss, Mistral and more), Hugging Face, S3 or
+a folder, with the GPU memory each needs shown before it downloads.
+
+**[Eval](https://getminibrain.com/docs/build/evaluation)**<br>
+A prompt-only baseline as version 0, built-in graders, an LLM judge and reference models side by side, with every
+version scored on the same held-out rows.
+
+**[Train](https://getminibrain.com/docs/build/training-methods)**<br>
+LoRA, QLoRA, full fine-tuning, DPO and GRPO, planned to fit the GPU that runs it; pause a run and resume it from its
+checkpoint.
+
+**[Serve](https://getminibrain.com/docs/build/deployments)**<br>
+vLLM, SGLang, llama.cpp, MLX or transformers behind one OpenAI-compatible `/v1`, with replicas across pools of GPUs
+and rollback to any version.
+
+**[Retrieve](https://getminibrain.com/docs/build/answer)**<br>
+A search index per model over your documents, PDF and Word included, filtered by access group, with citations on
+`/v1`.
+
+**[Improve](https://getminibrain.com/docs/build/feedback)**<br>
+Ratings and corrections from your app, and rows labelled by a reference model, reviewed and trained into the next
+version.
+
+**[Operate](https://getminibrain.com/docs/build/monitoring)**<br>
+A request log, Prometheus metrics, OpenTelemetry, single sign-on, roles, encryption with your own key manager, a
+tamper-evident audit log and signed releases.
+
+<br>
 
 ## Quick start
 
@@ -53,11 +74,10 @@ From an empty machine to a trained model answering over the API in about 10 minu
 silicon:
 
 ```sh
-curl -LsSf https://getminibrain.com/install.sh | sh
-minibrain serve
+$ curl -LsSf https://getminibrain.com/install.sh | sh
 ```
 
-1. Open the setup link it prints and create the admin account.
+1. Press **Y** to start it, and create the admin account in the page that opens.
 2. On **Home**, click **Add the demo model and data**. minibrain adds the demo datasets and a classifier on Qwen3
    0.6B, and scores version 0, the prompt-only baseline.
 3. Click **Train**, keep the **Balanced** preset and click **Train v1**. About 6 minutes later on an Apple silicon
@@ -77,90 +97,63 @@ print(reply.choices[0].message.content)
 
 Next, train a version on your own data: [Your first model](https://getminibrain.com/docs/get-started/first-model).
 
-### Will it run here?
+**Other ways to run it:** [Python and uv](https://getminibrain.com/docs/install/python) · [Docker](https://getminibrain.com/docs/install/docker) · [Docker Compose](https://getminibrain.com/docs/install/compose) ·
+[Kubernetes](https://getminibrain.com/docs/install/kubernetes) · [Air-gapped](https://getminibrain.com/docs/install/air-gapped)
 
-| Machine | Models | Good for |
-|---|---|---|
-| Apple silicon Mac | Up to 8B (16 GB serves up to 1.7B, 64 GB up to 8B) | The quick start, trying minibrain, building small models |
-| 24 GB NVIDIA GPU, such as an L4, A10G or RTX 4090 | Up to 8B | Training and serving one model at a time |
-| 80 GB NVIDIA GPUs, such as an H100 or A100 | Up to 32B in FP8 | Production: several models, on one machine or many |
+<br>
 
-**Discover** shows the memory each model needs to run and to train, and where it fits, before anything downloads.
-AMD and Intel GPUs work with their own PyTorch builds: [Requirements](https://getminibrain.com/docs/install/requirements).
+## Will it fit?
 
-<details>
-<summary>Other ways to run it</summary>
+`minibrain check` answers for the machine it runs on, before you add a model:
 
 ```sh
-uvx --python 3.12 minibrain serve                     # straight from PyPI with uv
-pip install minibrain && minibrain serve              # any Python 3.12 or 3.13
-
-docker run --name minibrain -p 127.0.0.1:8000:8000 -v minibrain-data:/data \
-  ghcr.io/getminibrain/minibrain                      # CPU
-
-docker run -d --name minibrain --gpus all --shm-size 8g -p 127.0.0.1:8000:8000 -v minibrain-data:/data \
-  ghcr.io/getminibrain/minibrain:cuda                 # NVIDIA GPUs
+$ minibrain check
 ```
 
-In Docker, `docker logs minibrain | grep setup` finds the setup link. Requirements, PyTorch backends, Compose,
-air-gapped installs, upgrades and signature checks are in the
-[install guide](https://getminibrain.com/docs/install/requirements).
+```text
+Device    mps: Apple GPU (arm64)
+          11.8 GB unified memory usable by the GPU
+Serving   up to 1.7B on this machine (11.8 GB usable, 16-bit weights load in 32-bit here)
+Ready
+```
 
-</details>
+Roughly, a Mac with Apple silicon runs models up to 8B, one 24 GB NVIDIA GPU up to 8B, and 80 GB GPUs up to 32B in
+FP8; AMD and Intel GPUs work too: [Requirements](https://getminibrain.com/docs/install/requirements).
 
-## How it works
-
-| | Step | What happens |
-|---|---|---|
-| 1 | **Add data** | Upload files, or read databases, buckets and lakehouse tables in place, then pick the columns or write SQL. Held-out rows are set aside for scoring. |
-| 2 | **Add a model** | Pick a base model, a dataset (or none yet) and a preset (classify, extract, rewrite, write SQL, answer), or your own output: labels, JSON or free text. |
-| 3 | **Baseline** | Version 0, the base model plus instructions, is scored as soon as there are rows to score it on. |
-| 4 | **Train** | Start a run. The new version is scored on the same held-out rows and compared with version 0. |
-| 5 | **Deploy** | Deploy the version that wins; the API name now routes to it. |
-| 6 | **Improve** | Reviewed feedback and new data lead to the next version. |
-
-## What's inside
-
-| | |
-|---|---|
-| [Data](https://getminibrain.com/docs/build/data) | CSV, TSV, JSON, JSON Lines and Parquet files, server folders, S3, PostgreSQL, MySQL, Iceberg and Delta Lake tables, and the logged calls of an [upstream route](https://getminibrain.com/docs/build/distillation), shaped in a few picks or with SQL into versioned datasets, with quality and personal-data checks |
-| [Base models](https://getminibrain.com/docs/build/models) | A reviewed catalogue of open models, or any model from Hugging Face, an S3 bucket or a folder, with the fit on your machines shown before you download |
-| [Answers from documents](https://getminibrain.com/docs/build/answer) | A search index per model over uploads, folders, buckets or a table, PDF and Word included and filtered by access group; answers cite the page and are scored on how well the documents support them |
-| [Training](https://getminibrain.com/docs/build/training) | LoRA, QLoRA and full fine-tuning, DPO on feedback pairs and GRPO with your graders as rewards, planned to fit the memory of the machine that trains |
-| [Evaluation](https://getminibrain.com/docs/build/evaluation) | A scored baseline, every version on the same held-out rows, built-in graders and a judge model, reference models side by side, and a model card for each version |
-| [Serving](https://getminibrain.com/docs/build/deployments) | SGLang, vLLM, MLX, transformers or llama.cpp behind one OpenAI-compatible API, with replicas across pools of machines and rollback to any version |
-| [Feedback](https://getminibrain.com/docs/build/feedback) | Ratings and corrections from the Playground or your app, and rows [labelled by a reference model](https://getminibrain.com/docs/build/labelling), reviewed, then trained into the next version |
-| [Operations](https://getminibrain.com/docs/build/monitoring) | A request log, Prometheus metrics, OpenTelemetry and JSON logs, Docker Compose and Helm, and several coordinators on Postgres |
-| [Security](https://getminibrain.com/security) | Single sign-on, roles, encryption at rest with your own key manager, a tamper-evident audit log, network policies and signed releases |
+<br>
 
 ## The API
 
-Any OpenAI client works: chat and text completions, streaming,
-[structured output](https://getminibrain.com/docs/api/structured-output),
-[tool calling](https://getminibrain.com/docs/api/tool-calling) and
-[reasoning](https://getminibrain.com/docs/api/reasoning).
+Three ways in, all with the same `mb_` keys:
 
-- `support-triage` follows the live version; `support-triage@2` pins one.
-- Keys start with `mb_` and name the models they may call.
-- An [MCP server](https://getminibrain.com/docs/api/mcp) at `/mcp`, or `minibrain mcp` over stdio, lets Claude,
-  Cursor and other agents run minibrain with an API key.
+<dl>
+<dd><b><a href="https://getminibrain.com/docs/api/overview"><code>/v1</code></a></b> &nbsp;·&nbsp; OpenAI-compatible, so any OpenAI client works: chat and text completions, streaming, structured output, tool calling and reasoning. <code>support-triage</code> calls the live version; <code>support-triage@2</code> pins one, and a key names the models it may call.</dd>
+<dd><b><a href="https://getminibrain.com/docs/api/management"><code>/api</code></a></b> &nbsp;·&nbsp; Everything the UI does, from a script: add data, train, deploy and follow jobs.</dd>
+<dd><b><a href="https://getminibrain.com/docs/api/mcp"><code>/mcp</code></a></b> &nbsp;·&nbsp; An MCP server, or <code>minibrain mcp</code> over stdio, so Claude, Cursor and other agents can run minibrain.</dd>
+</dl>
 
-Details: [API overview](https://getminibrain.com/docs/api/overview).
+<br>
 
 ## Scale out
 
-One command runs everything on one machine. The same package adds machines as you grow:
+`minibrain serve` runs all three parts on one machine. As you grow, run each on its own machines:
 
-| Command | Runs |
-|---|---|
-| `minibrain serve` | Everything on one machine: the coordinator (UI, API, gateway), a job worker and one engine per base model |
-| `minibrain coordinator` | The coordinator alone, on a machine with no GPU |
-| `minibrain worker --coordinator http://coordinator:8000 --pool gpu` | A GPU worker on another machine, pulling jobs from the coordinator |
-| `minibrain gateway --coordinator-url http://coordinator:8000 --port 8100` | A standalone `/v1` gateway that keeps answering while the coordinator restarts |
+```sh
+# Coordinator: the UI, /api and the job queue. Needs no GPU.
+$ minibrain coordinator
 
-Base models come from Hugging Face or a mirror, an S3 bucket, or a local folder; `MINIBRAIN_OFFLINE=1` turns off
-every outbound call. The steps for a production layout are in
-[Deploy in production](https://getminibrain.com/docs/install/production).
+# Worker, on each GPU machine: trains models and serves them.
+$ MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker \
+  --coordinator https://minibrain.example.com --pool gpu-a10
+
+# Gateway: answers /v1 and keeps answering while the coordinator restarts.
+$ minibrain gateway --coordinator-url https://minibrain.example.com
+```
+
+[Architecture](https://getminibrain.com/docs/reference/architecture) · [Add machines](https://getminibrain.com/docs/install/machines) ·
+[Deploy in production](https://getminibrain.com/docs/install/production)
+
+<br>
 
 ## Security and help
 
@@ -174,27 +167,14 @@ every outbound call. The steps for a production layout are in
 - **Want a first model built with you, on your own data?** [Talk to us](https://getminibrain.com/#talk), or write to
   hello@getminibrain.com.
 
-## Develop
+<br>
 
-Needs [uv](https://docs.astral.sh/uv/), Node with pnpm, and [mise](https://mise.jdx.dev).
+## Contribute
 
-```sh
-mise run setup    # install Python and web dependencies
-mise run dev      # API and worker on :8000, UI with hot reload on :5173
-mise run check    # tests, ruff, pyright, biome, tsc
-mise run build    # wheel with the built UI inside
-mise run e2e      # the core journey in a browser, with fake serving and jobs
-```
+Pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the checks and how to send one;
+outside contributors sign the [contributor licence agreement](CLA.md) once, by a comment on their first pull request.
 
-Inside the repo, with mise activated in your shell, `minibrain <command>` runs the repo's version against the dev
-install in `.minibrain/` (for example `minibrain backup` or `minibrain admin reset-password`); `mise exec -- minibrain
-<command>` does the same without activation.
-
-`mise run setup-link` prints a fresh link to create the first admin; `mise run api-types` regenerates the TypeScript
-client after API changes.
-
-Pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how, and outside contributors sign the
-[contributor licence agreement](CLA.md) once, by a comment on their first pull request.
+<br>
 
 ## License
 
