@@ -100,9 +100,16 @@ test("one status area holds what happens to a model and to each version", async 
                 .getByRole("navigation", { name: `${MODEL.name} pages` })
                 .getByRole("link", { name: "Versions" }),
         ).toHaveAttribute("aria-current", "page");
+        await expect(
+            page
+                .getByRole("navigation", { name: "Breadcrumb" })
+                .last()
+                .getByRole("link", { name: "Versions" }),
+        ).toHaveAttribute("href", `/models/${slug}/versions`);
         await expect(page.getByRole("region", { name: "v1 status" })).toContainText(
             "Training · 40%",
         );
+        await expect(page.getByRole("main")).toContainText("Running · 40%");
         await page.unroute(`**/api/models/${slug}/versions`);
     });
 

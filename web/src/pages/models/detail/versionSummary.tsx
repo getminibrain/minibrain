@@ -14,6 +14,7 @@ import { jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import { bytes } from "~/lib/time";
 import { methodShort } from "~/lib/trainingMethods";
 import { datasetHref } from "~/pages/data/catalogue";
+import { JobState } from "~/pages/jobs/jobCells";
 import { GeneralFigure } from "./generalAbility";
 import { baseNameOf, isDeployed } from "./header";
 import { presetText, useAvailableRows } from "./runChanges";
@@ -343,6 +344,8 @@ function JobFact({
     const took = jobDuration(job);
     return (
         <>
+            <JobState job={job} />
+            <span className="shrink-0 text-muted-foreground">·</span>
             <Link
                 href={jobHref(job)}
                 className="shrink-0 text-primary tabular-nums hover:underline"
