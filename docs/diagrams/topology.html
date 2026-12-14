@@ -517,6 +517,30 @@ html.embedded .wrap {
     max-width: none;
     padding: 0;
 }
+
+html.pinned header,
+html.pinned #shape-group,
+html.pinned #all-group {
+    display: none;
+}
+
+html.pinned .toolbar {
+    min-height: 34px;
+}
+
+html.pinned .stage {
+    display: block;
+    position: relative;
+}
+
+html.pinned .panel {
+    position: absolute;
+    z-index: 5;
+    box-sizing: border-box;
+    width: min(320px, 100%);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+    pointer-events: none;
+}
 </style>
 <script>
 const host = window.frameElement;
@@ -544,12 +568,12 @@ if (host) {
     </header>
 
     <div class="toolbar" id="toolbar">
-        <div class="group">
+        <div class="group" id="shape-group">
             <span class="group-label" id="shape-label">Shape</span>
             <div class="segments" role="group" aria-labelledby="shape-label" id="shape-buttons"></div>
         </div>
         <div class="group" id="outage" aria-live="polite"></div>
-        <div class="group end">
+        <div class="group end" id="all-group">
             <a class="action" id="all" href="#view=all"></a>
         </div>
     </div>
@@ -590,6 +614,10 @@ const SHAPES = [
     { id: "one", label: "One machine", icon: "server" },
     { id: "distributed", label: "Distributed", icon: "topology-star-3" },
 ];
+
+const wantedShape = new URLSearchParams(location.search).get("shape") ?? host?.dataset.shape;
+const pinned = SHAPES.some((item) => item.id === wantedShape) ? wantedShape : null;
+document.documentElement.classList.toggle("pinned", Boolean(pinned));
 
 const W = 150;
 const H = 52;
@@ -681,11 +709,11 @@ const EDGE_INFO = {
     ui: { name: "UI and API", text: "People using the UI, and scripts calling /api. They reach the coordinator through the load balancer, or on one machine through the gateway, which is the front door there." },
     config: {
         name: "Config",
-        text: "About every second the gateway fetches API keys, routes and engine addresses from the coordinator, and keeps the last copy so it answers while the coordinator restarts. Every 2 seconds it sends back its request logs.",
+        text: "The gateway gets API keys, routes and engine addresses from the coordinator within about a second of a change, and keeps the last copy so it answers while the coordinator restarts. Every 2 seconds it sends back its request logs.",
     },
     jobs: {
         name: "Check-in",
-        text: "Every few seconds the worker connects to the coordinator: it reports its GPUs, memory and disks and the state of its engines and jobs, gets the list of engines that should run on its machine, and asks for a job, which the coordinator picks for it. It is the machine's only connection to the coordinator; nothing ever connects to a worker.",
+        text: "Every 10 seconds the worker connects to the coordinator: it reports its GPUs, memory and disks and the state of its engines and jobs, gets the list of engines that should run on its machine, and asks for a job, which the coordinator picks for it. It is the machine's only connection to the coordinator; nothing ever connects to a worker.",
     },
     data: {
         name: "Database and files",
@@ -1122,7 +1150,7 @@ function rolePanel(shapeName, id) {
     const role = ROLES[NODES[state.shape].find((node) => node.id === id).role];
     const isDown = state.down === id;
     const stops = forShape(role.stops);
-    const back = state.selected === id ? `<button type="button" class="link" id="overview">${iconHtml("arrow-left")}Back to overview</button>` : "";
+    const back = state.selected === id && !pinned ? `<button type="button" class="link" id="overview">${iconHtml("arrow-left")}Back to overview</button>` : "";
     return `<span class="kicker">${escapeText(shapeName)}${isDown ? " · stopped" : ""}</span>
         <h2>${escapeText(role.name)}</h2>
         <dl class="facts">${fact("What it does", role.does)}${fact("How it runs", forShape(role.runs))}${fact("If it stops", stops)}</dl>
@@ -1134,6 +1162,9 @@ function panelHtml() {
     const id = state.selected ?? state.hover;
     if (id) {
         return rolePanel(shapeName, id);
+    }
+    if (pinned) {
+        return "";
     }
     return `<span class="kicker">${escapeText(shapeName)}</span>
         <h2>How it fits together</h2>
@@ -1227,8 +1258,8 @@ function showView() {
 function readAddress() {
     const params = new URLSearchParams(location.hash.slice(1));
     const named = SHAPES.some((item) => item.id === params.get("shape"));
-    const shape = named ? params.get("shape") : "one";
-    state.view = params.get("view") === "all" ? "all" : "explore";
+    const shape = pinned ?? (named ? params.get("shape") : "one");
+    state.view = !pinned && params.get("view") === "all" ? "all" : "explore";
     state.anchor = named ? shape : null;
     const find = (id) => NODES[shape].find((node) => node.id === id);
     const stopped = find(params.get("stopped"));
@@ -1270,13 +1301,14 @@ function select(id) {
 
 function toggleStopped(id) {
     state.down = state.down === id ? null : id;
-    state.selected = id;
+    state.selected = pinned ? state.selected : id;
     redrawCanvas();
 }
 
 function outageHtml() {
     if (!state.down) {
-        return `<span class="hint">${iconHtml("power")}Point at a box and press its power button to stop it.</span>`;
+        const hint = pinned ? "Point at a box to see what it does, or press its power button to stop it." : "Point at a box and press its power button to stop it.";
+        return `<span class="hint">${iconHtml("power")}${hint}</span>`;
     }
     const node = NODES[state.shape].find((item) => item.id === state.down);
     return `<span class="stopped">${escapeText(node.title)} is stopped</span>
@@ -1301,6 +1333,25 @@ function showEdgeCard(event, kind) {
     card.style.top = `${below + card.offsetHeight <= canvas.clientHeight || above < 0 ? below : above}px`;
 }
 
+function placeCard(id) {
+    const card = document.getElementById("panel");
+    card.hidden = !id;
+    if (!id) {
+        return;
+    }
+    const gap = 12;
+    const stage = document.getElementById("stage").getBoundingClientRect();
+    const box = document.querySelector(`#canvas .node[data-id="${id}"]`).getBoundingClientRect();
+    const width = card.offsetWidth;
+    const right = box.right - stage.left + gap;
+    const left = box.left - stage.left - gap - width;
+    const across = box.left + box.width / 2 - stage.left < stage.width / 2 ? stage.width - width : 0;
+    const x = right + width <= stage.width ? right : left >= 0 ? left : across;
+    const y = Math.min(box.top - stage.top, stage.height - card.offsetHeight);
+    card.style.left = `${x}px`;
+    card.style.top = `${Math.max(0, y)}px`;
+}
+
 function applyFocus() {
     const focus = state.down ? null : state.hover ?? state.selected;
     const armed = state.hover ?? state.selected;
@@ -1319,6 +1370,9 @@ function applyFocus() {
         element.toggleAttribute("hidden", element.dataset.id !== armed && element.dataset.id !== state.down);
     });
     document.getElementById("panel").innerHTML = panelHtml();
+    if (pinned) {
+        placeCard(state.selected ?? state.hover);
+    }
     document.getElementById("overview")?.addEventListener("click", () => {
         Object.assign(state, { selected: null, hover: null });
         redrawCanvas();
@@ -1337,7 +1391,13 @@ function redrawCanvas() {
         redrawCanvas();
     });
     document.querySelectorAll(".edge-label").forEach((element) => {
-        element.addEventListener("mouseenter", (event) => showEdgeCard(event, element.dataset.kind));
+        element.addEventListener("mouseenter", (event) => {
+            if (pinned && state.hover) {
+                state.hover = null;
+                applyFocus();
+            }
+            showEdgeCard(event, element.dataset.kind);
+        });
         element.addEventListener("mouseleave", () => document.querySelector("#canvas .hovercard")?.remove());
     });
     document.querySelectorAll(".power").forEach((element) => {

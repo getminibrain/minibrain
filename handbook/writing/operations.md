@@ -7,11 +7,15 @@ Architecture, How serving works and CLI. Unpublished; true as of 0.1.2.
 
 - Endpoints (`/v1`, `/api`, `/internal/gateway`, `/internal/worker`, `/internal/join`): `web/openapi.json`.
 - Tables: `minibrain/registry/migrations/versions/`.
-- Failure modes: `docs/reference/architecture.md` › When a part fails. Several coordinators: `docs/install/production.md` ›
-  More than one coordinator. Job kinds, lifecycle, retries: `docs/reference/jobs.md`.
-- `docs/diagrams/topology.html` is the interactive version of the deployment shapes, with failure drills. The
-  Architecture page embeds it; inside a frame it hides its own title, follows the docs' light or dark theme and sets
-  the frame's height to its own.
+- Failure modes: `docs/reference/one-machine.md` › When something stops and `docs/reference/distributed.md` › When a
+  part fails. Several coordinators: `docs/install/production.md` › More than one coordinator. Job kinds, lifecycle,
+  retries: `docs/reference/jobs.md`.
+- `docs/diagrams/topology.html` is the interactive version of the deployment shapes, with failure drills. The One
+  machine and Distributed pages embed it, one shape each: `data-shape="one"` or `data-shape="distributed"` on the
+  iframe (`?shape=` when the file is opened on its own) hides the shape switch and **All diagrams** and shows a box's
+  details in a card beside it. Inside a frame it hides its own title, follows the docs' light or dark theme and sets
+  the frame's height to its own; the iframe's `height` is only the size before it loads. Keep the shape in
+  `data-shape`: the website's docs build turns a diagram link with a query into a GitHub link and drops a fragment.
 
 ## Why and what next
 

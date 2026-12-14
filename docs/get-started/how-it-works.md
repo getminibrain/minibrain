@@ -53,7 +53,8 @@ Arrows show what goes where. The gateway also sends each call's log back to the 
 
 `minibrain serve` runs the coordinator, a gateway and a worker together on one machine, with SQLite and a folder. The
 gateway is the one address, `http://127.0.0.1:8000`, for the UI, `/api` and `/v1`. That is the
-[Quickstart](quickstart.md), and it also serves production on one machine with several GPUs.
+[Quickstart](quickstart.md), and it also serves production on one machine with several GPUs
+([One machine](../reference/one-machine.md)).
 
 With more machines, each process runs on its own: one or more coordinators on Postgres and a bucket, gateways behind a
 load balancer, and `minibrain worker` on each GPU machine, which joins a named group of machines called a pool. GPU
@@ -83,5 +84,6 @@ More: [Train a version](../build/training.md#what-a-run-does) and [How jobs run]
 
 A gateway keeps its last configuration on disk, so models keep answering while the coordinator restarts.
 
-More: [How serving works](../reference/how-serving-works.md#the-request-path) and
-[Architecture](../reference/architecture.md), with what happens when each part fails.
+More: [How serving works](../reference/how-serving-works.md#the-request-path), and what happens when each part fails
+on [One machine](../reference/one-machine.md#when-something-stops) or
+[Distributed](../reference/distributed.md#when-a-part-fails).

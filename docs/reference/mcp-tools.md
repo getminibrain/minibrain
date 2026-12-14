@@ -2,7 +2,7 @@
 title: MCP tools
 description: Every tool minibrain's MCP server offers, the role its key needs, and which tools cost GPU time.
 sidebar:
-  order: 5
+  order: 7
 ---
 
 This page lists every tool the [MCP server](../api/mcp.md) offers. A key lists only the tools its role allows.

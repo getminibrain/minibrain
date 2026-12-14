@@ -2,7 +2,7 @@
 title: CLI
 description: Every minibrain command, where it runs, its options and defaults, what it prints and its exit codes.
 sidebar:
-  order: 4
+  order: 6
 ---
 
 `minibrain` is the one command: it starts every process and runs every administrative task. `minibrain` alone lists

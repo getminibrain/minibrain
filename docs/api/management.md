@@ -18,7 +18,7 @@ version, and check [Get the full schema](#get-the-full-schema) when you upgrade.
 
 Your install's address, the one the UI opens at: `http://127.0.0.1:8000` on a default install. Paths start with
 `/api/`, as in `http://127.0.0.1:8000/api/models`. In a distributed install the load balancer sends `/api` to the
-coordinators ([Architecture](../reference/architecture.md#distributed)).
+coordinators ([The load balancer](../reference/distributed.md#the-load-balancer)).
 
 ## Authenticate
 

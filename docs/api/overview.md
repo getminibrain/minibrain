@@ -70,7 +70,8 @@ that are not in OpenAI's API, such as `top_k` or `safety`, go in `extra_body` wi
 
 Your install's address followed by `/v1`: `http://127.0.0.1:8000/v1` on a default install. A model's
 **Use › Connect** dialog shows it under **Base URL**, next to the model's API name. Installs with standalone gateways
-serve `/v1` from those too, usually behind a load balancer ([Architecture](../reference/architecture.md)).
+serve `/v1` from those too, usually behind a load balancer
+([The load balancer](../reference/distributed.md#the-load-balancer)).
 
 ## Create an API key
 

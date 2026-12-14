@@ -2,7 +2,7 @@
 title: How jobs run
 description: The kinds of job minibrain runs, their states, how workers run them, and when a failed attempt runs again.
 sidebar:
-  order: 3
+  order: 5
 ---
 
 Every long task is a job: training, scoring, downloads, imports, exports and the rest. The coordinator keeps each job in

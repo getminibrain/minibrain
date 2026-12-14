@@ -2,7 +2,7 @@
 title: How serving works
 description: The request path through gateways and engines, engine failures, and serving while the coordinator is down.
 sidebar:
-  order: 2
+  order: 4
 ---
 
 Gateways check API keys and route each request; engines run the models. The coordinator publishes the configuration

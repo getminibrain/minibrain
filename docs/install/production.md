@@ -17,7 +17,7 @@ a load balancer, and workers with their engines on GPU machines in pools.
 <img class="dark:sl-hidden" src="../diagrams/distributed.svg" alt="Distributed: a load balancer, gateway machines, coordinator machines with Postgres and an S3 bucket, and GPU machines whose workers start engines and jobs">
 <img class="light:sl-hidden" src="../diagrams/distributed-dark.svg" alt="Distributed: a load balancer, gateway machines, coordinator machines with Postgres and an S3 bucket, and GPU machines whose workers start engines and jobs">
 
-What each part does and what happens when one fails: [Architecture](../reference/architecture.md#distributed).
+What each part does and what happens when one fails: [Distributed](../reference/distributed.md).
 
 | Part | Runs | Listens on |
 |---|---|---|
