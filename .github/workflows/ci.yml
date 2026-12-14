@@ -257,6 +257,7 @@ jobs:
             web/test-results
             web/.e2e/home/minibrain.db
             web/.e2e/home/**/*.log
+          retention-days: 7
           if-no-files-found: ignore
 
   licences:
