@@ -854,7 +854,9 @@ export function PickFirstSource({
                 {sources.length > 0 ? (
                     <div className="w-full" style={many ? { minHeight: LIST_HEIGHT } : undefined}>
                         {shown.length === 0 ? (
-                            <p className="pt-3 text-center text-sm text-muted-foreground">No source matches.</p>
+                            <p className="pt-3 text-center text-sm text-muted-foreground">
+                                No source matches.
+                            </p>
                         ) : (
                             <ul className="flex w-full flex-col overflow-hidden rounded-lg border bg-card">
                                 {shown.map((item) => (
