@@ -19,12 +19,6 @@ Train, evaluate and run your own AI models. Open source.<br>
 
 <br>
 
-```sh
-$ curl -LsSf https://getminibrain.com/install.sh | sh
-```
-
-<br>
-
 <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/model-overview-light.webp#gh-light-mode-only" alt="A model's Overview in minibrain: v1 deployed, with its requests, latency, errors and cost, its task, target, base, data and API name, and its latest activity and versions" width="920">
 <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/model-overview-dark.webp#gh-dark-mode-only" alt="A model's Overview in minibrain: v1 deployed, with its requests, latency, errors and cost, its task, target, base, data and API name, and its latest activity and versions" width="920">
 
