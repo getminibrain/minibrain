@@ -59,7 +59,7 @@ install has at least one, such as a deployment; a feature never carries a name, 
 {
   "schema": 1,
   "install_id": "9b2f6c1e-4d7a-4f0e-8a51-3c7e2d90b4a6",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "os": "linux",
   "engines": ["vllm"],
   "accelerators": ["cpu", "cuda"],

@@ -232,9 +232,9 @@ def test_the_wheel_carries_the_screenshots_the_changelog_shows(tmp_path: Path) -
     assert packaged == {f"minibrain/{SCREENSHOTS}/index-dark.webp", f"minibrain/{SCREENSHOTS}/index-light.webp"}
 
 
-def test_the_repository_changelog_is_ready_for_its_next_stable_release() -> None:
+def test_the_repository_changelog_holds_the_0_2_0_release() -> None:
     assert entry_problems("0.2.0", CHANGELOG.read_text(), CHANGELOG.parent) == []
-    upcoming = running_release("0.2.0rc1", CHANGELOG)
+    upcoming = running_release("0.2.0", CHANGELOG)
     assert upcoming is not None
     assert 2 <= len(upcoming.highlights) <= 5
     assert all(highlight.title for highlight in upcoming.highlights)
