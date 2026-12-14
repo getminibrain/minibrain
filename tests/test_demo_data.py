@@ -152,6 +152,7 @@ def test_the_demo_model_scores_v0_only_after_its_base_finishes_downloading(harne
     versions = f"/api/models/{TRAVEL}/versions"
     assert jobs_of(harness) == [("download", "queued")]
     assert harness.client.get(versions).json()[0]["status"] == "ready"
+    assert harness.client.get(f"/api/models/{TRAVEL}").json()["active_jobs"] == 1
     with harness.sessions() as session:
         download = session.scalars(select(Job).where(Job.kind == JobKind.DOWNLOAD)).one()
         DomainEffects(harness.settings).transferred(session, download)

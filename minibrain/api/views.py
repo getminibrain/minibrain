@@ -67,6 +67,7 @@ from minibrain.jobs.removal import kept_by
 from minibrain.jobs.side import is_side
 from minibrain.ml.methods import label_of
 from minibrain.models.deployments import is_deployed
+from minibrain.models.registry import base_readiness
 from minibrain.models.safety import model_safety
 from minibrain.policy import bodies_choice
 from minibrain.presets import answer_preset
@@ -640,7 +641,8 @@ def detail(settings: Settings, model: Model) -> ModelDetail:
         main_metric=model_metric(model),
         current_score=current_score(model),
         versions=len(model.versions),
-        active_jobs=sum(job.status in ACTIVE_JOB_STATUSES and not is_side(job) for job in model.jobs),
+        active_jobs=sum(job.status in ACTIVE_JOB_STATUSES and not is_side(job) for job in model.jobs)
+        + int(base_readiness(session, model.base_model) == "pending"),
         avatar=avatar_of(model),
         source=source_info(settings, model),
         mapping=mapping_info(model.dataset),

@@ -1,4 +1,4 @@
-import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     type BaseModelDetail,
     type JobInfo,
@@ -203,11 +203,14 @@ export function useGolden(slug: string, enabled: boolean) {
 }
 
 export function useVersions(slug: string) {
+    const client = useQueryClient();
     return useQuery({
         queryKey: keys.versions(slug),
         queryFn: () => unwrap(api.GET("/api/models/{name}/versions", modelPath(slug))),
         refetchInterval: (query) =>
-            query.state.data?.some((version) => isActiveVersion(version) || generalRunning(version))
+            query.state.data?.some(
+                (version) => isActiveVersion(version) || generalRunning(version),
+            ) || (client.getQueryData<ModelDetail>(keys.model(slug))?.active_jobs ?? 0) > 0
                 ? POLL_MS
                 : false,
         enabled: slug !== "",
