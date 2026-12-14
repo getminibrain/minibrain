@@ -5,8 +5,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from minibrain.auth.roles import Role
+from minibrain.jobs.effects import DomainEffects
 from minibrain.models.hardware import GIB
-from minibrain.registry.models import AuditEvent
+from minibrain.registry.models import AuditEvent, Job, JobKind
 from minibrain.storage import Space
 from tests.conftest import Harness, tickets_csv
 
@@ -139,3 +140,21 @@ def test_the_demo_folder_deletes_like_any_folder(harness: Harness) -> None:
     assert harness.client.get("/api/dataset-folders").json() == []
     assert harness.client.get("/api/demo-data/removal").status_code in (404, 405)
     assert harness.client.delete("/api/demo-data").status_code == 405
+
+
+def jobs_of(harness: Harness) -> list[tuple[str, str]]:
+    with harness.sessions() as session:
+        return [(job.kind, job.status) for job in session.scalars(select(Job).order_by(Job.id))]
+
+
+def test_the_demo_model_scores_v0_only_after_its_base_finishes_downloading(harness: Harness, room: None) -> None:
+    add(harness.client, datasets=False, model=True, accept_license=True)
+    versions = f"/api/models/{TRAVEL}/versions"
+    assert jobs_of(harness) == [("download", "queued")]
+    assert harness.client.get(versions).json()[0]["status"] == "ready"
+    with harness.sessions() as session:
+        download = session.scalars(select(Job).where(Job.kind == JobKind.DOWNLOAD)).one()
+        DomainEffects(harness.settings).transferred(session, download)
+        session.commit()
+    assert jobs_of(harness) == [("download", "queued"), ("eval", "queued")]
+    assert harness.client.get(versions).json()[0]["status"] == "evaluating"

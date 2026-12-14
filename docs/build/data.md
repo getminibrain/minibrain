@@ -86,7 +86,8 @@ install has a dataset or a model. Any time later, **Demo data and model…** in 
 - **Large demo datasets**, once built (above).
 - **A demo model**: **Demo travel intents**, a classifier on the travel intents with their 5 labels, on Qwen3 0.6B.
   While the base is not on the install, only an admin can add it: it downloads the base first, and adding it accepts
-  the base's licence for the install. Each time adds another model.
+  the base's licence for the install. Version 0 waits for that download and is scored once it finishes. Each time
+  adds another model.
 
 They are ordinary sources and datasets. Their `demo_` file names and the **Demo** folder mark them under **Data**, and each
 dataset carries a **Demo** badge where models pick or show it: a folder's list of datasets, **Add model**, a model's

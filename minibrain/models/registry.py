@@ -464,11 +464,9 @@ PENDING = (BaseModelStatus.IMPORTING, BaseModelStatus.DOWNLOADING)
 
 
 def base_readiness(session: Session, key: str) -> str:
-    if key in BASE_MODELS:
-        return "ready"
     model = session.get(BaseModel, key)
     if model is None:
-        return "missing"
+        return "ready" if key in BASE_MODELS else "missing"
     if model.status in PENDING:
         return "pending"
     if model.status != BaseModelStatus.AVAILABLE:
