@@ -8,12 +8,16 @@ sidebar:
 `minibrain serve` runs all of minibrain on one machine: the coordinator, a gateway and a worker, with SQLite and a
 folder. Use it on a laptop, and for production on one machine with several GPUs.
 
-<iframe data-shape="one" src="../diagrams/topology.html" title="minibrain on one machine: point at a box to see what it does and what happens if it stops" loading="lazy" style="width: 100%; height: 750px; border: 0;"></iframe>
+<img class="dark:sl-hidden" src="../diagrams/one-machine.svg" alt="One machine: minibrain serve runs the gateway, the coordinator with its own jobs, SQLite and a folder, and the worker with its engines and training jobs on the machine's GPUs">
+<img class="light:sl-hidden" src="../diagrams/one-machine-dark.svg" alt="One machine: minibrain serve runs the gateway, the coordinator with its own jobs, SQLite and a folder, and the worker with its engines and training jobs on the machine's GPUs">
 
-Point at a box to see what it does and what happens if it stops, or press its power button to stop it. A box with a
-server icon is a machine, a box inside a box is a child process, and a stack means one or more. Coloured boxes are
-minibrain; grey ones are yours. An arrow points from the side that opens the connection. Both layouts, and every
-failure on one page under **All diagrams**: [open the diagram on its own](../diagrams/topology.html).
+<div class="not-content" style="display: flex; justify-content: center; margin: 1.5rem 0 2rem;">
+<a class="docs-card" data-icon="topology-star-3" href="../diagrams/one-machine.html"><strong>Open the interactive diagram</strong></a>
+</div>
+
+A box with a server icon is a machine, a box inside a box is a child process, and a stack means one or more. Coloured
+boxes are minibrain; grey ones are yours. An arrow points from the side that opens the connection. In the interactive
+diagram, a box's power button stops it, and **All diagrams** shows every failure on one page.
 
 ## What minibrain serve starts
 

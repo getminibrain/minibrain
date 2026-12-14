@@ -16,14 +16,8 @@ coordinator restarts.
 
 ## Control and serving planes
 
-```mermaid
-flowchart LR
-    lb["Load balancer"] --> gw["Gateways"] --> en["Engines"]
-    co["The coordinator + database"] -- "config snapshot" --> gw
-    gw -- "request logs" --> co
-    co -- "Playground, drain" --> gw
-    en -- "announce every 10 s, through its worker" --> co
-```
+<img class="dark:sl-hidden" src="../diagrams/serving-planes.svg" alt="Serving and control planes: apps call /v1 through the load balancer and gateways to engines; the coordinator and its database send gateways a configuration snapshot, take their request logs every 2 seconds, and hear from engines every 10 seconds through their workers">
+<img class="light:sl-hidden" src="../diagrams/serving-planes-dark.svg" alt="Serving and control planes: apps call /v1 through the load balancer and gateways to engines; the coordinator and its database send gateways a configuration snapshot, take their request logs every 2 seconds, and hear from engines every 10 seconds through their workers">
 
 - The coordinator publishes a versioned snapshot: routes, current versions, API key hashes and expiry, each model's
   engine replicas, and which models keep request inputs.
@@ -33,22 +27,8 @@ flowchart LR
 
 ## The request path
 
-```mermaid
-sequenceDiagram
-    participant App
-    participant GW as Gateway
-    participant EN as Engine
-    participant MA as Coordinator
-    App->>GW: POST /v1/chat/completions (API key)
-    GW->>GW: Check key, pick engine (fewest in flight, sticky by adapter)
-    GW->>EN: Generate (model, adapter, call token for the engine's pool)
-    opt Adapter not loaded yet
-        EN->>MA: Pull adapter, through its worker
-    end
-    EN-->>GW: Completion
-    GW-->>App: Response or stream
-    GW-)MA: Request logs, batched every 2 s
-```
+<img class="dark:sl-hidden" src="../diagrams/serving-request.svg" alt="The request path: the app posts to a gateway with an API key; the gateway checks the key, picks an engine and calls it with the pool's call token; an engine without the adapter pulls it through its worker; the answer streams back, and the gateway sends request logs every 2 seconds">
+<img class="light:sl-hidden" src="../diagrams/serving-request-dark.svg" alt="The request path: the app posts to a gateway with an API key; the gateway checks the key, picks an engine and calls it with the pool's call token; an engine without the adapter pulls it through its worker; the answer streams back, and the gateway sends request logs every 2 seconds">
 
 | Step | Where the gateway finds it |
 |---|---|
@@ -184,25 +164,8 @@ has the engine's log and, while the failed engine still runs, **Retry**, which r
 
 ## An engine joins
 
-```mermaid
-sequenceDiagram
-    participant EN as Engine
-    participant MA as Coordinator
-    participant GW as Gateway
-    Note over EN,MA: Every engine call goes through its worker's Unix socket
-    opt On another machine
-        EN->>MA: Signing request for its address (key stays on the engine)
-        MA-->>EN: Certificate from the engine CA, valid 90 days
-    end
-    EN->>MA: Announce pool, hardware, engine, models, https:// address
-    MA-->>EN: Call token for its pool
-    MA-->>GW: Snapshot with the new engine
-    EN->>EN: Fetch base weights from the bucket or the coordinator, check SHA-256
-    loop Every 10 s
-        EN->>MA: Announce: alive, loaded adapters, load
-    end
-    Note over MA,GW: No announcement for 30 s: out of routing
-```
+<img class="dark:sl-hidden" src="../diagrams/serving-engine-joins.svg" alt="An engine joins: on another machine it first gets a certificate from the coordinator; it announces itself, gets its pool's call token, gateways get a snapshot with it, it fetches and checks its weights, then announces every 10 seconds; after 30 seconds without one it leaves routing">
+<img class="light:sl-hidden" src="../diagrams/serving-engine-joins-dark.svg" alt="An engine joins: on another machine it first gets a certificate from the coordinator; it announces itself, gets its pool's call token, gateways get a snapshot with it, it fetches and checks its weights, then announces every 10 seconds; after 30 seconds without one it leaves routing">
 
 An engine that has not heard from the coordinator yet answers 503. The call token and the certificate:
 [Engines answer only gateways](../operate/network.md#engines-answer-only-gateways) and

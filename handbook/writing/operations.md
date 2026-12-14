@@ -10,12 +10,22 @@ Architecture, How serving works and CLI. Unpublished; true as of 0.1.2.
 - Failure modes: `docs/reference/one-machine.md` › When something stops and `docs/reference/distributed.md` › When a
   part fails. Several coordinators: `docs/install/production.md` › More than one coordinator. Job kinds, lifecycle,
   retries: `docs/reference/jobs.md`.
-- `docs/diagrams/topology.html` is the interactive version of the deployment shapes, with failure drills. The One
-  machine and Distributed pages embed it, one shape each: `data-shape="one"` or `data-shape="distributed"` on the
-  iframe (`?shape=` when the file is opened on its own) hides the shape switch and **All diagrams** and shows a box's
-  details in a card beside it. Inside a frame it hides its own title, follows the docs' light or dark theme and sets
-  the frame's height to its own; the iframe's `height` is only the size before it loads. Keep the shape in
-  `data-shape`: the website's docs build turns a diagram link with a query into a GitHub link and drops a fragment.
+- `docs/diagrams/topology.html` is the interactive version of the deployment shapes, with failure drills: a
+  full-screen page, never embedded, with zoom and pan and the description panel beside the diagram. Its header
+  links back to `../reference/architecture` and shows `../assets/logo-light.svg` or `logo-dark.svg`, so both must
+  stay at those paths.
+  `#shape=distributed` opens a shape. The docs link to `docs/diagrams/one-machine.html` and `distributed.html`, which
+  only redirect there: the website's docs build turns a diagram link with a query into a link to the repository and
+  drops a fragment, so a docs page cannot link `topology.html#shape=…` itself.
+- One machine and Distributed show `one-machine.svg` and `distributed.svg` with their `-dark` versions: dark colours on
+  a transparent background, for the docs' dark theme. `pnpm --dir web diagrams` writes all four from `topology.html`;
+  run it after changing a box, a label or a colour there. The Architecture page shows `layout-one-machine.svg` and
+  `layout-distributed.svg` (and `-dark`), and How serving works shows `serving-planes.svg`, `serving-request.svg` and
+  `serving-engine-joins.svg` (and `-dark`): drawn SVGs in the same palette, not generated from `topology.html`. Change
+  both files of a pair together, and keep every fact on them (intervals, timeouts) true of the code.
+- A box's texts in `topology.html` (`ROLES`: what it does, how it runs, what stops) are facts about the code: ports,
+  intervals and restart delays come from `minibrain/cli.py`, `minibrain/supervise.py`, `minibrain/worker.py` and
+  `minibrain/gateway/config.py`. Check them there when the code changes.
 
 ## Why and what next
 

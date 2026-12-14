@@ -9,12 +9,16 @@ A distributed install runs the same processes as [one machine](one-machine.md), 
 and one or more coordinators behind a load balancer, Postgres and an S3-compatible bucket for state, and a worker on
 each GPU machine. The steps are in [Deploy in production](../install/production.md).
 
-<iframe data-shape="distributed" src="../diagrams/topology.html" title="minibrain distributed over several machines: point at a box to see what it does and what happens if it stops" loading="lazy" style="width: 100%; height: 960px; border: 0;"></iframe>
+<img class="dark:sl-hidden" src="../diagrams/distributed.svg" alt="Distributed: a load balancer, gateway machines, coordinator machines with Postgres and an S3 bucket, and GPU machines whose workers start engines and jobs">
+<img class="light:sl-hidden" src="../diagrams/distributed-dark.svg" alt="Distributed: a load balancer, gateway machines, coordinator machines with Postgres and an S3 bucket, and GPU machines whose workers start engines and jobs">
 
-Point at a box to see what it does and what happens if it stops, or press its power button to stop it. A box with a
-server icon is a machine, a box inside a box is a child process, and a stack means one or more. Coloured boxes are
-minibrain; grey ones are yours. An arrow points from the side that opens the connection, as a firewall sees it. Both
-layouts, and every failure on one page under **All diagrams**: [open the diagram on its own](../diagrams/topology.html).
+<div class="not-content" style="display: flex; justify-content: center; margin: 1.5rem 0 2rem;">
+<a class="docs-card" data-icon="topology-star-3" href="../diagrams/distributed.html"><strong>Open the interactive diagram</strong></a>
+</div>
+
+A box with a server icon is a machine, a box inside a box is a child process, and a stack means one or more. Coloured
+boxes are minibrain; grey ones are yours. An arrow points from the side that opens the connection, as a firewall sees
+it. In the interactive diagram, a box's power button stops it, and **All diagrams** shows every failure on one page.
 
 ## What runs where
 
@@ -80,7 +84,7 @@ Each row starts at the side that opens the connection, as your firewall rules ne
 - GPU machines need no internet access and hold none of your credentials.
 - Trust zones, TLS and everything that can leave your network: [Network and ports](../operate/network.md).
 
-What each connection carries, and how often: [How the processes talk](architecture.md#how-the-processes-talk).
+What each connection carries, and how often: [How the parts talk](architecture.md#how-the-parts-talk).
 
 ## When a part fails
 

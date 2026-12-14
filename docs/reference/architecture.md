@@ -1,6 +1,6 @@
 ---
 title: Architecture
-description: The processes minibrain runs, why each is separate, how they talk, what happens when one fails, and the design choices.
+description: The parts minibrain runs, why each is separate, how they talk, what happens when one fails, and the design choices.
 sidebar:
   order: 1
 ---
@@ -9,41 +9,43 @@ minibrain is one package with one command. It runs as a few processes, and the p
 and in a distributed install.
 
 :::note[At a glance]
-- You start three kinds of process: the coordinator, gateways and workers. Workers start engines and jobs.
-- `minibrain serve` runs them all on [one machine](one-machine.md); a [distributed](distributed.md) install runs each
-  on its own machines.
-- One install serves one region. High availability needs Postgres and two or more coordinators.
+- **Three parts.** The **coordinator** holds the database and runs the UI and `/api`. **Gateways** answer `/v1`.
+  **Workers**, one per GPU machine, start the engines that serve models and the jobs that train and score them.
+- **Two layouts.** `minibrain serve` runs all three on [one machine](one-machine.md); a [distributed](distributed.md)
+  install runs each on its own machines, from the same package.
+- **Limits.** One install serves one region. High availability needs Postgres and two or more coordinators.
 :::
 
-## Processes
+## Layouts
 
-| Process | What it does |
-|---|---|
-| Supervisor | `minibrain serve` itself, on one machine only. Runs the coordinator, the gateway and the worker side by side, and restarts any that stops |
-| Coordinator | Holds the database and files, serves the UI and `/api`, places engines and jobs on machines and GPUs, and runs the jobs that need the internet or your credentials: downloads, imports, SQL on your databases, reference-model calls |
-| Gateway | Answers `/v1`: checks the API key and sends each call to an engine of that model, skipping engines that fail or stall. On one machine it is also the front door, passing the UI and `/api` to the coordinator |
-| Worker | Starts and stops engines and jobs on its machine, on the GPUs the coordinator assigns, and is their one link to the coordinator |
-| Engine | Serves one base model, and every fine-tuned model on it as an adapter, with SGLang, vLLM, MLX, `transformers` or llama.cpp. Started by a worker |
-| Job | One training or scoring run on GPUs, started by a worker, or one download, import or data task, started by the coordinator. Exits when done |
+<div class="docs-cards docs-cards-3 not-content">
+<a class="docs-card" href="one-machine.md"><img class="docs-card-image dark:sl-hidden" src="../diagrams/layout-one-machine.svg" alt="One machine"><img class="docs-card-image light:sl-hidden" src="../diagrams/layout-one-machine-dark.svg" alt="One machine"><strong>One machine</strong><span><code>minibrain serve</code> runs everything on one machine.</span></a>
+<a class="docs-card" href="distributed.md"><img class="docs-card-image dark:sl-hidden" src="../diagrams/layout-distributed.svg" alt="Several machines connected"><img class="docs-card-image light:sl-hidden" src="../diagrams/layout-distributed-dark.svg" alt="Several machines connected"><strong>Distributed</strong><span>Each part on machines of its own, as you grow.</span></a>
+<a class="docs-card" href="../diagrams/topology.html"><img class="docs-card-image dark:sl-hidden" src="../diagrams/layout-interactive.svg" alt="A small diagram with a pointer on one part and its power button"><img class="docs-card-image light:sl-hidden" src="../diagrams/layout-interactive-dark.svg" alt="A small diagram with a pointer on one part and its power button"><strong>Interactive diagram</strong><span>Click a part to see what it does, or stop it to see what happens.</span></a>
+</div>
 
-- Only the coordinator touches the database. Gateways answer from a copy of its configuration.
-- Engines, and the jobs a worker runs, reach the coordinator only through that worker: engines over a Unix socket,
-  jobs through the files the worker prepares and the output it collects.
-- Which command starts each process: [What minibrain serve starts](one-machine.md#what-minibrain-serve-starts) and
-  [What runs where](distributed.md#what-runs-where).
+## The parts
 
-## Why separate processes
+| Part | What it does | Why it is separate |
+|---|---|---|
+| **Coordinator** | Holds the database and files, serves the UI and `/api`, places engines and jobs, and runs the jobs that need the internet or your credentials | The one source of truth: only it touches the database |
+| **Gateway** | Answers `/v1`: checks the key and sends each call to a healthy engine of that model. On one machine, also the front door | UI and `/api` load never slows model answers, and it keeps answering while the coordinator restarts |
+| **Worker** | Starts engines and jobs on its machine's GPUs, one per GPU machine, and is their one link to the coordinator | It connects out, so GPU machines need no internet and hold none of your credentials |
+| **Engine** | Serves one base model and every fine-tune of it as an adapter, with SGLang, vLLM, MLX, `transformers` or llama.cpp | A crash stops that model only, and stopping it hands back its GPU |
+| **Job** | One training, scoring, download, import or data task. Exits when done | A failed run leaves everything else running |
+| **Supervisor** | `minibrain serve` on one machine: runs the other three and restarts any that stops | One command starts everything |
 
-- **Gateway apart from the coordinator.** Heavy UI or API work never slows model answers, and a gateway keeps answering
-  from its last configuration while the coordinator restarts.
-- **A worker on each GPU machine.** The coordinator cannot start processes on another machine. The worker connects out,
-  checks in every 10 seconds, and starts what should run there. GPU machines need no internet and hold none of your
-  credentials.
-- **An engine per base model.** A crash or out-of-memory error stops that model only, and stopping the engine hands
-  back its GPU ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
-- **A process per job.** A failed run leaves everything else running, and cancelling a job stops its process.
+Which command starts each part: [What minibrain serve starts](one-machine.md#what-minibrain-serve-starts) and
+[What runs where](distributed.md#what-runs-where).
 
-## How the processes talk
+## Two paths
+
+- **Model calls** go from your app to a gateway, then to an engine of that model. The coordinator is not on this path,
+  so serving keeps going while it restarts.
+- **Everything else**, the UI, `/api`, training and data, goes through the coordinator, which tells workers what to
+  run and gateways where each model is.
+
+## How the parts talk
 
 Each row starts at the side that opens the connection.
 
@@ -85,18 +87,8 @@ failed job runs again ([How jobs run](jobs.md)).
 | Files by content | Uploads, dataset versions, adapters, checkpoints, results and logs are stored once under their SHA-256 and never changed. Workers keep local copies and check each file's hash |
 | Jobs in the database | Leases and retries sit in one table, with no message broker, and work on SQLite. A job that loses its lease is stopped, and each attempt writes its own output |
 | Configuration up to a second stale | Gateways never read the database for a request, so while a coordinator answers them a revoked key works for up to a second. A standalone gateway no coordinator answers keeps its saved configuration for at most the **Gateway without coordinator** policy (24 hours by default), then answers 503 |
-| HTTP, not gRPC | Check-ins carry a few requests a second and inference is bound by the GPU; HTTP streaming serves both |
+| HTTP between every part | Check-ins carry a few requests a second and inference is bound by the GPU, so plain HTTP with streaming serves both, and TLS between machines |
 | One package for every process | One install and one version on every machine, at the cost of a large install |
-
-## Layouts
-
-The same processes run in two layouts. Each page has its diagram, what starts what, the addresses to use and what
-happens when a part stops.
-
-<div class="docs-cards not-content">
-<a class="docs-card" data-icon="server" href="one-machine.md"><strong>One machine</strong><span><code>minibrain serve</code> on a laptop or one GPU server: SQLite, a folder and one address.</span></a>
-<a class="docs-card" data-icon="topology-star-3" href="distributed.md"><strong>Distributed</strong><span>Coordinators, gateways and GPU workers on separate machines, with Postgres, a bucket and a load balancer.</span></a>
-</div>
 
 More: [How serving works](how-serving-works.md) for the request path and engines, [How jobs run](jobs.md) for job
 kinds, states and retries, and [CLI](cli.md) for every command and its options.

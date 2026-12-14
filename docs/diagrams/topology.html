@@ -13,6 +13,7 @@
     --line: #d3d4d5;
     --line-soft: #e4e5e5;
     --accent: #026ecd;
+    --on-accent: #ffffff;
     --accent-soft: #e3effa;
     --control: #026ecd;
     --control-fill: #e8f1fb;
@@ -43,6 +44,7 @@
         --line: #2c3039;
         --line-soft: #20232a;
         --accent: #6b9bff;
+        --on-accent: #08090b;
         --accent-soft: #111a2e;
         --control: #7aa6ff;
         --control-fill: #0e1830;
@@ -66,6 +68,7 @@
     --line: #2c3039;
     --line-soft: #20232a;
     --accent: #6b9bff;
+    --on-accent: #08090b;
     --accent-soft: #111a2e;
     --control: #7aa6ff;
     --control-fill: #0e1830;
@@ -80,6 +83,7 @@
 }
 
 body {
+    margin: 0;
     background: var(--page);
     color: var(--ink);
     font-family: var(--body);
@@ -87,21 +91,16 @@ body {
     line-height: 1.5;
 }
 
-.wrap {
-    max-width: 1240px;
-    margin: 0 auto;
-    padding-block: 28px 56px;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+.app {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
 }
 
-header {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+.app.all {
+    display: block;
+    height: auto;
 }
 
 h1, h2, h3 {
@@ -113,7 +112,7 @@ h1, h2, h3 {
 }
 
 h1 {
-    font-size: var(--step-3);
+    font-size: var(--step-2);
 }
 
 h2 {
@@ -128,16 +127,93 @@ p {
     margin: 0;
 }
 
-.lede {
-    color: var(--muted);
-    max-width: 72ch;
-}
-
 .toolbar {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 12px 24px;
     align-items: center;
+    padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+    border-bottom: 1px solid var(--line);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: var(--step-0);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.back:hover {
+    color: var(--ink);
+    background: var(--line-soft);
+}
+
+.back:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-right: 14px;
+    border-right: 1px solid var(--line);
+    font-size: var(--step-1);
+    white-space: nowrap;
+}
+
+.logo {
+    display: block;
+    width: auto;
+    height: 20px;
+}
+
+.logo-dark {
+    display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .logo-light {
+        display: none;
+    }
+
+    :root:not([data-theme="light"]) .logo-dark {
+        display: block;
+    }
+}
+
+:root[data-theme="dark"] .logo-light {
+    display: none;
+}
+
+:root[data-theme="dark"] .logo-dark {
+    display: block;
+}
+
+:root[data-theme="light"] .logo-dark {
+    display: none;
+}
+
+.title-label {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.toolbar .status {
+    justify-content: flex-end;
 }
 
 .group {
@@ -147,33 +223,35 @@ p {
     gap: 8px;
 }
 
-.group-label {
-    font-size: var(--step-0);
-    color: var(--muted);
-}
-
 .segments {
     display: inline-flex;
-    flex-wrap: wrap;
-    gap: 2px;
-    padding: 2px;
+    gap: 4px;
+    padding: 4px;
     border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--page);
+    border-radius: 10px;
+    background: var(--line-soft);
 }
 
 .segments button {
     font: inherit;
-    font-size: var(--step-0);
+    font-size: var(--step-1);
+    font-weight: 500;
     color: var(--muted);
     background: transparent;
     border: 0;
-    border-radius: 6px;
-    padding: 5px 10px;
+    border-radius: 7px;
+    min-height: 36px;
+    padding: 8px 18px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.segments .icon {
+    width: 18px;
+    height: 18px;
 }
 
 .icon {
@@ -187,21 +265,59 @@ p {
     stroke-linejoin: round;
 }
 
-.segments button:hover:not(:disabled) {
-    color: var(--ink);
-    background: var(--line-soft);
-}
-
-.segments button[aria-pressed="true"] {
+.segments button:hover:not([aria-checked="true"]) {
     color: var(--ink);
     background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--line);
-    font-weight: 500;
 }
 
-.segments button:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+.segments button[aria-checked="true"] {
+    color: var(--on-accent);
+    background: var(--accent);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 24%), inset 0 1px 0 rgb(255 255 255 / 18%);
+}
+
+.contents {
+    display: grid;
+    gap: 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+}
+
+.contents h2 {
+    font-size: var(--step-1);
+}
+
+.contents-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px 24px;
+}
+
+.contents ul {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 2px;
+}
+
+.contents a {
+    color: var(--accent);
+    font-size: var(--step-0);
+    text-decoration: none;
+}
+
+.contents a:hover {
+    text-decoration: underline;
+}
+
+.contents .contents-shape {
+    color: var(--ink);
+    font-size: var(--step-1);
+    font-weight: 600;
 }
 
 button:focus-visible, .node:focus-visible {
@@ -211,36 +327,102 @@ button:focus-visible, .node:focus-visible {
 
 .stage {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 16px;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    min-height: 0;
 }
 
-.canvas {
+.view {
     position: relative;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
-    overflow-x: auto;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+.viewport {
+    position: relative;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    outline: none;
+}
+
+.viewport.panning {
+    cursor: grabbing;
+}
+
+.viewport:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.scene {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
 }
 
 .canvas svg {
     display: block;
-    width: 100%;
-    min-width: 600px;
-    max-width: 760px;
-    margin-inline: auto;
-    height: auto;
+}
+
+.zoom {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.zoom button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.zoom button:hover {
+    color: var(--ink);
+    background: var(--line-soft);
 }
 
 .panel {
-    border: 1px solid var(--line);
-    border-radius: 10px;
+    min-height: 0;
+    overflow-y: auto;
+    border-left: 1px solid var(--line);
     background: var(--surface);
-    padding: 14px 16px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
     gap: 12px;
+}
+
+.stopped-note {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--down);
+    border-left-width: 4px;
+    border-radius: 6px;
+    background: var(--down-fill);
+}
+
+.stopped-note strong {
+    color: var(--down);
+    font-size: var(--step-1);
 }
 
 .panel .kicker {
@@ -304,10 +486,6 @@ button:focus-visible, .node:focus-visible {
     background: var(--line-soft);
 }
 
-.group.end {
-    margin-left: auto;
-}
-
 [hidden] {
     display: none !important;
 }
@@ -320,6 +498,8 @@ a.action, .gallery a {
     display: grid;
     gap: 40px;
     max-width: 784px;
+    margin: 0 auto;
+    padding: 28px 16px 56px;
 }
 
 .gallery article {
@@ -416,7 +596,9 @@ a.action, .gallery a {
     display: flex;
     flex-wrap: wrap;
     gap: 6px 18px;
-    margin-top: 10px;
+    padding: 8px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
     font-size: 12px;
     color: var(--muted);
 }
@@ -492,111 +674,87 @@ a.action, .gallery a {
     font-family: var(--mono);
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1100px) {
+    .toolbar {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .toolbar .switch {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        justify-self: center;
+    }
+}
+
+@media (max-width: 900px) {
+    .app {
+        display: block;
+        height: auto;
+    }
+
     .stage {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
-}
 
-@media (prefers-reduced-motion: no-preference) {
-    .fade {
-        transition: opacity 120ms ease;
+    .view {
+        height: 70vh;
     }
-}
 
-html.embedded body {
-    margin: 0;
-    background: transparent;
-}
-
-html.embedded header {
-    display: none;
-}
-
-html.embedded .wrap {
-    max-width: none;
-    padding: 0;
-}
-
-html.pinned header,
-html.pinned #shape-group,
-html.pinned #all-group {
-    display: none;
-}
-
-html.pinned .toolbar {
-    min-height: 34px;
-}
-
-html.pinned .stage {
-    display: block;
-    position: relative;
-}
-
-html.pinned .panel {
-    position: absolute;
-    z-index: 5;
-    box-sizing: border-box;
-    width: min(320px, 100%);
-    box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
-    pointer-events: none;
+    .panel {
+        overflow: visible;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+    }
 }
 </style>
-<script>
-const host = window.frameElement;
-const parentRoot = host ? window.parent.document.documentElement : null;
-
-function followTheme() {
-    const theme = parentRoot?.dataset.theme;
-    if (theme) {
-        document.documentElement.dataset.theme = theme;
-    }
-}
-
-if (host) {
-    document.documentElement.classList.add("embedded");
-    followTheme();
-}
-</script>
 </head>
 <body>
 
-<div class="wrap">
-    <header>
-        <h1>minibrain topology</h1>
-        <p class="lede">Which process runs on which machine, and where the GPUs are, on one machine or distributed over several. Pick a shape, then click a box to see what it does and what happens if it stops.</p>
-    </header>
-
+<div class="app" id="app">
     <div class="toolbar" id="toolbar">
-        <div class="group" id="shape-group">
-            <span class="group-label" id="shape-label">Shape</span>
-            <div class="segments" role="group" aria-labelledby="shape-label" id="shape-buttons"></div>
+        <div class="brand">
+            <h1 class="title">
+                <img class="logo logo-light" src="../assets/logo-light.svg" alt="minibrain" width="117" height="20">
+                <img class="logo logo-dark" src="../assets/logo-dark.svg" alt="minibrain" width="117" height="20">
+                <span class="title-label">Architecture</span>
+            </h1>
+            <a class="back" id="back" href="../reference/architecture">Back to docs</a>
         </div>
-        <div class="group" id="outage" aria-live="polite"></div>
-        <div class="group end" id="all-group">
-            <a class="action" id="all" href="#view=all"></a>
+        <div class="group switch" id="shape-group">
+            <div class="segments" role="radiogroup" aria-label="Diagram" id="shape-buttons"></div>
         </div>
+        <div class="group status" id="outage" aria-live="polite"></div>
     </div>
 
-    <div class="stage" id="stage">
-        <div class="canvas" id="canvas"></div>
+    <main class="stage" id="stage">
+        <div class="view">
+            <div class="viewport" id="viewport" tabindex="0" aria-label="Diagram. Drag or use the arrow keys to move it; scroll, pinch, plus or minus to zoom; 1 shows it at 100%, the default; 0 fits it to the screen.">
+                <div class="scene" id="scene">
+                    <div class="canvas" id="canvas"></div>
+                </div>
+            </div>
+            <div class="zoom" role="group" aria-label="Zoom">
+                <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in"></button>
+                <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out"></button>
+                <button type="button" id="zoom-actual" aria-label="Actual size, 100%" title="Actual size, 100% (1)"></button>
+                <button type="button" id="zoom-fit" aria-label="Fit to screen" title="Fit to screen"></button>
+            </div>
+            <div class="key" id="key" aria-label="Key">
+                <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2"/><path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2"/><path d="M7 8l0 .01"/><path d="M7 16l0 .01"/></svg>machine</span>
+                <span><i class="swatch" style="border-color: var(--serving); background: var(--serving-fill)"></i>inference</span>
+                <span><i class="swatch" style="border-color: var(--control); background: var(--control-fill)"></i>control</span>
+                <span><i class="swatch" style="border-color: var(--batch); background: var(--batch-fill)"></i>jobs</span>
+                <span><i class="swatch" style="border-color: var(--ink); background: var(--surface)"></i>supervisor</span>
+                <span><i class="swatch" style="border-color: var(--client); background: var(--client-fill)"></i>yours, not minibrain</span>
+                <span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="18" y2="5" stroke="var(--control)" stroke-width="1.8"/><path d="M17 1 L25 5 L17 9 Z" fill="var(--control)"/></svg>connects to</span>
+                <span><svg width="26" height="16" aria-hidden="true"><rect x="1" y="1" width="24" height="14" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2"/><rect x="8" y="5" width="11" height="7" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.2"/></svg>a box inside a box: its child process</span>
+                <span><svg width="26" height="18" aria-hidden="true"><rect x="7" y="6" width="18" height="11" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2"/><rect x="4" y="3.5" width="18" height="11" rx="3" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.2"/><rect x="1" y="1" width="18" height="11" rx="3" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.2"/></svg>one or more</span>
+            </div>
+        </div>
         <aside class="panel" id="panel" aria-live="polite"></aside>
-    </div>
-
-    <div class="key" id="key" aria-label="Key">
-        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2"/><path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2"/><path d="M7 8l0 .01"/><path d="M7 16l0 .01"/></svg>machine</span>
-        <span><i class="swatch" style="border-color: var(--serving); background: var(--serving-fill)"></i>inference</span>
-        <span><i class="swatch" style="border-color: var(--control); background: var(--control-fill)"></i>control</span>
-        <span><i class="swatch" style="border-color: var(--batch); background: var(--batch-fill)"></i>jobs</span>
-        <span><i class="swatch" style="border-color: var(--ink); background: var(--surface)"></i>supervisor</span>
-        <span><i class="swatch" style="border-color: var(--client); background: var(--client-fill)"></i>yours, not minibrain</span>
-        <span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="18" y2="5" stroke="var(--control)" stroke-width="1.8"/><path d="M17 1 L25 5 L17 9 Z" fill="var(--control)"/></svg>connects to</span>
-        <span><svg width="26" height="16" aria-hidden="true"><rect x="1" y="1" width="24" height="14" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2"/><rect x="8" y="5" width="11" height="7" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.2"/></svg>a box inside a box: its child process</span>
-        <span><svg width="26" height="18" aria-hidden="true"><rect x="7" y="6" width="18" height="11" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2"/><rect x="4" y="3.5" width="18" height="11" rx="3" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.2"/><rect x="1" y="1" width="18" height="11" rx="3" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.2"/></svg>one or more</span>
-    </div>
+    </main>
 
     <section class="gallery" id="gallery" hidden></section>
-
 </div>
 
 <script>
@@ -608,16 +766,16 @@ const ICONS = {
     "link": '<path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/>',
     "arrow-left": '<path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/>',
     "arrow-back-up": '<path d="M9 14l-4 -4l4 -4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/>',
+    "plus": '<path d="M12 5l0 14"/><path d="M5 12l14 0"/>',
+    "minus": '<path d="M5 12l14 0"/>',
+    "zoom-reset": '<path d="M21 21l-6 -6"/><path d="M3.268 12.043a7.017 7.017 0 0 0 6.634 4.957a7.012 7.012 0 0 0 7.043 -6.131a7 7 0 0 0 -5.314 -7.672a7.021 7.021 0 0 0 -8.241 4.403"/><path d="M3 4v4h4"/>',
+    "maximize": '<path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/>',
 };
 
 const SHAPES = [
     { id: "one", label: "One machine", icon: "server" },
     { id: "distributed", label: "Distributed", icon: "topology-star-3" },
 ];
-
-const wantedShape = new URLSearchParams(location.search).get("shape") ?? host?.dataset.shape;
-const pinned = SHAPES.some((item) => item.id === wantedShape) ? wantedShape : null;
-document.documentElement.classList.toggle("pinned", Boolean(pinned));
 
 const W = 150;
 const H = 52;
@@ -724,80 +882,98 @@ const EDGE_INFO = {
 const YOURS = "Yours: HAProxy, Envoy or a cloud load balancer.";
 
 const ROLES = {
-    apps: { name: "Apps", does: "Your software calling /v1 with an API key.", runs: "Yours." },
-    browsers: { name: "Browsers", does: "People using the UI.", runs: "Yours." },
-    lb: { name: "Load balancer", does: "Sends /v1 calls to the gateways and everything else to the coordinators, by path, and skips any that are down. One is enough.", runs: YOURS },
+    apps: { name: "Apps", does: "Your software. Calls /v1 over HTTP with an API key.", runs: "Yours." },
+    browsers: { name: "Browsers", does: "People using the UI, which calls /api over HTTP.", runs: "Yours." },
+    lb: { name: "Load balancer", does: "Ends TLS on :443. Routes /v1 to the gateways (:8100) and everything else to the coordinators (:8000), skipping any that are down.", runs: YOURS },
     supervisor: {
         name: "supervisor",
-        does: "A small process that starts the coordinator, the gateway and the worker side by side, and restarts any of them that stops. Because they are siblings, models keep answering while the coordinator restarts.",
+        does: "The minibrain serve process. Starts the coordinator, then the gateway and the worker, and restarts any that exits, after 1 s, backing off to 30 s.",
         runs: { text: "You type:", command: "minibrain serve" },
-        stops: "Everything on the machine stops. Start minibrain serve again: queued jobs resume and running jobs are retried.",
+        stops: "Everything on the machine stops: /v1, the UI and /api. Start minibrain serve again; queued jobs resume and running jobs are retried.",
     },
     coordinator: {
         name: "coordinator",
-        does: "Holds the state, serves the UI and /api, decides which machines and GPUs run each engine and job, and runs the jobs that need the internet, your credentials or the model store.",
+        does: {
+            one: "Owns the SQLite database and the file folder. Serves the UI and /api on 127.0.0.1, on a port picked at start, places engines and jobs, and runs downloads, imports and SQL jobs.",
+            distributed: "Owns Postgres and the bucket. Serves the UI and /api on :8000, places engines and jobs on machines, and runs downloads, imports and SQL jobs.",
+        },
         runs: {
             one: { text: "Started by the supervisor, which restarts it if it stops:", command: "minibrain serve" },
             distributed: { text: "On a machine without GPUs, you type:", command: "minibrain coordinator" },
         },
         stops: {
-            one: "The UI and new jobs wait while the supervisor restarts it. Models keep answering through the gateway, and running jobs carry on.",
-            distributed: "The UI and new jobs wait. Models keep answering through the gateways, and running jobs carry on. With two coordinators, the other takes over.",
+            one: "The UI, /api and new jobs wait a few seconds while the supervisor restarts it. /v1 keeps answering from the gateway's last configuration, and jobs on the worker carry on.",
+            distributed: "The UI, /api and new jobs wait. /v1 keeps answering from each gateway's last configuration, and running jobs carry on; with two or more coordinators on Postgres, another takes over.",
         },
     },
     gateway: {
         name: "gateway",
-        does: "Checks the API key and sends each /v1 call to an engine of that model, on any machine, preferring one that already has the fine-tuned model loaded and skipping engines that fail or answer slowly.",
-        runs: { one: { text: "Started by the supervisor beside the coordinator. It is the front door: it answers /v1 and passes the UI and /api to the coordinator.", command: "minibrain serve" }, distributed: { text: "You type:", command: "minibrain gateway" } },
-        stops: { one: "Requests and the UI stop until the supervisor restarts it, in a second or two.", distributed: "The other gateways take the calls." },
+        does: {
+            one: "Listens on :8000. Answers /v1: checks the API key and proxies each call to an engine over HTTP. Forwards the UI and /api to the coordinator.",
+            distributed: "Listens on :8100. Answers /v1: checks the API key and proxies each call to an engine over HTTPS, skipping engines that fail. No database: its configuration comes from the coordinator.",
+        },
+        runs: { one: { text: "Started by the supervisor beside the coordinator:", command: "minibrain serve" }, distributed: { text: "You type:", command: "minibrain gateway" } },
+        stops: {
+            one: "/v1, the UI and /api all stop: the gateway is the machine's one address. The supervisor restarts it in a second or two.",
+            distributed: "Its calls go to the other gateways behind the load balancer. The UI and /api are unaffected: they go to the coordinators.",
+        },
     },
     worker: {
         name: "worker",
-        does: "Starts and stops the engines and the GPU jobs on its machine, on the GPUs the coordinator assigns, fetches their files and gets their certificates. They talk only to it, over a Unix socket on the same machine. It never handles a request: those go from the gateway straight to an engine. Needs no internet and holds none of your credentials.",
+        does: {
+            one: "Joins the pool local. Starts engines and GPU jobs on the GPUs the coordinator assigns; checks in every 10 s; engines reach it over a Unix socket.",
+            distributed: "One per GPU machine. Starts engines and GPU jobs on the GPUs the coordinator assigns; checks in every 10 s; engines reach it over a Unix socket. Nothing connects to it.",
+        },
         runs: {
             one: { text: "Started by the supervisor, for this machine's GPUs:", command: "minibrain serve" },
             distributed: { text: "Once per GPU machine, naming its pool:", command: "minibrain worker --pool a" },
         },
         stops: {
-            one: "Its engines and jobs stop until it is back.",
-            distributed: "Its engines and jobs stop. Jobs run again on another machine in the pool, and models with a copy elsewhere keep answering.",
+            one: "Its engines and GPU jobs stop, so its models stop answering until the supervisor restarts it. The UI, /api and downloads keep working.",
+            distributed: "Its engines and jobs stop. Its jobs run again on another machine in the pool, and models with a copy on another machine keep answering.",
         },
     },
     ownJob: {
         name: "job",
-        does: "One job that needs the internet, your credentials or the model store: a download, an import, a file check, SQL on your databases or calls to a reference model.",
+        does: "Child process of the coordinator for one download, import, file check, SQL query or reference-model call. Exits when done.",
         runs: "The coordinator starts one per job, on its own machine. It exits when the job ends.",
-        stops: "The job is retried. Models keep answering and training carries on.",
+        stops: "The job is retried. /v1 and training are unaffected.",
     },
     engine: {
         name: "engine",
-        does: "Serves one base model, and every fine-tuned model built on it as an adapter. It holds whole GPUs: a large model is split over several GPUs of its machine, and small models share a GPU only if you turn that on. It answers gateways and talks only to its worker.",
+        does: "One process per base model (SGLang, vLLM, MLX, transformers or llama.cpp), serving it and its LoRA adapters on a port from 8300 to 8399. Answers gateways only.",
         runs: "The worker starts one per base model, on the GPUs the coordinator assigns. A busy model gets more copies, on the same machine or others, each on its own GPUs.",
         stops: {
-            one: "The models it serves are down until it is back.",
-            distributed: "Another copy of the model answers. With none, the models it serves are down until it is back.",
+            one: "The models it serves stop answering until its worker starts it again, in 1 to 30 seconds. Other engines keep answering.",
+            distributed: "Gateways send its calls to another copy of the model. With no copy, its models stop answering until its worker starts it again.",
         },
     },
     job: {
         name: "job",
-        does: "One training or scoring run. A large run is split over several GPUs of its machine. It talks only to its worker, which fetches its files and sends back its results.",
+        does: "Child process of the worker for one training or scoring run, on whole GPUs. Reads the files the worker fetched; the worker uploads its results.",
         runs: "The worker starts one per run, on the GPUs the coordinator assigns. It exits when the run ends.",
-        stops: "The run is retried, from its last checkpoint if it has one.",
+        stops: "The run is retried, from its last checkpoint if it has one. Serving is unaffected.",
     },
     db: {
         name: "database",
-        does: "Holds models, jobs, keys, policies and the audit log.",
+        does: {
+            one: "A SQLite file in the data folder: models, jobs, keys, policies, the audit log. Only the coordinator opens it.",
+            distributed: "Postgres on :5432: models, jobs, keys, policies, the audit log. Only the coordinators connect to it.",
+        },
         runs: { one: "A SQLite file.", distributed: "Postgres." },
         stops: {
-            one: "The UI and new jobs stop. Models keep answering from the last settings the gateway read.",
-            distributed: "The UI and new jobs wait until Postgres fails over. Models keep answering, and running jobs carry on.",
+            one: "The UI, /api and new jobs stop. /v1 keeps answering from the gateway's last configuration.",
+            distributed: "The UI, /api and new jobs wait until Postgres fails over. /v1 keeps answering, and running jobs carry on.",
         },
     },
     store: {
-        name: "files",
-        does: "Holds uploads, datasets, adapters, logs and model files.",
+        name: "file storage",
+        does: {
+            one: "A folder in the data folder: uploads, datasets, adapters, logs and model files, each stored once under its SHA-256.",
+            distributed: "An S3-compatible bucket on :443: uploads, datasets, adapters, logs and model files. Workers and engines read it on links the coordinator signs.",
+        },
         runs: { one: "A folder.", distributed: "An S3 bucket." },
-        stops: "New jobs and models not yet loaded wait.",
+        stops: "New jobs, and models not loaded yet, wait. Loaded models keep answering.",
     },
 };
 
@@ -1035,12 +1211,12 @@ function render(shape, stopped, colors, interactive, withKey = false) {
             for (const [index, line] of lines.entries()) {
                 const points = line.map(([x, y]) => `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`).join(" ");
                 const marker = arrow && index === lines.length - 1 ? ` marker-end="url(#arrow-${cut ? "down" : edge.kind})"` : "";
-                parts.push(`<polyline class="fade"${tag} points="${points}" fill="none" stroke="${color}" stroke-width="${style.width}" stroke-dasharray="${cut ? "3 5" : style.dash}" stroke-linejoin="round"${marker} opacity="${cut ? 0.7 : 1}"/>`);
+                parts.push(`<polyline${tag} points="${points}" fill="none" stroke="${color}" stroke-width="${style.width}" stroke-dasharray="${cut ? "3 5" : style.dash}" stroke-linejoin="round"${marker} opacity="${cut ? 0.7 : 1}"/>`);
             }
             if (edge.label) {
                 const [lx, ly] = edge.at;
-                const hint = interactive && EDGE_INFO[edge.kind] ? ` edge-label" data-kind="${edge.kind}` : "";
-                parts.push(`<text class="fade${hint}"${tag} x="${lx}" y="${ly}" font-size="12.5" font-family="${escapeText(colors.mono)}" text-anchor="${edge.anchor || "middle"}" fill="${cut ? colors.down : colors.muted}">${escapeText(edge.label)}</text>`);
+                const hint = interactive && EDGE_INFO[edge.kind] ? ` class="edge-label" data-kind="${edge.kind}"` : "";
+                parts.push(`<text${hint}${tag} x="${lx}" y="${ly}" font-size="12.5" font-family="${escapeText(colors.mono)}" text-anchor="${edge.anchor || "middle"}" fill="${cut ? colors.down : colors.muted}">${escapeText(edge.label)}</text>`);
             }
         }
     };
@@ -1061,7 +1237,7 @@ function render(shape, stopped, colors, interactive, withKey = false) {
         const fillColor = isDown ? colors.downFill : fill;
         const label = node.title;
         const subText = isDown ? "down" : isPartial ? "one copy down" : node.sub;
-        const attrs = interactive ? ` class="node fade" tabindex="0" role="button" data-id="${node.id}" aria-label="${escapeText(node.title)}: ${escapeText(node.sub)}"` : "";
+        const attrs = interactive ? ` class="node" tabindex="0" role="button" data-id="${node.id}" aria-label="${escapeText(node.title)}: ${escapeText(node.sub)}"` : "";
         parts.push(`<g${attrs}>`);
         if (node.store) {
             const rim = 7;
@@ -1150,38 +1326,68 @@ function rolePanel(shapeName, id) {
     const role = ROLES[NODES[state.shape].find((node) => node.id === id).role];
     const isDown = state.down === id;
     const stops = forShape(role.stops);
-    const back = state.selected === id && !pinned ? `<button type="button" class="link" id="overview">${iconHtml("arrow-left")}Back to overview</button>` : "";
-    return `<span class="kicker">${escapeText(shapeName)}${isDown ? " · stopped" : ""}</span>
+    const back = state.selected === id && !state.down ? `<button type="button" class="link" id="overview">${iconHtml("arrow-left")}Back to overview</button>` : "";
+    const name = `${role.name[0].toUpperCase()}${role.name.slice(1)}`;
+    const note = isDown ? `<div class="stopped-note"><strong>${escapeText(name)} stopped</strong><span>${escapeText(stops)}</span></div>` : "";
+    return `${note}<span class="kicker">${escapeText(shapeName)}${isDown ? " · stopped" : ""}</span>
         <h2>${escapeText(role.name)}</h2>
-        <dl class="facts">${fact("What it does", role.does)}${fact("How it runs", forShape(role.runs))}${fact("If it stops", stops)}</dl>
+        <dl class="facts">${fact("What it does", forShape(role.does))}${fact("How it runs", forShape(role.runs))}${isDown ? "" : fact("If it stops", stops)}</dl>
         ${back}`;
 }
 
 function panelHtml() {
     const shapeName = SHAPES.find((shape) => shape.id === state.shape).label;
-    const id = state.selected ?? state.hover;
+    const id = state.down ?? state.selected ?? state.hover;
     if (id) {
         return rolePanel(shapeName, id);
-    }
-    if (pinned) {
-        return "";
     }
     return `<span class="kicker">${escapeText(shapeName)}</span>
         <h2>How it fits together</h2>
         <p>${escapeText(SUMMARIES[state.shape])}</p>
         <h3>What each command starts</h3>
         <pre class="tree">${escapeText(TREES[state.shape].join("\n"))}</pre>
-        <p class="kicker">Point at a box to see it here, or at a line\'s label to see what it carries.</p>`;
+        <p class="kicker">Point at a box to see it here, or at a line\'s label to see what it carries. Drag to move the diagram; scroll or pinch to zoom.</p>`;
 }
 
-function segmentButtons(container, items, current, onPick, isDisabled) {
+const VIEWS = [...SHAPES, { id: "all", label: "All diagrams", icon: "layout-list" }];
+
+function segmentButtons(container, items, current, onPick) {
     container.innerHTML = items.map((item) => {
-        const disabled = isDisabled ? isDisabled(item) : false;
-        return `<button type="button" id="pick-${item.id}" data-id="${item.id}" aria-pressed="${item.id === current}" ${disabled ? "disabled" : ""}>${iconHtml(item.icon)}${escapeText(item.label)}</button>`;
+        const checked = item.id === current;
+        return `<button type="button" role="radio" id="pick-${item.id}" data-id="${item.id}" aria-checked="${checked}" tabindex="${checked ? 0 : -1}">${iconHtml(item.icon)}${escapeText(item.label)}</button>`;
     }).join("");
-    container.querySelectorAll("button").forEach((button) => {
+    const buttons = [...container.querySelectorAll("button")];
+    const moves = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    buttons.forEach((button, index) => {
         button.addEventListener("click", () => onPick(button.dataset.id));
+        button.addEventListener("keydown", (event) => {
+            const step = moves[event.key];
+            const target = step ? (index + step + buttons.length) % buttons.length : event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : null;
+            if (target === null) {
+                return;
+            }
+            event.preventDefault();
+            const id = buttons[target].dataset.id;
+            onPick(id);
+            container.querySelector(`[data-id="${id}"]`).focus();
+        });
     });
+}
+
+function pickView(id) {
+    if (id === "all") {
+        if (state.view !== "all") {
+            Object.assign(state, { view: "all", anchor: null });
+            history.replaceState(null, "", `${location.pathname}${location.search}#view=all`);
+            draw();
+        }
+        return;
+    }
+    if (state.view === "all" || id !== state.shape) {
+        Object.assign(state, { view: "explore", shape: id, selected: null, hover: null, down: null });
+        history.replaceState(null, "", `${location.pathname}${location.search}`);
+        draw();
+    }
 }
 
 const PICTURE_FONT = "Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif";
@@ -1225,6 +1431,17 @@ function drillHtml(shape, id, colors) {
     </article>`;
 }
 
+function contentsHtml() {
+    const columns = SHAPES.map((shape) => {
+        const drills = DRILLS[shape.id].map((id) => {
+            const role = NODES[shape.id].find((node) => node.id === id).role;
+            return `<li><a href="#view=all&amp;shape=${shape.id}&amp;stopped=${id}">${escapeText(DRILL_TITLES[role])}</a></li>`;
+        }).join("");
+        return `<div><a class="contents-shape" href="#view=all&amp;shape=${shape.id}">${escapeText(shape.label)}</a><ul>${drills}</ul></div>`;
+    }).join("");
+    return `<nav class="contents" aria-label="Diagrams on this page"><h2>On this page</h2><div class="contents-columns">${columns}</div></nav>`;
+}
+
 function galleryHtml() {
     const colors = { ...palette(), body: PICTURE_FONT, mono: PICTURE_FONT };
     const pictures = SHAPES.map((shape) => {
@@ -1238,14 +1455,16 @@ function galleryHtml() {
         </article>
         ${DRILLS[shape.id].map((id) => drillHtml(shape, id, colors)).join("")}`;
     });
-    return `<a class="link" href="#">${iconHtml("arrow-left")}Back to the interactive diagram</a>${pictures.join("")}`;
+    return `${contentsHtml()}${pictures.join("")}`;
 }
 
 function showView() {
     const all = state.view === "all";
-    for (const id of ["toolbar", "stage", "key"]) {
+    segmentButtons(document.getElementById("shape-buttons"), VIEWS, all ? "all" : state.shape, pickView);
+    for (const id of ["outage", "stage"]) {
         document.getElementById(id).hidden = all;
     }
+    document.getElementById("app").classList.toggle("all", all);
     const gallery = document.getElementById("gallery");
     gallery.hidden = !all;
     gallery.innerHTML = all ? galleryHtml() : "";
@@ -1258,8 +1477,8 @@ function showView() {
 function readAddress() {
     const params = new URLSearchParams(location.hash.slice(1));
     const named = SHAPES.some((item) => item.id === params.get("shape"));
-    const shape = pinned ?? (named ? params.get("shape") : "one");
-    state.view = !pinned && params.get("view") === "all" ? "all" : "explore";
+    const shape = named ? params.get("shape") : "one";
+    state.view = params.get("view") === "all" ? "all" : "explore";
     state.anchor = named ? shape : null;
     const find = (id) => NODES[shape].find((node) => node.id === id);
     const stopped = find(params.get("stopped"));
@@ -1287,11 +1506,138 @@ function draw() {
     if (state.view === "all") {
         return;
     }
-    segmentButtons(document.getElementById("shape-buttons"), SHAPES, state.shape, (id) => {
-        Object.assign(state, { shape: id, selected: null, hover: null, down: null });
-        draw();
-    });
     redrawCanvas();
+    if (view.shape !== state.shape) {
+        actualSize();
+    } else if (view.mode) {
+        MODES[view.mode]();
+    }
+}
+
+const ZOOM_MIN = 0.25;
+const ZOOM_MAX = 4;
+const ZOOM_STEP = 1.25;
+const PAN_STEP = 60;
+const FIT_MARGIN = 24;
+const view = { scale: 1, x: 0, y: 0, mode: "actual", shape: null };
+
+function applyView() {
+    document.getElementById("scene").style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+}
+
+function fit() {
+    const box = document.getElementById("viewport").getBoundingClientRect();
+    const [width, height] = SIZES[state.shape];
+    const room = Math.min((box.width - 2 * FIT_MARGIN) / width, (box.height - 2 * FIT_MARGIN) / height);
+    const scale = Math.min(Math.max(room, ZOOM_MIN), ZOOM_MAX);
+    Object.assign(view, { scale, x: (box.width - width * scale) / 2, y: (box.height - height * scale) / 2, mode: "fit", shape: state.shape });
+    applyView();
+}
+
+function zoomAt(factor, x, y) {
+    const scale = Math.min(Math.max(view.scale * factor, ZOOM_MIN), ZOOM_MAX);
+    const ratio = scale / view.scale;
+    Object.assign(view, { scale, x: x - (x - view.x) * ratio, y: y - (y - view.y) * ratio, mode: null });
+    applyView();
+}
+
+function actualSize() {
+    const box = document.getElementById("viewport").getBoundingClientRect();
+    const [width, height] = SIZES[state.shape];
+    const top = height + 2 * FIT_MARGIN <= box.height ? (box.height - height) / 2 : FIT_MARGIN;
+    Object.assign(view, { scale: 1, x: (box.width - width) / 2, y: top, mode: "actual", shape: state.shape });
+    applyView();
+}
+
+const MODES = { actual: actualSize, fit };
+
+function zoomCentre(factor) {
+    const box = document.getElementById("viewport").getBoundingClientRect();
+    zoomAt(factor, box.width / 2, box.height / 2);
+}
+
+function panBy(dx, dy) {
+    Object.assign(view, { x: view.x + dx, y: view.y + dy, mode: null });
+    applyView();
+}
+
+function enableZoomAndPan() {
+    const viewport = document.getElementById("viewport");
+    let drag = null;
+    let swallowClick = false;
+    viewport.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        const box = viewport.getBoundingClientRect();
+        const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+        zoomAt(Math.exp(-delta * (event.ctrlKey ? 0.01 : 0.002)), event.clientX - box.left, event.clientY - box.top);
+    }, { passive: false });
+    viewport.addEventListener("pointerdown", (event) => {
+        swallowClick = false;
+        if (event.button === 0) {
+            drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+        }
+    });
+    viewport.addEventListener("pointermove", (event) => {
+        if (!drag || event.pointerId !== drag.id) {
+            return;
+        }
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 4) {
+            return;
+        }
+        if (!drag.moved) {
+            drag.moved = true;
+            viewport.setPointerCapture(event.pointerId);
+            viewport.classList.add("panning");
+        }
+        Object.assign(drag, { x: event.clientX, y: event.clientY });
+        panBy(dx, dy);
+    });
+    const endDrag = (event) => {
+        if (drag && event.pointerId === drag.id) {
+            swallowClick = drag.moved;
+            viewport.classList.remove("panning");
+            drag = null;
+        }
+    };
+    viewport.addEventListener("pointerup", endDrag);
+    viewport.addEventListener("pointercancel", endDrag);
+    viewport.addEventListener("click", (event) => {
+        if (swallowClick) {
+            event.stopPropagation();
+            swallowClick = false;
+        }
+    }, true);
+    const keys = {
+        "+": () => zoomCentre(ZOOM_STEP),
+        "=": () => zoomCentre(ZOOM_STEP),
+        "-": () => zoomCentre(1 / ZOOM_STEP),
+        "0": fit,
+        "1": actualSize,
+        ArrowLeft: () => panBy(PAN_STEP, 0),
+        ArrowRight: () => panBy(-PAN_STEP, 0),
+        ArrowUp: () => panBy(0, PAN_STEP),
+        ArrowDown: () => panBy(0, -PAN_STEP),
+    };
+    viewport.addEventListener("keydown", (event) => {
+        const act = keys[event.key];
+        if (act && !event.metaKey && !event.ctrlKey && !event.altKey) {
+            event.preventDefault();
+            act();
+        }
+    });
+    const buttons = { "zoom-in": ["plus", () => zoomCentre(ZOOM_STEP)], "zoom-out": ["minus", () => zoomCentre(1 / ZOOM_STEP)], "zoom-actual": ["zoom-reset", actualSize], "zoom-fit": ["maximize", fit] };
+    for (const [id, [icon, act]] of Object.entries(buttons)) {
+        const button = document.getElementById(id);
+        button.innerHTML = iconHtml(icon);
+        button.addEventListener("click", act);
+    }
+    new ResizeObserver(() => {
+        if (view.mode && state.view !== "all") {
+            MODES[view.mode]();
+        }
+    }).observe(viewport);
 }
 
 function select(id) {
@@ -1301,14 +1647,13 @@ function select(id) {
 
 function toggleStopped(id) {
     state.down = state.down === id ? null : id;
-    state.selected = pinned ? state.selected : id;
+    state.selected = id;
     redrawCanvas();
 }
 
 function outageHtml() {
     if (!state.down) {
-        const hint = pinned ? "Point at a box to see what it does, or press its power button to stop it." : "Point at a box and press its power button to stop it.";
-        return `<span class="hint">${iconHtml("power")}${hint}</span>`;
+        return `<span class="hint">${iconHtml("power")}Point at a box and press its power button to stop it.</span>`;
     }
     const node = NODES[state.shape].find((item) => item.id === state.down);
     return `<span class="stopped">${escapeText(node.title)} is stopped</span>
@@ -1316,40 +1661,21 @@ function outageHtml() {
 }
 
 function showEdgeCard(event, kind) {
-    const canvas = document.getElementById("canvas");
-    canvas.querySelector(".hovercard")?.remove();
+    const viewport = document.getElementById("viewport");
+    viewport.querySelector(".hovercard")?.remove();
     const info = EDGE_INFO[kind];
     const card = document.createElement("div");
     card.className = "hovercard";
     card.innerHTML = `<strong>${escapeText(info.name)}</strong><span>${escapeText(info.text)}</span>`;
-    canvas.append(card);
-    const frame = canvas.getBoundingClientRect();
-    const x = event.clientX - frame.left + canvas.scrollLeft;
+    viewport.append(card);
+    const frame = viewport.getBoundingClientRect();
+    const x = event.clientX - frame.left;
     const y = event.clientY - frame.top;
-    const left = Math.min(Math.max(8, x - card.offsetWidth / 2), canvas.scrollWidth - card.offsetWidth - 8);
+    const left = Math.min(Math.max(8, x - card.offsetWidth / 2), frame.width - card.offsetWidth - 8);
     const below = y + 16;
     const above = y - card.offsetHeight - 16;
     card.style.left = `${left}px`;
-    card.style.top = `${below + card.offsetHeight <= canvas.clientHeight || above < 0 ? below : above}px`;
-}
-
-function placeCard(id) {
-    const card = document.getElementById("panel");
-    card.hidden = !id;
-    if (!id) {
-        return;
-    }
-    const gap = 12;
-    const stage = document.getElementById("stage").getBoundingClientRect();
-    const box = document.querySelector(`#canvas .node[data-id="${id}"]`).getBoundingClientRect();
-    const width = card.offsetWidth;
-    const right = box.right - stage.left + gap;
-    const left = box.left - stage.left - gap - width;
-    const across = box.left + box.width / 2 - stage.left < stage.width / 2 ? stage.width - width : 0;
-    const x = right + width <= stage.width ? right : left >= 0 ? left : across;
-    const y = Math.min(box.top - stage.top, stage.height - card.offsetHeight);
-    card.style.left = `${x}px`;
-    card.style.top = `${Math.max(0, y)}px`;
+    card.style.top = `${below + card.offsetHeight <= frame.height || above < 0 ? below : above}px`;
 }
 
 function applyFocus() {
@@ -1370,9 +1696,6 @@ function applyFocus() {
         element.toggleAttribute("hidden", element.dataset.id !== armed && element.dataset.id !== state.down);
     });
     document.getElementById("panel").innerHTML = panelHtml();
-    if (pinned) {
-        placeCard(state.selected ?? state.hover);
-    }
     document.getElementById("overview")?.addEventListener("click", () => {
         Object.assign(state, { selected: null, hover: null });
         redrawCanvas();
@@ -1380,6 +1703,7 @@ function applyFocus() {
 }
 
 function redrawCanvas() {
+    document.querySelector("#viewport .hovercard")?.remove();
     const colors = palette();
     const active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
     document.getElementById("canvas").innerHTML = render(state.shape, stoppedBy(state.shape, state.down), colors, true);
@@ -1391,14 +1715,8 @@ function redrawCanvas() {
         redrawCanvas();
     });
     document.querySelectorAll(".edge-label").forEach((element) => {
-        element.addEventListener("mouseenter", (event) => {
-            if (pinned && state.hover) {
-                state.hover = null;
-                applyFocus();
-            }
-            showEdgeCard(event, element.dataset.kind);
-        });
-        element.addEventListener("mouseleave", () => document.querySelector("#canvas .hovercard")?.remove());
+        element.addEventListener("mouseenter", (event) => showEdgeCard(event, element.dataset.kind));
+        element.addEventListener("mouseleave", () => document.querySelector("#viewport .hovercard")?.remove());
     });
     document.querySelectorAll(".power").forEach((element) => {
         const press = (event) => {
@@ -1442,7 +1760,7 @@ document.getElementById("canvas").addEventListener("mouseleave", () => {
     }
 });
 
-document.getElementById("canvas").addEventListener("click", (event) => {
+document.getElementById("viewport").addEventListener("click", (event) => {
     if (!event.target.closest(".node") && state.selected) {
         state.selected = null;
         redrawCanvas();
@@ -1455,15 +1773,9 @@ window.addEventListener("hashchange", () => {
     readAddress();
     draw();
 });
-document.getElementById("all").innerHTML = `${iconHtml("layout-list")}All diagrams`;
+document.getElementById("back").insertAdjacentHTML("afterbegin", iconHtml("arrow-left"));
 window.minibrainTopology = { render, SHAPES };
-if (host) {
-    new MutationObserver(followTheme).observe(parentRoot, { attributes: true, attributeFilter: ["data-theme"] });
-    const fit = () => {
-        host.style.height = `${Math.ceil(document.body.getBoundingClientRect().height)}px`;
-    };
-    new ResizeObserver(fit).observe(document.body);
-}
+enableZoomAndPan();
 readAddress();
 draw();
 </script>

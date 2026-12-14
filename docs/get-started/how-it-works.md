@@ -38,7 +38,7 @@ flowchart TB
 ```
 
 Arrows show what goes where. The gateway also sends each call's log back to the coordinator, and
-[Architecture](../reference/architecture.md#how-the-processes-talk) shows which side opens each connection.
+[Architecture](../reference/architecture.md#how-the-parts-talk) shows which side opens each connection.
 
 | Part | Does |
 |---|---|
