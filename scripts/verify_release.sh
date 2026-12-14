@@ -75,7 +75,7 @@ check_pypi() {
 
 main() {
   [[ $# -eq 1 ]] || usage
-  local version=$1 work
+  local version=$1
   local base="https://github.com/${REPO}/releases/tag/v${version}"
   flags=(
     --certificate-identity "https://github.com/${REPO}/.github/workflows/release.yml@refs/tags/v${version}"
