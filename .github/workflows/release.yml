@@ -283,7 +283,9 @@ jobs:
   image-tags:
     name: Image tags
     needs: [version, images, ci, gates-check]
-    if: needs.version.outputs.publish == 'true'
+    if: >-
+      !cancelled() && needs.version.outputs.publish == 'true' && needs.gates-check.result == 'success'
+      && needs.images.result == 'success' && needs.ci.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -391,7 +393,8 @@ jobs:
     if: >-
       !cancelled() && needs.gates-check.result == 'success'
       && needs.images.result == 'success' && needs.assets.result == 'success'
-      && contains(fromJSON('["success", "skipped"]'), needs.image-tags.result)
+      && (needs.image-tags.result == 'success'
+        || (needs.version.outputs.publish != 'true' && needs.image-tags.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -492,7 +495,9 @@ jobs:
   release:
     name: GitHub Release
     needs: [version, assets, image-tags, sign, gates-check]
-    if: needs.version.outputs.publish == 'true'
+    if: >-
+      !cancelled() && needs.version.outputs.publish == 'true' && needs.gates-check.result == 'success'
+      && needs.assets.result == 'success' && needs.image-tags.result == 'success' && needs.sign.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -521,7 +526,9 @@ jobs:
   pypi:
     name: PyPI
     needs: [version, release, gates-check]
-    if: needs.version.outputs.publish == 'true'
+    if: >-
+      !cancelled() && needs.version.outputs.publish == 'true' && needs.gates-check.result == 'success'
+      && needs.release.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
@@ -545,7 +552,8 @@ jobs:
   website:
     name: Website
     needs: [version, release]
-    if: needs.version.outputs.publish == 'true'
+    if: >-
+      !cancelled() && needs.version.outputs.publish == 'true' && needs.release.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
