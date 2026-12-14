@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signedInAdmin } from "./admin";
+import { demoBase, demoData, signedInAdmin } from "./admin";
 import { expectProblems, noPosts } from "./forms";
 
 test("an empty sign-in form shows the kit's errors, not the browser's", async ({
@@ -32,4 +32,34 @@ test("inviting with no email says to enter one", async ({ page }) => {
     await expectProblems(dialog, ["Enter their email"]);
     await expect(dialog.getByLabel("Email")).toBeFocused();
     expect(sent()).toBe(0);
+});
+
+test("the train page shows a long fit error whole, not cut at two lines", async ({ page }) => {
+    const headers = await signedInAdmin(page.request);
+    const base = await demoBase(page.request, headers);
+    await demoData(page.request, headers);
+    const made = await page.request.post("/api/models", {
+        headers,
+        data: {
+            base_model: base,
+            name: "Fit message",
+            preset: "classify",
+            dataset: "demo-travel-intents",
+        },
+    });
+    expect(made.ok(), await made.text()).toBeTruthy();
+    const slug: string = (await made.json()).slug;
+    const tail =
+        "Change the settings back to the defaults, or use a smaller base or a machine with more memory.";
+    const detail = `Qwen3 0.6B does not fit for training on aarch64, 4 cores in pool local: ${"the smallest plan needs more memory than this machine has, even after headroom. ".repeat(6)}${tail}`;
+    await page.route(`**/api/models/${slug}/training-plan**`, (route) =>
+        route.fulfill({ status: 409, json: { detail } }),
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/models/${slug}/train`);
+    const status = page.locator("p[aria-live=polite]", { hasText: tail }).first();
+    await expect(status).toBeVisible();
+    await expect(status).toHaveText(detail);
+    const clipped = await status.evaluate((node) => node.scrollHeight > node.clientHeight + 1);
+    expect(clipped).toBe(false);
 });
