@@ -472,6 +472,12 @@ def job_env(claim: dict[str, Any]) -> dict[str, str]:
     return dict(claim.get("env") or {}) | granted
 
 
+OUT_OF_MEMORY = (
+    "the system stopped it, most likely because this machine ran out of memory: free some up, use a smaller base "
+    "or a machine with more memory, then try again"
+)
+
+
 @dataclass(frozen=True)
 class Ended:
     exit_code: int
@@ -491,6 +497,8 @@ def failure_from(tail: list[str], exit_code: int) -> tuple[str, bool, str | None
             code = entry.get("code")
             message = str(entry.get("message") or "failed")
             return message, bool(entry.get("retryable", True)), str(code) if code else None
+    if exit_code == -signal.SIGKILL:
+        return OUT_OF_MEMORY, False, None
     return f"exited with code {exit_code}", exit_code != FINAL_EXIT, None
 
 
