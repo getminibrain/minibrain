@@ -245,6 +245,10 @@ jobs:
       - name: Setup link, demo data, model, train, deploy, API key, /v1 call, Home
         working-directory: web
         run: pnpm e2e
+      - name: Show the end-to-end install's base models and jobs
+        if: failure()
+        working-directory: web
+        run: sqlite3 -header .e2e/home/minibrain.db "SELECT id, status, error FROM base_models; SELECT id, kind, status, base_model_id, error FROM jobs WHERE status != 'succeeded'"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
