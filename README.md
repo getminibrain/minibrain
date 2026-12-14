@@ -1,10 +1,16 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-light.svg#gh-light-mode-only" alt="minibrain" width="300">
-<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-dark.svg#gh-dark-mode-only" alt="minibrain" width="300">
+<br>
+
+<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-light.svg#gh-light-mode-only" alt="minibrain" width="220">
+<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-dark.svg#gh-dark-mode-only" alt="minibrain" width="220">
+
+<br>
 
 **Own your intelligence.**<br>
 Train, evaluate and run your own AI models. Open source.
+
+<br>
 
 [![CI](https://img.shields.io/github/actions/workflow/status/getminibrain/minibrain/ci.yml?branch=main&label=CI)](https://github.com/getminibrain/minibrain/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/getminibrain/minibrain?label=release)](https://github.com/getminibrain/minibrain/releases)
@@ -16,28 +22,10 @@ Train, evaluate and run your own AI models. Open source.
 [Changelog](https://github.com/getminibrain/minibrain/blob/main/CHANGELOG.md) ·
 [Roadmap](https://github.com/getminibrain/minibrain/blob/main/ROADMAP.md)
 
+<br>
+
 <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/model-overview-light.webp#gh-light-mode-only" alt="A model's Overview in minibrain: v1 deployed, with its requests, latency, errors and cost, its task, target, base, data and API name, and its latest activity and versions" width="920">
 <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/model-overview-dark.webp#gh-dark-mode-only" alt="A model's Overview in minibrain: v1 deployed, with its requests, latency, errors and cost, its task, target, base, data and API name, and its latest activity and versions" width="920">
-
-<table>
-  <tr>
-    <td width="33%" valign="top" align="center">
-      <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/add-model-light.webp#gh-light-mode-only" alt="Add model: a base model, a dataset or none yet, the output and the instructions" width="290">
-      <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/add-model-dark.webp#gh-dark-mode-only" alt="Add model: a base model, a dataset or none yet, the output and the instructions" width="290">
-      <br><sub>Add a model</sub>
-    </td>
-    <td width="33%" valign="top" align="center">
-      <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/version-results-light.webp#gh-light-mode-only" alt="A trained version at 90.2% against its 59.8% baseline, meeting the 85% target, with its cost and latency" width="290">
-      <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/version-results-dark.webp#gh-dark-mode-only" alt="A trained version at 90.2% against its 59.8% baseline, meeting the 85% target, with its cost and latency" width="290">
-      <br><sub>Score every version</sub>
-    </td>
-    <td width="33%" valign="top" align="center">
-      <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/monitoring-light.webp#gh-light-mode-only" alt="Monitoring: requests, error rate, latency and tokens for each live model" width="290">
-      <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/monitoring-dark.webp#gh-dark-mode-only" alt="Monitoring: requests, error rate, latency and tokens for each live model" width="290">
-      <br><sub>Watch it serve</sub>
-    </td>
-  </tr>
-</table>
 
 </div>
 
