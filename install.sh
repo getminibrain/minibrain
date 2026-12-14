@@ -301,16 +301,19 @@ print_native_next_steps() {
     headline "minibrain $release installed in $(elapsed) · $(hardware)"
     command="minibrain serve"
     later=""
+    path_note=""
     if ! on_path "$bin_dir"; then
         command="$(shown_path "$bin_dir")/minibrain serve"
         if add_to_path; then
             later="(new terminals: minibrain serve)"
+            path_note="minibrain is on PATH in new terminals. In this one, run first: export PATH=\"$bin_dir:\$PATH\""
         else
             later="(to run it as minibrain: $uv tool update-shell)"
         fi
     fi
     if wants_start; then
         say ""
+        [ -n "$path_note" ] && say "$path_note"
         say "Starting minibrain. Its setup link opens in your browser; Ctrl-C stops it."
         say ""
         cleanup
@@ -323,6 +326,10 @@ print_native_next_steps() {
     say "  Then:     open the setup link it prints, and add the demo model"
     say "  Guide:    $quickstart"
     say "  Upgrade:  run this installer again"
+    if [ -n "$path_note" ]; then
+        say ""
+        say "$path_note"
+    fi
 }
 
 install_native() {
