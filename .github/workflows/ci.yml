@@ -253,7 +253,10 @@ jobs:
         if: failure()
         with:
           name: e2e-results
-          path: web/test-results
+          path: |
+            web/test-results
+            web/.e2e/home/minibrain.db
+            web/.e2e/home/**/*.log
           if-no-files-found: ignore
 
   licences:
