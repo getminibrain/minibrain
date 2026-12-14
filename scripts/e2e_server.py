@@ -20,6 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.app import create_app
+from minibrain.auth import throttle
 from minibrain.auth.first_run import setup_link
 from minibrain.cli import first_start
 from minibrain.gateway.front_door import FRONT_DOOR_KEY_ENV
@@ -259,10 +260,14 @@ def start_worker(base: str, home: Path, token: str, node: NodeReport, stop: thre
     threading.Thread(target=worker.run_forever, args=(stop,), daemon=True).start()
 
 
+SUITE_SIGN_INS = 1000
+
+
 def main() -> None:
     args = arguments()
     base = f"http://127.0.0.1:{args.port}"
     node = this_machine(args.machine)
+    throttle.ADDRESS_LIMIT = SUITE_SIGN_INS
     fake_embeddings()
     home = fresh_install(args.state, base, args.web_dist)
     settings = load_settings()
