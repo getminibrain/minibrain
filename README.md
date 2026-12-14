@@ -1,17 +1,16 @@
 <div align="center">
 
 <br>
+<br>
 
 <p>
-<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-light.svg#gh-light-mode-only" alt="minibrain" width="220">
-<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-dark.svg#gh-dark-mode-only" alt="minibrain" width="220">
+<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-light.svg#gh-light-mode-only" alt="minibrain" width="200">
+<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-dark.svg#gh-dark-mode-only" alt="minibrain" width="200">
 </p>
 
-<br>
-<br>
+<h3>Own your intelligence.</h3>
 
-**Own your intelligence.**<br>
-Train, evaluate and run your own AI models. Open source.
+<p>Train, evaluate and run your own AI models. Open source.</p>
 
 <br>
 
