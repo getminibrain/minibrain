@@ -3,8 +3,8 @@
 <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-light.svg#gh-light-mode-only" alt="minibrain" width="300">
 <img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/logo-dark.svg#gh-dark-mode-only" alt="minibrain" width="300">
 
-**Train, evaluate and serve models of any size on your own data.**<br>
-On your own hardware or cloud, under your control.
+**Own your intelligence.**<br>
+Train, evaluate and run your own AI models. Open source.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/getminibrain/minibrain/ci.yml?branch=main&label=CI)](https://github.com/getminibrain/minibrain/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/getminibrain/minibrain?label=release)](https://github.com/getminibrain/minibrain/releases)
@@ -43,17 +43,24 @@ On your own hardware or cloud, under your control.
 
 ---
 
-minibrain turns your data into models you own. Point it at a dataset, score a prompt-only baseline, train only when
-the numbers say it pays, and serve the winner on an OpenAI-compatible endpoint. Your data stays on your infrastructure.
+A rented model runs on someone else's servers, sees every prompt you send and changes when its provider decides.
+minibrain turns your data into models you own: score a prompt-only baseline, train only when the numbers say it pays,
+and serve the winner on an OpenAI-compatible endpoint, on your own hardware or cloud.
 
-- **Any size.** From a fast task model to a private frontier endpoint, on the base model that fits the job.
-- **Eval first.** Every model starts as a baseline, scored once it has data; each trained version is compared on the same held-out rows.
-- **Private by default.** It runs on your infrastructure from signed releases, and fully air-gapped when you need it.
+- **Any size.** From a fast task model to a private frontier endpoint, on the open model that fits the job: Qwen,
+  Gemma, Llama, GLM, gpt-oss, Mistral and more from a reviewed catalogue, or any model from Hugging Face.
+- **Eval first.** Every model starts as a baseline, scored once it has data; each trained version is compared on the
+  same held-out rows, with its cost and latency.
+- **Easy to start.** Presets for classify, extract, rewrite, text-to-SQL and answers from your documents; datasets
+  from a few picks or your own SQL.
+- **Runs where you run.** Signed releases, single sign-on, encryption with your own key manager, and fully air-gapped
+  when you need it.
 - **Yours to keep.** Weights, data, scores and logs stay on your infrastructure; export a model at any time.
 
 ## Quick start
 
-On Linux, or a Mac with Apple silicon:
+From an empty machine to a trained model answering over the API in about 10 minutes, on Linux or a Mac with Apple
+silicon:
 
 ```sh
 curl -LsSf https://getminibrain.com/install.sh | sh
@@ -63,7 +70,9 @@ minibrain serve
 1. Open the setup link it prints and create the admin account.
 2. On **Home**, click **Add the demo model and data**. minibrain adds the demo datasets and a classifier on Qwen3
    0.6B, and scores version 0, the prompt-only baseline.
-3. Click **Deploy**, create a key under **Use › Connect**, and call the model with any OpenAI client:
+3. Click **Train**, keep the **Balanced** preset and click **Train v1**. About 6 minutes later on an Apple silicon
+   Mac, v1 is scored on the same held-out rows as v0, side by side.
+4. Click **Deploy**, create a key under **Use › Connect**, and call the model with any OpenAI client:
 
 ```python
 from openai import OpenAI
@@ -77,6 +86,17 @@ print(reply.choices[0].message.content)
 ```
 
 Next, train a version on your own data: [Your first model](https://getminibrain.com/docs/get-started/first-model).
+
+### Will it run here?
+
+| Machine | Models | Good for |
+|---|---|---|
+| Apple silicon Mac | Up to 8B (16 GB serves up to 1.7B, 64 GB up to 8B) | The quick start, trying minibrain, building small models |
+| 24 GB NVIDIA GPU, such as an L4, A10G or RTX 4090 | Up to 8B | Training and serving one model at a time |
+| 80 GB NVIDIA GPUs, such as an H100 or A100 | Up to 32B in FP8 | Production: several models, on one machine or many |
+
+**Discover** shows the memory each model needs to run and to train, and where it fits, before anything downloads.
+AMD and Intel GPUs work with their own PyTorch builds: [Requirements](https://getminibrain.com/docs/install/requirements).
 
 <details>
 <summary>Other ways to run it</summary>
@@ -102,7 +122,7 @@ air-gapped installs, upgrades and signature checks are in the
 
 | | Step | What happens |
 |---|---|---|
-| 1 | **Add data** | Upload files, or read databases, buckets and lakehouse tables in place. Held-out rows are set aside for scoring. |
+| 1 | **Add data** | Upload files, or read databases, buckets and lakehouse tables in place, then pick the columns or write SQL. Held-out rows are set aside for scoring. |
 | 2 | **Add a model** | Pick a base model, a dataset (or none yet) and a preset (classify, extract, rewrite, write SQL, answer), or your own output: labels, JSON or free text. |
 | 3 | **Baseline** | Version 0, the base model plus instructions, is scored as soon as there are rows to score it on. |
 | 4 | **Train** | Start a run. The new version is scored on the same held-out rows and compared with version 0. |
@@ -113,8 +133,9 @@ air-gapped installs, upgrades and signature checks are in the
 
 | | |
 |---|---|
-| [Data](https://getminibrain.com/docs/build/data) | CSV, TSV, JSON, JSON Lines and Parquet files, server folders, S3, PostgreSQL, MySQL, Iceberg and Delta Lake tables, and the logged calls of an [upstream route](https://getminibrain.com/docs/build/distillation), shaped with SQL into versioned datasets, with quality and personal-data checks |
+| [Data](https://getminibrain.com/docs/build/data) | CSV, TSV, JSON, JSON Lines and Parquet files, server folders, S3, PostgreSQL, MySQL, Iceberg and Delta Lake tables, and the logged calls of an [upstream route](https://getminibrain.com/docs/build/distillation), shaped in a few picks or with SQL into versioned datasets, with quality and personal-data checks |
 | [Base models](https://getminibrain.com/docs/build/models) | A reviewed catalogue of open models, or any model from Hugging Face, an S3 bucket or a folder, with the fit on your machines shown before you download |
+| [Answers from documents](https://getminibrain.com/docs/build/answer) | A search index per model over uploads, folders, buckets or a table, PDF and Word included and filtered by access group; answers cite the page and are scored on how well the documents support them |
 | [Training](https://getminibrain.com/docs/build/training) | LoRA, QLoRA and full fine-tuning, DPO on feedback pairs and GRPO with your graders as rewards, planned to fit the memory of the machine that trains |
 | [Evaluation](https://getminibrain.com/docs/build/evaluation) | A scored baseline, every version on the same held-out rows, built-in graders and a judge model, reference models side by side, and a model card for each version |
 | [Serving](https://getminibrain.com/docs/build/deployments) | SGLang, vLLM, MLX, transformers or llama.cpp behind one OpenAI-compatible API, with replicas across pools of machines and rollback to any version |
@@ -156,6 +177,8 @@ every outbound call. The steps for a production layout are in
 - **Found a vulnerability?** Report it in private: see
   [SECURITY.md](https://github.com/getminibrain/minibrain/blob/main/SECURITY.md).
 - **Check a release** before you install it: [Verify a release](https://getminibrain.com/docs/install/verify-release).
+- **Usage statistics.** minibrain sends anonymous usage counts once a day, never prompts, data or names;
+  `MINIBRAIN_TELEMETRY=0` turns them off: [Usage statistics](https://getminibrain.com/docs/operate/usage-statistics).
 - **Stuck?** Start with [Troubleshooting](https://getminibrain.com/docs/operate/troubleshooting), then open an
   [issue](https://github.com/getminibrain/minibrain/issues).
 - **Want a first model built with you, on your own data?** [Talk to us](https://getminibrain.com/#talk), or write to
