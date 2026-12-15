@@ -1,7 +1,8 @@
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -26,7 +27,24 @@ from minibrain.models.gpus import (
 )
 from minibrain.models.hardware import FIXED_OVERHEAD, NodeReport, needed_bytes
 from minibrain.models.placement import weights_of
-from minibrain.models.ram import planned_peak, training_peak
+from minibrain.models.ram import (
+    RamHold,
+    engine_holder,
+    engine_ram,
+    fits_some_machine,
+    job_holder,
+    job_ram,
+    models_in_ram,
+    planned_peak,
+    pool_reports,
+    ram_budget,
+    ram_free,
+    ram_holds,
+    ram_wait_text,
+    too_large_text,
+    training_peak,
+)
+from minibrain.models.ram import job_holds as ram_job_holds
 from minibrain.models.train_facts import base_facts
 from minibrain.policy import load as load_policy
 from minibrain.registry.models import Job, JobKind, JobStatus
@@ -34,13 +52,6 @@ from minibrain.registry.service import NotFoundError
 from minibrain.settings import Settings
 
 FRESH_SECONDS = 60.0
-JOB_NOUNS: dict[str, str] = {
-    JobKind.TRAIN: "training",
-    JobKind.EVAL: "scoring",
-    JobKind.JUDGE: "judging",
-    JobKind.GENERAL: "general ability",
-    JobKind.EXPORT: "export",
-}
 Placed = Grant | str | None
 
 
@@ -49,14 +60,6 @@ class EngineRoom:
     held: dict[str, int]
     room: int
     waits: bool
-
-
-def engine_holder(key: str) -> str:
-    return f"the engine for {key}"
-
-
-def job_holder(job_id: int, kind: str) -> str:
-    return f"{JOB_NOUNS.get(kind, kind)} job {job_id}"
 
 
 def job_holds(session: Session, node: str) -> list[Hold]:
@@ -124,6 +127,7 @@ class GpuBook:
         self.pending: dict[str, dict[str, tuple[Grant, float]]] = {}
         self.waits: dict[str, dict[str, tuple[str, float]]] = {}
         self.short: dict[str, dict[str, float]] = {}
+        self.in_ram: dict[str, tuple[list[str], float]] = {}
 
     def fresh(self, stamped: float) -> bool:
         return self.clock() - stamped < FRESH_SECONDS
@@ -166,7 +170,53 @@ class GpuBook:
                 raise NoGpuError(waiting_text(engine_holder(key), least, report, holds, sharing), held)
             return grant
 
+    def ram_engines(self, node: str) -> list[str]:
+        with self.lock:
+            keys, stamped = self.in_ram.get(node, ([], 0.0))
+            return list(keys) if self.fresh(stamped) else []
+
+    def ram_fitting(
+        self, session: Session, jobs: Sequence[Job], report: NodeReport, machine: str, pool: str, moment: datetime
+    ) -> tuple[Job | None, list[tuple[Job, str]]]:
+        free = ram_free(report, ram_holds(session, report, machine, self.ram_engines(machine)))
+        refused: list[tuple[Job, str]] = []
+        for job in jobs:
+            need = job_ram(session, job, report)
+            if need is None or need <= free:
+                return job, refused
+            if need > ram_budget(report):
+                others = [found for found in pool_reports(session, pool, moment) if found.host != report.host]
+                if not fits_some_machine(others, need):
+                    refused.append((job, too_large_text(job_holder(job.id, job.kind).capitalize(), need, report)))
+        return None, refused
+
+    def hosted_in_ram(self, session: Session, report: NodeReport, node: str, wanted: list[str]) -> dict[str, Placed]:
+        with self.lock:
+            before = self.ram_engines(node)
+            order = [key for key in wanted if key in before] + [key for key in wanted if key not in before]
+            holds = ram_job_holds(session, report, node)
+            budget = ram_budget(report)
+            waits = self.waits[node] = {}
+            found: dict[str, Placed] = {}
+            admitted: list[str] = []
+            for key in order:
+                need = engine_ram(session, key, report)
+                if need > budget:
+                    found[key] = too_large_text(engine_holder(key).capitalize(), need, report)
+                elif need + sum(hold.bytes for hold in holds) > budget:
+                    found[key] = ram_wait_text(engine_holder(key), need, report, holds)
+                else:
+                    holds.append(RamHold(engine_holder(key), need))
+                    admitted.append(key)
+                    found[key] = None
+                if isinstance(found[key], str):
+                    waits[key] = (str(found[key]), self.clock())
+            self.in_ram[node] = (admitted, self.clock())
+            return {key: found[key] for key in wanted}
+
     def hosted(self, session: Session, report: NodeReport, node: str, wanted: list[str]) -> dict[str, Placed]:
+        if models_in_ram(report):
+            return self.hosted_in_ram(session, report, node, wanted)
         found: dict[str, Placed] = {}
         with self.lock:
             running = self.engine_grants(node)

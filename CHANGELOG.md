@@ -10,6 +10,10 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 - On a CPU with bf16 support (AVX512-BF16, AMX or Arm BF16), models load in bf16 for scoring and serving, half the
   RAM of 32-bit; `minibrain check` says which the machine does.
+- On a machine with no GPU, engines and scoring, judging, general ability, export and training jobs count their RAM
+  against 85% of the machine's: a job that does not fit beside what runs waits in the queue and says what holds the
+  RAM, and one too large for every machine in its pool is refused with what it needs, instead of being killed by the
+  system for running out of memory.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

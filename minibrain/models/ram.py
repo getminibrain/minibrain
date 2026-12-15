@@ -1,21 +1,42 @@
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
+from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
 from minibrain.ml.planner import HEADROOM, REFERENCE_SEQ, Base, Machine, gigabytes, settings_of, smallest_peak
 from minibrain.models.full_versions import base_key_of
-from minibrain.models.hardware import GIB, NodeReport, half_precision, loaded_bytes, needed_bytes
+from minibrain.models.hardware import GIB, NodeReport, half_precision, loaded_bytes, models_in_ram, needed_bytes
 from minibrain.models.placement import weights_of
-from minibrain.registry.models import BaseModel, Job, JobKind
+from minibrain.registry.compute import NODE_FRESH, node_id
+from minibrain.registry.models import BaseModel, Job, JobAttempt, JobKind, JobStatus, Node, Worker
 
 RUNTIME_BYTES = int(0.5 * GIB)
+JOB_NOUNS: dict[str, str] = {
+    JobKind.TRAIN: "training",
+    JobKind.EVAL: "scoring",
+    JobKind.JUDGE: "judging",
+    JobKind.GENERAL: "general ability",
+    JobKind.EXPORT: "export",
+}
 HEADROOM_PERCENT = round((1 - HEADROOM) * 100)
 HALF_SUFFIXES = (".safetensors", ".bin")
 
 
-def models_in_ram(report: NodeReport) -> bool:
-    return report.accelerator == "cpu" and bool(report.ram_bytes)
+@dataclass(frozen=True)
+class RamHold:
+    holder: str
+    bytes: int
+
+
+def engine_holder(key: str) -> str:
+    return f"the engine for {key}"
+
+
+def job_holder(job_id: int, kind: str) -> str:
+    return f"{JOB_NOUNS.get(kind, kind)} job {job_id}"
 
 
 def ram_budget(report: NodeReport) -> int:
@@ -110,3 +131,50 @@ def too_large_text(what: str, need: int, report: NodeReport) -> str:
         f"{gigabytes(total)} of RAM ({gigabytes(ram_budget(report))} after {HEADROOM_PERCENT}% headroom). "
         "Use a smaller base, or a machine with more RAM or a GPU."
     )
+
+
+def running_on(session: Session, node: str) -> list[Job]:
+    current = and_(JobAttempt.job_id == Job.id, JobAttempt.number == Job.attempt)
+    query = select(Job).join(JobAttempt, current).where(Job.status == JobStatus.RUNNING, JobAttempt.node_id == node)
+    return list(session.scalars(query.order_by(Job.id)))
+
+
+def job_holds(session: Session, report: NodeReport, node: str) -> list[RamHold]:
+    found = [(job, job_ram(session, job, report)) for job in running_on(session, node)]
+    return [RamHold(job_holder(job.id, job.kind), need) for job, need in found if need]
+
+
+def ram_holds(session: Session, report: NodeReport, node: str, engines: list[str]) -> list[RamHold]:
+    held = [RamHold(engine_holder(key), engine_ram(session, key, report)) for key in engines]
+    return held + job_holds(session, report, node)
+
+
+def ram_free(report: NodeReport, holds: list[RamHold]) -> int:
+    return ram_budget(report) - sum(hold.bytes for hold in holds)
+
+
+def holders_text(holds: list[RamHold]) -> str:
+    found = [f"{hold.holder} holds {gigabytes(hold.bytes)}" for hold in holds]
+    return f" ({', '.join(found)})" if found else ""
+
+
+def ram_wait_text(what: str, need: int, report: NodeReport, holds: list[RamHold]) -> str:
+    free = max(0, ram_free(report, holds))
+    return (
+        f"Waiting for {gigabytes(need)} of RAM on {report.host} for {what}: {gigabytes(free)} free after "
+        f"{HEADROOM_PERCENT}% headroom{holders_text(holds)}."
+    )
+
+
+def pool_reports(session: Session, pool: str, moment: datetime) -> list[NodeReport]:
+    workers = session.scalars(select(Worker).where(Worker.pool == pool, Worker.seen_at >= moment - NODE_FRESH))
+    found: list[NodeReport] = []
+    for host in sorted({worker.host for worker in workers}):
+        node = session.get(Node, node_id(pool, host))
+        hardware = node.hardware if node is not None and node.hardware else {}
+        found.append(NodeReport.from_dict(hardware | {"host": host}))
+    return found
+
+
+def fits_some_machine(reports: list[NodeReport], need: int) -> bool:
+    return any(not models_in_ram(report) or need <= ram_budget(report) for report in reports)

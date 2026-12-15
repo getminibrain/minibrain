@@ -1,13 +1,16 @@
 from dataclasses import replace
+from typing import Any
 
+import pytest
 from sqlalchemy import select
 
 from minibrain.base_models import QWEN3_0_6B
+from minibrain.models.gpus import NoGpuError
 from minibrain.models.hardware import GIB, NodeReport, needed_bytes
 from minibrain.models.placement import weights_of
 from minibrain.models.ram import RUNTIME_BYTES, engine_ram, job_ram, ram_budget, too_large_text
 from minibrain.registry.models import Job
-from tests.conftest import Harness
+from tests.conftest import Harness, HeldEngines
 from tests.test_flow import create_on_data
 
 SMALL_VM = NodeReport("small-vm", "linux", "x86_64", 4, int(3.8 * GIB), "cpu", "x86_64, 4 cores", int(3.8 * GIB))
@@ -39,3 +42,60 @@ def test_the_refusal_says_what_it_needs_what_the_machine_has_and_what_to_do() ->
         "Scoring v0 of Support Triage does not fit on small-vm: it needs about 4.0 GB of RAM, and small-vm has 3.8 GB "
         "of RAM (3.2 GB after 15% headroom). Use a smaller base, or a machine with more RAM or a GPU."
     )
+
+
+def claim_on(harness: Harness, node: NodeReport, kinds: tuple[str, ...] = ("eval",)) -> dict[str, Any] | None:
+    worker = {"id": f"w-{node.host}", "host": node.host, "kinds": list(kinds), "gpus": 1, "pool": "local"}
+    body = {"worker": worker | {"hardware": node.as_dict(), "serves": False}, "job": True}
+    return harness.internal("/check-in", body).json()["job"]
+
+
+def shown(harness: Harness, job_id: int) -> dict[str, Any]:
+    return harness.client.get(f"/api/jobs/{job_id}").json()
+
+
+def test_scoring_too_large_for_every_machine_is_refused_with_what_it_needs(harness: Harness) -> None:
+    create_on_data(harness)
+    job_id = scoring_job(harness).id
+    assert claim_on(harness, SMALL_VM) is None
+    found = shown(harness, job_id)
+    assert found["status"] == "failed"
+    assert found["error"].startswith(f"Scoring job {job_id} does not fit on small-vm: it needs about ")
+    assert "small-vm has 3.8 GB of RAM (3.2 GB after 15% headroom)" in found["error"]
+
+
+def test_scoring_in_bf16_fits_the_same_small_machine(harness: Harness) -> None:
+    create_on_data(harness)
+    claim = claim_on(harness, SMALL_BF16_VM)
+    assert claim is not None and claim["job_id"] == scoring_job(harness).id
+
+
+def test_a_job_too_large_here_waits_for_a_larger_machine_in_the_pool(harness: Harness) -> None:
+    create_on_data(harness)
+    job_id = scoring_job(harness).id
+    claim_on(harness, VM_8, ("download",))
+    assert claim_on(harness, SMALL_VM) is None
+    assert shown(harness, job_id)["status"] == "queued"
+    claim = claim_on(harness, VM_8)
+    assert claim is not None and claim["job_id"] == job_id
+
+
+def test_a_job_waits_while_a_live_engine_holds_the_ram_and_starts_when_it_is_freed(harness: Harness) -> None:
+    create_on_data(harness)
+    job_id = scoring_job(harness).id
+    engine = HeldEngines(harness.app.state.gpus, VM_8)
+    assert engine.grant(QWEN3_0_6B.key) is None
+    assert claim_on(harness, VM_8) is None
+    reason = shown(harness, job_id)["wait"]["pools"][0]["reason"]
+    assert reason.startswith("Needs ") and f"(the engine for {QWEN3_0_6B.key} holds" in reason
+    engine.release(QWEN3_0_6B.key)
+    claim = claim_on(harness, VM_8)
+    assert claim is not None and claim["job_id"] == job_id
+    with pytest.raises(NoGpuError, match=f"Waiting for .* of RAM on vm-8 .*scoring job {job_id} holds"):
+        engine.grant(QWEN3_0_6B.key)
+
+
+def test_an_engine_too_large_for_the_machine_is_refused(harness: Harness) -> None:
+    engine = HeldEngines(harness.app.state.gpus, SMALL_VM)
+    with pytest.raises(NoGpuError, match=f"The engine for {QWEN3_0_6B.key} does not fit on small-vm"):
+        engine.grant(QWEN3_0_6B.key)

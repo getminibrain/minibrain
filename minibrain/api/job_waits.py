@@ -12,6 +12,7 @@ from minibrain.ml.planner import gigabytes
 from minibrain.models.gpu_book import GpuBook, engine_holder, job_holds, job_least, roomiest
 from minibrain.models.gpus import Hold, choose, holders_of, room_bytes, shared, taken_bytes
 from minibrain.models.hardware import LOCAL_POOL, NodeReport
+from minibrain.models.ram import holders_text, job_ram, models_in_ram, ram_free, ram_holds
 from minibrain.models.train_facts import TRAINER_ROLE
 from minibrain.registry.compute import NODE_FRESH, REMOVED, held_hosts, node_id
 from minibrain.registry.models import Job, JobStatus, Node, Worker, now
@@ -89,8 +90,20 @@ def report_of(session: Session, pool: str, host: str) -> NodeReport:
     return NodeReport.from_dict(hardware | {"host": host})
 
 
+def ram_room(asked: Asked, report: NodeReport, node: str) -> Room:
+    need = job_ram(asked.session, asked.job, report)
+    if need is None:
+        return Room(True)
+    holds = ram_holds(asked.session, report, node, asked.book.ram_engines(node))
+    free = ram_free(report, holds)
+    fits = need <= free
+    return Room(fits, max(0, free), need, "" if fits else holders_text(holds))
+
+
 def machine_room(asked: Asked, pool: str, host: str) -> Room:
     report = report_of(asked.session, pool, host)
+    if models_in_ram(report):
+        return ram_room(asked, report, node_id(pool, host))
     if not asked.job.needs_gpu or not shared(report):
         return Room(True)
     node = node_id(pool, host)

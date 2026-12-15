@@ -153,6 +153,10 @@ def runs_in_32_bit(kind: str, cpu_bf16: bool) -> bool:
     return kind == "mps" or (kind == "cpu" and not cpu_bf16)
 
 
+def models_in_ram(report: NodeReport) -> bool:
+    return report.accelerator == "cpu" and bool(report.ram_bytes)
+
+
 def ram_bytes() -> int | None:
     try:
         return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")

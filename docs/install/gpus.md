@@ -83,6 +83,19 @@ so two never load onto the same memory:
 
 One engine uses one GPU. Apple silicon, CPUs, and AMD and Intel GPUs do not split engines and jobs this way.
 
+### RAM on a machine with no GPU
+
+On a machine with no GPU, models load into RAM, so minibrain budgets RAM instead: 85% of it, keeping 15% for the
+system and minibrain itself.
+
+- Each engine, and each scoring, judging, general ability, export or training job, counts its model's RAM: the
+  weights at the precision they load in (bf16 on a CPU that supports it, 32-bit otherwise) × 1.2, plus 1 GB. Training
+  counts the plan's peak instead ([Memory planning](../build/training-recipes.md#memory-planning)).
+- A job that fits the machine but not beside what already runs stays queued, and its page says how much it needs,
+  how much is free and what holds the rest. An engine waits the same way. Each starts when the RAM frees.
+- A job or engine that needs more than the machine's budget, on every machine in its pool, is refused with what it
+  needs and what the machine has ([MB-MACH-27](../operate/troubleshooting.md#mb-mach-27)).
+
 ### Share GPUs
 
 **Settings › Compute › GPU sharing** lets engines and jobs share an NVIDIA GPU, so the next version trains beside the

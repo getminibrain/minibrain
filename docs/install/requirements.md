@@ -64,6 +64,9 @@ such as AWS Graviton 3) loads them in bf16 and counts as a GPU does; `minibrain 
 - A Mac's GPU can use about two thirds to three quarters of its memory, the share macOS allows.
 - On a machine with no GPU, the model shares RAM with minibrain itself and the system: allow about 2 GB more than
   the table. The demo's Qwen3 0.6B wants a machine with 8 GB of RAM.
+- On a machine with no GPU, minibrain keeps 15% of RAM free. Each engine, and each scoring, judging, general ability,
+  export or training job, counts its model's RAM against the rest (the table, plus 0.5 GB for its process), so they
+  never load more than fits ([RAM on a machine with no GPU](gpus.md#ram-on-a-machine-with-no-gpu)).
 - A model shows as fitting when it needs under 80% of that memory, which leaves room for long requests; up to 100%, it
   runs with less room.
 - Training plans stay under 85% of the memory of the largest GPU, the unified memory, or RAM on a CPU ([Memory

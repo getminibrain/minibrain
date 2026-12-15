@@ -71,6 +71,7 @@ another page owns is listed here and links there. No message yet? See [Where to 
 | [MB-MACH-24](../install/gpus.md#mb-mach-24) | `nvidia-smi` lists the GPUs, but PyTorch fails with CUDA error 802 |
 | [MB-MACH-25](../install/gpus.md#mb-mach-25) | SGLang stops with `CUDA compiler and CUDA toolkit headers are incompatible` |
 | [MB-MACH-26](../build/monitoring.md#mb-mach-26) | `coordinator-01 is short of resources: CPU 98% for 7 min` |
+| [MB-MACH-27](#mb-mach-27) | `Scoring job 12 does not fit on vm-01: it needs about 4.4 GB of RAM, …`, `Waiting for 4.4 GB of RAM on vm-01 …` |
 
 | ID | [Model downloads](#model-downloads) |
 |---|---|
@@ -467,6 +468,20 @@ Waiting for a GPU on gpu-01 with 38 GB free …
 
 **Fix:** It starts when a GPU frees up
 ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
+
+### MB-MACH-27
+
+```text
+Scoring job 12 does not fit on vm-01: it needs about 4.4 GB of RAM, and vm-01 has 3.8 GB of RAM (3.2 GB after 15% headroom). …
+Waiting for 4.4 GB of RAM on vm-01 for the engine for qwen3-0.6b: 2.4 GB free after 15% headroom (scoring job 12 holds 4.4 GB).
+```
+
+**Cause:** On a machine with no GPU, models load into RAM. The first: the model needs more than 85% of the machine's
+RAM. The second: it fits, but engines and jobs already running hold the rest.
+
+**Fix:** For the first, use a smaller base, a machine with more RAM or a GPU, or a CPU with bf16 support, which
+loads 16-bit weights at half the size (`minibrain check` says which). The second starts by itself when the RAM frees
+([RAM on a machine with no GPU](../install/gpus.md#ram-on-a-machine-with-no-gpu)).
 
 ## Model downloads
 

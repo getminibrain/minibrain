@@ -158,7 +158,10 @@ A version is scored on rows its dataset version sets aside ([Splits](data.md#spl
 - The **test set**, 10% and at most 50, gives a second score and the latency figures.
 
 A scoring job answers both with the version's instructions and weights, decoding the way serving does, and holds a
-classifier's answers to its labels. The model's graders then score each answer:
+classifier's answers to its labels. On a machine with no GPU it waits until the model fits in RAM beside what already
+runs, and a model too large for every machine in the pool is refused with what it needs
+([RAM on a machine with no GPU](../install/gpus.md#ram-on-a-machine-with-no-gpu)). The model's graders then score each
+answer:
 
 | Grader | Scores | For |
 |---|---|---|

@@ -17,7 +17,7 @@ from minibrain.jobs.make_way import BACKGROUND_KINDS, gives_way, waiting_behind
 from minibrain.jobs.output import EVENT, STATE
 from minibrain.jobs.policy import LEASE, backoff, policy
 from minibrain.models.gpus import GRANT_NODE, Grant, shared
-from minibrain.models.hardware import LOCAL_POOL, NodeReport
+from minibrain.models.hardware import LOCAL_POOL, NodeReport, models_in_ram
 from minibrain.registry.compute import node_id
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
@@ -68,6 +68,10 @@ class Gpus(Protocol):
     def job_grant(self, session: Session, job: Job, report: NodeReport, node: str) -> Grant | None: ...
 
     def engines_waiting(self, node: str) -> list[str]: ...
+
+    def ram_fitting(
+        self, session: Session, jobs: Sequence[Job], report: NodeReport, machine: str, pool: str, moment: datetime
+    ) -> tuple[Job | None, list[tuple[Job, str]]]: ...
 
 
 @dataclass(frozen=True)
@@ -350,14 +354,29 @@ class SqlJobQueue:
                 return job, found
         return None, None
 
+    def ram_fitting(
+        self, session: Session, jobs: Sequence[Job], report: NodeReport, machine: str, pool: str, moment: datetime
+    ) -> Job | None:
+        if self.gpus is None:
+            return jobs[0] if jobs else None
+        chosen, refused = self.gpus.ram_fitting(session, jobs, report, machine, pool, moment)
+        for job, error in refused:
+            self.finish(session, job, JobStatus.FAILED, error)
+        return chosen
+
     def claim(self, worker: WorkerInfo) -> Claim | None:
         report = worker.report()
         machine = node_id(worker.pool, worker.host)
         gpus = self.gpus if self.gpus is not None and shared(report) else None
-        with self.lock, gpus.lock if gpus is not None else nullcontext(), self.sessions() as session:
+        in_ram = models_in_ram(report)
+        booked = self.gpus.lock if self.gpus is not None and (gpus is not None or in_ram) else nullcontext()
+        with self.lock, booked, self.sessions() as session:
             moment = self.clock()
             candidate = self.candidates(session, worker, moment)
-            if gpus is None:
+            if in_ram:
+                scanned = session.scalars(candidate.limit(SCAN)).all()
+                chosen, grant = self.ram_fitting(session, scanned, report, machine, worker.pool, moment), None
+            elif gpus is None:
                 chosen, grant = session.scalar(candidate.limit(1)), None
             else:
                 scanned = session.scalars(candidate.limit(SCAN)).all()
