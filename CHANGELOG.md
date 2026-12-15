@@ -4,6 +4,13 @@ What changed in each minibrain release, newest first. Each version links to its
 [GitHub release](https://github.com/getminibrain/minibrain/releases), with its files and signatures. To move to a
 new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
+## Unreleased
+
+### Changed
+
+- On a CPU with bf16 support (AVX512-BF16, AMX or Arm BF16), models load in bf16 for scoring and serving, half the
+  RAM of 32-bit; `minibrain check` says which the machine does.
+
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 
 ### Highlights

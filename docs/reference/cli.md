@@ -247,8 +247,9 @@ Ready
 | Serving | The largest of 0.6B, 1.7B, 4B, 8B, 14B and 32B that fits one GPU, or unified memory or RAM |
 | Training | Points to Discover, which shows what fits for each model |
 
-Sixteen-bit weights count twice on the Apple GPU and the CPU, which load them in 32-bit, and one NVIDIA GPU counts 90%
-of its memory as usable. The last line is `Ready`, or `Blocked:` with the reasons. Under 20 GB free, or a service that
+Sixteen-bit weights count twice on the Apple GPU and on a CPU without bf16 support, which load them in 32-bit; a CPU
+with bf16 (AVX512-BF16, AMX or Arm BF16) loads them in bf16 and says `16-bit weights load in bf16 here`. One NVIDIA
+GPU counts 90% of its memory as usable. The last line is `Ready`, or `Blocked:` with the reasons. Under 20 GB free, or a service that
 does not answer, is a warning.
 
 | Option | Default | Does |

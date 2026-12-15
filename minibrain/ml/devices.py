@@ -5,6 +5,7 @@ from collections.abc import Mapping
 import torch
 
 from minibrain.models.gpus import granted_budget
+from minibrain.models.hardware import cpu_has_bf16
 
 TRAIN_DEVICE_ENV = "MINIBRAIN_TRAIN_DEVICE"
 
@@ -47,6 +48,12 @@ def half_dtype(device: str) -> torch.dtype | None:
 
 def weights_dtype(device: str) -> torch.dtype:
     return half_dtype(device) or torch.float32
+
+
+def inference_dtype(device: str) -> torch.dtype:
+    if kind_of(device) == "cpu" and cpu_has_bf16():
+        return torch.bfloat16
+    return weights_dtype(device)
 
 
 def device_name(device: str) -> str:

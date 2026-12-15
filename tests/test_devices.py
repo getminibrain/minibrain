@@ -9,6 +9,7 @@ import torch
 from transformers import TrainerControl, TrainerState, TrainingArguments
 
 from minibrain.ml import devices, metal, train
+from minibrain.models import hardware
 
 
 def fake_torch(cuda: bool = False, hip: str | None = None, xpu: bool | None = None, mps: bool = False, bf16=True):
@@ -211,3 +212,27 @@ def test_an_error_on_the_metal_gpu_restarts_on_the_cpu(monkeypatch: pytest.Monke
     assert reasons == ["the Metal GPU failed: RuntimeError: command buffer error"]
     with pytest.raises(RuntimeError):
         train.train(Failing(), None, None)
+
+
+@pytest.mark.parametrize(
+    ("flags", "expected"),
+    [
+        ("flags\t\t: fpu sse avx2 avx512f avx512_bf16", torch.bfloat16),
+        ("flags\t\t: fpu sse avx2 amx_bf16 amx_tile", torch.bfloat16),
+        ("Features\t: fp asimd bf16 i8mm", torch.bfloat16),
+        ("flags\t\t: fpu sse avx2 avx512f", torch.float32),
+    ],
+)
+def test_a_cpu_loads_models_in_bf16_only_when_it_supports_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, flags: str, expected: torch.dtype
+):
+    cpuinfo = tmp_path / "cpuinfo"
+    cpuinfo.write_text(f"processor\t: 0\n{flags}\n")
+    monkeypatch.setattr(hardware, "CPUINFO", cpuinfo)
+    monkeypatch.setattr(devices, "cpu_has_bf16", lambda: hardware.cpu_has_bf16(cpuinfo))
+    assert devices.inference_dtype("cpu") == expected
+    assert devices.weights_dtype("cpu") == torch.float32
+
+
+def test_a_machine_without_cpuinfo_loads_in_32_bit(tmp_path: Path):
+    assert hardware.cpu_has_bf16(tmp_path / "missing") is False

@@ -196,7 +196,8 @@ def serving_section(check: Check, node: NodeReport) -> None:
         "largest_billions": size,
         "budget_bytes": budget,
         "per_gpu": node.accelerator in DISCRETE_GPUS and bool(node.gpus),
-        "half_precision_doubled": node.accelerator in ("mps", "cpu"),
+        "half_precision_doubled": node.loads_in_32_bit,
+        "half_precision_kept": node.accelerator == "cpu" and not node.loads_in_32_bit,
     }
 
 
@@ -233,6 +234,8 @@ def serving_text(serving: dict[str, Any]) -> str:
         return "none of the common sizes (0.6B up to 32B) fit"
     where = "one GPU" if serving["per_gpu"] else "this machine"
     note = ", 16-bit weights load in 32-bit here" if serving["half_precision_doubled"] else ""
+    if serving.get("half_precision_kept"):
+        note = ", 16-bit weights load in bf16 here"
     return f"up to {size:g}B on {where} ({memory_text(serving['budget_bytes'])} usable{note})"
 
 

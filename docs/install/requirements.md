@@ -47,9 +47,11 @@ What each line means: [minibrain check](../reference/cli.md#minibrain-check).
 ## How much memory a model needs
 
 To serve a model, minibrain counts its weights × 1.2, plus 0.5 GB. Weights take 2 bytes for each parameter in 16-bit.
-On Apple silicon and a CPU, 16-bit weights load in 32-bit, so they count twice.
+On Apple silicon, and on a CPU without bf16 support, 16-bit weights load in 32-bit, so they count twice. A CPU with
+bf16 (x86 with AVX512-BF16 or AMX, such as Intel Xeon from Sapphire Rapids or AMD EPYC from Zen 4, or Arm with BF16,
+such as AWS Graviton 3) loads them in bf16 and counts as a GPU does; `minibrain check` says which.
 
-| Model size | NVIDIA, AMD or Intel GPU | Apple silicon or CPU |
+| Model size | NVIDIA, AMD or Intel GPU, or a CPU with bf16 | Apple silicon or another CPU |
 |---|---|---|
 | 0.6B | About 2 GB | About 3.5 GB |
 | 1.7B | About 4.5 GB | About 9 GB |

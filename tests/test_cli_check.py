@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -80,6 +81,15 @@ def test_a_mac_with_16_gb_unified_memory_serves_a_smaller_model_because_16_bit_w
     text = check.render(result, styled=False)
     assert "unified memory" in text
     assert "up to 1.7B on this machine" in text
+
+
+def test_a_cpu_with_bf16_loads_16_bit_weights_as_they_are(machine: Machine) -> None:
+    machine.hardware(replace(CPU_ONLY, cpu_bf16=True))
+    machine.build("CPU")
+    result = check.run_check()
+    assert result.serving["half_precision_doubled"] is False
+    assert result.serving["largest_billions"] == 4
+    assert "16-bit weights load in bf16 here" in check.render(result, styled=False)
 
 
 def test_a_cpu_only_machine_is_ready_with_a_warning_and_its_ram(machine: Machine) -> None:

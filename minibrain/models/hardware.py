@@ -16,7 +16,8 @@ LOCAL_LABEL = "This machine"
 FIT_RANK = {"fits": 0, "limited": 1, "unknown": 2, "insufficient": 3}
 MEMORY_LABELS = {"cuda": "GPU memory", "rocm": "GPU memory", "xpu": "GPU memory", "mps": "GPU-usable unified memory"}
 DISCRETE_GPUS = ("cuda", "rocm", "xpu")
-RUNS_IN_32_BIT = ("mps", "cpu")
+CPU_BF16_FLAGS = frozenset({"avx512_bf16", "amx_bf16", "bf16"})
+CPUINFO = Path("/proc/cpuinfo")
 HALF_PRECISIONS = ("bf16", "fp16")
 VISIBLE_DEVICES = "CUDA_VISIBLE_DEVICES"
 
@@ -34,6 +35,7 @@ class Hardware:
     gpus: int = 0
     pool: str = ""
     gpu_bytes: int | None = None
+    cpu_bf16: bool = False
 
     @property
     def place(self) -> str:
@@ -75,6 +77,7 @@ class NodeReport:
     engines: list[str] = field(default_factory=list)
     versions: dict[str, str] = field(default_factory=dict)
     visible_devices: list[str] = field(default_factory=list)
+    cpu_bf16: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -102,6 +105,7 @@ class NodeReport:
             engines=[str(engine) for engine in data.get("engines") or []],
             versions={str(name): str(value) for name, value in (data.get("versions") or {}).items()},
             visible_devices=[str(device) for device in data.get("visible_devices") or []],
+            cpu_bf16=bool(data.get("cpu_bf16")),
         )
 
     def hardware(self, pool: str = "") -> Hardware:
@@ -116,11 +120,37 @@ class NodeReport:
             len(self.gpus),
             pool,
             max((gpu.memory_bytes for gpu in self.gpus), default=None),
+            self.cpu_bf16,
         )
+
+    @property
+    def loads_in_32_bit(self) -> bool:
+        return runs_in_32_bit(self.accelerator, self.cpu_bf16)
 
 
 def visible_list(environ: Mapping[str, str]) -> list[str]:
     return [part.strip() for part in environ.get(VISIBLE_DEVICES, "").split(",") if part.strip()]
+
+
+def cpu_flags(cpuinfo: Path = CPUINFO) -> set[str]:
+    try:
+        text = cpuinfo.read_text()
+    except OSError:
+        return set()
+    found: set[str] = set()
+    for line in text.splitlines():
+        name, _, value = line.partition(":")
+        if name.strip().lower() in ("flags", "features"):
+            found.update(value.split())
+    return found
+
+
+def cpu_has_bf16(cpuinfo: Path = CPUINFO) -> bool:
+    return bool(cpu_flags(cpuinfo) & CPU_BF16_FLAGS)
+
+
+def runs_in_32_bit(kind: str, cpu_bf16: bool) -> bool:
+    return kind == "mps" or (kind == "cpu" and not cpu_bf16)
 
 
 def ram_bytes() -> int | None:
@@ -200,6 +230,7 @@ def report() -> NodeReport:
         engines=installed_engines(system, arch, kind),
         versions=installed_versions() | runtime_versions(kind),
         visible_devices=visible_list(os.environ) if kind == "cuda" else [],
+        cpu_bf16=cpu_has_bf16(),
     )
 
 
@@ -208,7 +239,8 @@ def needed_bytes(weights_bytes: int) -> int:
 
 
 def loaded_bytes(weights_bytes: int, half: bool, hardware: Hardware | None) -> int:
-    return weights_bytes * 2 if half and hardware is not None and hardware.kind in RUNS_IN_32_BIT else weights_bytes
+    doubled = half and hardware is not None and runs_in_32_bit(hardware.kind, hardware.cpu_bf16)
+    return weights_bytes * 2 if doubled else weights_bytes
 
 
 def fit(weights_bytes: int, requires: dict[str, Any], hardware: Hardware | None, half: bool = False) -> dict[str, Any]:
