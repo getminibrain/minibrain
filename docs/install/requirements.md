@@ -60,6 +60,8 @@ On Apple silicon and a CPU, 16-bit weights load in 32-bit, so they count twice.
 
 - One GPU counts 90% of its memory as usable, and each engine takes a whole GPU unless GPU sharing is on.
 - A Mac's GPU can use about two thirds to three quarters of its memory, the share macOS allows.
+- On a machine with no GPU, the model shares RAM with minibrain itself and the system: allow about 2 GB more than
+  the table. The demo's Qwen3 0.6B wants a machine with 8 GB of RAM.
 - A model shows as fitting when it needs under 80% of that memory, which leaves room for long requests; up to 100%, it
   runs with less room.
 - Training plans stay under 85% of the memory of the largest GPU, the unified memory, or RAM on a CPU ([Memory
