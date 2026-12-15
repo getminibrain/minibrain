@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from minibrain.ml.planner import HEADROOM, REFERENCE_SEQ, Base, Machine, settings_of, smallest_peak, smallest_run
+from minibrain.ml.planner import HEADROOM, Base, Machine, smallest_peak, smallest_run
 from minibrain.ml.planner import Settings as PlanSettings
 from minibrain.models.full_versions import base_key_of
 from minibrain.models.gpus import (
@@ -26,6 +26,7 @@ from minibrain.models.gpus import (
 )
 from minibrain.models.hardware import FIXED_OVERHEAD, NodeReport, needed_bytes
 from minibrain.models.placement import weights_of
+from minibrain.models.ram import planned_peak, training_peak
 from minibrain.models.train_facts import base_facts
 from minibrain.policy import load as load_policy
 from minibrain.registry.models import Job, JobKind, JobStatus
@@ -67,25 +68,8 @@ def job_holds(session: Session, node: str) -> list[Hold]:
     ]
 
 
-def planned_peak(params: Mapping[str, Any]) -> int | None:
-    recipe = params.get("recipe")
-    plan = recipe.get("plan") if isinstance(recipe, dict) else None
-    peak = plan.get("peak_bytes") if isinstance(plan, dict) else None
-    return int(peak) if isinstance(peak, int | float) and not isinstance(peak, bool) and peak > 0 else None
-
-
 def smallest_training(params: Mapping[str, Any], machine: Machine) -> int | None:
-    recipe = params.get("recipe")
-    found = params.get("plan_base")
-    if not isinstance(recipe, dict) or not isinstance(found, dict):
-        return None
-    try:
-        settings = settings_of(recipe, ())
-        base = Base.from_dict(found)
-    except (KeyError, TypeError, ValueError):
-        return None
-    seq = recipe.get("seq_len")
-    peak = smallest_peak(base, machine, settings, int(seq) if isinstance(seq, int) and seq > 0 else REFERENCE_SEQ)
+    peak = training_peak(params, machine)
     return None if peak is None else int(peak / HEADROOM)
 
 

@@ -13,8 +13,9 @@ from minibrain.api.jobs import get_job, worker_place
 from minibrain.api.schemas import JobUsage, MemoryPoint, RunMemory
 from minibrain.jobs.device_time import CPU, GPU, device_hours, device_kind, span_seconds
 from minibrain.jobs.metrics import Eta, device_of, latest_data, latest_eta
-from minibrain.models.gpu_book import GpuBook, job_holder, planned_peak
+from minibrain.models.gpu_book import GpuBook, job_holder
 from minibrain.models.machine_metrics import MachineSample, MetricsHistory
+from minibrain.models.ram import planned_peak
 from minibrain.registry.compute import node_id
 from minibrain.registry.models import Job, JobKind, JobStatus, now
 from minibrain.registry.prices import load_prices
