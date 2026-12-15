@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from minibrain.api.schemas import GeneralAbilityInfo, GeneralState, GeneralSuiteScore
 from minibrain.registry.models import Job, JobStatus, Model, Version, VersionKind
 from minibrain.tasks.general_ability import SUITES
-from minibrain.tasks.general_jobs import base_running
+from minibrain.tasks.general_jobs import base_running, cpu_only
 from minibrain.tasks.general_runs import GeneralFacts, facts, general_jobs, warned, warning_drop
 from minibrain.tasks.service import rule_of
 
@@ -50,6 +50,7 @@ def general_info(session: Session, model: Model, version: Version) -> GeneralAbi
         threshold=warning_drop(rule),
         stale=known.stale,
         job_id=job.id if job is not None else None,
+        slow_here=cpu_only(session),
         suites=[
             GeneralSuiteScore(
                 key=suite.key,

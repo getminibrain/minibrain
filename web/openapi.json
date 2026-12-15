@@ -28102,6 +28102,12 @@
             ],
             "title": "Job Id"
           },
+          "slow_here": {
+            "type": "boolean",
+            "title": "Slow Here",
+            "description": "No machine has a GPU: a run takes hours on the CPU, so it starts only when asked.",
+            "default": false
+          },
           "suites": {
             "items": {
               "$ref": "#/components/schemas/GeneralSuiteScore"

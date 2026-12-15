@@ -9250,6 +9250,12 @@ export interface components {
             stale: boolean;
             /** Job Id */
             job_id?: number | null;
+            /**
+             * Slow Here
+             * @description No machine has a GPU: a run takes hours on the CPU, so it starts only when asked.
+             * @default false
+             */
+            slow_here?: boolean;
             /** Suites */
             suites: components["schemas"]["GeneralSuiteScore"][];
         };

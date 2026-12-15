@@ -115,12 +115,16 @@ function ScoreButton({ slug, version }: { slug: string; version: VersionInfo }) 
             disabled={version.status !== "ready"}
             loading={start.isPending}
             onClick={() => start.mutate()}
+            title={info?.slow_here ? SLOW_NOTE : undefined}
         >
             <IconPlayerPlay />
-            Score general ability
+            {info?.slow_here ? "Score general ability (hours on CPU)" : "Score general ability"}
         </Button>
     );
 }
+
+const SLOW_NOTE =
+    "No machine has a GPU: the 600 questions take hours on a CPU, so this runs only when you start it.";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
     return (
@@ -217,6 +221,9 @@ export function GeneralAbilitySection({ slug, version }: { slug: string; version
             actions={<ScoreButton slug={slug} version={version} />}
             flush
         >
+            {info?.slow_here && info.state === "none" && (
+                <p className="border-b px-panel py-3 text-sm text-muted-foreground">{SLOW_NOTE}</p>
+            )}
             {info ? (
                 <div className="grid grid-cols-2 divide-x">
                     <Facts version={version} info={info} />

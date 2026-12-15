@@ -217,6 +217,10 @@ General ability is the mean of the three. The version answers without the model'
 what training did to the model itself. The base is scored once and shared by every model on it; each trained version
 is scored as its own `general` job after its task scores. These jobs yield to your training, scoring and deploys.
 
+When no machine has a GPU, these jobs do not start on their own: 600 questions take hours on a CPU. The version's
+**General ability** section says so, and **Score general ability (hours on CPU)** starts the run when you want it. A
+deploy rule that requires general ability waits for that run.
+
 - A version's page shows **General ability** beside the main score, with the change against its base.
 - A drop of more than 5 points, or more than the deploy rule allows, shows **Dropped over N pts**. With 200 questions
   a set, a score moves about 2 points by chance, so a smaller drop is usually noise.

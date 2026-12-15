@@ -1,12 +1,14 @@
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from minibrain.jobs.make_way import BACKGROUND_PRIORITY
 from minibrain.jobs.queue import active_with_key, enqueue
 from minibrain.jobs.specs import general_params
 from minibrain.models.registry import base_hash, base_readiness
-from minibrain.registry.models import Job, JobKind, Model, Version, VersionKind, VersionStatus, now
+from minibrain.registry.compute import REMOVED
+from minibrain.registry.models import Job, JobKind, Model, Node, Version, VersionKind, VersionStatus, now
 from minibrain.settings import Settings
 from minibrain.tasks.general_ability import graded, suite_digest
 from minibrain.tasks.general_runs import active_general, base_result, current, prompt_versions_on
@@ -20,6 +22,12 @@ def base_key(session: Session, base_model: str) -> str:
 
 def version_key(version: Version) -> str:
     return f"general:{version.id}:{suite_digest()[:16]}"
+
+
+def cpu_only(session: Session) -> bool:
+    found = session.scalars(select(Node.hardware).where(Node.state != REMOVED))
+    reported = [hardware for hardware in found if hardware]
+    return bool(reported) and all(str(hardware.get("accelerator") or "cpu") == "cpu" for hardware in reported)
 
 
 def runnable(session: Session, version: Version) -> bool:
@@ -64,7 +72,9 @@ def ensure_base(
     return enqueue(session, JobKind.GENERAL, params, model.id, chosen.id, key, priority=BACKGROUND_PRIORITY)
 
 
-def queue_general(session: Session, settings: Settings, version: Version) -> Job | None:
+def queue_general(session: Session, settings: Settings, version: Version, asked: bool = False) -> Job | None:
+    if not asked and cpu_only(session):
+        return None
     if version.kind == VersionKind.PROMPT:
         return ensure_base(session, settings, version.model, version.base_model, version)
     ensure_base(session, settings, version.model, version.base_model)

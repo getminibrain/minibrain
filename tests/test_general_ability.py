@@ -26,6 +26,7 @@ from minibrain.tasks.promotion import General, Rule, decide
 from minibrain.worker import GENERAL_ANSWERS
 from tests.conftest import Harness
 from tests.test_flow import SLUG, add_version, create_with_dataset, finish
+from tests.test_ram import VM_8
 
 LICENCES = {"instructions": ("IFEval", "Apache-2.0"), "maths": ("GSM8K", "MIT"), "knowledge": ("MMLU", "MIT")}
 
@@ -387,3 +388,16 @@ def test_general_runs_answer_as_many_rows_at_once_as_half_the_free_gpu_memory_ho
 ) -> None:
     monkeypatch.setattr(general_job, "free_bytes", lambda: int(free_gib * 1024**3))
     assert general_job.rows_at_once(QWEN3_SMALL_CONFIG, 640) == rows
+
+
+def test_on_machines_with_no_gpu_general_ability_waits_to_be_asked_and_says_it_is_slow(harness: Harness) -> None:
+    worker = {"id": "w-vm", "host": "vm-8", "kinds": ["download"], "gpus": 0, "pool": "local", "serves": False}
+    harness.internal("/check-in", {"worker": worker | {"hardware": VM_8.as_dict()}, "job": True})
+    trained(harness)
+    with harness.sessions() as session:
+        assert session.scalar(select(Job).where(Job.kind == JobKind.GENERAL)) is None
+    found = versions(harness)[1]["general"]
+    assert (found["state"], found["slow_here"]) == ("none", True)
+    scored = harness.client.post(f"/api/models/{SLUG}/versions/1/general")
+    assert scored.status_code == 200, scored.text
+    assert scored.json()["general"]["state"] == "queued"

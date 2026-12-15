@@ -1416,6 +1416,10 @@ class GeneralAbilityInfo(BaseModel):
     threshold: float = Field(description="The drop that warns: the deploy rule's, or 0.05 when the rule has none.")
     stale: bool = Field(description="Scored on another release's general set; score it again to compare.")
     job_id: int | None = None
+    slow_here: bool = Field(
+        default=False,
+        description="No machine has a GPU: a run takes hours on the CPU, so it starts only when asked.",
+    )
     suites: list[GeneralSuiteScore]
 
 

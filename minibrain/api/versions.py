@@ -456,7 +456,7 @@ def score_general(name: str, number: int, session: SessionDep, settings: Setting
         raise ConflictError(f"{name}@{number} is {version.status}; score its general ability once it is ready")
     if base_readiness(session, version.base_model) != "ready":
         raise ConflictError(f"{version.base_model} is not ready on this install")
-    job = queue_general(session, settings, version)
+    job = queue_general(session, settings, version, asked=True)
     audit_version(session, model, number=number, action="version.general", job=job.id if job is not None else None)
     session.commit()
     return version_info(model, version, load_prices(session))
