@@ -68,7 +68,7 @@ def test_a_scrape_needs_the_token_and_no_session(harness: Harness, monkeypatch: 
     assert "# TYPE minibrain_gateway_requests_total counter" in text
     route = 'http_route="/v1/chat/completions"'
     assert f'requests_total{{gen_ai_request_model="{SLUG}",http_response_status_code="200",{route}}} 1' in text
-    assert f'gen_ai_request_model="_unknown",http_response_status_code="401",{route}}} 1' in text
+    assert 'gen_ai_request_model="_unknown",http_response_status_code="401"' in text
     assert 'gen_ai_token_type="output",le="+Inf"} 1' in text
     text = TestClient(harness.app).get("/metrics", headers=bearer).text
     assert "gen_ai_client" not in text
@@ -77,6 +77,16 @@ def test_a_scrape_needs_the_token_and_no_session(harness: Harness, monkeypatch: 
     assert "charged twice" not in text
     install = harness.client.get("/api/system/install").json()["observability"]
     assert install["metrics"] is True and install["metrics_token"] is True
+
+
+def test_requests_to_unknown_v1_paths_share_one_route_label(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MINIBRAIN_METRICS_TOKEN", TOKEN)
+    gateway = harness.watch_gateway()
+    for index in range(3):
+        assert harness.client.get(f"/v1/no-such-route-{index}").status_code == 404
+    text = gateway.get("/metrics", headers={"Authorization": f"Bearer {TOKEN}"}).text
+    assert "no-such-route" not in text
+    assert 'http_response_status_code="404",http_route="_unmatched"} 3' in text
 
 
 def dashboard_queries() -> list[str]:

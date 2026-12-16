@@ -80,7 +80,7 @@ label `gen_ai_request_model`.
 |---|---|---|---|
 | `gen_ai_client_operation_duration_seconds` | `gen_ai.client.operation.duration` | Histogram | `gen_ai_operation_name`, `gen_ai_provider_name`, `gen_ai_request_model`, `gen_ai_response_model`, `error_type` (failed calls only) |
 | `gen_ai_client_token_usage` | `gen_ai.client.token.usage` | Histogram | As above plus `gen_ai_token_type` (`input`, `output`); successful calls only |
-| `minibrain_gateway_requests_total` | `minibrain.gateway.requests` | Counter | `http_route`, `http_response_status_code`, `gen_ai_request_model` |
+| `minibrain_gateway_requests_total` | `minibrain.gateway.requests` | Counter | `http_route` (the route's template; `_unmatched` for a path no route answered, such as one refused for a missing key), `http_response_status_code`, `gen_ai_request_model` |
 | `minibrain_jobs_queued` | `minibrain.jobs.queued` | Gauge | `minibrain_job_kind`; kinds with queued jobs only |
 | `minibrain_jobs_queued_oldest_age_seconds` | `minibrain.jobs.queued.oldest_age` | Gauge | None. Age of the oldest job that could run now |
 | `minibrain_workers_online` | `minibrain.workers.online` | Gauge | `minibrain_pool`. Workers seen in the last 2 minutes |

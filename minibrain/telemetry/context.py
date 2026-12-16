@@ -19,6 +19,7 @@ GATEWAY_PREFIX = "/v1/"
 MODEL_MAX = 200
 CLIENT_ERROR = 400
 SERVER_ERROR = 500
+UNMATCHED_ROUTE = "_unmatched"
 
 log = logging.getLogger("minibrain")
 
@@ -56,8 +57,7 @@ def follow_span(call: Call, span: Span | None) -> None:
 
 
 def route_of(scope: Scope) -> str:
-    route = scope.get("route")
-    return str(getattr(route, "path", "")) or scope["path"]
+    return str(getattr(scope.get("route"), "path", "")) or UNMATCHED_ROUTE
 
 
 def span_attributes(call: Call, outcome: Outcome) -> dict[str, Any]:
@@ -133,12 +133,14 @@ class RequestContext:
             follow_span(call, span)
         status = SERVER_ERROR
         responded = False
+        route = UNMATCHED_ROUTE
 
         async def tagged(message: Message) -> None:
-            nonlocal status, responded
+            nonlocal status, responded, route
             if message["type"] == "http.response.start":
                 responded = True
                 status = int(message["status"])
+                route = route_of(scope)
                 extra = [
                     (REQUEST_ID_HEADER.encode(), call.request_id.encode()),
                     (TRACE_ID_HEADER.encode(), call.trace_id.encode()),
@@ -159,7 +161,7 @@ class RequestContext:
             if watched and telemetry is not None:
                 seconds = time.monotonic() - started
                 kind = error_type(call, status, failure)
-                outcome = Outcome(route_of(scope), scope["method"], status, seconds, kind)
+                outcome = Outcome(route, scope["method"], status, seconds, kind)
                 telemetry.record(call, outcome)
                 finish(span, call, outcome, failure)
             CURRENT.reset(token)

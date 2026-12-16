@@ -42,6 +42,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- Gateway request metrics count every request that reaches no route under one `http_route` label, `_unmatched`,
+  instead of one label per path asked for.
 - `minibrain restore --force` on Postgres copies the database before dropping its tables and puts it back if the
   restore fails, instead of leaving it empty.
 - Stopping an engine stops every process it started, a frozen engine is stopped with the vLLM or SGLang server it
