@@ -153,7 +153,7 @@ another page owns is listed here and links there. No message yet? See [Where to 
 - A process that stops prints why: read its terminal, or `docker logs minibrain`.
 - **Settings › This install** shows the software versions and where settings, database and files live. For a support
   request, **Download diagnostics** there gives a zip of versions, settings, policies and recent warnings, without
-  secrets.
+  secrets. Each download is in the [audit log](audit.md#download-events).
 
 ## Install and start
 

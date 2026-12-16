@@ -97,6 +97,7 @@ ACTION_LABELS = {
     "key.documents": "API key documents changed",
     "key.revoke": "API key revoked",
     "key.update": "API key changed",
+    "diagnostics.download": "Diagnostics downloaded",
     "engine.restart": "Engine restarted",
     "machine.drain": "Machine drained",
     "machine.remove": "Machine removed from its pool",

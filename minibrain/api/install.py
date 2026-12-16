@@ -22,6 +22,7 @@ from minibrain.api.schemas import NamesStatus
 from minibrain.api.system import database_store, storage_settings
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.engine_certificates import summary as authority_summary
+from minibrain.auth.identity import current_actor
 from minibrain.data.https_json import HTTPS_SOURCE, origin_of
 from minibrain.data.limits import load_limits
 from minibrain.data.splits import EVAL_MAX, GOLDEN_MAX, MIN_ROWS, SHOTS_MAX
@@ -40,7 +41,7 @@ from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.redaction import redact
 from minibrain.references.store import reference_destinations, reference_label
 from minibrain.registry.compute import NODE_FRESH, pools
-from minibrain.registry.models import BaseModel, CatalogModel, Job, JobStatus, Node, Source, now
+from minibrain.registry.models import AuditEvent, BaseModel, CatalogModel, Job, JobStatus, Node, Source, now
 from minibrain.registry.settings_store import read
 from minibrain.settings import REPO_ROOT, Settings
 from minibrain.siem import target_of
@@ -61,6 +62,7 @@ BUILD_FILE = Path(__file__).resolve().parent.parent / "build.json"
 ENVIRONMENT_PREFIXES = ("MINIBRAIN_", "HF_", "HUGGING_FACE_", "AWS_")
 RECENT_FAILURES = 20
 USAGE_LABEL = "Usage statistics"
+DIAGNOSTICS_ACTION = "diagnostics.download"
 
 
 class InstallSoftware(pydantic.BaseModel):
@@ -494,6 +496,9 @@ def diagnostics(session: SessionDep, settings: SettingsDep, store: StoreDep, nod
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, text in diagnostics_files(session, settings, store, node).items():
             archive.writestr(f"{folder}/{name}", scrubbed(text, secrets))
+    detail = {"name": f"{folder}.zip", "size_bytes": buffer.tell()}
+    session.add(AuditEvent(actor=current_actor(), action=DIAGNOSTICS_ACTION, target="diagnostics", detail=detail))
+    session.commit()
     return Response(
         buffer.getvalue(),
         media_type="application/zip",

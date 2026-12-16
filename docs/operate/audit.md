@@ -54,6 +54,7 @@ under **Settings › Audit log**.
 |---|---|---|
 | `artifact.download` | Someone downloads a stored file from `GET /api/artifacts/{id}`: an adapter, full weights, a dataset version, a source file or a job log. At most once an hour per person and file | `kind`, `name`, `size_bytes`; the target is the file's SHA-256 |
 | `version.export_download` | Someone downloads a version's merged export, every time | `name`, `format`, `sha256`, `size_bytes` |
+| `diagnostics.download` | An Admin downloads the support zip from **Settings › This install › Download diagnostics**, every time | `name`, `size_bytes` |
 
 ## Browse and export
 

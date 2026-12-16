@@ -6,10 +6,13 @@ from pathlib import Path
 
 import pytest
 import yaml
+from sqlalchemy import select
 
+from minibrain.api.install import DIAGNOSTICS_ACTION
 from minibrain.encryption.hsm import PIN_ENV
 from minibrain.encryption.vault_transit import APPROLE_ENV, SIGN_IN_ENV
-from tests.conftest import Harness
+from minibrain.registry.models import AuditEvent
+from tests.conftest import ADMIN_EMAIL, Harness
 
 HSM_PIN = f"hsm-pin-{secrets.token_hex(8)}"
 VAULT_SIGN_IN = f"hvs.{secrets.token_hex(12)}"
@@ -67,3 +70,13 @@ def test_diagnostics_scrub_credentials_read_from_files_and_the_hsm_pin(
     assert any("a provider answered" in text for text in texts.values())
     shown = {name: [label for label, value in values.items() if value in text] for name, text in texts.items()}
     assert {name: found for name, found in shown.items() if found} == {}
+
+
+def test_every_diagnostics_download_is_audited_with_who_took_it(harness: Harness) -> None:
+    archive_texts(harness)
+    archive_texts(harness)
+    with harness.sessions() as session:
+        events = list(session.scalars(select(AuditEvent).where(AuditEvent.action == DIAGNOSTICS_ACTION)))
+    assert len(events) == 2
+    assert {event.actor for event in events} == {ADMIN_EMAIL}
+    assert all(str(event.detail["name"]).endswith(".zip") and event.detail["size_bytes"] > 0 for event in events)
