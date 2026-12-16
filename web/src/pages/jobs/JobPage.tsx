@@ -267,14 +267,12 @@ function Actions({ job }: { job: JobDetail }) {
     const target = { params: { path: { job_id: job.id } } };
     const cancel = useMutation({
         mutationFn: () => unwrap(api.POST("/api/jobs/{job_id}/cancel", target)),
-        onSuccess: () => client.invalidateQueries({ queryKey: ["jobs"] }),
+        onSettled: () => client.invalidateQueries(),
     });
     const retry = useMutation({
         mutationFn: () => unwrap(api.POST("/api/jobs/{job_id}/retry", target)),
-        onSuccess: (again) => {
-            client.invalidateQueries({ queryKey: ["jobs"] });
-            router.history.push(jobHref(again));
-        },
+        onSuccess: (again) => router.history.push(jobHref(again)),
+        onSettled: () => client.invalidateQueries(),
     });
     const pause = useMutation({
         mutationFn: () => unwrap(api.POST("/api/jobs/{job_id}/pause", target)),

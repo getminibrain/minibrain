@@ -1150,13 +1150,16 @@ export function EditDatasetPage({
             saveLabel="Save"
             backHref={datasetHref(dataset.slug)}
             onSave={async ({ details, body }) => {
-                if (!sameDetails(detailsOf(details), initialDetails)) {
-                    await patchDetails(dataset.slug, details);
+                try {
+                    if (!sameDetails(detailsOf(details), initialDetails)) {
+                        await patchDetails(dataset.slug, details);
+                    }
+                    if (body) {
+                        await unwrap(api.PUT("/api/datasets/{slug}/mapping", { ...path, body }));
+                    }
+                } finally {
+                    await refresh();
                 }
-                if (body) {
-                    await unwrap(api.PUT("/api/datasets/{slug}/mapping", { ...path, body }));
-                }
-                await refresh();
                 return dataset.slug;
             }}
         />

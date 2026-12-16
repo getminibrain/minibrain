@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SettingsRow, Switch } from "obp-ui";
 import { api, unwrap } from "~/api/client";
 import type { components } from "~/api/schema";
@@ -17,6 +17,11 @@ export function usePolicies() {
     return useQuery({ queryKey: POLICIES_KEY, queryFn: () => unwrap(api.GET("/api/policies")) });
 }
 
+export async function policyChanged(client: QueryClient, policies: unknown): Promise<void> {
+    client.setQueryData(POLICIES_KEY, policies);
+    await client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== POLICIES_KEY[0] });
+}
+
 function usePolicyChange(name: string) {
     const client = useQueryClient();
     return useMutation({
@@ -24,10 +29,7 @@ function usePolicyChange(name: string) {
             unwrap(
                 api.PUT("/api/policies/{name}", { params: { path: { name } }, body: { value } }),
             ),
-        onSuccess: async (policies) => {
-            client.setQueryData(POLICIES_KEY, policies);
-            await client.invalidateQueries({ queryKey: ["audit"] });
-        },
+        onSuccess: (policies) => policyChanged(client, policies),
     });
 }
 

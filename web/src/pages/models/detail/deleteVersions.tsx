@@ -56,8 +56,8 @@ export function DeleteVersionsDialog({
     const named = subject(picked);
     const start = useMutation({
         mutationFn: () => Promise.all(picked.map((version) => deleteVersion(row, version))),
+        onSettled: () => client.invalidateQueries(),
         onSuccess: async () => {
-            await client.invalidateQueries();
             toast(
                 live
                     ? {

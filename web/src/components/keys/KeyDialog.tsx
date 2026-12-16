@@ -334,10 +334,8 @@ export function KeyDialog({
                 ),
             );
         },
-        onSuccess: async () => {
-            await refresh();
-            onOpenChange(false);
-        },
+        onSuccess: () => onOpenChange(false),
+        onSettled: () => refresh(),
     });
     useResetWhenOpened(editing, save);
     const toggle = (id: string, on: boolean) =>

@@ -112,7 +112,16 @@ const ACCOUNT_SORTS: AccountSortKey[] = ["name", "source", "last", "created"];
 
 function useRefreshAccounts() {
     const client = useQueryClient();
-    return useCallback(() => client.invalidateQueries({ queryKey: authKeys.accounts }), [client]);
+    return useCallback(
+        () =>
+            Promise.all([
+                client.invalidateQueries({ queryKey: authKeys.accounts }),
+                client.invalidateQueries({ queryKey: authKeys.session }),
+                client.invalidateQueries({ queryKey: authKeys.me }),
+                client.invalidateQueries({ queryKey: ["keys"] }),
+            ]),
+        [client],
+    );
 }
 
 function who(person: AccountInfo): string {

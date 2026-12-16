@@ -248,6 +248,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   conversation when its address changes, as after Back.
 - A dialog opened again no longer shows the error from its last attempt, across model, key, people, HTTPS source,
   deploy, health, preset and download dialogs.
+- After a setting, an account, a key, a job action, a version delete or a dataset edit changes, every page that
+  shows it updates, also when only part of a multi-step change went through.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

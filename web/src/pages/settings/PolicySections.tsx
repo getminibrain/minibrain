@@ -17,14 +17,16 @@ import {
 } from "obp-ui";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { api, unwrap } from "~/api/client";
-import { INSTALL_KEY } from "~/api/installQueries";
-import { referenceKeys } from "~/api/referenceQueries";
 import type { components } from "~/api/schema";
-import { upstreamKeys } from "~/api/upstreamQueries";
 import { ConfigText } from "~/components/ConfigText";
 import { QueryError } from "~/components/ErrorState";
 import { PolicyLabel } from "~/components/PolicyLabel";
-import { PolicyNumberRow, policyId, usePolicies } from "~/components/PolicyNumberRow";
+import {
+    PolicyNumberRow,
+    policyChanged,
+    policyId,
+    usePolicies,
+} from "~/components/PolicyNumberRow";
 import { ErrorLine, errorMessage } from "~/components/Section";
 import { SettingsSection } from "~/components/SettingsSection";
 import { SourceBadge } from "~/components/SourceBadge";
@@ -39,8 +41,6 @@ import {
 
 type PolicyInfo = components["schemas"]["PolicyInfo"];
 
-const POLICIES = ["policies"] as const;
-const AUDIT = ["audit"] as const;
 const POLICY_CHANGES = auditHref({ action: "policy.update" });
 
 export type Policies = Map<string, PolicyInfo>;
@@ -98,16 +98,7 @@ function useChange(name: string) {
             unwrap(
                 api.PUT("/api/policies/{name}", { params: { path: { name } }, body: { value } }),
             ),
-        onSuccess: async (policies) => {
-            client.setQueryData(POLICIES, policies);
-            await Promise.all([
-                client.invalidateQueries({ queryKey: AUDIT }),
-                client.invalidateQueries({ queryKey: ["catalog"] }),
-                client.invalidateQueries({ queryKey: INSTALL_KEY }),
-                client.invalidateQueries({ queryKey: referenceKeys.models }),
-                client.invalidateQueries({ queryKey: upstreamKeys.routes }),
-            ]);
-        },
+        onSuccess: (policies) => policyChanged(client, policies),
     });
 }
 
