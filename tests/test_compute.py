@@ -124,6 +124,7 @@ def test_a_model_larger_than_one_gpu_splits_across_the_fewest_gpus_that_hold_it(
     assert (four.memory_bytes, four.model_bytes, four.per_gpu, four.splits) == (320 * GIB, 80 * GIB, True, True)
     one_gpu = fit(50 * GIB, {}, four)
     assert (one_gpu["level"], one_gpu["gpus"]) == ("fits", 1)
+    assert one_gpu["basis"].endswith("The largest GPU in gpu-01 has 80.0 GB.")
     two = fit(100 * GIB, {}, four)
     assert (two["level"], two["gpus"], two["available_bytes"]) == ("fits", 2, 80 * GIB)
     assert "splits across 2 GPUs with tensor parallelism, about 60.5 GB on each" in two["basis"]

@@ -323,7 +323,7 @@ def fit(weights_bytes: int, requires: dict[str, Any], hardware: Hardware | None,
         "level": level,
         "needed_bytes": need,
         "available_bytes": available,
-        "basis": f"{basis} {room_text(hardware, available)}",
+        "basis": f"{basis} {room_text(hardware, available, need <= available)}",
         "per_gpu": hardware.per_gpu,
         "gpus": 1,
         "each_bytes": need,
@@ -348,10 +348,12 @@ def split_fit(need: int, count: int, available: int, basis: str, hardware: Hardw
     }
 
 
-def room_text(hardware: Hardware, available: int) -> str:
+def room_text(hardware: Hardware, available: int, holds: bool) -> str:
     amount = f"{available / GIB:.1f} GB"
     if not hardware.per_gpu:
         return f"{hardware.place} has {amount} {hardware.memory_label}."
+    if hardware.gpus > 1 and holds:
+        return f"The largest GPU in {hardware.place} has {amount}."
     if hardware.gpus > 1 and not hardware.splits:
         return (
             f"Without SGLang or vLLM minibrain runs each model on one GPU, and the largest GPU in {hardware.place} "
