@@ -21,6 +21,7 @@ COPY_PART = 5 * 1024 * 1024 * 1024
 CREDENTIAL_FILE = shared_secrets.BUCKET_KEY
 CREDENTIAL_ENV = "MINIBRAIN_STORAGE_S3_SECRET"
 LOCAL = "local"
+AWS_DOMAIN = "amazonaws.com"
 S3 = "s3"
 
 
@@ -116,7 +117,8 @@ def require_complete(config: StorageConfig, secret: str) -> None:
 
 
 def addressing(endpoint: str) -> str:
-    return "virtual" if (urlparse(endpoint).hostname or "").endswith("amazonaws.com") else "path"
+    host = urlparse(endpoint).hostname or ""
+    return "virtual" if host == AWS_DOMAIN or host.endswith(f".{AWS_DOMAIN}") else "path"
 
 
 def s3_filesystem(config: StorageConfig, secret: str) -> Any:

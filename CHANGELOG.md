@@ -39,6 +39,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 - `minibrain restore` shows any secret in the trusted settings it prints, such as a client secret, as `[redacted]`.
 - A query with a long run of unclosed comments is refused at once, instead of holding the check for seconds.
+- Artifact storage uses virtual-hosted bucket addresses only for an AWS endpoint (`amazonaws.com` or a host under it);
+  any other endpoint whose name merely ends in those letters gets path-style addresses.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

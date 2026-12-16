@@ -54,6 +54,20 @@ def upload(harness: Harness) -> dict:
     return response.json()
 
 
+@pytest.mark.parametrize(
+    ("endpoint", "style"),
+    [
+        ("https://s3.amazonaws.com", "virtual"),
+        ("https://s3.eu-west-1.amazonaws.com", "virtual"),
+        ("https://minio.internal:9000", "path"),
+        ("https://notamazonaws.com", "path"),
+        ("https://amazonaws.com.example.net", "path"),
+    ],
+)
+def test_only_aws_endpoints_use_virtual_hosted_buckets(endpoint: str, style: str) -> None:
+    assert object_store.addressing(endpoint) == style
+
+
 def test_storage_starts_local_and_refuses_an_incomplete_bucket(harness: Harness, bucket: MemoryFileSystem) -> None:
     current = harness.client.get("/api/settings/storage").json()
     assert (current["kind"], current["secret_set"], current["prefix"]) == ("local", False, "minibrain")
