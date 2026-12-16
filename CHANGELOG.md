@@ -42,6 +42,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- Each release image is built once, and its SBOM and vulnerability scan are made from the exact digest pushed to
+  GHCR.
 - The Helm chart refuses more than one coordinator without a shared master key (`masterKey.existingSecret`, or
   Vault, an HSM or KMS), refuses pool names Kubernetes cannot use or that give two pools the same name, scrapes
   coordinator and gateway pods that are not Ready, and alerts when no gateway is scraped at all.

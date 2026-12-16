@@ -173,8 +173,9 @@ again whole.
 - Web: syft from `web/pnpm-lock.yaml`. `SYFT_CHECK_FOR_APP_UPDATE=false` in CI and in `mise run sbom`. CI downloads
   syft by release version and checks the archive's SHA-256 (`SYFT_VERSION` and `SYFT_SHA256` in
   `.github/workflows/ci.yml`).
-- Image SBOMs: the release workflow loads the image it pushes into Docker and runs syft on it; CI does not build the
-  image (the CUDA one is about 7 GB). The image's Python packages are the `--no-dev --extra postgres --extra qlora`
+- Image SBOMs: the release workflow builds each image once and runs syft and grype on the digest it pushed, read from
+  the registry (a run that does not publish loads the image into Docker instead); CI does not build the image (the CUDA
+  one is about 7 GB). The image's Python packages are the `--no-dev --extra postgres --extra qlora`
   subset.
 - Licences: the `Dependency licences` CI job runs `scripts/check_licences.py`; web production dependencies come from
   `pnpm licenses list --prod`.
