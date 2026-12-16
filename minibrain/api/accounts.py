@@ -12,7 +12,7 @@ from minibrain.api.access import admin
 from minibrain.api.deps import AuthDep, SessionDep
 from minibrain.api.keys import revoke_keys_of
 from minibrain.api.schemas import AccessGroup
-from minibrain.api.sorting import CURSOR_PATTERN, Keyset, Order, keyset_rows
+from minibrain.api.sorting import CURSOR_PATTERN, FILTER_VALUES, Keyset, Order, keyset_rows
 from minibrain.auth.accounts import (
     LOCAL,
     AccountError,
@@ -274,8 +274,8 @@ def accounts(
     session: SessionDep,
     config: AuthDep,
     q: Annotated[str, Query(max_length=200)] = "",
-    role: Annotated[list[RoleChoice] | None, Query()] = None,
-    status: Annotated[list[AccountStatus] | None, Query()] = None,
+    role: Annotated[list[RoleChoice] | None, Query(max_length=FILTER_VALUES)] = None,
+    status: Annotated[list[AccountStatus] | None, Query(max_length=FILTER_VALUES)] = None,
     sort: AccountSort = "name",
     order: Order = "asc",
     limit: Annotated[int, Query(ge=1)] = PEOPLE_PAGE,

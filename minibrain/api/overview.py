@@ -13,6 +13,7 @@ from minibrain.api.access import viewer
 from minibrain.api.deps import SessionDep
 from minibrain.api.owners import base_owned, base_token, log_custom_owned, log_custom_token, log_owned, split_token
 from minibrain.api.request_logs import CLIENT_ERROR, aware, base_names, live_names
+from minibrain.api.sorting import FILTER_VALUES
 from minibrain.registry.models import RequestLog, now
 
 router = APIRouter(prefix="/api")
@@ -276,7 +277,7 @@ def table_row(series: OverviewSeries, part: Partition) -> OverviewModel:
 @router.get("/requests/overview", dependencies=[Depends(viewer)], summary="Chart requests across models")
 def request_overview(
     session: SessionDep,
-    model: Annotated[list[str] | None, Query()] = None,
+    model: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
     since: datetime | None = None,
     until: datetime | None = None,
     top: Annotated[int, Query(ge=1, le=TOP_MAX)] = TOP,

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from minibrain.api.access import builder, viewer
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
 from minibrain.api.document_access import reads_kept, unreadable_models
+from minibrain.api.sorting import FILTER_VALUES
 from minibrain.auth.identity import current_actor
 from minibrain.data import feedback as store
 from minibrain.data.dataset_versions import chosen_dataset_version, feedback_additions
@@ -253,9 +254,9 @@ def searchable(session: Session, filters: FeedbackFilter) -> list[ColumnElement[
 
 
 def feedback_filter(
-    model: Annotated[list[str] | None, Query()] = None,
-    status: Annotated[list[str] | None, Query()] = None,
-    assignee: Annotated[list[str] | None, Query()] = None,
+    model: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
+    status: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
+    assignee: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
     q: Annotated[str, Query(max_length=200)] = "",
 ) -> FeedbackFilter:
     return FeedbackFilter(models=model or [], statuses=status or [], assignees=assignee or [], q=q.strip())

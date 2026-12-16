@@ -19,7 +19,7 @@ from minibrain.api.audit_targets import ActorKind, AuditTarget, actor_kind, acto
 from minibrain.api.deps import SessionDep
 from minibrain.api.model_activity import display_names
 from minibrain.api.sort_labels import ACTION_LABELS, label_rank
-from minibrain.api.sorting import CURSOR_PATTERN, Keyset, KeysetPage, Order, keyset_rows
+from minibrain.api.sorting import CURSOR_PATTERN, FILTER_VALUES, Keyset, KeysetPage, Order, keyset_rows
 from minibrain.auth.identity import current_actor
 from minibrain.policy import load as load_policy
 from minibrain.redaction import redact
@@ -188,10 +188,10 @@ def about(target: str) -> ColumnElement[bool]:
 
 
 def audit_filter(
-    category: Annotated[list[str] | None, Query()] = None,
-    action: Annotated[list[str] | None, Query()] = None,
-    actor: Annotated[list[str] | None, Query()] = None,
-    target: Annotated[list[str] | None, Query()] = None,
+    category: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
+    action: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
+    actor: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
+    target: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
     since: datetime | None = None,
     until: datetime | None = None,
     q: str = "",

@@ -40,6 +40,7 @@ from minibrain.api.schemas import (
     TranscriptInfo,
     TranscriptsInfo,
 )
+from minibrain.api.sorting import FILTER_VALUES
 from minibrain.api.views import (
     dataset_version_info,
     sample_of,
@@ -219,7 +220,7 @@ def diff_dataset_version_rows(
     other_id: int,
     session: SessionDep,
     store: StoreDep,
-    change: Annotated[list[ChangeKind] | None, Query()] = None,
+    change: Annotated[list[ChangeKind] | None, Query(max_length=FILTER_VALUES)] = None,
     search: str = Query("", max_length=200),
     offset: int = Query(0, ge=0),
     rows: int = Query(DIFF_ROWS, ge=1, le=MORE_ROWS),

@@ -34,7 +34,7 @@ from minibrain.api.schemas import (
     JobInfo,
     JobPage,
 )
-from minibrain.api.sorting import CURSOR_PATTERN, Order, keyset_rows
+from minibrain.api.sorting import CURSOR_PATTERN, FILTER_VALUES, Order, keyset_rows
 from minibrain.api.views import job_detail, job_info
 from minibrain.artifacts import ArtifactStore
 from minibrain.auth.identity import current_actor, current_role
@@ -101,11 +101,11 @@ class JobFilter:
 
 
 def job_filter(
-    model: Annotated[list[str] | None, Query()] = None,
-    kind: Annotated[list[str] | None, Query()] = None,
-    method: Annotated[list[str] | None, Query()] = None,
-    status: Annotated[list[str] | None, Query()] = None,
-    ids: Annotated[list[int] | None, Query(alias="id")] = None,
+    model: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
+    kind: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
+    method: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
+    status: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
+    ids: Annotated[list[int] | None, Query(alias="id", max_length=FILTER_VALUES)] = None,
     q: Annotated[str, Query(max_length=200)] = "",
     since: datetime | None = None,
     until: datetime | None = None,

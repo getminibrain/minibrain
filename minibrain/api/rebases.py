@@ -20,6 +20,7 @@ from minibrain.api.rebase_schemas import (
     RebaseStart,
 )
 from minibrain.api.schemas import DecisionInfo
+from minibrain.api.sorting import FILTER_VALUES
 from minibrain.api.views import cost_info
 from minibrain.auth.identity import current_actor
 from minibrain.ml.methods import label_of
@@ -187,7 +188,7 @@ def plan_rebase(
     settings: SettingsDep,
     store: StoreDep,
     node: LocalNodeDep,
-    model: Annotated[list[str] | None, Query()] = None,
+    model: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
 ) -> RebasePlan:
     target = target_of(session, settings, node, base)
     found: list[RebasePlanModel] = []

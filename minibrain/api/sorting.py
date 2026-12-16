@@ -81,6 +81,9 @@ def lowered(value: SQLColumnExpression[Any]) -> ColumnElement[str]:
     return func.lower(func.coalesce(value, ""), type_=String)
 
 
+FILTER_VALUES = 200
+
+
 def bad_cursor() -> HTTPException:
     return HTTPException(status_code=422, detail=BAD_CURSOR)
 

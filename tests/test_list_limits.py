@@ -235,3 +235,19 @@ def test_first_and_deep_pages_stay_fast_across_a_thousand(harness: Harness) -> N
         for params in ({}, {"q": "9"}, {"limit": 200, "cursor": deep_cursor(harness, path, rows)}):
             took = best_seconds(harness, path, params)
             assert took < FAST_SECONDS, f"{path} {params} took {took:.2f}s"
+
+
+@pytest.mark.parametrize(
+    ("path", "name"),
+    [
+        ("/api/requests", "model"),
+        ("/api/requests/overview", "model"),
+        ("/api/jobs", "model"),
+        ("/api/audit", "target"),
+        ("/api/feedback", "model"),
+    ],
+)
+def test_a_filter_takes_up_to_200_values_and_refuses_more(harness: Harness, path: str, name: str) -> None:
+    values = [f"model-{index}" for index in range(201)]
+    assert harness.client.get(path, params={name: values[:200]}).status_code == 200
+    assert harness.client.get(path, params={name: values}).status_code == 422

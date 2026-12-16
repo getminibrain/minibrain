@@ -15,7 +15,7 @@ from minibrain.api.deps import SessionDep
 from minibrain.api.document_access import reads_kept
 from minibrain.api.owners import base_token, custom_owned, log_custom_token, log_owned, named_by, split_token
 from minibrain.api.path_ids import whole_number
-from minibrain.api.sorting import CURSOR_PATTERN, Keyset, Order, cursor_anchors, keyset_rows, lowered
+from minibrain.api.sorting import CURSOR_PATTERN, FILTER_VALUES, Keyset, Order, cursor_anchors, keyset_rows, lowered
 from minibrain.data.feedback import UP
 from minibrain.models.registry import base_publisher
 from minibrain.policy import bodies_choice
@@ -195,10 +195,10 @@ class RequestFilter:
 
 
 def request_filter(
-    model: Annotated[list[str] | None, Query()] = None,
-    version: Annotated[list[str] | None, Query()] = None,
-    key: Annotated[list[str] | None, Query()] = None,
-    status: Annotated[list[StatusClass] | None, Query()] = None,
+    model: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
+    version: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
+    key: Annotated[list[str] | None, Query(max_length=FILTER_VALUES)] = None,
+    status: Annotated[list[StatusClass] | None, Query(max_length=FILTER_VALUES)] = None,
     q: Annotated[str, Query(max_length=200)] = "",
     since: datetime | None = None,
     until: datetime | None = None,
