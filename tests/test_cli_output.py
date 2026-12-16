@@ -100,6 +100,16 @@ def test_help_with_a_command_shows_its_options_and_examples(
     assert run_main(monkeypatch, "help", "nonsense") == 2
 
 
+@pytest.mark.parametrize("command", ["admin", "audit", "config", "keys"])
+def test_a_command_without_its_action_lists_its_actions(
+    command: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run_main(monkeypatch, command) == 0
+    out = capsys.readouterr().out
+    assert out.startswith(f"usage: minibrain {command} ")
+    assert "actions:" in out
+
+
 def test_colour_only_on_a_terminal(plain_terminal: None) -> None:
     piped = io.StringIO()
     cli_output.print_help(piped)

@@ -44,7 +44,6 @@ GROUPS: dict[str, dict[str, str]] = {
     },
     "Set up": {
         "check": "Check whether this machine fits and how big a model it can use",
-        "version": "Print the installed version and say when a newer release is out",
         "admin": "Create an admin account, reset a password or print a setup link",
         "config": "Print the effective settings as minibrain.yaml",
         "extensions": "List, install or download DuckDB extensions for data sources",
@@ -59,6 +58,7 @@ GROUPS: dict[str, dict[str, str]] = {
         "backup": "Write the database, data and settings to one archive",
         "restore": "Check a backup and restore it into an empty install",
         "audit": "Check the audit log's hash chain",
+        "version": "Print the installed version and say when a newer release is out",
         "upgrade": "Install a newer release the way this one was installed",
         "uninstall": "Remove minibrain, asking before it deletes the data",
     },

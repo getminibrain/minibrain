@@ -1132,19 +1132,19 @@ def build_parser() -> argparse.ArgumentParser:
     download_command.add_argument("--version", default=None, help="DuckDB version, such as v2.0.0")
     download_command.add_argument("names", nargs="*")
     audit_command = commands.add_parser("audit", **about("audit"))
-    audit_actions = audit_command.add_subparsers(dest="action", required=True)
+    audit_actions = audit_command.add_subparsers(dest="action", metavar="<action>", title="actions")
     verify_command = audit_actions.add_parser("verify", help="walk the chain and report the first break")
     verify_command.add_argument("--file", type=Path, default=None, help="a full JSONL export instead of the database")
     verify_command.add_argument("--json", action="store_true", help="print the report as JSON")
     keys_command = commands.add_parser("keys", **about("keys"))
-    keys_actions = keys_command.add_subparsers(dest="action", required=True)
+    keys_actions = keys_command.add_subparsers(dest="action", metavar="<action>", title="actions")
     keys_status = keys_actions.add_parser("status", help="show the key provider, key versions and what files use")
     keys_status.add_argument("--json", action="store_true", help="print the report as JSON")
     keys_rotate = keys_actions.add_parser("rotate", help="make a new master key version and re-wrap every data key")
     keys_rotate.add_argument("--retire-now", action="store_true", help="drop old local keys now; no server running")
     keys_actions.add_parser("encrypt-existing", help="encrypt files written before encryption at rest, in place")
     admin_command = commands.add_parser("admin", **about("admin"))
-    admin_actions = admin_command.add_subparsers(dest="action", required=True)
+    admin_actions = admin_command.add_subparsers(dest="action", metavar="<action>", title="actions")
     create_command = admin_actions.add_parser("create", help="create an admin account with a password")
     create_command.add_argument("--email", required=True)
     create_command.add_argument("--name", default="")
@@ -1159,7 +1159,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     link_command.add_argument("--url", default=None, help=f"address people open minibrain at (default {DEFAULT_URL})")
     config_parser = commands.add_parser("config", **about("config"))
-    config_actions = config_parser.add_subparsers(dest="action", required=True)
+    config_actions = config_parser.add_subparsers(dest="action", metavar="<action>", title="actions")
     export_command = config_actions.add_parser(
         "export", help="print the effective settings as minibrain.yaml, with secrets named but never included"
     )
@@ -1220,6 +1220,9 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+ACTION_COMMANDS = ("audit", "keys", "admin", "config")
+
+
 def main() -> None:
     from minibrain.backup.upgrade import UpgradeBackupError
 
@@ -1233,6 +1236,8 @@ def main() -> None:
 
 
 def dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    if args.command in ACTION_COMMANDS and args.action is None:
+        parser.parse_args([args.command, "--help"])
     if args.command is None or (args.command == "help" and args.topic is None):
         print_help()
     elif args.command == "help":

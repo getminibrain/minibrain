@@ -27,13 +27,13 @@ examples for `admin`, `run`, `backup`, `restore`, `upgrade` and `uninstall`. `mi
 
 <div class="docs-cards not-content">
 <div class="docs-card" data-icon="server"><strong>Run</strong><span><a href="#minibrain-serve"><code>serve</code></a> everything on one machine<br><a href="#minibrain-coordinator"><code>coordinator</code></a> alone, with no GPU<br><a href="#minibrain-gateway"><code>gateway</code></a> answers <code>/v1</code><br><a href="#minibrain-worker"><code>worker</code></a> joins a GPU machine to a pool</span></div>
-<div class="docs-card" data-icon="clipboard-text"><strong>Set up</strong><span><a href="#minibrain-check"><code>check</code></a> whether this machine fits<br><a href="#minibrain-version"><code>version</code></a> installed, and whether a newer one is out<br><a href="#minibrain-admin"><code>admin</code></a> accounts and the setup link<br><a href="#minibrain-config"><code>config</code></a> exports the settings<br><a href="#minibrain-extensions"><code>extensions</code></a> for DuckDB sources<br><a href="#minibrain-keys"><code>keys</code></a> for encryption at rest</span></div>
+<div class="docs-card" data-icon="clipboard-text"><strong>Set up</strong><span><a href="#minibrain-check"><code>check</code></a> whether this machine fits<br><a href="#minibrain-admin"><code>admin</code></a> accounts and the setup link<br><a href="#minibrain-config"><code>config</code></a> exports the settings<br><a href="#minibrain-extensions"><code>extensions</code></a> for DuckDB sources<br><a href="#minibrain-keys"><code>keys</code></a> for encryption at rest</span></div>
 <div class="docs-card" data-icon="terminal-2"><strong>Automate</strong><span><a href="#minibrain-run"><code>run</code></a> a model.yaml from CI<br><a href="#minibrain-mcp"><code>mcp</code></a> over stdio for agents<br><a href="#minibrain-openapi"><code>openapi</code></a> prints the API schema</span></div>
-<div class="docs-card" data-icon="lifebuoy"><strong>Operate</strong><span><a href="#minibrain-backup"><code>backup</code></a> to one archive<br><a href="#minibrain-restore"><code>restore</code></a> into an empty install<br><a href="#minibrain-audit"><code>audit</code></a> checks the hash chain<br><a href="#minibrain-upgrade"><code>upgrade</code></a> to a newer release<br><a href="#minibrain-uninstall"><code>uninstall</code></a> removes minibrain</span></div>
+<div class="docs-card" data-icon="lifebuoy"><strong>Operate</strong><span><a href="#minibrain-backup"><code>backup</code></a> to one archive<br><a href="#minibrain-restore"><code>restore</code></a> into an empty install<br><a href="#minibrain-audit"><code>audit</code></a> checks the hash chain<br><a href="#minibrain-version"><code>version</code></a> installed, and whether a newer one is out<br><a href="#minibrain-upgrade"><code>upgrade</code></a> to a newer release<br><a href="#minibrain-uninstall"><code>uninstall</code></a> removes minibrain</span></div>
 </div>
 
 Each command below says what it does, where it runs, its synopsis, an example with what it prints, its options and
-its exit codes. Every command also exits `2` when its options are wrong, and prints why.
+its exit codes. Every command also exits `2` when its options are wrong, and prints why. `admin`, `audit`, `config` and `keys` without an action list their actions and exit `0`.
 
 `admin`, `config`, `keys`, `audit`, `backup` and `restore` work on the install's data: run them on the coordinator's
 machine, with its `MINIBRAIN_HOME` and environment. In Docker, run them in its container:
@@ -275,29 +275,6 @@ build ([Choose another build](../install/gpus.md#choose-another-build)), then ru
 |---|---|
 | `0` | `Ready`, warnings included |
 | `1` | `Blocked:` an unsupported Python or system, or less than 5 GB free |
-
-### minibrain version
-
-Prints the installed version, and a second line when a newer stable release is out.
-
-Runs on: any machine where minibrain is installed.
-
-```text
-minibrain version
-```
-
-```text
-minibrain 0.2.0
-0.2.1 is out: run minibrain upgrade --check to see what's new
-```
-
-The second line comes from the same lookup as `minibrain upgrade`, which waits at most 2 seconds. It is left out when
-this is the latest release, when `MINIBRAIN_OFFLINE=1`, and when the lookup fails. `minibrain --version` prints the
-first line only and contacts nothing.
-
-| Exit code | Means |
-|---|---|
-| `0` | Always |
 
 ### minibrain admin
 
@@ -697,6 +674,29 @@ Audit chain verified: no sealed events. 3 newer events are not sealed yet.
 |---|---|
 | `0` | The chain is whole |
 | `1` | The chain breaks; the report names the first break |
+
+### minibrain version
+
+Prints the installed version, and a second line when a newer stable release is out.
+
+Runs on: any machine where minibrain is installed.
+
+```text
+minibrain version
+```
+
+```text
+minibrain 0.2.0
+0.2.1 is out: run minibrain upgrade --check to see what's new
+```
+
+The second line comes from the same lookup as `minibrain upgrade`, which waits at most 2 seconds. It is left out when
+this is the latest release, when `MINIBRAIN_OFFLINE=1`, and when the lookup fails. `minibrain --version` prints the
+first line only and contacts nothing.
+
+| Exit code | Means |
+|---|---|
+| `0` | Always |
 
 ### minibrain upgrade
 
