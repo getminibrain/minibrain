@@ -211,7 +211,7 @@ function ProblemParts({ line, more = 0 }: { line: Line; more?: number }) {
                     {failure ? `${first.subject} · ${failure.label}` : text}
                 </span>
                 {failure && (
-                    <span className="line-clamp-2 break-words text-sm text-muted-foreground">
+                    <span className="text-pretty break-words text-sm text-muted-foreground">
                         {failure.text}
                     </span>
                 )}

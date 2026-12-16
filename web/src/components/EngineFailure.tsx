@@ -165,9 +165,7 @@ export function EngineFailureReason({
             <StatusText tone="destructive" className="shrink-0 font-medium">
                 {failure.label}
             </StatusText>
-            <span className="min-w-0 truncate" title={failure.text}>
-                {failure.text}
-            </span>
+            <span className="min-w-0 text-pretty break-words">{failure.text}</span>
         </span>
     );
 }
