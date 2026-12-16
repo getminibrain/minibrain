@@ -42,6 +42,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- The idle sign-out warning also appears when the idle limit is longer than an hour.
 - **Add machine** waits for the pool's join tokens to load before **Continue**, so it never issues a new token
   for a pool that already has one.
 - **Cancel** while replacing a secret header setting, such as the OpenTelemetry headers, no longer saves the

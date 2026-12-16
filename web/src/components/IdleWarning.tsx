@@ -27,10 +27,20 @@ function useNow(endsAt: number | null): number {
             return;
         }
         if (!near) {
-            const timer = window.setTimeout(
-                () => setNow(Date.now()),
-                Math.min(endsAt - WARN_MS - Date.now(), LONGEST_SLEEP_MS),
-            );
+            let timer = 0;
+            const sleep = () => {
+                const wait = endsAt - WARN_MS - Date.now();
+                timer = window.setTimeout(
+                    () => {
+                        setNow(Date.now());
+                        if (wait > LONGEST_SLEEP_MS) {
+                            sleep();
+                        }
+                    },
+                    Math.min(wait, LONGEST_SLEEP_MS),
+                );
+            };
+            sleep();
             return () => window.clearTimeout(timer);
         }
         const timer = window.setInterval(() => setNow(Date.now()), TICK_MS);
@@ -45,7 +55,7 @@ export function IdleWarning() {
     const ended = endsAt !== null && endsAt <= now;
     useEffect(() => {
         if (ended) {
-            void checkSignedIn();
+            checkSignedIn().catch(() => undefined);
         }
     }, [ended]);
     const warned = endsAt !== null && !ended && endsAt - now <= WARN_MS;
@@ -55,7 +65,7 @@ export function IdleWarning() {
             open={open}
             onOpenChange={(next) => {
                 if (!next) {
-                    void stayActive();
+                    stayActive().catch(() => undefined);
                 }
             }}
         >
@@ -67,7 +77,9 @@ export function IdleWarning() {
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
-                    <Button onClick={() => void stayActive()}>Stay signed in</Button>
+                    <Button onClick={() => stayActive().catch(() => undefined)}>
+                        Stay signed in
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
