@@ -98,10 +98,14 @@ jobs:
           echo "${GITHUB_WORKSPACE}/.cores/core.%e.%p" | sudo tee /proc/sys/kernel/core_pattern
       - name: Tests
         if: inputs.skip-tests != true && needs.changes.outputs.docs_only != 'true'
+        env:
+          PY_SPY_SHA256: 286a9ab113d255ffc10bf7e7fe2ae78c82d0dedb95259888e72935cdbd8f41d2
         run: |
           ulimit -c unlimited || echo "::warning::core files stay off: the hard limit is $(ulimit -H -c)"
-          uv tool install --quiet py-spy==0.4.4
-          spy="$(command -v py-spy || echo "$HOME/.local/bin/py-spy")"
+          printf '%s\n' "py-spy==0.4.4 --hash=sha256:${PY_SPY_SHA256}" > "${RUNNER_TEMP}/py-spy.txt"
+          uv venv --quiet "${RUNNER_TEMP}/py-spy"
+          uv pip install --quiet --python "${RUNNER_TEMP}/py-spy" --require-hashes -r "${RUNNER_TEMP}/py-spy.txt"
+          spy="${RUNNER_TEMP}/py-spy/bin/py-spy"
           (
             sleep 1800
             echo "::warning::the tests are still running after 30 minutes; every Python process's stack follows"

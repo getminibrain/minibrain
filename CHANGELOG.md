@@ -261,6 +261,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   names and its provenance only from the release workflow, and match file names in `SHA256SUMS` exactly.
 - The Helm chart refuses a coordinator Ingress with TLS and no `coordinator.ingress.trustedProxies`, which
   `values-postgres.yaml` now sets.
+- A release cleans its image build cache once per run, under the repository's own owner, and CI installs the
+  profiler it runs as root by hash.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

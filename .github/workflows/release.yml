@@ -210,17 +210,6 @@ jobs:
             ${{ needs.version.outputs.publish == 'true'
             && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', env.IMAGE)
             || format('type=docker,name=minibrain-sbom:{0}-{1}', matrix.variant, matrix.arch) }}
-      - name: Delete build cache layers untagged for 90 days
-        if: needs.version.outputs.publish == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cutoff=$(date -u -d '90 days ago' +%Y-%m-%dT%H:%M:%SZ)
-          gh api --paginate "/orgs/getminibrain/packages/container/minibrain-build-cache/versions" \
-            --jq ".[] | select((.metadata.container.tags | length) == 0 and .updated_at < \"${cutoff}\") | .id" |
-            while read -r id; do
-              gh api --method DELETE "/orgs/getminibrain/packages/container/minibrain-build-cache/versions/${id}" || true
-            done
       - name: Record the digest
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
@@ -323,6 +312,19 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Delete build cache layers untagged for 90 days
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          cutoff=$(date -u -d '90 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          versions="/orgs/${OWNER}/packages/container/minibrain-build-cache/versions"
+          gh api --paginate "${versions}" \
+            --jq ".[] | select((.metadata.container.tags | length) == 0 and .updated_at < \"${cutoff}\") | .id" |
+            while read -r id; do
+              gh api --method DELETE "${versions}/${id}" || true
+            done
       - name: Tag the multi-arch images
         id: tags
         env:
