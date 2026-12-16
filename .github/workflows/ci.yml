@@ -355,7 +355,7 @@ jobs:
       - name: ShellCheck
         run: |
           shellcheck --version
-          shellcheck install.sh scripts/*.sh scripts/gates/*.sh
+          shellcheck install.sh scripts/*.sh scripts/gates/*.sh scripts/dev/*.sh
       - name: Install actionlint
         run: |
           curl -fsSL -o "${RUNNER_TEMP}/actionlint.tar.gz" \

@@ -23,9 +23,7 @@ export SOFTHSM2_CONF=$GATE_WORK/softhsm2.conf
 pin=246813579
 softhsm2-util --init-token --free --label minibrain --so-pin 12345678 --pin "$pin"
 
-uv venv --quiet --python 3.12 "$GATE_WORK/venv"
-wheel=$(wheel_file)
-UV_TORCH_BACKEND=cpu uv pip install --quiet --python "$GATE_WORK/venv/bin/python" "minibrain[hsm] @ file://$wheel"
+install_wheel "$GATE_WORK/venv" "minibrain[hsm] @ $(wheel_uri)"
 
 export MINIBRAIN_HSM_PIN=$pin MINIBRAIN_HOME=$GATE_WORK/home
 "$GATE_WORK/venv/bin/python" -I "$GATES_DIR/hsm_check.py" "$GATE_WORK/venv/bin/minibrain" "$library" "$GATE_WORK/serve.log"

@@ -15,7 +15,7 @@ client_secret=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
 ensure_wheel
 cleanup "pkill -f '$GATE_WORK/venv'"
 cleanup "docker rm -f $name"
-install_wheel "$GATE_WORK/venv" "minibrain @ file://$(wheel_file)"
+install_wheel "$GATE_WORK/venv" "minibrain @ $(wheel_uri)"
 
 mkdir -p "$GATE_WORK/import"
 realm=$GATE_WORK/import/realm.json

@@ -195,6 +195,10 @@ wheel_file() {
     find "$GATES_WHEEL_DIR" -name 'minibrain-*-py3-none-any.whl' | head -n 1
 }
 
+wheel_uri() {
+    python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).resolve().as_uri())' "$(wheel_file)"
+}
+
 ensure_image() {
     if [ -e "$(stamp image)" ]; then
         return 0
@@ -241,8 +245,12 @@ install_wheel() {
 
 set_env_value() {
     local file=$1 name=$2 value=$3
-    sed -i.bak "s|^$name=.*|$name=$value|" "$file"
-    rm -f "$file.bak"
+    NAME=$name VALUE=$value awk '
+        index($0, ENVIRON["NAME"] "=") == 1 { print ENVIRON["NAME"] "=" ENVIRON["VALUE"]; next }
+        { print }
+    ' "$file" >"$file.new"
+    cat "$file.new" >"$file"
+    rm -f "$file.new"
 }
 
 join_request_waiting() {
