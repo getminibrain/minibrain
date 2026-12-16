@@ -38,6 +38,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Security
 
+- **Download diagnostics** also removes the HSM PIN, Vault credentials and the single sign-on client secret and
+  `/metrics` scrape token read from files.
 - Coordinators sharing one Postgres database keep the GPUs they give to engines in the database, so no two give the
   same GPU to two engines, or to an engine and a job.
 

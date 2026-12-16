@@ -7,10 +7,14 @@ from sqlalchemy import make_url, select
 from sqlalchemy.orm import Session
 
 from minibrain import shared_secrets
+from minibrain.auth.config import AuthConfigError, load_auth
 from minibrain.connections.spec import ConnectionProblem
 from minibrain.connections.store import secret_of
 from minibrain.connections.vault import VaultError, unseal
+from minibrain.encryption.hsm import PIN_ENV
 from minibrain.encryption.keys import key_file
+from minibrain.encryption.providers import KeyUnavailableError
+from minibrain.encryption.vault_transit import APPROLE_ENV, SIGN_IN_ENV, secret_from_env
 from minibrain.policy import load as load_policy
 from minibrain.providers.chat import secrets_of
 from minibrain.redaction import REDACTED, scrub, secret_name
@@ -18,6 +22,7 @@ from minibrain.references.store import ReferenceProblem, key_of
 from minibrain.registry.models import Connection, ReferenceModel, Source
 from minibrain.registry.service import KEY_PREFIX
 from minibrain.settings import Settings
+from minibrain.telemetry.prometheus import MetricsConfigError, load_metrics_access
 from minibrain.telemetry.target import header_text
 
 KEY_SHAPED = re.compile(re.escape(KEY_PREFIX) + r"[A-Za-z0-9_-]{20,}")
@@ -67,6 +72,21 @@ def master_keys(settings: Settings) -> list[str]:
     return [line.strip() for line in path.read_text().splitlines() if line.strip()]
 
 
+def provider_credentials() -> Iterator[str]:
+    for name in (PIN_ENV, SIGN_IN_ENV, APPROLE_ENV):
+        with contextlib.suppress(KeyUnavailableError, OSError):
+            yield secret_from_env(name)
+
+
+def configured_credentials() -> Iterator[str]:
+    with contextlib.suppress(AuthConfigError):
+        oidc = load_auth().oidc
+        if oidc is not None and oidc.client_secret:
+            yield oidc.client_secret
+    with contextlib.suppress(MetricsConfigError):
+        yield load_metrics_access().token or ""
+
+
 def known_secrets(session: Session, settings: Settings) -> list[str]:
     found = [value for name, value in os.environ.items() if secret_name(name)]
     found += shared_secrets.known_values(session, settings)
@@ -76,6 +96,8 @@ def known_secrets(session: Session, settings: Settings) -> list[str]:
     found += reference_keys(session, settings)
     found += header_secrets(session, settings)
     found += master_keys(settings)
+    found += provider_credentials()
+    found += configured_credentials()
     password = make_url(settings.database_url).password
     if password:
         found.append(str(password))
