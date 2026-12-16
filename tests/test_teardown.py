@@ -32,6 +32,7 @@ from minibrain.registry.models import (
     JobKind,
     JobStatus,
     Teardown,
+    TeardownKind,
     Version,
     now,
 )
@@ -665,3 +666,13 @@ def test_asking_engines_to_drain_holds_no_database_write_lock(harness: Harness) 
         session.commit()
     harness.app.state.teardowns.run_once()
     assert seen and all(seen)
+
+
+def test_a_version_on_a_base_being_deleted_cannot_go_live(harness: Harness) -> None:
+    add_base(harness)
+    slug = add_custom(harness, "Triage on tiny", trained=True)
+    with harness.sessions() as session:
+        session.add(Teardown(kind=TeardownKind.DELETE, base_model_id=BASE, name="Tiny", actor="admin"))
+        session.commit()
+    refused = harness.client.post(f"/api/models/{slug}/versions/1/promote")
+    assert refused.status_code == 409 and "being deleted" in refused.json()["detail"]

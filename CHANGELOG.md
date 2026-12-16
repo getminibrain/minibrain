@@ -211,6 +211,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   mixed precision, instead of stopping on its first step.
 - Scoring and the transformers engine run an imported model whose tokenizer has no padding token, stop at every
   end token its generation config lists, and refuse a prompt longer than the model's context with that reason.
+- A version whose base model is being deleted can no longer be made live, and making a version live and deleting it
+  at the same moment take turns on the version's row.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

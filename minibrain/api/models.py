@@ -79,8 +79,6 @@ from minibrain.registry.models import (
     Dataset,
     DatasetVersion,
     Model,
-    TeardownKind,
-    TeardownStatus,
     VersionKind,
     now,
 )
@@ -126,7 +124,7 @@ from minibrain.tasks.service import (
     version_contract,
     went_live,
 )
-from minibrain.teardown import cancel_stop, require_idle, undeploy_custom
+from minibrain.teardown import base_deleting, cancel_stop, require_idle, undeploy_custom
 
 router = APIRouter(prefix="/api/models")
 
@@ -214,9 +212,7 @@ def require_base(session: Session, base: str) -> None:
     found = session.get(BaseModel, base)
     if found is not None and is_embedder(found.repo):
         raise ConflictError(f"{found.name} is an embedding model for indexes; pick a chat base for the model")
-    teardown = found.teardown if found is not None else None
-    deleting = teardown is not None and teardown.kind == TeardownKind.DELETE
-    if found is not None and deleting and teardown is not None and teardown.status == TeardownStatus.RUNNING:
+    if found is not None and base_deleting(found):
         raise ConflictError(f"{found.name} is being deleted; pick another base")
 
 

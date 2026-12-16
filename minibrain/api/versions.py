@@ -76,6 +76,7 @@ from minibrain.tasks.sources import cited, passages_in
 from minibrain.tasks.training_methods import MethodInputs, kind_for, require_runnable
 from minibrain.teardown import (
     a_job_running,
+    base_deleting,
     cancel_stop,
     remove_version,
     require_idle,
@@ -374,6 +375,7 @@ def delete_version(
     version = get_version(model, number)
     if number == 0:
         raise ConflictError(f"{name}@0 is the baseline every version is scored against; delete the model instead")
+    session.refresh(version, with_for_update=True)
     jobs = version_jobs(session, version)
     refusal = a_job_running(f"{name}@{number}", uncancelled(jobs))
     cancel = canceller(session, queue, cancel_jobs)
@@ -510,11 +512,15 @@ def promote_version(
 ) -> ModelDetail:
     model = get_model(session, name)
     version = get_version(model, number)
+    session.refresh(version, with_for_update=True)
     already = is_deployed(model) and model.current_version == number
     refusal = other_base(session, model, version)
     if refusal is not None and not already:
         raise ConflictError(refusal)
     require_base_present(session, settings, version.base_model)
+    base = session.get(BaseModel, version.base_model)
+    if base is not None and base_deleting(base):
+        raise ConflictError(f"{name}@{number} runs on {base.name}, which is being deleted")
     mismatch = base_changed(
         f"{name}@{number}", version.base_model, version.base_hash, base_hash(session, version.base_model)
     )

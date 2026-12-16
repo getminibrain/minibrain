@@ -345,6 +345,11 @@ def undeploy_base(session: Session, base: BaseModel, actor: str) -> Teardown | N
     return begin(session, TeardownKind.UNDEPLOY, actor, base.name, base_targets(base), base_model=base)
 
 
+def base_deleting(base: BaseModel) -> bool:
+    teardown = base.teardown
+    return teardown is not None and teardown.kind == TeardownKind.DELETE and teardown.status == TeardownStatus.RUNNING
+
+
 def cancel_stop(session: Session, teardown: Teardown | None, name: str) -> None:
     if teardown is None:
         return
