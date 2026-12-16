@@ -32,6 +32,7 @@ from minibrain.gateway.front_door import open_front_door
 from minibrain.gateway.logs import LogBuffer, LogEntry
 from minibrain.gateway.relay import relay_router
 from minibrain.lifecycle import Loop, joined, started
+from minibrain.providers.chat import TIMEOUT
 from minibrain.releases import version_headers
 from minibrain.retrieval.service import RemoteRetriever
 from minibrain.serve.backend import ServingBackend
@@ -44,6 +45,8 @@ from minibrain.telemetry.setup import gateway_telemetry
 from minibrain.telemetry.trace import forwarded
 from minibrain.upstream.forward import RemoteForwarder
 from minibrain.worker import HttpClient
+
+UPSTREAM_TIMEOUT = httpx.Timeout((TIMEOUT.read or 180.0) + 10, connect=10.0)
 
 log = logging.getLogger("minibrain.gateway")
 
@@ -145,7 +148,7 @@ def create_gateway_app(
     app.state.request_logs = logs
     app.state.generations = Generations(concurrency, stream_minutes=stream_minutes(source.current))
     app.state.feedback = send_feedback
-    app.state.upstream = RemoteForwarder(client)
+    app.state.upstream = RemoteForwarder(http or httpx.Client(base_url=coordinator_url, timeout=UPSTREAM_TIMEOUT))
     app.state.retriever = RemoteRetriever(retrieve)
     serving = backend or DemandBackend(
         lambda: source.current().engines,

@@ -38,6 +38,7 @@ UPSTREAM_PREFIX = "/internal/upstream"
 MINIBRAIN_FIELDS = ("safety",)
 UPSTREAM_KIND = "upstream_error"
 FATAL_CODES = {401: "upstream_key_refused", 403: "upstream_key_refused", 404: "upstream_not_found"}
+BROKE_OFF = "the provider broke off its answer"
 UNREACHABLE_COORDINATOR = "the coordinator is unreachable, so this upstream route could not be called; try again"
 
 
@@ -120,6 +121,8 @@ def noted(tally: Tally, event: str, strip_usage: bool) -> bool:
         return True
     if not isinstance(chunk, dict):
         return True
+    if chunk.get("error"):
+        tally.broken = True
     if chunk.get("id") and tally.response_id is None:
         tally.response_id = str(chunk["id"])
     choices = [mapping(choice) for choice in listing(chunk.get("choices"))]
@@ -133,6 +136,11 @@ def noted(tally: Tally, event: str, strip_usage: bool) -> bool:
     return not (strip_usage and not choices and chunk.get("usage"))
 
 
+def broke_off() -> list[str]:
+    error = {"error": {"message": BROKE_OFF, "type": UPSTREAM_KIND, "code": "upstream_broken"}}
+    return [f"data: {json.dumps(error)}\n\n", f"data: {DONE}\n\n"]
+
+
 def relayed_events(events: Iterator[str], tally: Tally, strip_usage: bool, close: Any) -> Iterator[str]:
     try:
         for event in events:
@@ -140,6 +148,7 @@ def relayed_events(events: Iterator[str], tally: Tally, strip_usage: bool, close
                 yield f"{event}\n\n"
     except httpx.HTTPError:
         tally.broken = True
+        yield from broke_off()
     finally:
         close()
 
@@ -155,6 +164,17 @@ def refused(upstream: Upstream, error: ProviderError) -> OpenAIError:
     if error.retry:
         return OpenAIError(502, message, None, "upstream_unavailable", UPSTREAM_KIND, headers)
     return OpenAIError(status if 400 <= status < 500 else 502, message, None, "upstream_refused", UPSTREAM_KIND)
+
+
+def read_and_close(response: httpx.Response, provider: str) -> None:
+    label = PROVIDER_LABELS.get(provider, provider)
+    try:
+        response.read()
+    except httpx.HTTPError as error:
+        message = f"{label} broke off its answer"
+        raise OpenAIError(502, message, None, "upstream_unreachable", UPSTREAM_KIND) from error
+    finally:
+        response.close()
 
 
 class LocalForwarder:
@@ -215,8 +235,7 @@ class LocalForwarder:
         response = self.sent(upstream, client, payload, stream)
         if response.status_code >= 300:
             if stream:
-                response.read()
-                response.close()
+                read_and_close(response, endpoint.provider)
             raise refused(upstream, client.problem(response))
         if not stream:
             data = json_of(response)

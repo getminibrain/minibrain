@@ -1,14 +1,20 @@
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from minibrain.auth.roles import Role
+from minibrain.gateway.errors import OpenAIError
 from minibrain.gateway.standalone import create_gateway_app
+from minibrain.providers.chat import TIMEOUT
+from minibrain.providers.sse import sse_events
 from minibrain.registry.models import AuditEvent, RequestLog
+from minibrain.upstream.forward import Tally, read_and_close, relayed_events
 from tests.conftest import FakeBackend, Harness
 from tests.fake_provider import Failure, FakeProvider
 from tests.test_flow import SLUG, add_key, add_version, create_with_dataset, deploy, finish
@@ -362,3 +368,36 @@ def test_a_standalone_gateway_forwards_route_calls_through_coordinator(
     assert [(log.status, log.upstream_route_id) for log in found] == [(200, route["id"])] * 2 + [(403, route["id"])]
     assert found[0].trace_id == TRACE
     assert all(log.trace_id for log in found)
+
+
+class CutOff(httpx.SyncByteStream):
+    def __iter__(self) -> Iterator[bytes]:
+        yield b'data: {"choices": [{"delta": {"content": "bu"}}]}\n\n'
+        raise httpx.RemoteProtocolError("peer closed connection")
+
+
+def test_a_stream_the_provider_breaks_off_or_fails_ends_with_an_error_and_is_logged_broken() -> None:
+    closed: list[bool] = []
+    cut = httpx.Response(200, stream=CutOff())
+    tally = Tally()
+    sent = list(relayed_events(sse_events(cut.iter_lines()), tally, False, lambda: closed.append(True)))
+    assert tally.broken and closed == [True]
+    assert json.loads(sent[-2].removeprefix("data: "))["error"]["code"] == "upstream_broken"
+    assert sent[-1] == "data: [DONE]\n\n"
+    failed = Tally()
+    error = 'data: {"error": {"message": "Overloaded", "type": "overloaded_error"}}'
+    assert list(relayed_events(iter([error]), failed, False, lambda: None)) == [f"{error}\n\n"]
+    assert failed.broken
+
+
+def test_a_refused_stream_whose_body_breaks_off_is_closed_and_answers_502() -> None:
+    response = httpx.Response(500, stream=CutOff())
+    with pytest.raises(OpenAIError) as caught:
+        read_and_close(response, "openai")
+    assert caught.value.status_code == 502 and response.is_closed
+
+
+def test_a_standalone_gateway_waits_for_route_calls_as_long_as_the_coordinator(tmp_path: Path) -> None:
+    app = create_gateway_app("http://coordinator.test", "t", tmp_path / "gw", backend=FakeBackend(), background=False)
+    waits = app.state.upstream.client.timeout
+    assert waits.read is not None and TIMEOUT.read is not None and waits.read > TIMEOUT.read
