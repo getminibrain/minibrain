@@ -442,7 +442,7 @@ function PasswordSignIn({ sso, reason }: { sso?: string | null; reason: string |
                         {...check.input("password")}
                     />
                 </Field>
-                <ErrorLine error={signIn.error} />
+                <ErrorLine error={signIn.error} stacked />
                 <Button
                     type="submit"
                     variant={sso ? "outline" : "default"}
@@ -538,7 +538,7 @@ function AdminForm({ linkToken }: { linkToken: string }) {
                     onPassword={setPassword}
                     onAgain={setAgain}
                 />
-                <ErrorLine error={setup.error} />
+                <ErrorLine error={setup.error} stacked />
                 <Button
                     type="submit"
                     className="w-fit"
@@ -611,7 +611,7 @@ export function SetPasswordPage({ onDone }: { onDone: () => void }) {
                         onPassword={setPasswordValue}
                         onAgain={setAgain}
                     />
-                    <ErrorLine error={setPassword.error} />
+                    <ErrorLine error={setPassword.error} stacked />
                     <Button
                         type="submit"
                         disabled={password !== again}

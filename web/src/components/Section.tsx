@@ -155,7 +155,8 @@ export function ErrorLine({
     error,
     onRetry,
     message: shown,
-}: { error: unknown; onRetry?: () => unknown; message?: string }) {
+    stacked = false,
+}: { error: unknown; onRetry?: () => unknown; message?: string; stacked?: boolean }) {
     const message = shown ?? errorMessage(error);
     if (!message) {
         return null;
@@ -166,6 +167,7 @@ export function ErrorLine({
                 onRetry && <RetryButton retry={onRetry} label="Retry" primary={false} size="sm" />
             }
             details={errorDetails(error)}
+            stacked={stacked}
         >
             {message}
         </InlineError>
