@@ -291,12 +291,19 @@ def source_checked(sql: str, dialect: str) -> str:
     return cleaned
 
 
+def without_trailing(sql: str) -> str:
+    found = list(tokens(sql))
+    while found and (found[-1].kind in ("space", "line", "block") or found[-1].text == ";"):
+        found.pop()
+    return "".join(token.text for token in found).strip()
+
+
 def checked(sql: str) -> str:
     found = statement_of(sql)
     problem = refusal(found)
     if problem is not None:
         raise StatementRefused(problem)
-    return sql.strip().rstrip(";").strip()
+    return without_trailing(sql)
 
 
 def ordered(sql: str) -> bool:

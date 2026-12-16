@@ -956,8 +956,9 @@ def numbered(location: str) -> str:
 
 
 def rows_matching(location: str, text: str, offset: int, limit: int) -> tuple[list[NumberedRow], int]:
-    where = "WHERE CAST(input AS VARCHAR) ILIKE ? OR CAST(expected AS VARCHAR) ILIKE ?" if text else ""
-    found = [f"%{text}%", f"%{text}%"] if text else []
+    holds = "contains(lower(CAST({} AS VARCHAR)), lower(?))"
+    where = f"WHERE {holds.format('input')} OR {holds.format('expected')}" if text else ""
+    found = [text, text] if text else []
     with duckdb.connect() as connection:
         register(connection)
         counted = connection.execute(f"SELECT count(*) FROM {numbered(location)} {where}", found).fetchone()

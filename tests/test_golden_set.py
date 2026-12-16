@@ -1,13 +1,16 @@
 import json
 import re
+from pathlib import Path
 from typing import Any
 
+import duckdb
 import pytest
 from sqlalchemy import select
 
 from minibrain.auth.roles import Role
 from minibrain.data.golden import version_splits
 from minibrain.data.golden_import import parse_examples
+from minibrain.data.sources import rows_matching
 from minibrain.data.splits import read_split
 from minibrain.registry.files import dataset_version_location, store_for
 from minibrain.registry.models import AuditEvent, DatasetVersion, GoldenSet, Model, Version
@@ -330,3 +333,16 @@ def test_a_changed_golden_set_scores_every_version_again(harness: Harness) -> No
         assert len(session.scalars(select(GoldenSet)).all()) == 1
         event = session.scalars(select(AuditEvent).where(AuditEvent.action == "model.golden_score")).all()[0]
     assert event.detail["versions"] == [0] and event.detail["golden_set"] == 1
+
+
+def test_searching_rows_reads_percent_and_underscore_as_text(tmp_path: Path) -> None:
+    location = tmp_path / "rows.parquet"
+    rows = "('50% off', 'a'), ('500 off', 'b'), ('A_B', 'c'), ('axb', 'd')"
+    with duckdb.connect() as connection:
+        connection.execute(
+            f"COPY (SELECT NULL::VARCHAR AS messages, input, expected FROM (VALUES {rows}) found(input, expected)) "
+            f"TO '{location}' (FORMAT parquet)"
+        )
+    assert [row[2] for row in rows_matching(str(location), "50%", 0, 10)[0]] == ["50% off"]
+    assert [row[2] for row in rows_matching(str(location), "a_b", 0, 10)[0]] == ["A_B"]
+    assert rows_matching(str(location), "OFF", 0, 10)[1] == 2

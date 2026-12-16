@@ -62,20 +62,34 @@ def shop() -> Iterator[SqliteDatabase]:
 
 
 @pytest.mark.parametrize(
-    "sql",
+    ("sql", "kept"),
     [
-        "SELECT * FROM customers",
-        "  with recent AS (SELECT * FROM orders) SELECT count(*) FROM recent;  ",
-        "(SELECT name FROM customers) UNION (SELECT town FROM customers)",
-        "SELECT 'a; DELETE FROM x' AS text, \"update\" FROM t -- trailing; comment\n",
-        "SELECT /* ; */ 1",
-        "SELECT replace(name, 'a', 'b') FROM customers",
-        "SELECT 5 - -3, '#1', '--x', 'a [b] c' FROM customers -- a note",
-        "SELECT [order id], tags[1] FROM customers /* one comment */",
+        ("SELECT * FROM customers", "SELECT * FROM customers"),
+        (
+            "  with recent AS (SELECT * FROM orders) SELECT count(*) FROM recent;  ",
+            "with recent AS (SELECT * FROM orders) SELECT count(*) FROM recent",
+        ),
+        (
+            "(SELECT name FROM customers) UNION (SELECT town FROM customers)",
+            "(SELECT name FROM customers) UNION (SELECT town FROM customers)",
+        ),
+        (
+            "SELECT 'a; DELETE FROM x' AS text, \"update\" FROM t -- trailing; comment\n",
+            "SELECT 'a; DELETE FROM x' AS text, \"update\" FROM t",
+        ),
+        ("SELECT /* ; */ 1", "SELECT /* ; */ 1"),
+        ("SELECT replace(name, 'a', 'b') FROM customers", "SELECT replace(name, 'a', 'b') FROM customers"),
+        (
+            "SELECT 5 - -3, '#1', '--x', 'a [b] c' FROM customers -- a note",
+            "SELECT 5 - -3, '#1', '--x', 'a [b] c' FROM customers",
+        ),
+        ("SELECT [order id], tags[1] FROM customers /* one comment */", "SELECT [order id], tags[1] FROM customers"),
+        ("SELECT 1; -- done", "SELECT 1"),
+        ("SELECT 1 ; /* done */ ;\n-- really", "SELECT 1"),
     ],
 )
-def test_single_read_only_selects_pass(sql: str) -> None:
-    assert checked(sql) == sql.strip().rstrip(";").strip()
+def test_single_read_only_selects_pass(sql: str, kept: str) -> None:
+    assert checked(sql) == kept
 
 
 @pytest.mark.parametrize(

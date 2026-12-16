@@ -46,6 +46,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- Searching dataset rows to add as test examples reads `%` and `_` as plain text, and a SQL answer ending in `;`
+  followed by a comment runs as written.
 - An answer ended by the **Longest call** policy is logged with status 504 instead of 499. A streamed answer closes
   its engine stream as soon as it ends, an engine stops generating as soon as its reader leaves, and a worker's
   engine socket, an engine server's client and an engine port that failed to start are released when they stop.
