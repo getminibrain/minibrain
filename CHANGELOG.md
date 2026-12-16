@@ -149,6 +149,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   and refuse cloud metadata, link-local, multicast and reserved addresses. HTTPS JSON sources and engine addresses
   also refuse such addresses when IPv6 carries them (mapped, 6to4, Teredo) and AWS's IPv6 metadata address.
 - Saving S3 storage at a new endpoint or region asks for the secret again.
+- An upstream route's stream that the provider breaks off ends with an error event and `[DONE]`, one that carries a
+  provider error (such as Bedrock's) is logged as failed instead of answered or closed, and a standalone gateway waits
+  for route calls as long as the coordinator does.
 - A streamed answer that an engine breaks off, cuts short or ends with an error now ends with an error instead of
   looking finished, the engine is set aside for a while as for a stall, and a stream that ends before its first
   token answers 503.
