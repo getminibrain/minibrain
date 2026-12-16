@@ -219,6 +219,13 @@ Windows, `install.sh --docker` against the published image, and cosign verificat
 ([Verify a release](../docs/install/verify-release.md)). The gates run on CPU: the smoke's stop limit is 30 s in
 containers, where the general-ability job competes for the CPU.
 
+On a rented GPU box, `scripts/gpu_day.py` runs the repeatable GPU checks against a running `minibrain serve` and appends
+one JSON line each to `~/gpu-day/results.jsonl`: `plan` (Discover's serve and train fit), `serve` (a base on N GPUs per
+copy, replicas, a burst of `/v1` calls, the tensor-parallel flags, experts in RAM, GPUs freed after undeploy) and
+`train` (v0 scoring, the planner's choice against the GPUs the job holds, measured against planned peak memory per GPU,
+pause and resume, cancel, general ability, a deployed version answering `slug@N`). Run it from a checkout as `uv run
+--no-project --with httpx python -m scripts.gpu_day --help`.
+
 ## Pre-release and stable
 
 | Where | Pre-release (`0.3.0rc1`) | Stable (`0.3.0`) |
