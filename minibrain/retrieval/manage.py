@@ -33,6 +33,7 @@ from minibrain.retrieval.chunks import is_document, is_packed
 from minibrain.retrieval.documents import BUCKET, FILES, FOLDER, TABLE, clean_groups
 from minibrain.retrieval.embedders import DEFAULT_EMBEDDER, is_embedder
 from minibrain.retrieval.extract import size_problem
+from minibrain.retrieval.former_groups import keep_groups
 from minibrain.retrieval.index import IndexProblem, index_of
 from minibrain.settings import Settings
 
@@ -188,6 +189,7 @@ def drop_documents(session: Session, index: ModelIndex, source_id: str) -> None:
     index.problems = [problem for problem in index.problems if problem.get("source") != source_id]
     if not session.scalar(select(func.count(IndexDocument.id)).where(*owned)):
         return
+    keep_groups(session, index.model_id, session.scalars(select(IndexDocument.access_groups).where(*owned)))
     session.execute(delete(IndexDocument).where(*owned))
     count = select(func.count(IndexDocument.id)).where(IndexDocument.model_id == index.model_id)
     chunks = select(func.count(IndexChunk.id)).where(IndexChunk.model_id == index.model_id)

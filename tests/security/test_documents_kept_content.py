@@ -55,3 +55,23 @@ def test_kept_content_of_a_model_with_restricted_documents_shows_only_to_people_
     assert inside["request"]["body"] == "kept" and SALARY in inside["request"]["output"]
     assert inside["detail"]["content"] is True and SALARY in inside["detail"]["output"]
     assert inside["search"]["items"] and inside["modes"]["content"] is True
+
+
+def test_removing_a_restricted_source_never_opens_what_the_model_wrote_from_it(
+    harness: Harness, embedder: FakeEmbedder
+) -> None:
+    indexed(harness)
+    kept_call(harness)
+    request_id = harness.client.get("/api/requests").json()["items"][0]["id"]
+    feedback_id = harness.client.get("/api/feedback").json()["items"][0]["id"]
+    index = f"/api/models/{SLUG}/index"
+    restricted = next(item for item in harness.client.get(index).json()["sources"] if item["access_groups"] == ["hr"])
+    assert harness.client.delete(f"{index}/sources/{restricted['id']}").status_code == 200
+    assert "salaries.md" not in str(harness.client.get(f"{index}/documents").json())
+    builder = harness.person(Role.BUILDER, OUTSIDER)
+    outside = seen_by(builder, request_id, feedback_id)
+    assert SALARY not in str(outside) and outside["request"]["body"] == "hidden"
+    assert outside["detail"]["content"] is False and outside["modes"]["content"] is False
+    assert SALARY in str(seen_by(harness.client, request_id, feedback_id)["detail"])
+    give_groups(harness, OUTSIDER, ["hr"])
+    assert SALARY in str(seen_by(builder, request_id, feedback_id)["detail"])

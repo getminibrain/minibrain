@@ -29,6 +29,7 @@ from minibrain.registry.settings_store import read, write
 from minibrain.retrieval.chunks import chunked
 from minibrain.retrieval.documents import Document, DocumentError, Listed, UnreadableDocument, listed
 from minibrain.retrieval.embedders import Embedder, Embedders, EmbedderSpec, is_embedder
+from minibrain.retrieval.former_groups import keep_groups
 from minibrain.retrieval.search import Passage, Snapshot
 from minibrain.settings import Settings
 
@@ -296,6 +297,8 @@ class Sync:
         if row is None:
             row = IndexDocument(model_id=self.model_id, source=item.source, key=item.document.key)
             session.add(row)
+        if row.access_groups and list(row.access_groups) != list(item.document.access_groups):
+            keep_groups(session, self.model_id, [row.access_groups])
         row.title = item.document.title[:500]
         row.location = item.document.location
         row.access_groups = list(item.document.access_groups)
@@ -348,7 +351,9 @@ class Sync:
             return
         with self.sessions() as session:
             for start in range(0, len(gone), 500):
-                session.execute(delete(IndexDocument).where(IndexDocument.id.in_(gone[start : start + 500])))
+                batch = IndexDocument.id.in_(gone[start : start + 500])
+                keep_groups(session, self.model_id, session.scalars(select(IndexDocument.access_groups).where(batch)))
+                session.execute(delete(IndexDocument).where(batch))
             session.commit()
         self.tally.removed += len(gone)
 

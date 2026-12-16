@@ -1355,6 +1355,16 @@ class IndexDocument(Base):
     pages: Mapped[int | None] = mapped_column(default=None)
 
 
+class IndexFormerGroups(Base):
+    __tablename__ = "index_former_groups"
+    __table_args__ = (Index("ix_index_former_groups_model", "model_id"), {"sqlite_autoincrement": True})
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"))
+    access_groups: Mapped[list[str]] = mapped_column(JSON, default=list)
+    left_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
 class IndexChunk(Base):
     __tablename__ = "index_chunks"
     __table_args__ = (

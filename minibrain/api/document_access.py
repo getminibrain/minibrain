@@ -1,3 +1,5 @@
+from itertools import chain
+
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -7,7 +9,7 @@ from minibrain.auth.accounts import access_groups_of
 from minibrain.auth.identity import current_person
 from minibrain.auth.key_access import current_key
 from minibrain.auth.roles import Role
-from minibrain.registry.models import IndexDocument, Model, User
+from minibrain.registry.models import IndexDocument, IndexFormerGroups, Model, User
 from minibrain.retrieval.search import EVERYTHING, Access
 
 ROWS_HIDDEN = (
@@ -33,7 +35,8 @@ def reads_every_document(session: Session, access: Access, model_id: int) -> boo
     if access.everything:
         return True
     groups = session.scalars(select(IndexDocument.access_groups).where(IndexDocument.model_id == model_id))
-    return all(access.allows(found or []) for found in groups)
+    former = session.scalars(select(IndexFormerGroups.access_groups).where(IndexFormerGroups.model_id == model_id))
+    return all(access.allows(found or []) for found in chain(groups, former))
 
 
 def require_every_document(session: Session, model: Model) -> None:
@@ -46,7 +49,8 @@ def unreadable_models(session: Session) -> set[int]:
     if current_key() is not None or access.everything:
         return set()
     rows = session.execute(select(IndexDocument.model_id, IndexDocument.access_groups))
-    return {model_id for model_id, groups in rows if not access.allows(groups or [])}
+    former = session.execute(select(IndexFormerGroups.model_id, IndexFormerGroups.access_groups))
+    return {model_id for model_id, groups in chain(rows, former) if not access.allows(groups or [])}
 
 
 def reads_kept(session: Session, model_id: int | None) -> bool:
