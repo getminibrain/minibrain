@@ -30,6 +30,7 @@ from minibrain.registry.models import (
     JobKind,
     JobStatus,
     Model,
+    Node,
     Version,
     VersionStatus,
     Worker,
@@ -371,6 +372,8 @@ class SqlJobQueue:
         in_ram = models_in_ram(report)
         booked = self.gpus.lock if self.gpus is not None and (gpus is not None or in_ram) else nullcontext()
         with self.lock, booked, self.sessions() as session:
+            if gpus is not None or in_ram:
+                session.execute(select(Node.id).where(Node.id == machine).with_for_update())
             moment = self.clock()
             candidate = self.candidates(session, worker, moment)
             if in_ram:

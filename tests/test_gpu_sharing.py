@@ -5,7 +5,8 @@ from typing import Any
 
 import pytest
 import torch
-from sqlalchemy import select, update
+from sqlalchemy import Select, event, select, update
+from sqlalchemy.orm import ORMExecuteState, Session
 
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.ml import strategies
@@ -315,3 +316,21 @@ def test_the_training_plan_shows_no_live_models_on_a_mac(harness: Harness) -> No
     held = {QWEN3_0_6B.key: Grant(0, GIB, 12 * GIB)}
     harness.app.state.gpus.reported(f"studio/{MAC.host}", f"w-{MAC.host}", held)
     assert planned_on(harness, "studio")["live_models"] is None
+
+
+def test_a_gpu_claim_locks_its_machine_row_so_coordinators_take_turns(harness: Harness) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "lora")
+    locked: list[str] = []
+
+    def seen(state: ORMExecuteState) -> None:
+        statement = state.statement
+        if isinstance(statement, Select) and statement._for_update_arg is not None:
+            locked.extend(table.description for table in statement.get_final_froms())
+
+    event.listen(Session, "do_orm_execute", seen)
+    try:
+        claim = claim_on(harness, SMALL_GPU)
+    finally:
+        event.remove(Session, "do_orm_execute", seen)
+    assert claim is not None and claim["gpu"] is not None and "nodes" in locked

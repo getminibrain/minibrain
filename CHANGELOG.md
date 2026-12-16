@@ -181,6 +181,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   their example rows and tables.
 - OpenTelemetry export that fails to start, for example on a bad CA bundle, is tried again on the next refresh
   instead of staying off until the settings change.
+- With several coordinators on Postgres, jobs claimed on the same GPU machine take turns, so two coordinators
+  cannot hand out the same GPU memory to two jobs at once.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 
