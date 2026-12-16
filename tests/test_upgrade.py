@@ -1,3 +1,4 @@
+import hashlib
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -8,6 +9,7 @@ import pytest
 from minibrain import cli, upgrade
 
 SCRIPT = "#!/bin/sh\necho installer\n"
+SCRIPT_SHA256 = hashlib.sha256(SCRIPT.encode()).hexdigest()
 CHANGELOG = """# Changelog
 
 ## Unreleased
@@ -47,6 +49,10 @@ class Machine:
         self.scripts: list[str] = []
         self.latest = "0.2.0"
         self.code = 0
+        self.installer = SCRIPT.encode()
+        self.listed = f"{SCRIPT_SHA256}  install.sh\n"
+        self.cosign: str | None = None
+        self.signature_code = 0
         monkeypatch.delenv("MINIBRAIN_OFFLINE", raising=False)
         monkeypatch.delenv(upgrade.RELEASE_BASE_ENV, raising=False)
         monkeypatch.setattr(upgrade, "running", lambda: "0.2.0")
@@ -54,22 +60,30 @@ class Machine:
         monkeypatch.setattr(upgrade, "detect", lambda: upgrade.Install(kind, Path("/somewhere")))
         monkeypatch.setattr(upgrade, "installed_extras", lambda: ["postgres"])
         monkeypatch.setattr(upgrade, "find_uv", lambda: "/fake/bin/uv")
-        monkeypatch.setattr(upgrade, "fetch", self.fetch)
+        monkeypatch.setattr(upgrade, "download", self.download)
+        monkeypatch.setattr(upgrade, "find_cosign", lambda: self.cosign)
         monkeypatch.setattr(upgrade.subprocess, "run", self.run)
 
-    def fetch(self, url: str, timeout: float = upgrade.FETCH_SECONDS) -> str:
+    def download(self, url: str, timeout: float = upgrade.FETCH_SECONDS) -> bytes:
         self.fetched.append(url)
         if url.endswith("/SHA256SUMS"):
-            return f"abc  minibrain-{self.latest}-py3-none-any.whl\ndef  install.sh\n"
+            return f"abc  minibrain-{self.latest}-py3-none-any.whl\n{self.listed}".encode()
         if url.endswith("/CHANGELOG.md"):
-            return CHANGELOG
-        return SCRIPT
+            return CHANGELOG.encode()
+        if url.endswith(".sigstore.json"):
+            return b"{}"
+        return self.installer
 
     def run(self, command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
         self.ran.append((command, options.get("env") or {}))
+        if command[0] == self.cosign:
+            return subprocess.CompletedProcess(command, self.signature_code)
         if command[-1] == "--no-start":
             self.scripts.append(Path(command[1]).read_text())
         return subprocess.CompletedProcess(command, self.code)
+
+    def installers_run(self) -> list[list[str]]:
+        return [command for command, _ in self.ran if command[-1] == "--no-start"]
 
 
 def run_main(monkeypatch: pytest.MonkeyPatch, *args: str) -> int:
@@ -84,7 +98,7 @@ def run_main(monkeypatch: pytest.MonkeyPatch, *args: str) -> int:
 @pytest.mark.parametrize(
     ("args", "script_url", "target"),
     [
-        ((), upgrade.INSTALLER_URL, "0.3.0"),
+        ((), f"https://github.com/{upgrade.REPO}/releases/download/v0.3.0/install.sh", "0.3.0"),
         (("--version", "0.2.1"), f"https://github.com/{upgrade.REPO}/releases/download/v0.2.1/install.sh", "0.2.1"),
     ],
 )
@@ -107,6 +121,60 @@ def test_a_uv_tool_install_runs_the_installer_for_the_release(
     assert f"Installed minibrain {target}. Restart minibrain serve" in out
     assert upgrade.UPGRADES_DOCS in out
     assert ("back up first with minibrain backup" in out) == (target == "0.3.0")
+
+
+def test_an_installer_that_does_not_match_the_release_checksums_never_runs(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    machine = Machine(monkeypatch)
+    machine.latest = "0.3.0"
+    machine.installer = b"#!/bin/sh\necho changed on the way\n"
+    assert run_main(monkeypatch, "upgrade") == 1
+    assert machine.installers_run() == []
+    assert "install.sh at https://github.com/getminibrain/minibrain/releases/download/v0.3.0 does not match" in (
+        capsys.readouterr().err
+    )
+
+
+def test_a_release_whose_checksums_do_not_list_the_installer_runs_nothing(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    machine = Machine(monkeypatch)
+    machine.latest = "0.3.0"
+    machine.listed = ""
+    assert run_main(monkeypatch, "upgrade") == 1
+    assert machine.installers_run() == []
+    assert "does not list install.sh; nothing was run" in capsys.readouterr().err
+
+
+def test_with_cosign_the_checksums_must_be_signed_by_the_release_workflow_at_the_tag(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    machine = Machine(monkeypatch)
+    machine.latest = "0.3.0"
+    machine.cosign = "/fake/bin/cosign"
+    assert run_main(monkeypatch, "upgrade") == 0
+    (verify, _), (installer, _) = machine.ran
+    assert verify[:2] == ["/fake/bin/cosign", "verify-blob"]
+    identity = verify[verify.index("--certificate-identity") + 1]
+    assert identity == "https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.3.0"
+    assert verify[verify.index("--certificate-oidc-issuer") + 1] == "https://token.actions.githubusercontent.com"
+    assert verify[-1].endswith("/SHA256SUMS")
+    assert installer[-1] == "--no-start"
+    assert "Signature checked" in capsys.readouterr().out
+
+
+def test_with_cosign_a_bad_signature_runs_nothing(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    machine = Machine(monkeypatch)
+    machine.latest = "0.3.0"
+    machine.cosign = "/fake/bin/cosign"
+    machine.signature_code = 1
+    assert run_main(monkeypatch, "upgrade") == 1
+    assert machine.installers_run() == []
+    assert not any(url.endswith("/install.sh") for url in machine.fetched)
+    assert "does not carry a valid signature" in capsys.readouterr().err
 
 
 def test_a_failed_installer_exits_one_and_says_the_old_release_stays(

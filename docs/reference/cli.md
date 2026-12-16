@@ -749,7 +749,7 @@ What `minibrain upgrade` does depends on how minibrain was installed:
 
 | Installed with | Does |
 |---|---|
-| [The installer](../install/installer.md) or `uv tool` | Runs the installer for the latest release, or the release `--version` names, which checks the wheel and reinstalls with the extras this install has; it never starts minibrain |
+| [The installer](../install/installer.md) or `uv tool` | Runs the `install.sh` of the latest release, or of the release `--version` names, which checks the wheel and reinstalls with the extras this install has; it never starts minibrain. The installer must match its line in that release's `SHA256SUMS`, and with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) installed `SHA256SUMS` must carry the release workflow's signature at the release's tag; otherwise nothing runs |
 | Docker or Compose | Prints the `docker pull` and restart commands for the new tag, and runs nothing |
 | pip or a virtual environment | Prints the `pip install` command, with the extras this install has |
 | A checkout | Prints `git pull && uv sync` |
@@ -775,7 +775,7 @@ MINIBRAIN_OFFLINE=1 minibrain upgrade --from ./wheels
 | Exit code | Means |
 |---|---|
 | `0` | Installed, already up to date, or the commands printed |
-| `1` | The installer or uv failed and the old release stays, the release or wheel was not found, or it is offline without `--from` |
+| `1` | The installer or uv failed and the old release stays, the release or wheel was not found, the installer did not match `SHA256SUMS` or its signature, or it is offline without `--from` |
 
 ### minibrain uninstall
 

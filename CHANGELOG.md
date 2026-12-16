@@ -38,6 +38,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Security
 
+- `minibrain upgrade` runs the `install.sh` of the release it installs, and only once it matches that release's
+  `SHA256SUMS`; with cosign installed, `SHA256SUMS` must also carry the release workflow's signature.
 - **Download diagnostics** also removes the HSM PIN, Vault credentials and the single sign-on client secret and
   `/metrics` scrape token read from files.
 - Every **Download diagnostics** is in the audit log as `diagnostics.download`, with who took it.

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -26,7 +27,10 @@ Kind = Literal["uv-tool", "docker", "editable", "pip"]
 
 REPO = "getminibrain/minibrain"
 IMAGE = f"ghcr.io/{REPO}"
-INSTALLER_URL = "https://getminibrain.com/install.sh"
+ISSUER = "https://token.actions.githubusercontent.com"
+WORKFLOW = f"https://github.com/{REPO}/.github/workflows/release.yml"
+SUMS = "SHA256SUMS"
+INSTALLER = "install.sh"
 LATEST_BASE = f"https://github.com/{REPO}/releases/latest/download"
 RELEASE_BASE_ENV = "MINIBRAIN_RELEASE_BASE"
 IMAGE_PREFIX = Path("/opt/minibrain")
@@ -133,13 +137,17 @@ def release_base(version: str | None) -> str:
     return f"https://github.com/{REPO}/releases/download/v{version}" if version else LATEST_BASE
 
 
-def fetch(url: str, timeout: float = FETCH_SECONDS) -> str:
+def download(url: str, timeout: float = FETCH_SECONDS) -> bytes:
     try:
         response = httpx.get(url, follow_redirects=True, timeout=timeout)
         response.raise_for_status()
     except httpx.HTTPError as error:
         raise UpgradeError(f"cannot fetch {url}: {error}") from error
-    return response.text
+    return response.content
+
+
+def fetch(url: str, timeout: float = FETCH_SECONDS) -> str:
+    return download(url, timeout).decode("utf-8", errors="replace")
 
 
 def wheel_version(name: str) -> str | None:
@@ -157,10 +165,56 @@ def latest_release(timeout: float = FETCH_SECONDS) -> str:
     raise UpgradeError(f"SHA256SUMS at {base} lists no minibrain wheel")
 
 
-def installer_url(version: str | None) -> str:
-    if os.environ.get(RELEASE_BASE_ENV) or version:
-        return f"{release_base(version)}/install.sh"
-    return INSTALLER_URL
+def listed_sha256(sums: str, name: str) -> str | None:
+    for line in sums.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[-1].lstrip("*") == name:
+            return parts[0].lower()
+    return None
+
+
+def find_cosign() -> str | None:
+    return shutil.which("cosign")
+
+
+def signer(target: str) -> str:
+    return f"{WORKFLOW}@refs/tags/v{target}"
+
+
+def check_signature(folder: Path, base: str, target: str) -> None:
+    cosign = find_cosign()
+    if cosign is None:
+        print(
+            "cosign is not installed, so only the installer's SHA-256 is checked. "
+            "With cosign, this also checks the signature.",
+            flush=True,
+        )
+        return
+    bundle = folder / f"{SUMS}.sigstore.json"
+    bundle.write_bytes(download(f"{base}/{SUMS}.sigstore.json"))
+    command = [cosign, "verify-blob", "--bundle", str(bundle), "--certificate-identity", signer(target)]
+    command += ["--certificate-oidc-issuer", ISSUER, str(folder / SUMS)]
+    done = subprocess.run(command, capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False)
+    if done.returncode != 0:
+        raise UpgradeError(f"{SUMS} at {base} does not carry a valid signature from {signer(target)}; nothing was run")
+    print(f"Signature checked: {SUMS} was signed by {signer(target)}", flush=True)
+
+
+def verified_installer(folder: Path, target: str) -> Path:
+    base = release_base(target)
+    sums = download(f"{base}/{SUMS}")
+    (folder / SUMS).write_bytes(sums)
+    check_signature(folder, base, target)
+    expected = listed_sha256(sums.decode("utf-8", errors="replace"), INSTALLER)
+    if expected is None:
+        raise UpgradeError(f"{SUMS} at {base} does not list {INSTALLER}; nothing was run")
+    script = download(f"{base}/{INSTALLER}")
+    if hashlib.sha256(script).hexdigest() != expected:
+        raise UpgradeError(f"{INSTALLER} at {base} does not match {SUMS}; nothing was run")
+    path = folder / INSTALLER
+    path.write_bytes(script)
+    print(f"Running the installer of {target} from {base}, checked against {SUMS}", flush=True)
+    return path
 
 
 def parsed(value: str) -> Version | None:
@@ -293,13 +347,9 @@ def offline_lines(refused: str) -> list[str]:
     ]
 
 
-def run_installer(target: str, asked: str | None) -> int:
-    url = installer_url(asked)
-    script = fetch(url)
-    print(f"Running the installer from {url}", flush=True)
+def run_installer(target: str) -> int:
     with tempfile.TemporaryDirectory(prefix="minibrain-upgrade-") as folder:
-        path = Path(folder) / "install.sh"
-        path.write_text(script)
+        path = verified_installer(Path(folder), target)
         shell = shutil.which("sh") or "/bin/sh"
         env = os.environ | {"MINIBRAIN_VERSION": target}
         done = subprocess.run([shell, str(path), "--no-start"], env=env, stdin=subprocess.DEVNULL, check=False)
@@ -396,7 +446,7 @@ def upgrade_uv_tool(version: str | None, folder: Path | None) -> int:
         say_all([done])
         return 0
     say_all([f"Upgrading minibrain {running()} to {target}.", *notes(target)])
-    code = run_from_wheels(folder, target) if folder else run_installer(target, version)
+    code = run_from_wheels(folder, target) if folder else run_installer(target)
     if code != 0:
         raise UpgradeError(f"the upgrade to {target} failed (exit code {code}); {running()} is still installed")
     say_all(["", *restart_lines(target)])
