@@ -132,6 +132,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   tool calls too; a guarded call ending with a blank user message answers 400.
 - An index's documents list shows only the documents the caller reads, a source in access groups they are not in
   shows without its path, files or columns, and only someone who reads all of a source's documents removes it.
+- A model file leaves out the test examples, a suggested label leaves out the reference model's answer, and sending a
+  failure mode to review is refused, for someone who does not read every document in the model's index.
 - A model's kept inputs and answers, feedback, scored answers and job results stay with the people in the access groups
   of documents that left its index, when a source is removed, a sync drops a document or a document's groups change.
 - Scrub personal data runs before Chunk long inputs, so a value split across pieces is still found; a kind set to

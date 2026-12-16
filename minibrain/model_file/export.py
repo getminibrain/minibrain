@@ -114,12 +114,12 @@ def database_of(session: Session, model: Model) -> DatabaseSpec | None:
     return DatabaseSpec(connection=connection.name)
 
 
-def model_file(session: Session, model: Model) -> ModelFileSpec:
+def model_file(session: Session, model: Model, with_examples: bool = True) -> ModelFileSpec:
     contract = contract_of(model)
     labels = list(contract.labels) if contract.labels is not None else None
     schema = contract.schema if contract.kind == JSON and labels is None else None
     source, steps = source_of(model.dataset)
-    examples = examples_of(session, model)
+    examples = examples_of(session, model) if with_examples else []
     return ModelFileSpec.model_validate(
         {
             "name": model.name,

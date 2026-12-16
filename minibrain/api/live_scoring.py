@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.api.access import builder, viewer
 from minibrain.api.deps import SessionDep
-from minibrain.api.document_access import reads_kept
+from minibrain.api.document_access import reads_kept, require_every_document
 from minibrain.api.overview import aligned, bucket_of
 from minibrain.api.request_logs import aware
 from minibrain.auth.identity import current_actor
@@ -383,6 +383,7 @@ def get_mode(session: Session, model: Model, mode_id: int) -> FailureMode:
 )
 def review_failure_mode(name: str, mode_id: int, session: SessionDep) -> ReviewResult:
     model = get_model(session, name)
+    require_every_document(session, model)
     mode = get_mode(session, model, mode_id)
     examples = examples_of(session, model, mode, now() - WINDOW)
     actor = current_actor()

@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
 from minibrain.api.access import builder
 from minibrain.api.deps import LocalNodeDep, QueueDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.document_access import reads_kept
 from minibrain.model_file.advance import RunRequest, RunStep, advance
 from minibrain.model_file.apply import apply_file
 from minibrain.model_file.export import model_file
@@ -32,9 +34,14 @@ class FileApplied(BaseModel):
     dataset_version: int | None = Field(description="The number of the dataset version the model now trains on.")
 
 
+def exported(session: Session, name: str) -> ModelFileSpec:
+    model = get_model(session, name)
+    return model_file(session, model, reads_kept(session, model.id))
+
+
 @router.get("/{name}/file", dependencies=[Depends(builder)], summary="Read a custom model as a model file")
 def read_file(name: str, session: SessionDep) -> ModelFileSpec:
-    return model_file(session, get_model(session, name))
+    return exported(session, name)
 
 
 @router.get(
@@ -44,7 +51,7 @@ def read_file(name: str, session: SessionDep) -> ModelFileSpec:
     summary="Download a custom model as model.yaml",
 )
 def download_file(name: str, session: SessionDep) -> Response:
-    text = render(model_file(session, get_model(session, name)))
+    text = render(exported(session, name))
     headers = {"Content-Disposition": f'attachment; filename="{FILE_NAME}"'}
     return Response(content=text.encode(), media_type="application/yaml", headers=headers)
 

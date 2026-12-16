@@ -162,7 +162,8 @@ column, separated by commas.
 
 What the model wrote from its documents follows the same rule. For a model whose index has a document in an access
 group, its kept inputs and answers (Monitoring › Requests, feedback, live scoring and failure modes), its scored
-answers and its jobs' results show only to people who read every document in the index; others see that content is
+answers, its jobs' results, the test examples in its model file and a reference model's suggested label show only to
+people who read every document in the index, and only they send a failure mode to review; others see that content is
 kept, as a Viewer does. The index remembers the access groups of documents that left it, when a source is removed, a
 sync drops a document or a document's groups change, so that content stays with the people in those groups too.
 

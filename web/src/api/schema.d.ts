@@ -3708,7 +3708,7 @@ export interface paths {
         put?: never;
         /**
          * Suggest labels for an answer
-         * @description For a model that answers with labels: up to three labels a person correcting this answer can pick, the model's answer, a reference model's answer for the same input and the label the latest evaluation most often confuses with it. The reference model's answer is left out for callers who cannot read data rows. Records nothing.
+         * @description For a model that answers with labels: up to three labels a person correcting this answer can pick, the model's answer, a reference model's answer for the same input and the label the latest evaluation most often confuses with it. The reference model's answer is left out for callers who cannot read kept content. Records nothing.
          */
         post: operations["suggest_labels_api_models__name__suggested_labels_post"];
         delete?: never;

@@ -1,8 +1,11 @@
 from typing import Any
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from minibrain.auth.roles import Role
+from minibrain.data.splits import HELD_OUT
+from minibrain.registry.models import Feedback, FeedbackStatus
 from tests.conftest import Harness
 from tests.fake_embedder import FakeEmbedder
 from tests.test_access_groups import give_groups
@@ -75,3 +78,22 @@ def test_removing_a_restricted_source_never_opens_what_the_model_wrote_from_it(
     assert SALARY in str(seen_by(harness.client, request_id, feedback_id)["detail"])
     give_groups(harness, OUTSIDER, ["hr"])
     assert SALARY in str(seen_by(builder, request_id, feedback_id)["detail"])
+
+
+def test_a_model_file_and_a_failure_mode_review_need_every_document_of_the_index(
+    harness: Harness, embedder: FakeEmbedder
+) -> None:
+    indexed(harness)
+    kept_call(harness)
+    with harness.sessions() as session:
+        item = session.scalars(select(Feedback)).one()
+        item.status, item.split, item.label = FeedbackStatus.ACCEPTED, HELD_OUT, f"Band 3 pays up to {SALARY}"
+        session.commit()
+    builder = harness.person(Role.BUILDER, OUTSIDER)
+    assert SALARY in harness.client.get(f"/api/models/{SLUG}/file").text
+    exported = builder.get(f"/api/models/{SLUG}/file")
+    assert exported.status_code == 200 and SALARY not in exported.text
+    assert exported.json()["test_examples"] is None
+    assert SALARY not in builder.get(f"/api/models/{SLUG}/model.yaml").text
+    assert builder.post(f"/api/models/{SLUG}/failure-modes/999/review").status_code == 403
+    assert harness.client.post(f"/api/models/{SLUG}/failure-modes/999/review").status_code == 404

@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from minibrain.api.access import builder, sees_rows, viewer
+from minibrain.api.access import builder, viewer
 from minibrain.api.deps import SessionDep, SettingsDep, StoreDep
 from minibrain.api.document_access import reads_kept, unreadable_models
 from minibrain.auth.identity import current_actor
@@ -446,13 +446,13 @@ def playground_feedback(name: str, body: PlaygroundFeedback, session: SessionDep
     description=(
         "For a model that answers with labels: up to three labels a person correcting this answer can pick, the "
         "model's answer, a reference model's answer for the same input and the label the latest evaluation most "
-        "often confuses with it. The reference model's answer is left out for callers who cannot read data rows. "
+        "often confuses with it. The reference model's answer is left out for callers who cannot read kept content. "
         "Records nothing."
     ),
 )
 def suggest_labels(name: str, body: LabelRow, session: SessionDep) -> list[SuggestedLabel]:
     model = get_model(session, name)
-    reference = reference_answer(session, model.id, body.input) if sees_rows() else None
+    reference = reference_answer(session, model.id, body.input) if reads_kept(session, model.id) else None
     row = Row(answer=body.output, reference=reference)
     return suggestion_infos(suggested_labels(model, labels_for(session, model), row))
 

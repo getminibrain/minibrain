@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from minibrain.auth.roles import Role
 from minibrain.data.feedback import ORIGIN_LABELLING, UP, input_key
-from minibrain.registry.models import Feedback, FeedbackStatus, Model, Version, VersionStatus
+from minibrain.registry.models import Feedback, FeedbackStatus, IndexDocument, Model, Version, VersionStatus
 from tests.conftest import Harness
 from tests.test_feedback import played
 from tests.test_flow import SLUG, add_version, create_with_dataset
@@ -118,3 +118,19 @@ def test_a_model_without_labels_gets_no_suggestions(harness: Harness) -> None:
     response = harness.client.post(f"/api/models/{slug}/suggested-labels", json={"input": "hi", "output": "hello"})
     assert response.status_code == 200 and response.json() == []
     assert harness.client.post(SUGGEST, json={"input": "", "output": "billing"}).status_code == 422
+
+
+def test_the_reference_answer_stays_with_people_who_read_every_document_of_the_index(harness: Harness) -> None:
+    create_with_dataset(harness)
+    labelled(harness, "Cannot log in", "account")
+    with harness.sessions() as session:
+        model = session.scalar(select(Model).where(Model.slug == SLUG))
+        assert model is not None
+        restricted = IndexDocument(
+            model_id=model.id, source="s", key="k", title="t", location="l", access_groups=["hr"], content_hash="h"
+        )
+        session.add(restricted)
+        session.commit()
+    outsider = harness.person(Role.BUILDER, "outsider@example.com")
+    assert asked(outsider, "Cannot log in", "billing") == [{"label": "billing", "sources": ["model"]}]
+    assert {"label": "account", "sources": ["reference"]} in asked(harness.client, "Cannot log in", "billing")
