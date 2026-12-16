@@ -105,14 +105,15 @@ curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
 - **Scoring**: on the held-out rows and the test set. On unchanged data that is v0's rows, so "+18.0 pts vs v0" is
   what training added ([Evaluation](evaluation.md)).
 
-It does not start, with one of these messages (an API call gets `409` with the same sentence):
+Training refuses to start in these cases, with the message shown on the page (an API call gets `409` with the same
+sentence):
 
-```text
-… is …, which serves only. Switch to … to train.
-The data has … rows after removing empty and repeated inputs; training and scoring need at least 10.
-… does not fit for training on …: the smallest plan, …, needs about … GB, and … has … of … (… after 15% headroom). Use a smaller base, shorter examples, or a machine with more memory.
-Supervised fine-tuning (SFT) starts from the base; only DPO and GRPO continue a version
-```
+| Message, for example | What it means | What to do |
+|---|---|---|
+| `Qwen3 0.6B GGUF is GGUF, which serves only. Switch to Qwen3 0.6B to train.` | The base is in a format made for serving only, such as GGUF for llama.cpp | Pick the model's own variant, the one in safetensors |
+| `The data has 6 rows after removing empty and repeated inputs; training and scoring need at least 10.` | Too few usable rows once empty and repeated inputs are dropped | Add rows to the dataset |
+| `Qwen3 0.6B does not fit for training on aarch64, 4 cores in pool local: the smallest plan, LoRA fp32 with checkpointing at 1 row of 96 tokens, needs about 3.6 GB, and aarch64, 4 cores has 3.8 GB of RAM (3.2 GB after 15% headroom). Use a smaller base, shorter examples, or a machine with more memory.` | Even the smallest training plan needs more memory than the machine has. When QLoRA would fit but the machine cannot run it, the message says so; after changed settings, it suggests the defaults | A smaller base, shorter examples, or a machine with more memory |
+| `Supervised fine-tuning (SFT) starts from the base; only DPO and GRPO continue a version` | SFT always trains from the base model, not from an earlier version | Train SFT from the base, or use DPO or GRPO to build on a version |
 
 Learn more: [SFT Trainer](https://huggingface.co/docs/trl/sft_trainer) in the TRL docs; the
 [LoRA conceptual guide](https://huggingface.co/docs/peft/main/en/conceptual_guides/lora) in the PEFT docs and the LoRA
