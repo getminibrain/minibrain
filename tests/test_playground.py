@@ -3,15 +3,17 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+import pytest
 from sqlalchemy import update
 
 from minibrain.auth.roles import Role
 from minibrain.models.trials import NO_SERVING_MACHINE
 from minibrain.registry.models import AuditEvent, BaseModel, RequestLog, Worker, now
+from minibrain.serve.backend import EngineUnavailableError
 from tests.conftest import Harness
 from tests.test_compute import RACK
 from tests.test_deploy_pools import BIG_LAPTOP, join, on_coordinator
-from tests.test_flow import SLUG, create_on_data, deploy, finish
+from tests.test_flow import SLUG, add_version, create_on_data, create_with_dataset, deploy, finish
 from tests.test_local_engines import ask_engine
 from tests.test_safety import ASK, GUARD, guarded, import_base
 from tests.test_tools import ASK as WEATHER_ASK
@@ -176,3 +178,20 @@ def test_functions_in_the_playground_return_tool_calls_and_take_their_results(ha
     import_base(harness, tmp_path, "Spare Base", "spare-base")
     refused = harness.client.post(CHAT, json=asked | {"model": "spare-base"})
     assert refused.status_code == 400 and "no tool-call format" in refused.json()["error"]["message"]
+
+
+def test_a_playground_call_no_engine_answers_names_no_internal_address(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "prompt")
+    finish(harness, "eval", accuracy=0.4)
+    deploy(harness)
+
+    def down(_request: object) -> None:
+        raise EngineUnavailableError("https://10.1.2.3:8443/v1: certificate verify failed")
+
+    monkeypatch.setattr(harness.backend, "complete", down)
+    ask = {"model": SLUG, "messages": [{"role": "user", "content": "charged twice"}]}
+    answered = harness.client.post(CHAT, json=ask)
+    assert answered.status_code == 503 and "10.1.2.3" not in answered.text and "certificate" not in answered.text

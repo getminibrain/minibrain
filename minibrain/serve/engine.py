@@ -615,7 +615,10 @@ def create_engine_app(
         hardware = node or report()
         current["host"] = place_of(pool, hardware.host)
         if current["backend"] is None:
-            current["engine"] = choose_engine(hardware, spec.format, requested)
+            try:
+                current["engine"] = choose_engine(hardware, spec.format, requested)
+            except NoEngineError as error:
+                fail(load_failure(error, spec, current["host"]))
         announcer: Announcer | None = None
         if refused is not None:
             fail(refused)
@@ -633,7 +636,7 @@ def create_engine_app(
             threading.Thread(target=announcer.forever, args=(ready, stop, failed), daemon=True).start()
         if refused is None and fetch is None and current["backend"] is not None:
             ready.set()
-        elif refused is None:
+        elif refused is None and current["failure"] is None:
             threading.Thread(target=prepare, args=(hardware,), daemon=True).start()
         yield
         stop.set()

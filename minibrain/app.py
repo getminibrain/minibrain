@@ -110,7 +110,7 @@ from minibrain.encryption.rekey import rekey_forever
 from minibrain.gateway import routes as gateway_routes
 from minibrain.gateway.capacity import PLAYGROUND, PLAYGROUND_CONCURRENCY, Generations
 from minibrain.gateway.config import LocalConfig, stream_minutes
-from minibrain.gateway.errors import OpenAIError, invalid_body, openai_error
+from minibrain.gateway.errors import OpenAIError, Unavailable, invalid_body, openai_error, unavailable_answer
 from minibrain.gateway.front_door import FRONT_DOOR_KEY_ENV
 from minibrain.gateway.logs import LogBuffer, database_sink
 from minibrain.gateway.relay import GatewayDrain, NoGateway, RelayBackend, no_gateway_drain
@@ -415,6 +415,7 @@ def create_app(
     for error in ERROR_STATUS:
         app.add_exception_handler(error, domain_error)
     app.add_exception_handler(OpenAIError, openai_error)
+    app.add_exception_handler(Unavailable, unavailable_answer)
     app.add_exception_handler(RequestValidationError, invalid_body)
     app.add_exception_handler(OverflowError, out_of_range)
     limit_bodies(app, uploads=upload_limit, folders=upload_folders, stored=artifact_folders)

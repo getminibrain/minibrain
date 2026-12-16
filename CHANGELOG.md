@@ -146,6 +146,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   and refuse cloud metadata, link-local, multicast and reserved addresses. HTTPS JSON sources and engine addresses
   also refuse such addresses when IPv6 carries them (mapped, 6to4, Teredo) and AWS's IPv6 metadata address.
 - Saving S3 storage at a new endpoint or region asks for the secret again.
+- An engine whose machine has no engine for its weights starts and reports that it cannot run, instead of
+  restarting over and over, and the Playground's 503 when no engine answers no longer names internal addresses.
 - A model whose source cannot be read (a file gone, a database that does not answer, a host the Network policy
   refuses) still opens, without the source's columns.
 - Upload size limits, free-space checks, artifact uploads, job event streams and the longest-answer limit read the

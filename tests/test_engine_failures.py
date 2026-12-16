@@ -467,3 +467,18 @@ def test_an_unresponsive_engine_is_stopped_with_the_servers_it_started(tmp_path:
     finally:
         if not gone(child):
             os.kill(child, signal.SIGKILL)
+
+
+def test_an_engine_with_no_way_to_serve_its_weights_starts_and_says_it_cannot_run(tmp_path: Path) -> None:
+    app = create_engine_app(
+        QWEN3_0_6B,
+        "http://coordinator",
+        "t",
+        tmp_path / "engine",
+        node=with_engines(CPU, "transformers"),
+        requested="vllm",
+        call_token=ENGINE_CALL_TOKEN,
+    )
+    with TestClient(app, headers=ENGINE_CALLS) as engine:
+        found = engine.get("/health")
+        assert found.status_code == 500 and "vllm is not installed" in found.json()["detail"]
