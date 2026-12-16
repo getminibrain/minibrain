@@ -72,7 +72,9 @@ policy:
 | `vault_namespace` | empty | Vault Enterprise namespace |
 | `vault_ca_bundle` | system CAs | PEM file of the CAs that sign Vault's certificate |
 
-- Calls go over HTTPS, TLS 1.2 or later.
+- Calls go over HTTPS, TLS 1.2 or later. A plain `http://` address is refused unless Vault runs on the same machine.
+- After a change of `vault_mount` or `vault_key`, data keys wrapped under the old key still open with it, and
+  **Rotate master key** re-wraps them under the new one; keep `decrypt` on the old key in the Vault policy until then.
 - Drop the `rotate` path from the Vault policy if Vault's own administrators rotate the key. minibrain re-wraps to
   the newest version.
 - Tested against Vault 1.20.4 in dev mode with AppRole.

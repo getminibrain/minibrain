@@ -1,11 +1,13 @@
 import io
 from collections.abc import Iterator
 
+import httpx
 import pytest
 from sqlalchemy import select
 
 from minibrain.encryption import envelope, keys, rekey, vault_transit
 from minibrain.encryption.envelope import HEADER
+from minibrain.encryption.providers import KeyUnavailableError
 from minibrain.registry.files import store_for
 from minibrain.registry.models import AuditEvent
 from tests.conftest import Harness
@@ -143,3 +145,26 @@ def test_the_policy_list_also_tests_a_new_provider_before_saving(harness: Harnes
     vault.down = False
     assert harness.client.put("/api/policies/encryption", json={"value": "vault"}).status_code == 200
     assert harness.client.get("/api/settings/encryption").json()["key"] == "transit/minibrain:v1"
+
+
+def test_a_key_wrapped_under_another_transit_key_is_opened_with_that_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    before, after = FakeVault(), FakeVault(mount="transit-2", key="minibrain-2")
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        return (after if request.url.path.startswith("/v1/transit-2/") else before).handle(request)
+
+    monkeypatch.setenv(vault_transit.SIGN_IN_ENV, ROOT)
+    transport = httpx.MockTransport(handle)
+    old = vault_transit.VaultTransit(vault_transit.config_from(VAULT), transport)
+    wrapped = old.wrap(b"k" * 32, b"artifact")
+    moved = VAULT | {"vault_mount": "transit-2", "vault_key": "minibrain-2"}
+    new = vault_transit.VaultTransit(vault_transit.config_from(moved), transport)
+    assert new.unwrap(wrapped, b"artifact") == b"k" * 32
+    assert new.wrap(b"k" * 32, b"artifact").key == "transit-2/minibrain-2:v1"
+
+
+@pytest.mark.parametrize("address", ["http://vault.internal:8200", "http://10.0.0.5:8200"])
+def test_vault_is_reached_over_plain_http_only_on_this_machine(address: str) -> None:
+    with pytest.raises(KeyUnavailableError, match="plain http"):
+        vault_transit.config_from({"vault_address": address})
+    assert vault_transit.config_from({"vault_address": "http://127.0.0.1:8200"}).address == "http://127.0.0.1:8200"

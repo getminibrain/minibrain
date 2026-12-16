@@ -1,5 +1,7 @@
 import io
 import os
+import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -180,3 +182,34 @@ def test_softhsm_wraps_unwraps_and_rotates(harness: Harness, softhsm: str, monke
     other = provider.wrap(envelope.new_key(), b"minibrain.artifact.one")
     with pytest.raises(EnvelopeError):
         provider.unwrap(other, b"minibrain.artifact.two")
+
+
+class BusyToken(FakeToken):
+    def __init__(self) -> None:
+        super().__init__()
+        self.active = 0
+        self.overlapped = False
+
+    def encrypt(self, key: Any, iv: bytes, aad: bytes, data: bytes) -> bytes:
+        self.active += 1
+        self.overlapped = self.overlapped or self.active > 1
+        time.sleep(0.005)
+        self.active -= 1
+        return super().encrypt(key, iv, aad, data)
+
+
+def test_providers_sharing_one_token_never_use_its_session_at_once() -> None:
+    token = BusyToken()
+    config = hsm.config_from(VALUES | {"hsm_library": LIBRARY})
+    first, second = hsm.HsmKeys(config, token, True), hsm.HsmKeys(config, token, True)
+
+    def wrap_many(provider: hsm.HsmKeys) -> None:
+        for _ in range(20):
+            provider.wrap(b"k" * 32, b"artifact")
+
+    threads = [threading.Thread(target=wrap_many, args=(provider,)) for provider in (first, second)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert not token.overlapped

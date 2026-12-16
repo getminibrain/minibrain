@@ -12,6 +12,7 @@ from urllib.parse import quote, urlparse
 
 import httpx
 
+from minibrain.auth.addresses import https_or_loopback
 from minibrain.encryption.envelope import KEY_BYTES, EnvelopeError, Wrapped
 from minibrain.encryption.providers import KeyUnavailableError
 
@@ -57,6 +58,8 @@ def config_from(values: dict[str, Any]) -> VaultConfig:
     parsed = urlparse(address)
     if parsed.scheme not in ("https", "http") or not parsed.hostname:
         raise KeyUnavailableError("Vault address must be an https:// URL, such as https://vault.internal:8200")
+    if not https_or_loopback(address):
+        raise KeyUnavailableError(f"Vault address {address} is plain http: use https://, or http:// on this machine")
     auth = str(values.get("vault_auth") or DIRECT)
     if auth not in (DIRECT, APPROLE):
         raise KeyUnavailableError("Vault sign-in is token or approle")
@@ -175,9 +178,14 @@ class VaultTransit:
             raise KeyUnavailableError("Vault returned a ciphertext minibrain does not recognise")
         return Wrapped(VAULT, self.ref(int(parts[1][1:])), ciphertext.encode())
 
+    def located(self, wrapped: Wrapped) -> tuple[str, str]:
+        mount, _, key = wrapped.key.rsplit(":v", 1)[0].rpartition("/")
+        return (mount, key) if mount and key else (self.config.mount, self.config.key)
+
     def unwrap(self, wrapped: Wrapped, context: bytes) -> bytes:
         body = {"ciphertext": wrapped.blob.decode()}
-        found = self.send("POST", self.path(self.config.mount, "decrypt", self.config.key), body)
+        mount, key = self.located(wrapped)
+        found = self.send("POST", self.path(mount, "decrypt", key), body)
         try:
             opened = base64.b64decode(str((found.get("data") or {}).get("plaintext") or ""), validate=True)
         except ValueError as error:

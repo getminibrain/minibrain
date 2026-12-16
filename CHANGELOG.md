@@ -122,6 +122,10 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   and refuse cloud metadata, link-local, multicast and reserved addresses. HTTPS JSON sources and engine addresses
   also refuse such addresses when IPv6 carries them (mapped, 6to4, Teredo) and AWS's IPv6 metadata address.
 - Saving S3 storage at a new endpoint or region asks for the secret again.
+- A Vault address on plain `http://` is refused unless Vault runs on the same machine, and data keys wrapped under an
+  earlier Transit mount or key are opened with that key, so changing `vault_mount` or `vault_key` no longer strands
+  them.
+- Two key providers on the same HSM token take turns on its session.
 - S3 storage connects only to the address it resolved and checked, and refuses an endpoint that is or resolves to
   a link-local address such as a cloud metadata service.
 - A safety model reads the tool calls in earlier assistant turns and, with `answers: true`, the answer's reasoning and

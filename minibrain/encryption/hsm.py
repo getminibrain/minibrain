@@ -146,7 +146,7 @@ class HsmKeys:
     def __init__(self, config: HsmConfig, token: Token, may_create: bool) -> None:
         self.config = config
         self.token = token
-        self.lock = threading.Lock()
+        self.lock = lock_of(token)
         with self.lock:
             versions = token.keys(config.label)
             if not versions:
@@ -204,6 +204,16 @@ class HsmKeys:
 TOKENS: dict[str, Token] = {}
 OPEN: dict[tuple[str, str], Token] = {}
 OPEN_LOCK = threading.Lock()
+TOKEN_LOCKS: dict[int, tuple[Token, threading.Lock]] = {}
+
+
+def lock_of(token: Token) -> threading.Lock:
+    with OPEN_LOCK:
+        found = TOKEN_LOCKS.get(id(token))
+        if found is None or found[0] is not token:
+            found = (token, threading.Lock())
+            TOKEN_LOCKS[id(token)] = found
+        return found[1]
 
 
 def open_token(config: HsmConfig) -> Token:
