@@ -4,6 +4,7 @@ set -euo pipefail
 readonly REPO="getminibrain/minibrain"
 readonly IMAGE="ghcr.io/getminibrain/minibrain"
 readonly ISSUER="https://token.actions.githubusercontent.com"
+readonly WORKFLOW="getminibrain/minibrain/.github/workflows/release.yml"
 readonly FILES=(
   "minibrain-python.cdx.json"
   "minibrain-web.cdx.json"
@@ -26,6 +27,10 @@ EOF
   exit 2
 }
 
+listed_sum() {
+  awk -v name="$1" '$2 == name { print $1; exit }' "$2"
+}
+
 checksums() {
   if command -v sha256sum >/dev/null; then
     sha256sum "$@"
@@ -42,11 +47,11 @@ check_files() {
   cosign verify-blob --bundle SHA256SUMS.sigstore.json "${flags[@]}" SHA256SUMS
   checksums --check --strict SHA256SUMS
   for name in "${wheel}" "${sdist}" "${FILES[@]}"; do
-    grep -q "  ${name}$" SHA256SUMS || { echo "SHA256SUMS does not list ${name}" >&2; return 1; }
+    [[ -n "$(listed_sum "${name}" SHA256SUMS)" ]] || { echo "SHA256SUMS does not list ${name}" >&2; return 1; }
   done
   while read -r _ name; do
     cosign verify-blob --bundle "${name}.sigstore.json" "${flags[@]}" "${name}"
-    gh attestation verify "${name}" --repo "${REPO}" --signer-workflow "${REPO}/.github/workflows/release.yml" >/dev/null
+    gh attestation verify "${name}" --repo "${REPO}" --signer-workflow "${WORKFLOW}" >/dev/null
   done < SHA256SUMS
   echo "Verified every file of ${base}, its bundle and its provenance"
   cd ..
@@ -54,11 +59,15 @@ check_files() {
 
 check_images() {
   local version=$1 tag
+  local digest pinned
   for tag in "${version}" "${version}-cuda"; do
-    cosign verify "${flags[@]}" "${IMAGE}:${tag}" >/dev/null
-    cosign verify-attestation --type cyclonedx "${flags[@]}" "${IMAGE}:${tag}" >/dev/null
-    gh attestation verify "oci://${IMAGE}:${tag}" --repo "${REPO}" >/dev/null
-    echo "Verified ${IMAGE}:${tag}, its SBOM attestation and its provenance"
+    digest=$(cosign verify "${flags[@]}" "${IMAGE}:${tag}" | grep -o '"docker-manifest-digest":"sha256:[0-9a-f]*"' | head -n 1 | cut -d'"' -f4)
+    [[ -n "${digest}" ]] || { echo "cosign named no digest for ${IMAGE}:${tag}" >&2; return 1; }
+    pinned="${IMAGE}@${digest}"
+    cosign verify "${flags[@]}" "${pinned}" >/dev/null
+    cosign verify-attestation --type cyclonedx "${flags[@]}" "${pinned}" >/dev/null
+    gh attestation verify "oci://${pinned}" --repo "${REPO}" --signer-workflow "${WORKFLOW}" >/dev/null
+    echo "Verified ${IMAGE}:${tag} (${digest}), its SBOM attestation and its provenance"
   done
 }
 
@@ -67,7 +76,8 @@ check_pypi() {
   listing=$(curl -fsSL "https://pypi.org/pypi/minibrain/${version}/json")
   for name in "minibrain-${version}-py3-none-any.whl" "minibrain-${version}.tar.gz"; do
     uvx pypi-attestations verify pypi --repository "https://github.com/${REPO}" "pypi:${name}"
-    sum=$(grep "  ${name}$" files/SHA256SUMS | cut -d' ' -f1)
+    sum=$(listed_sum "${name}" files/SHA256SUMS)
+    [[ "${sum}" =~ ^[0-9a-f]{64}$ ]] || { echo "SHA256SUMS does not list ${name}" >&2; return 1; }
     grep -q "\"sha256\": *\"${sum}\"" <<<"${listing}" || { echo "PyPI's ${name} is not the release's" >&2; return 1; }
     echo "Verified ${name} on PyPI: attested by the release workflow, the same file as the release's"
   done
@@ -91,4 +101,6 @@ main() {
 }
 
 flags=()
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

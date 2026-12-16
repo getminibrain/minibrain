@@ -73,9 +73,14 @@ matches its line in the signed `SHA256SUMS`.
 GitHub's attestations record the commit and the workflow run that built each file and image (SLSA build provenance):
 
 ```sh
-gh attestation verify minibrain-0.2.0-py3-none-any.whl --repo getminibrain/minibrain
-gh attestation verify oci://ghcr.io/getminibrain/minibrain:0.2.0 --repo getminibrain/minibrain
+gh attestation verify minibrain-0.2.0-py3-none-any.whl --repo getminibrain/minibrain \
+  --signer-workflow getminibrain/minibrain/.github/workflows/release.yml
+gh attestation verify oci://ghcr.io/getminibrain/minibrain@sha256:<digest> --repo getminibrain/minibrain \
+  --signer-workflow getminibrain/minibrain/.github/workflows/release.yml
 ```
+
+`--signer-workflow` accepts only the release workflow, not any workflow in the repository. Check the image by the
+digest `cosign verify` printed (`docker-manifest-digest`), so every check is of the same image even if the tag moves.
 
 ## What a release carries
 
