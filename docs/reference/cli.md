@@ -7,7 +7,8 @@ sidebar:
 
 `minibrain` is the one command: it starts every process and runs every administrative task. `minibrain` alone lists
 every command in four groups, which this page follows. `minibrain <command> --help` lists one command's options, with
-examples for `admin`, `run`, `backup` and `restore`. Output is plain text when piped, or with `NO_COLOR` or
+examples for `admin`, `run`, `backup`, `restore` and `upgrade`. `minibrain --version` (or `-V`) prints one line,
+`minibrain 0.2.0`, for scripts, and contacts nothing. Output is plain text when piped, or with `NO_COLOR` or
 `TERM=dumb`.
 
 ## Common tasks
@@ -19,15 +20,16 @@ examples for `admin`, `run`, `backup` and `restore`. Output is plain text when p
 | Add a GPU machine to a pool, with the join token from **Infrastructure › Machines › Add machine** in `MINIBRAIN_JOIN_TOKEN` | [`minibrain worker --pool gpu-a10 --coordinator URL`](#minibrain-worker) |
 | Print a new setup link for the first admin, on the coordinator's machine | [`minibrain admin setup-link`](#minibrain-admin) |
 | Back up to one archive while minibrain runs; `minibrain restore` puts it back | [`minibrain backup --output FILE`](#minibrain-backup) |
+| See what is new in later releases, then install the latest | [`minibrain upgrade --check`](#minibrain-upgrade) |
 | Score and train a model from CI, failing the build when it misses its target | [`minibrain run model.yaml`](#minibrain-run) |
 
 ## Commands by group
 
 <div class="docs-cards not-content">
 <div class="docs-card" data-icon="server"><strong>Run</strong><span><a href="#minibrain-serve"><code>serve</code></a> everything on one machine<br><a href="#minibrain-coordinator"><code>coordinator</code></a> alone, with no GPU<br><a href="#minibrain-gateway"><code>gateway</code></a> answers <code>/v1</code><br><a href="#minibrain-worker"><code>worker</code></a> joins a GPU machine to a pool</span></div>
-<div class="docs-card" data-icon="clipboard-text"><strong>Set up</strong><span><a href="#minibrain-check"><code>check</code></a> whether this machine fits<br><a href="#minibrain-admin"><code>admin</code></a> accounts and the setup link<br><a href="#minibrain-config"><code>config</code></a> exports the settings<br><a href="#minibrain-extensions"><code>extensions</code></a> for DuckDB sources<br><a href="#minibrain-keys"><code>keys</code></a> for encryption at rest</span></div>
+<div class="docs-card" data-icon="clipboard-text"><strong>Set up</strong><span><a href="#minibrain-check"><code>check</code></a> whether this machine fits<br><a href="#minibrain-version"><code>version</code></a> installed, and whether a newer one is out<br><a href="#minibrain-admin"><code>admin</code></a> accounts and the setup link<br><a href="#minibrain-config"><code>config</code></a> exports the settings<br><a href="#minibrain-extensions"><code>extensions</code></a> for DuckDB sources<br><a href="#minibrain-keys"><code>keys</code></a> for encryption at rest</span></div>
 <div class="docs-card" data-icon="terminal-2"><strong>Automate</strong><span><a href="#minibrain-run"><code>run</code></a> a model.yaml from CI<br><a href="#minibrain-mcp"><code>mcp</code></a> over stdio for agents<br><a href="#minibrain-openapi"><code>openapi</code></a> prints the API schema</span></div>
-<div class="docs-card" data-icon="lifebuoy"><strong>Operate</strong><span><a href="#minibrain-backup"><code>backup</code></a> to one archive<br><a href="#minibrain-restore"><code>restore</code></a> into an empty install<br><a href="#minibrain-audit"><code>audit</code></a> checks the hash chain</span></div>
+<div class="docs-card" data-icon="lifebuoy"><strong>Operate</strong><span><a href="#minibrain-backup"><code>backup</code></a> to one archive<br><a href="#minibrain-restore"><code>restore</code></a> into an empty install<br><a href="#minibrain-audit"><code>audit</code></a> checks the hash chain<br><a href="#minibrain-upgrade"><code>upgrade</code></a> to a newer release</span></div>
 </div>
 
 Each command below says what it does, where it runs, its synopsis, an example with what it prints, its options and
@@ -273,6 +275,29 @@ build ([Choose another build](../install/gpus.md#choose-another-build)), then ru
 |---|---|
 | `0` | `Ready`, warnings included |
 | `1` | `Blocked:` an unsupported Python or system, or less than 5 GB free |
+
+### minibrain version
+
+Prints the installed version, and a second line when a newer stable release is out.
+
+Runs on: any machine where minibrain is installed.
+
+```text
+minibrain version
+```
+
+```text
+minibrain 0.2.0
+0.2.1 is out: run minibrain upgrade --check to see what's new
+```
+
+The second line comes from the same lookup as `minibrain upgrade`, which waits at most 2 seconds. It is left out when
+this is the latest release, when `MINIBRAIN_OFFLINE=1`, and when the lookup fails. `minibrain --version` prints the
+first line only and contacts nothing.
+
+| Exit code | Means |
+|---|---|
+| `0` | Always |
 
 ### minibrain admin
 
@@ -673,6 +698,66 @@ Audit chain verified: no sealed events. 3 newer events are not sealed yet.
 | `0` | The chain is whole |
 | `1` | The chain breaks; the report names the first break |
 
+### minibrain upgrade
+
+Installs a newer release the way this one was installed, or lists what changed since this release.
+
+Runs on: each machine, the coordinator's first ([Upgrades](../install/upgrades.md#upgrade-the-coordinator)).
+
+```text
+minibrain upgrade [--check] [--version VERSION] [--from FOLDER]
+```
+
+`--check` installs nothing. It lists each stable release newer than this one, newest first, with its date and
+highlights from the changelog:
+
+```sh
+minibrain upgrade --check
+```
+
+```text
+Installed: 0.2.0
+Latest:    0.2.1
+
+0.2.1 · 2026-12-20
+  - Upgrade from the command line: minibrain upgrade installs the latest release.
+
+Release notes: https://github.com/getminibrain/minibrain/releases
+Run minibrain upgrade to install 0.2.1.
+```
+
+What `minibrain upgrade` does depends on how minibrain was installed:
+
+| Installed with | Does |
+|---|---|
+| [The installer](../install/installer.md) or `uv tool` | Runs the installer for the latest release, or the release `--version` names, which checks the wheel and reinstalls; it never starts minibrain |
+| Docker or Compose | Prints the `docker pull` and restart commands for the new tag, and runs nothing |
+| pip or a virtual environment | Prints the `pip install` command, with the extras this install has |
+| A checkout | Prints `git pull && uv sync` |
+
+The latest release is the one the installer picks: the newest stable release on GitHub, or the one in
+`MINIBRAIN_RELEASE_BASE`. Already on it, the command says so and does nothing. Across a minor version, such as 0.2 to
+0.3, it reminds you to back up first. When it is done, restart `minibrain serve`, or its service, and the workers on
+other machines.
+
+With `MINIBRAIN_OFFLINE=1` it fetches nothing. Carry a folder of wheels across instead and give it with `--from`
+([Upgrade](../install/air-gapped.md#upgrade)):
+
+```sh
+MINIBRAIN_OFFLINE=1 minibrain upgrade --from ./wheels
+```
+
+| Option | Default | Does |
+|---|---|---|
+| `--check` | off | Lists the newer releases and their highlights, and installs nothing |
+| `--version` | the latest | The release to install, such as `0.2.1` |
+| `--from` | none | A folder of wheels carried across: runs `uv tool install --offline --no-index --find-links FOLDER` with the extras this install has. The folder must hold a `minibrain-<version>-py3-none-any.whl` |
+
+| Exit code | Means |
+|---|---|
+| `0` | Installed, already up to date, or the commands printed |
+| `1` | The installer or uv failed and the old release stays, the release or wheel was not found, or it is offline without `--from` |
+
 ## Environment variables
 
 The variables the commands read themselves. Every other setting:
@@ -690,7 +775,8 @@ The variables the commands read themselves. Every other setting:
 | `MINIBRAIN_MASTER_KEY_FILE` | `keys`, `backup`, `restore` and the servers | The local master key, when it is not `keys/master.key` in the home folder |
 | `MINIBRAIN_DUCKDB_EXTENSION_REPOSITORY` | `extensions install` | Where extensions come from when `--from` is not given |
 | `MINIBRAIN_DUCKDB_EXTENSIONS` | `extensions` | The folder extensions go in, `duckdb/extensions` in the home folder by default |
-| `MINIBRAIN_OFFLINE` | `check` and the servers | `1` turns off every outbound call; `check` then skips its Access line |
+| `MINIBRAIN_OFFLINE` | `check`, `version`, `upgrade` and the servers | `1` turns off every outbound call; `check` then skips its Access line and `upgrade` needs `--from` |
+| `MINIBRAIN_RELEASE_BASE` | `upgrade` | A folder URL holding one release's files, such as a mirror, instead of GitHub Releases |
 | `MINIBRAIN_TELEMETRY` | The servers | `0` turns off anonymous [usage statistics](../operate/usage-statistics.md) |
 | `MINIBRAIN_UPGRADE_BACKUP` | Commands that open the database | `0` migrates a SQLite database without copying it first ([Upgrades](../install/upgrades.md#the-backup-before-migrating)) |
 | `CUDA_VISIBLE_DEVICES` | `worker` | The NVIDIA GPUs it sees; use it or `--gpus device=…`, not both |

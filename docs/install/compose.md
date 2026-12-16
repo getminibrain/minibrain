@@ -185,7 +185,8 @@ machine again. What a backup holds and how to restore it: [Backup and restore](b
 
 ## Upgrade
 
-Back up first ([Upgrades](upgrades.md)). With a release pinned in `.env`, set `MINIBRAIN_IMAGE` to the new tag, then:
+`docker compose exec minibrain minibrain upgrade --check` lists what is new. Back up first ([Upgrades](upgrades.md)).
+With a release pinned in `.env`, set `MINIBRAIN_IMAGE` to the new tag, then:
 
 ```sh
 docker compose pull && docker compose up -d

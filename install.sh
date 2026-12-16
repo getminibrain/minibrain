@@ -325,7 +325,7 @@ print_native_next_steps() {
     say "  Start:    $command  $later"
     say "  Then:     open the setup link it prints, and add the demo model"
     say "  Guide:    $quickstart"
-    say "  Upgrade:  run this installer again"
+    say "  Upgrade:  minibrain upgrade"
     if [ -n "$path_note" ]; then
         say ""
         say "$path_note"

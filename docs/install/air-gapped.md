@@ -66,6 +66,21 @@ uv tool install --offline --no-index --find-links ./wheels --python 3.12 'minibr
 pip install --no-index --find-links ./wheels 'minibrain[postgres]'
 ```
 
+## Upgrade
+
+Collect the new release's wheels on a connected machine as in [Carry minibrain across](#carry-minibrain-across), and
+carry `wheels/` over. On a native install, give the folder to `minibrain upgrade`:
+
+```sh
+MINIBRAIN_OFFLINE=1 minibrain upgrade --from ./wheels
+```
+
+It runs `uv tool install --offline --no-index --find-links ./wheels` with the extras this install has, such as
+`postgres`, and stops when the folder holds no `minibrain-<version>-py3-none-any.whl`. With several minibrain wheels in
+the folder it installs the newest; `--version` picks another. Without `--from`, offline, `minibrain upgrade` prints
+these steps and installs nothing. In Docker it points to `docker save` and `docker load` above. Then follow
+[Upgrades](upgrades.md) from step 5.
+
 ## Verify without network access
 
 Each signature bundle carries everything cosign needs except Sigstore's trusted root. Fetch the root on a connected

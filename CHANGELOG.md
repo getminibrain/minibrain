@@ -6,7 +6,18 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ## Unreleased
 
+### Added
+
+- `minibrain upgrade` installs the latest release, or `--version`, the way minibrain was installed: it runs the
+  installer for an installer or `uv tool` install, and prints the commands for Docker, pip and a checkout. `--check`
+  lists each newer release with its highlights and installs nothing, and `--from ./wheels` upgrades an air-gapped
+  install from a folder of wheels.
+- `minibrain version` prints the installed version and says when a newer release is out; `minibrain --version` (or
+  `-V`) prints the version alone.
+
 ### Changed
+
+- The installer's last lines name `minibrain upgrade` as the way to upgrade.
 
 - On a CPU with bf16 support (AVX512-BF16, AMX or Arm BF16), models load in bf16 for scoring and serving, half the
   RAM of 32-bit; `minibrain check` says which the machine does.

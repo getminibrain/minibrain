@@ -31,6 +31,7 @@ from minibrain.cli_output import (
     say,
     size_text,
     start_line,
+    version_line,
 )
 from minibrain.coordinator_link import GATEWAY_KEY_ENV
 from minibrain.releases import VERSION_REFUSED, refusal
@@ -943,6 +944,15 @@ def admin(args: argparse.Namespace) -> None:
         admin_setup_link(args)
 
 
+def version() -> None:
+    from minibrain.upgrade import newer_notice
+
+    print(version_line(), flush=True)
+    notice = newer_notice()
+    if notice:
+        print(notice, flush=True)
+
+
 def openapi(output: Path | None) -> None:
     from minibrain.app import create_app
 
@@ -1004,6 +1014,7 @@ def config_command(args: argparse.Namespace) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="minibrain", usage="minibrain <command> [options]", add_help=False)
     parser.add_argument("-h", "--help", action=HelpScreen, nargs=0, default=argparse.SUPPRESS)
+    parser.add_argument("-V", "--version", action="version", version=version_line())
     commands = parser.add_subparsers(dest="command", metavar="<command>", prog="minibrain")
     help_command = commands.add_parser("help", description="List every command, or show one command's options")
     help_command.add_argument("topic", nargs="?", choices=list(SUMMARIES), metavar="command")
@@ -1098,6 +1109,7 @@ def build_parser() -> argparse.ArgumentParser:
     engine_command.add_argument("--alive", default=None, help=argparse.SUPPRESS)
     check_command = commands.add_parser("check", **about("check"))
     check_command.add_argument("--json", action="store_true", help="print the result as JSON")
+    commands.add_parser("version", **about("version"))
     extensions_command = commands.add_parser("extensions", **about("extensions"))
     actions = extensions_command.add_subparsers(dest="action")
     actions.add_parser("status", help="show which extensions are installed")
@@ -1179,6 +1191,20 @@ def build_parser() -> argparse.ArgumentParser:
     restore_command.add_argument(
         "--force", action="store_true", help="restore over existing data, moving it aside (Postgres: dropping it)"
     )
+    upgrade_command = commands.add_parser("upgrade", **about("upgrade"))
+    upgrade_command.add_argument(
+        "--check", action="store_true", help="install nothing: list the newer releases and their highlights"
+    )
+    upgrade_command.add_argument(
+        "--version", default=None, help="the release to install, such as 0.3.0 (default: the latest)"
+    )
+    upgrade_command.add_argument(
+        "--from",
+        dest="source",
+        type=Path,
+        default=None,
+        help="a folder of wheels carried across, for an install with no network",
+    )
     openapi_command = commands.add_parser("openapi", **about("openapi"))
     openapi_command.add_argument("--output", type=Path, default=None)
     mcp_command = commands.add_parser("mcp", **about("mcp"))
@@ -1219,6 +1245,12 @@ def dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
         from minibrain.check import check_command
 
         raise SystemExit(check_command(args.json))
+    elif args.command == "version":
+        version()
+    elif args.command == "upgrade":
+        from minibrain.upgrade import upgrade_command
+
+        raise SystemExit(upgrade_command(args.version, args.source, args.check))
     elif args.command == "extensions":
         extensions(args)
     elif args.command == "keys":

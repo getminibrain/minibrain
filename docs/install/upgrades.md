@@ -30,7 +30,8 @@ database.
 3. With Postgres, back the database up with its own tools. With SQLite the coordinator copies it on start
    ([The backup before migrating](#the-backup-before-migrating)). For a backup off the machine too:
    [Back up](backup.md#back-up).
-4. Install the new release the way you installed the old one (the table below).
+4. Install the new release the way you installed the old one. `minibrain upgrade` does it, or prints the commands
+   (the table below).
 5. Start the coordinator. With several, start one, wait until `/readyz` answers, then start the others.
 6. Check `curl -s http://127.0.0.1:8000/healthz`, the log, and the version beside **What's new** in the menu under
    your name. On a native install, run `minibrain extensions install` when the release has a new DuckDB.
@@ -38,15 +39,17 @@ database.
 
 | Installed with | Upgrade |
 |---|---|
-| The installer | `curl -LsSf https://getminibrain.com/install.sh \| sh`, with `MINIBRAIN_VERSION=<version>` before `sh` to pin one. It checks the wheel's SHA-256 and reinstalls |
-| `uv tool` | `uv tool upgrade minibrain` |
+| The installer | `minibrain upgrade`, with `--version <version>` to pin one. It runs the installer, which checks the wheel's SHA-256 and reinstalls ([minibrain upgrade](../reference/cli.md#minibrain-upgrade)) |
+| `uv tool` | `minibrain upgrade`, or `uv tool upgrade minibrain` |
 | `uvx` | `uvx --refresh --python 3.12 minibrain serve`, or `uvx --python 3.12 minibrain@<version> serve` |
-| pip | `pip install --upgrade minibrain` in the virtual environment, naming extras again: `'minibrain[postgres]'` |
+| pip | `pip install --upgrade minibrain` in the virtual environment, naming extras again: `'minibrain[postgres]'`. `minibrain upgrade` prints the command with this install's extras |
 | Docker | Pull the new tag, `docker rm minibrain`, and `docker run` again with the same flags and the new tag ([Image tags](docker.md#image-tags)) |
 | Compose | Set `MINIBRAIN_IMAGE` to the new tag if `.env` pins one, then `docker compose pull && docker compose up -d` |
 | Helm | [Upgrade](kubernetes.md#upgrade) |
 
 To check a release before you install it: [Verify a release](verify-release.md).
+
+With no network: [Upgrade an air-gapped install](air-gapped.md#upgrade).
 
 ## Check the running version
 
@@ -59,11 +62,12 @@ To check a release before you install it: [Verify a release](verify-release.md).
 | **Settings › This install › Software** | The **minibrain** version and the **Build** commit, for Admins |
 | A machine's sheet, **Versions** | Each library on that machine beside the coordinator's |
 
-From a shell: `uv tool list`, `pip show minibrain`, or in Docker
-`docker exec minibrain python -c "import importlib.metadata as m; print(m.version('minibrain'))"`.
+From a shell, `minibrain version` prints it, and says when a newer release is out; in Docker,
+`docker exec minibrain minibrain version`.
 
 ## Read the release notes
 
+`minibrain upgrade --check` lists each release newer than yours, with its date and highlights, and installs nothing.
 Each [GitHub Release](https://github.com/getminibrain/minibrain/releases) carries the install and verify commands
 for that version, then every change since the previous release, breaking changes first. The
 [changelog](https://getminibrain.com/docs/changelog) lists the same per release: highlights, then what was added,

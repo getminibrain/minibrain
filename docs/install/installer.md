@@ -32,7 +32,7 @@ command that works in this terminal and the next steps instead:
   Start:    ~/.local/bin/minibrain serve  (new terminals: minibrain serve)
   Then:     open the setup link it prints, and add the demo model
   Guide:    https://getminibrain.com/docs/get-started/quickstart
-  Upgrade:  run this installer again
+  Upgrade:  minibrain upgrade
 ```
 
 `minibrain: command not found` means this shell has not picked up the new `PATH`: open a new terminal, or run the
@@ -97,8 +97,9 @@ curl -LsSf https://github.com/getminibrain/minibrain/releases/download/v0.2.0/in
 
 ## Upgrade or remove
 
-Run the installer again to upgrade; read the release notes and back up first ([Upgrades](upgrades.md)). To remove
-minibrain, run `uv tool uninstall minibrain`. The data stays in `~/.minibrain` ([Where data lives](data-folder.md)).
+Run `minibrain upgrade`: it runs this installer for the latest release, or the one `--version` names, and does
+nothing when minibrain is up to date. `minibrain upgrade --check` lists what is new first. Read the release notes and
+back up first ([Upgrades](upgrades.md)). To remove minibrain, run `uv tool uninstall minibrain`. The data stays in `~/.minibrain` ([Where data lives](data-folder.md)).
 
 ## Troubleshooting
 

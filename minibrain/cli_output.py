@@ -44,6 +44,7 @@ GROUPS: dict[str, dict[str, str]] = {
     },
     "Set up": {
         "check": "Check whether this machine fits and how big a model it can use",
+        "version": "Print the installed version and say when a newer release is out",
         "admin": "Create an admin account, reset a password or print a setup link",
         "config": "Print the effective settings as minibrain.yaml",
         "extensions": "List, install or download DuckDB extensions for data sources",
@@ -58,6 +59,7 @@ GROUPS: dict[str, dict[str, str]] = {
         "backup": "Write the database, data and settings to one archive",
         "restore": "Check a backup and restore it into an empty install",
         "audit": "Check the audit log's hash chain",
+        "upgrade": "Install a newer release the way this one was installed",
     },
 }
 SUMMARIES = {name: summary for commands in GROUPS.values() for name, summary in commands.items()}
@@ -78,6 +80,12 @@ EXAMPLES: dict[str, tuple[str, ...]] = {
         "minibrain backup",
         "minibrain backup --output /backups/minibrain.tar.gz",
         "minibrain backup --output - | ssh backup-host 'cat > minibrain.tar'",
+    ),
+    "upgrade": (
+        "minibrain upgrade --check",
+        "minibrain upgrade",
+        "minibrain upgrade --version 0.3.0",
+        "MINIBRAIN_OFFLINE=1 minibrain upgrade --from ./wheels",
     ),
     "restore": (
         "minibrain restore minibrain-backup-20261201-120000.tar",
@@ -131,6 +139,10 @@ def about(name: str) -> dict[str, Any]:
         found["epilog"] = "\n".join(["examples:", *(f"  {line}" for line in EXAMPLES[name])])
         found["formatter_class"] = argparse.RawDescriptionHelpFormatter
     return found
+
+
+def version_line() -> str:
+    return f"minibrain {running()}"
 
 
 def start_line(role: str, home: Path) -> str:
