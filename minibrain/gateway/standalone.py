@@ -14,6 +14,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import PlainTextResponse, Response
 
+from minibrain.api.access import SecurityHeaders
 from minibrain.body_gate import RELAY_PREFIX, BodyGate, gateway_known
 from minibrain.body_limit import limit_bodies
 from minibrain.data.feedback import Submission
@@ -168,6 +169,7 @@ def create_gateway_app(
     known = gateway_known(lambda: source.current().keys, token)
     app.add_middleware(BodyGate, known=known, checked=("/v1/", RELAY_PREFIX))
     app.add_middleware(RequestContext)
+    app.add_middleware(SecurityHeaders)
     app.include_router(routes.router)
     app.include_router(relay_router(token))
     own = "/gateway" if front_door is not None else ""

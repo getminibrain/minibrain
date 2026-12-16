@@ -17,6 +17,15 @@ def test_signed_in_answers_and_downloads_are_never_stored(harness: Harness) -> N
     assert TestClient(harness.app).get("/api/models").headers["cache-control"] == "no-store"
 
 
+def test_gateway_answers_carry_the_same_headers_and_are_never_stored(harness: Harness) -> None:
+    for reply in (TestClient(harness.gateway).get("/v1/models"), harness.client.get("/v1/models")):
+        assert reply.headers["cache-control"] == "no-store"
+        assert reply.headers["x-content-type-options"] == "nosniff"
+        assert reply.headers["x-frame-options"] == "DENY"
+        assert "frame-ancestors 'none'" in reply.headers["content-security-policy"]
+        assert reply.headers["cross-origin-opener-policy"] == "same-origin"
+
+
 def test_pages_and_answers_keep_other_windows_and_device_features_out(harness: Harness) -> None:
     harness.settings.web_dist.mkdir(parents=True, exist_ok=True)
     (harness.settings.web_dist / "index.html").write_text(PAGE)
