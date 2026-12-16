@@ -1,3 +1,4 @@
+import os
 import shutil
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -59,7 +60,7 @@ def copy_as_utf8(open_file: Opener, label: str, target: Path, encoding: str) -> 
 
 
 def local_opener(path: str) -> Opener:
-    return lambda: Path(path).open("rb")
+    return lambda: os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb")
 
 
 def folder_build(found: FolderScan, encodings: Sequence[str]) -> Callable[[Path], None]:

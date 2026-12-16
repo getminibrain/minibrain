@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from minibrain.data.transcoded import local_opener
 from tests.conftest import Harness, listed_source, tickets_csv
 
 
@@ -95,3 +96,28 @@ def test_folder_sources_are_a_list_of_full_paths(harness: Harness, tmp_path: Pat
     assert refused.status_code == 403 and "relative/docs is not a full path" in refused.json()["detail"]
     kept = {item["name"]: item for item in harness.client.get("/api/policies").json()}["data_folders"]
     assert kept["value"] == [str(first), str(second)]
+
+
+def test_a_folder_swapped_for_a_symlink_outside_the_roots_is_refused(
+    harness: Harness, exports: Path, tmp_path: Path
+) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.csv").write_text("text,category\nthe password,secret\n")
+    allow(harness, exports)
+    nested = exports / "2025"
+    source = harness.client.post("/api/sources/folders", json={"path": str(nested)}).json()
+    (nested / "jan.csv").unlink()
+    nested.rmdir()
+    os.symlink(outside, nested)
+    swapped = listed_source(harness.client, source["id"])
+    assert swapped["rows"] is None and "no longer in the folders" in swapped["error"]
+
+
+def test_a_file_swapped_for_a_symlink_is_not_opened(tmp_path: Path) -> None:
+    secret = tmp_path / "secret.csv"
+    secret.write_text("secret")
+    link = tmp_path / "link.csv"
+    os.symlink(secret, link)
+    with pytest.raises(OSError):
+        local_opener(str(link))()

@@ -85,6 +85,16 @@ def test_folders_without_a_log_are_refused(tmp_path: Path) -> None:
         delta.delta_state(linked)
 
 
+def test_symlinked_log_entries_are_ignored(lake: Path, tmp_path: Path) -> None:
+    table = lake / "tickets"
+    before = delta.delta_state(table)
+    planted = tmp_path / "planted.json"
+    planted.write_text('{"commitInfo": {"timestamp": 0}}\n')
+    os.symlink(planted, table / "_delta_log" / f"{99:020d}.json")
+    after = delta.delta_state(table)
+    assert after.fingerprint == before.fingerprint and after.reader.version == before.reader.version
+
+
 def test_delta_tables_are_read_only_from_folders_on_this_server(harness: Harness, lake: Path) -> None:
     for path in ("s3://lake/tickets", "https://lake.internal/tickets", "az://lake/tickets", "gs://lake/tickets"):
         response = harness.client.post("/api/sources/delta", json={"path": path})

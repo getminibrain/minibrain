@@ -127,9 +127,10 @@ def allowed_folder(source: Source) -> Path:
     session = object_session(source)
     if session is None or source.path is None:
         raise SourceError(f"{source.name} has no folder")
-    if not inside(Path(source.path), allowed_roots(session)):
+    resolved = Path(source.path).resolve()
+    if not inside(resolved, allowed_roots(session)):
         raise SourceError(f"{source.path} is no longer in the folders minibrain may read (Settings, Data)")
-    return Path(source.path)
+    return resolved
 
 
 def folder_scan(source: Source) -> FolderScan:

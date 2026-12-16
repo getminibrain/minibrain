@@ -75,6 +75,8 @@ def newest(folder: Path) -> tuple[LogEntry | None, LogEntry | None]:
     checkpoint: LogEntry | None = None
     with os.scandir(folder) as entries:
         for entry in entries:
+            if entry.is_symlink():
+                continue
             if found := COMMIT.match(entry.name):
                 version = int(found.group(1))
                 if commit is None or version > commit.version:
