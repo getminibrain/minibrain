@@ -8,11 +8,14 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from opentelemetry.metrics import CallbackOptions
 
 from minibrain.api.problems import open_problems
+from minibrain.notifications.pressure import Readings
 from minibrain.recent_logs import capture
 from minibrain.telemetry.call import CURRENT, Call
 from minibrain.telemetry.context import RequestContext
+from minibrain.telemetry.instruments import Gauges
 from minibrain.telemetry.logs import UVICORN_LOGGERS, JsonFormatter, LogFormatError, configure_logging, log_format
 from minibrain.telemetry.prometheus import (
     MetricsAccess,
@@ -152,6 +155,22 @@ def test_scrape_settings_come_from_the_config_file(tmp_path: Path, monkeypatch: 
     config.write_text("")
     with pytest.raises(MetricsConfigError, match="16 characters"):
         load_metrics_access()
+
+
+def test_one_scrape_reads_the_coordinator_once_for_all_its_gauges(harness: Harness) -> None:
+    calls: list[int] = []
+
+    def coordinator() -> Readings:
+        calls.append(1)
+        return Readings(cpu=50.0, memory=25.0, disk_free=10, api_p95=0.2)
+
+    gauges = Gauges(harness.sessions, coordinator=coordinator)
+    scraped = [
+        list(read(CallbackOptions()))
+        for read in (gauges.coordinator_cpu, gauges.coordinator_memory, gauges.coordinator_disk, gauges.coordinator_api)
+    ]
+    assert [[found.value for found in observed] for observed in scraped] == [[0.5], [0.25], [10], [0.2]]
+    assert calls == [1]
 
 
 def test_prometheus_names_follow_the_otel_conventions() -> None:

@@ -550,9 +550,22 @@ class ApiKey(Base):
     )
 
 
+def one_scope_per(column: str) -> Index:
+    present = text(f"{column} IS NOT NULL")
+    return Index(
+        f"uq_api_key_scopes_{column}", "key_id", column, unique=True, sqlite_where=present, postgresql_where=present
+    )
+
+
 class KeyScope(Base):
     __tablename__ = "api_key_scopes"
-    __table_args__ = (UniqueConstraint("key_id", "model_id", "base_model_id"), {"sqlite_autoincrement": True})
+    __table_args__ = (
+        UniqueConstraint("key_id", "model_id", "base_model_id"),
+        one_scope_per("model_id"),
+        one_scope_per("base_model_id"),
+        one_scope_per("upstream_route_id"),
+        {"sqlite_autoincrement": True},
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     key_id: Mapped[int] = mapped_column(ForeignKey("api_keys.id", ondelete="CASCADE"))

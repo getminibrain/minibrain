@@ -46,6 +46,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- The database holds each model, base model and upstream route at most once per API key, and one metrics scrape
+  reads the coordinator's CPU, memory, disk and API time once.
 - The coordinator remembers at most 4,096 file sizes and 256 file lists of stored files, forgets a file's size
   when the file is deleted, and forgets which engines a job made way for once the job ends.
 - Searching dataset rows to add as test examples reads `%` and `_` as plain text, and a SQL answer ending in `;`

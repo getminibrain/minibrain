@@ -5,11 +5,13 @@ import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 
 from minibrain.api import keys as keys_api
 from minibrain.auth.key_access import MODELS_ONLY
 from minibrain.auth.roles import Role
-from minibrain.registry.models import ApiKey, AuditEvent, Feedback, User
+from minibrain.registry.models import ApiKey, AuditEvent, Feedback, Model, User
+from minibrain.registry.service import create_key
 from tests.conftest import Harness
 from tests.fake_hub import FILES
 from tests.test_accounts import csrf
@@ -338,3 +340,12 @@ def test_a_key_and_its_scope_change_are_stored_with_their_audit_or_not_at_all(
         assert session.scalars(select(ApiKey.name)).all() == [created["name"]]
     [kept] = harness.client.get("/api/keys").json()
     assert [model["key"] for model in kept["models"]] == ["base-one"]
+
+
+def test_a_key_names_each_model_once(harness: Harness) -> None:
+    create_model(harness)
+    with harness.sessions() as session:
+        model = session.scalars(select(Model)).one()
+        with pytest.raises(IntegrityError):
+            create_key(session, "twice", models=[model, model])
+            session.flush()

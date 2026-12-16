@@ -1,3 +1,4 @@
+import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
@@ -14,6 +15,7 @@ from minibrain.telemetry.call import Call
 
 PROVIDER = "minibrain"
 UNKNOWN_MODEL = "_unknown"
+READINGS_SECONDS = 1.0
 DURATION_BUCKETS = (0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28, 2.56, 5.12, 10.24, 20.48, 40.96, 81.92)
 TOKEN_BUCKETS = (1, 4, 16, 64, 256, 1024, 4096, 16384, 65536, 262144, 1048576, 4194304, 16777216, 67108864)
 
@@ -91,6 +93,7 @@ class Gauges:
         self.sessions = sessions
         self.problems = problems
         self.coordinator = coordinator
+        self.read: tuple[float, Readings | None] | None = None
 
     def register_coordinator(self, meter: Meter) -> None:
         for name, unit, description, read in (
@@ -124,7 +127,12 @@ class Gauges:
             meter.create_observable_gauge(name, callbacks=[read], unit=unit, description=description)
 
     def readings(self) -> Readings | None:
-        return self.coordinator() if self.coordinator is not None else None
+        if self.coordinator is None:
+            return None
+        moment = time.monotonic()
+        if self.read is None or moment - self.read[0] > READINGS_SECONDS:
+            self.read = (moment, self.coordinator())
+        return self.read[1]
 
     def coordinator_cpu(self, _options: CallbackOptions) -> Iterable[Observation]:
         found = self.readings()
