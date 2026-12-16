@@ -1,14 +1,18 @@
 import argparse
+import errno
 import io
 import json
 import shutil
+import sqlite3
 import subprocess
+import sys
 import tarfile
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -35,6 +39,10 @@ from minibrain.settings import Settings
 from tests.conftest import BUCKET, POSTGRES, FakeBackend, Harness, gateway_of, needs_postgres, sign_in
 from tests.test_flow import SLUG, add_key, add_version, create_with_dataset, deploy, finish
 
+HOLD_OPEN = (
+    "import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute('SELECT 1'); print('open', flush=True); "
+    "sys.stdin.read()"
+)
 WAREHOUSE = {
     "name": "Warehouse",
     "kind": "postgres",
@@ -512,3 +520,55 @@ def test_backup_ends_saying_where_the_master_key_is_when_it_is_left_out(
     key = harness.settings.home / "keys" / "master.key"
     last = capsys.readouterr().out.splitlines()[-1]
     assert last == f"The master key is not in the archive: it is {key}, and a restore needs it."
+
+
+def test_a_database_on_another_disk_is_moved_into_place(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    staged, target = tmp_path / "staged.db", tmp_path / "elsewhere" / "minibrain.db"
+    staged.write_bytes(b"restored")
+    target.parent.mkdir()
+
+    def across(*_args: object) -> None:
+        raise OSError(errno.EXDEV, "Invalid cross-device link")
+
+    monkeypatch.setattr(backup_restore.os, "replace", across)
+    backup_restore.Placement(tmp_path / "aside").put(staged, target)
+    assert target.read_bytes() == b"restored" and not staged.exists()
+
+
+def test_a_sqlite_restore_waits_for_minibrain_to_stop(fresh: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    fresh.home.mkdir(parents=True, exist_ok=True)
+    database = backup_databases.sqlite_path(fresh.database_url)
+    sqlite3.connect(database).execute("CREATE TABLE t (x)").connection.close()
+    holder = subprocess.Popen(
+        [sys.executable, "-c", HOLD_OPEN, str(database)], stdout=subprocess.PIPE, stdin=subprocess.PIPE
+    )
+    try:
+        assert holder.stdout is not None and holder.stdout.readline() == b"open\n"
+        monkeypatch.setattr(backup_databases, "running_processes", lambda: [holder.pid])
+        with pytest.raises(BackupError, match="has this SQLite database open"):
+            backup_restore.preflight(fresh, "sqlite", True)
+    finally:
+        holder.kill()
+        holder.wait()
+    backup_restore.preflight(fresh, "sqlite", True)
+
+
+def test_backup_and_restore_errors_from_sqlite_or_the_final_check_end_in_one_line(
+    harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MINIBRAIN_HOME", str(harness.settings.home))
+
+    def locked(*_args: object, **_kwargs: object) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(backup_create, "create_backup", locked)
+    with pytest.raises(SystemExit, match=r"^minibrain backup: database is locked$"):
+        cli.backup(argparse.Namespace(output=str(tmp_path / "b.tar"), with_master_key=True, with_base_models=False))
+    archive = tmp_path / "a.tar"
+    archive.write_bytes(b"")
+    manifest = SimpleNamespace(minibrain="1", created_at="now", schema_revision="x", database="sqlite", not_copied=[])
+    done = backup_restore.Restored(manifest=manifest, files=1, aside=[], checked=None, trusted=[])  # type: ignore[arg-type]
+    monkeypatch.setattr(backup_restore, "restore_backup", lambda *_args, **_kwargs: done)
+    monkeypatch.setattr(backup_restore, "check_restored", locked)
+    with pytest.raises(SystemExit, match=r"^minibrain restore: the backup is in place, but checking it failed"):
+        cli.restore(argparse.Namespace(archive=str(archive), force=True))

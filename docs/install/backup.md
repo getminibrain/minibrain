@@ -79,7 +79,7 @@ docker run --rm -i -v minibrain-restored:/data ghcr.io/getminibrain/minibrain:cu
 ```
 
 1. Stop the coordinator, or install the backup's release or a later one on a new machine, without starting it: a home
-   folder or database that holds data is refused.
+   folder or database that holds data is refused, and so is a SQLite database a running minibrain has open.
 2. With a backup made without the master key, put the key at `<home>/keys/master.key`, or set
    `MINIBRAIN_MASTER_KEY_FILE`.
 3. Run `minibrain restore` with the `MINIBRAIN_HOME`, `MINIBRAIN_DATABASE_URL` and `MINIBRAIN_CONFIG` the coordinator

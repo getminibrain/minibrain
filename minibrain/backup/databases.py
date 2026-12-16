@@ -1,3 +1,4 @@
+import contextlib
 import os
 import shutil
 import sqlite3
@@ -5,6 +6,7 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
+import psutil
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from alembic.util import CommandError
@@ -16,6 +18,7 @@ from sqlalchemy.pool import NullPool
 from minibrain.backup.archive import POSTGRES, SQLITE, BackupError
 from minibrain.leader import LOCK_KEY
 from minibrain.registry.db import MIGRATIONS, is_sqlite
+from minibrain.uninstall import running_processes
 
 PG_DUMP = "pg_dump"
 PG_RESTORE = "pg_restore"
@@ -159,6 +162,17 @@ def postgres_coordinator_running(url: str) -> bool:
             return not free
     finally:
         engine.dispose()
+
+
+def sqlite_coordinator_running(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    wanted = path.resolve()
+    for pid in running_processes():
+        with contextlib.suppress(psutil.Error, OSError):
+            if any(Path(item.path).resolve() == wanted for item in psutil.Process(pid).open_files()):
+                return True
+    return False
 
 
 def drop_tables(url: str) -> None:

@@ -46,6 +46,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- `minibrain restore` refuses a SQLite database a running minibrain has open, moves the database into place when it
+  is on another disk than the home folder, and ends in one line when SQLite or the final check fails; `minibrain
+  backup` does too. Two backups taken before an upgrade in the same second are both kept.
 - A notification that still needs action stays in the inbox until it is resolved, also after 30 days.
 - A stopping coordinator lets its background work finish, for up to 10 seconds, before it gives up leadership and
   closes the database, and a stopping gateway sends the request logs it still holds.

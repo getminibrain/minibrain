@@ -710,6 +710,8 @@ def left_out(notes: list[str]) -> list[str]:
 
 
 def backup(args: argparse.Namespace) -> None:
+    import sqlite3
+
     from sqlalchemy.exc import SQLAlchemyError
 
     from minibrain.backup.archive import DATABASE_LABELS, BackupError, Watch
@@ -735,7 +737,7 @@ def backup(args: argparse.Namespace) -> None:
                 written = create_backup(
                     settings, sink, keys=keys, compress=compressed(output), base_models=models, watch=watch
                 )
-    except (BackupError, ConfigError, PolicyError, SQLAlchemyError, OSError) as error:
+    except (BackupError, ConfigError, PolicyError, SQLAlchemyError, sqlite3.Error, OSError) as error:
         raise SystemExit(f"minibrain backup: {error}") from error
     finally:
         progress.close()
@@ -783,10 +785,14 @@ def key_left_behind(settings: "Settings", manifest: "Manifest") -> str | None:
 
 
 def restore(args: argparse.Namespace) -> None:
+    import sqlite3
+
     from sqlalchemy.exc import SQLAlchemyError
 
     from minibrain.backup.archive import DATABASE_LABELS, BackupError, Watch
     from minibrain.backup.restore import Restored, check_restored, restore_backup
+    from minibrain.encryption.envelope import EnvelopeError
+    from minibrain.encryption.providers import KeyUnavailableError
     from minibrain.settings import load_settings
 
     settings = load_settings()
@@ -802,7 +808,7 @@ def restore(args: argparse.Namespace) -> None:
             with archive.open("rb") as source:
                 size = archive.stat().st_size
                 restored = restore_backup(settings, source, replace=args.force, watch=watch, size=size)
-    except (BackupError, SQLAlchemyError, OSError) as error:
+    except (BackupError, SQLAlchemyError, sqlite3.Error, OSError) as error:
         raise SystemExit(f"minibrain restore: {error}") from error
     finally:
         progress.close()
@@ -821,6 +827,8 @@ def restore(args: argparse.Namespace) -> None:
     progress.stage("Checking the audit chain and the stored secrets")
     try:
         checked = restored.checked or check_restored(settings)
+    except (SQLAlchemyError, sqlite3.Error, OSError, KeyUnavailableError, EnvelopeError) as error:
+        raise SystemExit(f"minibrain restore: the backup is in place, but checking it failed: {error}") from error
     finally:
         progress.close()
     print(chain_summary(checked.chain))

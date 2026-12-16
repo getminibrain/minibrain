@@ -1,4 +1,5 @@
 import os
+import secrets
 import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -73,8 +74,7 @@ def prune(folder: Path, keep: int = KEEP) -> list[Path]:
 
 
 def copy_database(url: str, target: Path) -> None:
-    draft = target.with_name(f".{target.name}.partial")
-    draft.unlink(missing_ok=True)
+    draft = target.with_name(f".{target.name}.{secrets.token_hex(4)}.partial")
     try:
         sqlite_snapshot(url, draft, revision_of)
         draft.chmod(PRIVATE_FILE)
@@ -89,7 +89,7 @@ def backup_before_upgrade(settings: Settings, moment: datetime | None = None) ->
     stamp = (moment or datetime.now(UTC)).strftime("%Y%m%d-%H%M%S")
     target = folder / f"{PREFIX}{stamp}{SUFFIX}"
     if target.exists():
-        raise BackupError(f"{target} already exists")
+        target = folder / f"{PREFIX}{stamp}-{secrets.token_hex(3)}{SUFFIX}"
     copy_database(settings.database_url, target)
     prune(folder)
     return target

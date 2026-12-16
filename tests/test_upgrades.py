@@ -461,3 +461,11 @@ def test_a_postgres_database_of_the_previous_release_migrates_with_the_note(
     said: list[str] = []
     assert migrate_safely(settings, said.append) is None
     assert said == [POSTGRES_NOTE] and current_revision(empty_postgres) == head_revision()
+
+
+def test_two_backups_in_the_same_second_keep_both(settings: Settings) -> None:
+    settings.home.mkdir(parents=True)
+    migrate(settings.database_url)
+    first, second = (backup_before_upgrade(settings, MOMENT) for _ in range(2))
+    assert first != second and first.is_file() and second.is_file()
+    assert not [path for path in backups_folder(settings).iterdir() if path.name.endswith(".partial")]

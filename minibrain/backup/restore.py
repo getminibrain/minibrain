@@ -1,5 +1,6 @@
 import contextlib
 import dataclasses
+import errno
 import hashlib
 import json
 import os
@@ -46,6 +47,7 @@ from minibrain.backup.databases import (
     postgres_coordinator_running,
     postgres_tables,
     restore_postgres,
+    sqlite_coordinator_running,
     sqlite_path,
     tool,
 )
@@ -125,6 +127,8 @@ def database_in_use(settings: Settings, kind: str) -> str | None:
 
 
 def preflight(settings: Settings, kind: str, replace: bool) -> None:
+    if kind == SQLITE and sqlite_coordinator_running(sqlite_path(settings.database_url)):
+        raise BackupError("a minibrain process has this SQLite database open: stop minibrain, then restore")
     if kind == POSTGRES:
         tool(PG_RESTORE)
         if postgres_coordinator_running(settings.database_url):
@@ -248,7 +252,12 @@ class Placement:
         self.undo.append(lambda: shutil.move(target, path))
 
     def put(self, staged: Path, target: Path) -> None:
-        os.replace(staged, target)
+        try:
+            os.replace(staged, target)
+        except OSError as error:
+            if error.errno != errno.EXDEV:
+                raise
+            shutil.move(staged, target)
         self.undo.append(lambda: removed(target))
 
     def copy(self, staged: Path, target: Path) -> None:
