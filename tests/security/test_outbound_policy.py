@@ -48,7 +48,7 @@ OTHER_CLIENTS = {
     ("serve/tls.py", "follow"): "gateway to engines with the install's engine certificates",
     ("serve/tls.py", "for_pool"): "gateway to another pool's engines, resolver-pinned, certificate names checked",
     ("data/extensions.py", "download"): "a CLI command an operator runs by hand to fetch DuckDB extensions",
-    ("upgrade.py", "download"): "minibrain upgrade and version, run by hand: installer and release notes, never offline",
+    ("upgrade.py", "download"): "minibrain upgrade and version, by hand: installer, checksums, notes, never offline",
     ("gateway/front_door.py", "open_front_door"): "the front door to its own coordinator on this machine",
     ("gateway/relay.py", "__init__"): "gateway to engines it routes to",
     ("gateway/standalone.py", "create_gateway_app"): "gateway to its coordinator",
