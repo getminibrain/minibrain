@@ -1,4 +1,5 @@
 import io
+import json
 import shutil
 import tarfile
 import tomllib
@@ -194,3 +195,14 @@ def test_the_image_build_reaches_the_check_when_the_notices_are_missing() -> Non
     assert "COPY CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.m[d] " in dockerfile
     assert "uv build --wheel" in dockerfile
     assert "/THIRD_PARTY_NOTICES.md" in (ROOT / ".gitignore").read_text().splitlines()
+
+
+def test_the_build_info_folder_is_removed_once_the_wheel_is_built(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MINIBRAIN_BUILD_COMMIT", "abc123")
+    hook = build_hook(tmp_path, "wheel")
+    written = Path(hook.build_info(tmp_path))
+    assert json.loads(written.read_text())["commit"] == "abc123"
+    hook.finalize("standard", {}, str(tmp_path / "dist" / "minibrain.whl"))
+    assert not written.parent.exists()

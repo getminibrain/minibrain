@@ -39,6 +39,8 @@ def changelog_screenshots(root: Path) -> list[str]:
 
 
 class CustomBuildHook(BuildHookInterface):
+    info_folder: Path | None = None
+
     def initialize(self, version: str, build_data: dict[str, Any]) -> None:
         if version == "editable":
             return
@@ -60,9 +62,16 @@ class CustomBuildHook(BuildHookInterface):
 
     def build_info(self, root: Path) -> str:
         commit = os.environ.get("MINIBRAIN_BUILD_COMMIT", "").strip() or self.git_commit(root)
-        target = Path(tempfile.mkdtemp()) / "build.json"
+        folder = Path(tempfile.mkdtemp(prefix="minibrain-build-"))
+        self.info_folder = folder
+        target = folder / "build.json"
         target.write_text(json.dumps({"commit": commit or None, "built_at": datetime.now(UTC).isoformat()}))
         return str(target)
+
+    def finalize(self, version: str, build_data: dict[str, Any], artifact_path: str) -> None:
+        if self.info_folder is not None:
+            shutil.rmtree(self.info_folder, ignore_errors=True)
+            self.info_folder = None
 
     def git_commit(self, root: Path) -> str | None:
         git = shutil.which("git")
