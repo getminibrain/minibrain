@@ -215,6 +215,8 @@ Several coordinators can share one Postgres database behind the coordinator's lo
 
 - The leader holds a Postgres advisory lock on its session. If it stops, Postgres releases the lock and the next
   coordinator takes over; TCP keepalives bound how long a cut-off leader keeps it. Leader work is safe to run twice.
+- Coordinators that start together take turns, under a second advisory lock, to migrate the database and prepare it
+  (the master key record, built-in data, tokens), so starting every replica at once is safe.
 - Give every coordinator the same `MINIBRAIN_DATABASE_URL` and `minibrain.yaml`, and keep artifacts in the bucket.
 - Give every coordinator the same master key: mount one key file and set `MINIBRAIN_MASTER_KEY_FILE`, or use Vault, an
   HSM or KMS ([Local key file](../operate/key-providers.md#local-key-file)).

@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.api import (
     accounts,
@@ -116,7 +117,7 @@ from minibrain.jobs.coordinator import CoordinatorJobs
 from minibrain.jobs.effects import DomainEffects
 from minibrain.jobs.queue import JobStateError, LeaseError, SqlJobQueue
 from minibrain.jobs.removal import DeleteRefused
-from minibrain.leader import Leader, leader_for
+from minibrain.leader import Leader, leader_for, starting_alone
 from minibrain.maintenance import purge_forever, score_live_forever, seal_forever
 from minibrain.mcp.http import MCP_PATH, mcp_route
 from minibrain.models.catalog import seed
@@ -298,6 +299,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     close_sessions(app.state.sessions)
 
 
+def prepared_database(settings: Settings) -> tuple[sessionmaker[Session], bytes]:
+    with starting_alone(settings.database_url):
+        migrate_safely(settings)
+        sessions = make_sessions(settings.database_url)
+        keys_for(settings).attach(sessions)
+        with sessions() as session:
+            ensure_master_key(session, keys_for(settings), SYSTEM_ACTOR)
+            session.commit()
+        adopt_secrets(settings, sessions)
+        with sessions() as session:
+            seed(session)
+            sync_declared(session)
+            csrf_key = ensure_csrf_key(session)
+            session.commit()
+    return sessions, csrf_key
+
+
 def create_app(
     settings: Settings | None = None,
     backend: ServingBackend | None = None,
@@ -310,18 +328,8 @@ def create_app(
     configure_logging()
     check_config()
     capture()
-    migrate_safely(settings)
-    sessions = make_sessions(settings.database_url)
-    keys_for(settings).attach(sessions)
+    sessions, csrf_key = prepared_database(settings)
     with sessions() as session:
-        ensure_master_key(session, keys_for(settings), SYSTEM_ACTOR)
-        session.commit()
-    adopt_secrets(settings, sessions)
-    with sessions() as session:
-        seed(session)
-        sync_declared(session)
-        csrf_key = ensure_csrf_key(session)
-        session.commit()
         report_problems(session, lambda model: missing_files(settings, model))
     app = FastAPI(
         title="minibrain",

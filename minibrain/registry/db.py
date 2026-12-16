@@ -72,12 +72,14 @@ def check_foreign_keys(engine: Engine) -> None:
 
 def migrate(url: str) -> None:
     engine = make_engine(url, foreign_keys=False)
-    config = Config()
-    config.set_main_option("script_location", str(MIGRATIONS))
-    config.attributes["engine"] = engine
-    command.upgrade(config, "head")
-    check_foreign_keys(engine)
-    engine.dispose()
+    try:
+        config = Config()
+        config.set_main_option("script_location", str(MIGRATIONS))
+        config.attributes["engine"] = engine
+        command.upgrade(config, "head")
+        check_foreign_keys(engine)
+    finally:
+        engine.dispose()
 
 
 def make_sessions(url: str) -> sessionmaker[Session]:

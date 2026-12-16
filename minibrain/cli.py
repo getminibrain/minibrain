@@ -121,19 +121,21 @@ def first_start(settings: "Settings") -> "FirstRun":
     from minibrain.auth.config import load_auth
     from minibrain.auth.first_run import FirstRunError, prepare
     from minibrain.backup.upgrade import migrate_safely
+    from minibrain.leader import starting_alone
     from minibrain.registry.db import close_sessions, make_sessions
     from minibrain.shared_secrets import adopt
 
-    migrate_safely(settings)
-    sessions = make_sessions(settings.database_url)
-    try:
-        adopt(settings, sessions)
-        with sessions() as session:
-            return prepare(session, load_auth(), os.environ)
-    except FirstRunError as error:
-        raise SystemExit(str(error)) from error
-    finally:
-        close_sessions(sessions)
+    with starting_alone(settings.database_url):
+        migrate_safely(settings)
+        sessions = make_sessions(settings.database_url)
+        try:
+            adopt(settings, sessions)
+            with sessions() as session:
+                return prepare(session, load_auth(), os.environ)
+        except FirstRunError as error:
+            raise SystemExit(str(error)) from error
+        finally:
+            close_sessions(sessions)
 
 
 def wait_started(server: uvicorn.Server) -> bool:

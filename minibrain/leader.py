@@ -1,5 +1,7 @@
 import logging
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Protocol
 
 from sqlalchemy import create_engine, text
@@ -7,9 +9,27 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.pool import NullPool
 
 LOCK_KEY = 0x6D696E69627261
+STARTUP_LOCK_KEY = LOCK_KEY + 1
 KEEPALIVE = {"keepalives": 1, "keepalives_idle": 10, "keepalives_interval": 5, "keepalives_count": 3}
 
 log = logging.getLogger("minibrain.leader")
+
+
+@contextmanager
+def starting_alone(url: str) -> Iterator[None]:
+    if url.startswith("sqlite"):
+        yield
+        return
+    engine = create_engine(url, poolclass=NullPool, connect_args=KEEPALIVE)
+    try:
+        with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+            connection.execute(text("select pg_advisory_lock(:key)"), {"key": STARTUP_LOCK_KEY})
+            try:
+                yield
+            finally:
+                connection.execute(text("select pg_advisory_unlock(:key)"), {"key": STARTUP_LOCK_KEY})
+    finally:
+        engine.dispose()
 
 
 class Leader(Protocol):

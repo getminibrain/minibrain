@@ -858,7 +858,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_JOIN_TOKEN · Docs: install/compose.md#coordinator-gateway-and-worker · Tests: tests/test_release.py::test_the_repository_versions_agree · Roadmap: Before release
 - **Highly available coordinator** · shipped · admin
   Run several coordinators on Postgres, sharing tokens, with one leader.
-  CLI: minibrain coordinator · Config: MINIBRAIN_DATABASE_URL, MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN · Docs: install/production.md#more-than-one-coordinator · Tests: tests/test_leader.py::test_two_coordinators_share_postgres_and_one_runs_the_loops, tests/test_leader.py::test_one_coordinator_leads_and_another_takes_over, tests/test_shared_secrets.py::test_coordinators_on_postgres_share_their_tokens
+  CLI: minibrain coordinator · Config: MINIBRAIN_DATABASE_URL, MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN · Docs: install/production.md#more-than-one-coordinator · Tests: tests/test_leader.py::test_two_coordinators_share_postgres_and_one_runs_the_loops, tests/test_leader.py::test_two_coordinators_starting_together_on_a_new_database_both_start, tests/test_leader.py::test_one_coordinator_leads_and_another_takes_over, tests/test_shared_secrets.py::test_coordinators_on_postgres_share_their_tokens
 - **Slurm and cloud launchers** · planned · admin
   Run jobs on Slurm or on cloud VMs started for the run.
   Roadmap: v2
