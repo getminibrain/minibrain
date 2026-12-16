@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import socket
 import threading
@@ -30,6 +31,7 @@ from minibrain.gateway.errors import OpenAIError, Unavailable, invalid_body, ope
 from minibrain.gateway.front_door import open_front_door
 from minibrain.gateway.logs import LogBuffer, LogEntry
 from minibrain.gateway.relay import relay_router
+from minibrain.lifecycle import Loop, joined, started
 from minibrain.releases import version_headers
 from minibrain.retrieval.service import RemoteRetriever
 from minibrain.serve.backend import ServingBackend
@@ -121,14 +123,21 @@ def create_gateway_app(
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         configure_logging()
         stop = threading.Event()
-        if background:
-            threading.Thread(target=source.follow, args=(stop,), daemon=True).start()
-            threading.Thread(target=logs.flush_forever, args=(stop,), daemon=True).start()
-            threading.Thread(target=app.state.telemetry.refresh_forever, args=(stop,), daemon=True).start()
-            if isinstance(serving, EngineBackend):
-                threading.Thread(target=serving.probe_forever, args=(stop,), daemon=True).start()
+        loops: list[Loop] = [
+            (source.follow, (stop,)),
+            (logs.flush_forever, (stop,)),
+            (app.state.telemetry.refresh_forever, (stop,)),
+        ]
+        if isinstance(serving, EngineBackend):
+            loops.append((serving.probe_forever, (stop,)))
+        threads = started(loops) if background else []
         yield
         stop.set()
+        await asyncio.to_thread(joined, threads)
+        try:
+            logs.flush()
+        except Exception:
+            log.warning("request logs not yet sent to the coordinator were lost at shutdown")
         app.state.telemetry.shutdown()
 
     app = FastAPI(title="minibrain gateway", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)

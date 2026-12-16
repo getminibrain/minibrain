@@ -46,6 +46,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- A stopping coordinator lets its background work finish, for up to 10 seconds, before it gives up leadership and
+  closes the database, and a stopping gateway sends the request logs it still holds.
 - The document reader stops a file it cannot hand over within the time limit and closes its pipes when it stops;
   an embedding model's local copy is built beside the cached one and swapped in whole, so two syncs never read a
   half-written copy; a query to a PostgreSQL or MySQL connection that is stopped for time opens a fresh connection

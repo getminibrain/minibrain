@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import threading
@@ -118,6 +119,7 @@ from minibrain.jobs.effects import DomainEffects
 from minibrain.jobs.queue import JobStateError, LeaseError, SqlJobQueue
 from minibrain.jobs.removal import DeleteRefused
 from minibrain.leader import Leader, leader_for, starting_alone
+from minibrain.lifecycle import Loop, joined, started
 from minibrain.maintenance import purge_forever, score_live_forever, seal_forever
 from minibrain.mcp.http import MCP_PATH, mcp_route
 from minibrain.models.catalog import seed
@@ -265,34 +267,37 @@ def expire_forever(queue: SqlJobQueue, stop: threading.Event, leader: Leader) ->
             log.exception("lease expiry failed")
 
 
+def background_loops(app: FastAPI, stop: threading.Event) -> list[Loop]:
+    leader = app.state.leader
+    return [
+        (expire_forever, (app.state.queue, stop, leader)),
+        (schedule_forever, (app.state.sessions, stop, leader)),
+        (purge_forever, (app.state.sessions, app.state.settings, stop, leader)),
+        (seal_forever, (app.state.sessions, stop, leader)),
+        (score_live_forever, (app.state.sessions, app.state.settings, stop, leader)),
+        (rekey_forever, (app.state.sessions, app.state.store, keys_for(app.state.settings), stop, leader)),
+        (app.state.siem.forever, (stop, leader)),
+        (app.state.teardowns.forever, (stop, leader)),
+        (app.state.usage.forever, (stop, leader)),
+        (LocalConfig.refresh_forever, (app.state.gateway_config, stop)),
+        (LogBuffer.flush_forever, (app.state.request_logs, stop)),
+        (app.state.telemetry.refresh_forever, (stop,)),
+        (sample_forever, (app.state.machine_metrics, coordinator_node_id(), Sampler(), stop)),
+        (app.state.indexer.forever, (stop,)),
+        (app.state.jobs.forever, (stop,)),
+        (app.state.notifier.forever, (stop,)),
+    ]
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
     quiet_reads()
     stop = threading.Event()
-    if app.state.background:
-        leader = app.state.leader
-        for target, args in (
-            (expire_forever, (app.state.queue, stop, leader)),
-            (schedule_forever, (app.state.sessions, stop, leader)),
-            (purge_forever, (app.state.sessions, app.state.settings, stop, leader)),
-            (seal_forever, (app.state.sessions, stop, leader)),
-            (score_live_forever, (app.state.sessions, app.state.settings, stop, leader)),
-            (rekey_forever, (app.state.sessions, app.state.store, keys_for(app.state.settings), stop, leader)),
-            (app.state.siem.forever, (stop, leader)),
-            (app.state.teardowns.forever, (stop, leader)),
-            (app.state.usage.forever, (stop, leader)),
-            (LocalConfig.refresh_forever, (app.state.gateway_config, stop)),
-            (LogBuffer.flush_forever, (app.state.request_logs, stop)),
-            (app.state.telemetry.refresh_forever, (stop,)),
-            (sample_forever, (app.state.machine_metrics, coordinator_node_id(), Sampler(), stop)),
-            (app.state.indexer.forever, (stop,)),
-            (app.state.jobs.forever, (stop,)),
-            (app.state.notifier.forever, (stop,)),
-        ):
-            threading.Thread(target=target, args=args, daemon=True).start()
+    threads = started(background_loops(app, stop)) if app.state.background else []
     yield
     stop.set()
+    await asyncio.to_thread(joined, threads)
     app.state.leader.release()
     app.state.request_logs.flush()
     app.state.telemetry.shutdown()
