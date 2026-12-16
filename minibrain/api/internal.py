@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import Field
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.api.bases import BaseWeights, LiveBases, live
 from minibrain.api.bases import base_file as file_of
@@ -458,8 +458,15 @@ def wanted_engines(
     return CheckInReply(engines=engines, engine_token=engine_token(settings, caller), engine_tls=tls)
 
 
+def claim_in_own_session(
+    sessions: sessionmaker[Session], queue: SqlJobQueue, settings: Settings, worker: WorkerInfo
+) -> ClaimResponse | None:
+    with sessions() as session:
+        return claim_once(session, queue, settings, worker)
+
+
 async def job_for(
-    session: Session, queue: SqlJobQueue, settings: Settings, body: CheckIn, state: str
+    sessions: sessionmaker[Session], queue: SqlJobQueue, settings: Settings, body: CheckIn, state: str
 ) -> ClaimResponse | None:
     deadline = time.monotonic() + max(0.0, min(body.wait, MAX_CHECK_IN_WAIT_SECONDS))
     if not body.job or state == DRAINING:
@@ -468,7 +475,7 @@ async def job_for(
     worker = body.worker.info()
     worker.kinds = [kind for kind in worker.kinds if kind not in COORDINATOR_KINDS]
     while True:
-        found = await to_thread.run_sync(partial(claim_once, session, queue, settings, worker))
+        found = await to_thread.run_sync(partial(claim_in_own_session, sessions, queue, settings, worker))
         if found is not None or STOPPING.is_set() or time.monotonic() >= deadline:
             return found
         await anyio.sleep(CLAIM_POLL_SECONDS)
@@ -486,7 +493,8 @@ async def check_in(
 ) -> CheckInReply:
     state = await to_thread.run_sync(partial(checked_in, session, request, caller, queue, metrics, body.worker))
     reply = await to_thread.run_sync(partial(wanted_engines, session, request, caller, settings, body))
-    reply.job = await job_for(session, queue, settings, body, state)
+    session.close()
+    reply.job = await job_for(request.app.state.sessions, queue, settings, body, state)
     return reply
 
 
@@ -572,6 +580,7 @@ async def upload_artifact(
     check_upload(session, request, caller, x_artifact_kind, x_artifact_replace == "1")
     if x_artifact_kind == WEIGHTS and not writes_bucket(store):
         raise HTTPException(status_code=422, detail="Storage is no longer a bucket; start the transfer again")
+    session.close()
     try:
         stored = await store_body(store, request, artifact_id, replace=x_artifact_replace == "1")
     except ArtifactError as error:

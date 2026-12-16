@@ -467,3 +467,46 @@ def test_long_polls_leave_threads_for_other_requests(harness: Harness) -> None:
     status, polls_answered_first = anyio.run(api_while_polling, harness)
     assert status == 200
     assert polls_answered_first == 0
+
+
+SAMPLES = 20
+
+
+def held_connections(harness: Harness) -> int:
+    return harness.app.state.sessions.kw["bind"].pool.checkedout()
+
+
+async def fewest_held_while(harness: Harness, path: str, body: dict | None) -> int:
+    worker_headers = {"Authorization": f"Bearer {harness.token}"}
+    transport = httpx.ASGITransport(app=harness.app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        client.cookies.update(dict(harness.client.cookies.items()))
+        held: list[int] = []
+
+        async def call() -> None:
+            if body is None:
+                await client.get(path)
+            else:
+                await client.post(path, json=body, headers=worker_headers)
+
+        async with anyio.create_task_group() as group:
+            group.start_soon(call)
+            await anyio.sleep(0.3)
+            for _ in range(SAMPLES):
+                held.append(held_connections(harness))
+                await anyio.sleep(0.05)
+            group.cancel_scope.cancel()
+    return min(held)
+
+
+def test_a_waiting_check_in_holds_no_database_connection(harness: Harness) -> None:
+    worker = {"id": "w1", "host": "h1", "kinds": ["train"], "gpus": 1, "pool": "local", "serves": True}
+    body = {"worker": worker, "job": True, "wait": 5}
+    assert anyio.run(fewest_held_while, harness, "/internal/worker/check-in", body) == 0
+
+
+def test_an_open_event_stream_holds_no_database_connection(harness: Harness) -> None:
+    with harness.sessions() as session:
+        job = enqueue(session, JobKind.VERIFY, {})
+        session.commit()
+    assert anyio.run(fewest_held_while, harness, f"/api/jobs/{job.id}/events", None) == 0

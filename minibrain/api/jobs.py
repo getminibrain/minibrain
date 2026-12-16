@@ -298,7 +298,7 @@ def events_after(request: Request, job_id: int, after: int) -> tuple[list[JobEve
 @router.get("/jobs/{job_id}/events", response_class=StreamingResponse, dependencies=[Depends(viewer)])
 async def stream_events(job_id: int, request: Request, session: SessionDep, after: int = 0) -> StreamingResponse:
     get_job(session, job_id)
-
+    session.close()
     facts = facts_of(request.scope)
 
     async def stream() -> AsyncIterator[str]:
