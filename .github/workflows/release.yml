@@ -250,7 +250,7 @@ jobs:
           SYFT_SHA256: ${{ matrix.syft-sha256 }}
           ARCH: ${{ matrix.arch }}
         run: |
-          curl -fsSL -o "${RUNNER_TEMP}/syft.tar.gz" \
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "${RUNNER_TEMP}/syft.tar.gz" \
             "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_${ARCH}.tar.gz"
           echo "${SYFT_SHA256}  ${RUNNER_TEMP}/syft.tar.gz" | sha256sum --check --strict
           tar -xzf "${RUNNER_TEMP}/syft.tar.gz" -C "${RUNNER_TEMP}" syft
@@ -273,7 +273,7 @@ jobs:
           GRYPE_SHA256: ${{ matrix.grype-sha256 }}
           ARCH: ${{ matrix.arch }}
         run: |
-          curl -fsSL -o "${RUNNER_TEMP}/grype.tar.gz" \
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "${RUNNER_TEMP}/grype.tar.gz" \
             "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_${ARCH}.tar.gz"
           echo "${GRYPE_SHA256}  ${RUNNER_TEMP}/grype.tar.gz" | sha256sum --check --strict
           tar -xzf "${RUNNER_TEMP}/grype.tar.gz" -C "${RUNNER_TEMP}" grype
@@ -450,7 +450,7 @@ jobs:
       - name: Install cosign
         run: |
           mkdir -p "${RUNNER_TEMP}/bin"
-          curl -fsSL -o "${RUNNER_TEMP}/bin/cosign" \
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "${RUNNER_TEMP}/bin/cosign" \
             "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-amd64"
           echo "${COSIGN_SHA256}  ${RUNNER_TEMP}/bin/cosign" | sha256sum --check --strict
           chmod +x "${RUNNER_TEMP}/bin/cosign"

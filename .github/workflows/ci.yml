@@ -369,7 +369,7 @@ jobs:
           printf '%s\n' "zizmor==${ZIZMOR_VERSION} --hash=sha256:${ZIZMOR_SHA256}" > "${RUNNER_TEMP}/zizmor.txt"
           uv venv --quiet "${RUNNER_TEMP}/zizmor"
           uv pip install --quiet --no-config --python "${RUNNER_TEMP}/zizmor" --require-hashes -r "${RUNNER_TEMP}/zizmor.txt"
-          curl -fsSL -o "${RUNNER_TEMP}/trivy.tar.gz" \
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "${RUNNER_TEMP}/trivy.tar.gz" \
             "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
           echo "${TRIVY_SHA256}  ${RUNNER_TEMP}/trivy.tar.gz" | sha256sum --check --strict
           tar -xzf "${RUNNER_TEMP}/trivy.tar.gz" -C "${RUNNER_TEMP}" trivy
@@ -401,7 +401,7 @@ jobs:
           shellcheck install.sh scripts/*.sh scripts/gates/*.sh scripts/dev/*.sh
       - name: Install actionlint
         run: |
-          curl -fsSL -o "${RUNNER_TEMP}/actionlint.tar.gz" \
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "${RUNNER_TEMP}/actionlint.tar.gz" \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           echo "${ACTIONLINT_SHA256}  ${RUNNER_TEMP}/actionlint.tar.gz" | sha256sum --check --strict
           tar -xzf "${RUNNER_TEMP}/actionlint.tar.gz" -C "${RUNNER_TEMP}" actionlint
@@ -466,7 +466,7 @@ jobs:
           -o sbom/minibrain-python.cdx.json
       - name: Install syft
         run: |
-          curl -fsSL -o "${RUNNER_TEMP}/syft.tar.gz" \
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "${RUNNER_TEMP}/syft.tar.gz" \
             "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz"
           echo "${SYFT_SHA256}  ${RUNNER_TEMP}/syft.tar.gz" | sha256sum --check --strict
           tar -xzf "${RUNNER_TEMP}/syft.tar.gz" -C "${RUNNER_TEMP}" syft
