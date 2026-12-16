@@ -65,6 +65,8 @@ def check_folder(session: Session, path: str) -> Path:
     roots = allowed_roots(session)
     if not roots:
         raise SourceError("no folders are allowed yet: add one under Settings, Data, Folder sources")
+    if "\x00" in path:
+        raise SourceError("a folder path never holds a NUL character")
     candidate = Path(path.strip()).expanduser()
     if not candidate.is_absolute():
         raise SourceError("give the folder's full path, starting with /")
