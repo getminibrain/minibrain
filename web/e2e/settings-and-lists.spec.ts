@@ -135,7 +135,9 @@ test("a builder's settings hold their account and read-only connections and refe
     await expect(builder.getByRole("heading", { name: "Connections", level: 1 })).toBeVisible();
     await expect(builder.getByRole("button", { name: "Add connection" })).toHaveCount(0);
     await builder.goto("/settings/reference-models");
-    await expect(builder.getByRole("heading", { name: "Upstream routes" })).toBeVisible();
+    await expect(
+        builder.getByRole("heading", { name: "Upstream routes", exact: true }),
+    ).toBeVisible();
     await expect(builder.getByRole("heading", { name: "Policy" })).toHaveCount(0);
     await expect(builder.getByRole("button", { name: "Add reference model" })).toHaveCount(0);
     await context.close();
