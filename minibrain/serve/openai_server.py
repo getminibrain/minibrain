@@ -50,6 +50,10 @@ def tool_fields(request: CompletionRequest) -> dict[str, Any]:
     return {"tools": list(use.tools), "tool_choice": use.choice or use.mode, "parallel_tool_calls": use.parallel}
 
 
+def error_text(error: Any) -> str:
+    return str(error.get("message") or error) if isinstance(error, dict) else str(error)
+
+
 @dataclass
 class PartialCalls:
     parts: dict[int, dict[str, str]] = field(default_factory=dict)
@@ -251,11 +255,15 @@ class OpenAIServerBackend[L]:
         total, calls = Piece(), PartialCalls()
         usage: dict[str, Any] = {}
         finish: str | None = None
+        done = False
         for line in lines:
             data = line.removeprefix("data:").strip()
+            done = done or data == "[DONE]"
             if not line.startswith("data:") or not data or data == "[DONE]":
                 continue
             chunk = json.loads(data)
+            if chunk.get("error"):
+                raise EngineUnavailableError(f"{self.engine} failed while answering: {error_text(chunk['error'])}")
             usage = chunk.get("usage") or usage
             for choice in chunk.get("choices") or ():
                 finish = choice.get("finish_reason") or finish
@@ -266,6 +274,8 @@ class OpenAIServerBackend[L]:
                 total += piece
                 if piece:
                     yield piece
+        if finish is None and not done:
+            raise EngineUnavailableError(f"{self.engine} ended its answer before it finished")
         found = calls.done() if request.tools.active else ()
         if found:
             yield Piece(tool_calls=found)

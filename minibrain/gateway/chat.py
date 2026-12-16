@@ -20,6 +20,7 @@ from minibrain.ml.completion import Completion, Piece
 from minibrain.models.health import base_changed
 from minibrain.serve.backend import (
     NO_ENGINE,
+    UNFINISHED,
     AdapterRef,
     CompletionRequest,
     EngineUnavailableError,
@@ -571,7 +572,12 @@ def buffered(chat: ChatPlan) -> bool:
 
 def mapped(events: Iterator[Event]) -> Iterator[Event]:
     try:
-        yield from events
+        ended = False
+        for event in events:
+            ended = isinstance(event, Completion)
+            yield event
+        if not ended:
+            raise EngineUnavailableError(UNFINISHED)
     except EngineUnavailableError as error:
         raise unavailable(error) from error
     except OutputFormatError as error:

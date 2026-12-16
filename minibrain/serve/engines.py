@@ -360,7 +360,10 @@ class EngineBackend:
             for line in self.lines_of(response, request.base.key):
                 if not line.strip():
                     continue
-                found = json.loads(line)
+                try:
+                    found = json.loads(line)
+                except json.JSONDecodeError as error:
+                    raise self.broke(response, request.base.key, "sent a line that is not JSON") from error
                 if "error" in found:
                     detail = str(found["error"].get("detail") or "the engine failed")
                     raise EngineUnavailableError(
@@ -379,6 +382,16 @@ class EngineBackend:
             self.balancer.mark(url, "down")
             log.warning("the engine at %s stalled for %.0f s; ended its answer", url, STALL_SECONDS)
             raise stalled(base) from error
+        except httpx.TransportError as error:
+            raise self.broke(response, base, f"broke off its answer ({type(error).__name__})") from error
+
+    def broke(self, response: Any, base: str, what: str) -> EngineUnavailableError:
+        url = str(response.request.url).removesuffix("/generate")
+        self.balancer.mark(url, "down")
+        log.warning("the engine at %s %s; ended its answer", url, what)
+        return EngineUnavailableError(
+            f"the engine at {url} {what}", public=f"the engine for {base} failed while answering"
+        )
 
     def drain(self, url: str, pool: str, routes: list[str], adapters: list[str]) -> dict[str, Any]:
         known = {entry["url"] for entries in self.reachable().values() for entry in entries}

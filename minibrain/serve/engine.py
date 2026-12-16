@@ -28,6 +28,7 @@ from minibrain.models.health import CANT_RUN, NO_MEMORY, base_changed
 from minibrain.models.machine_metrics import Sampler
 from minibrain.releases import refusal_of
 from minibrain.serve.backend import (
+    UNFINISHED,
     AdapterNotSupportedError,
     AdapterRef,
     CompletionRequest,
@@ -697,7 +698,9 @@ def create_engine_app(
         try:
             if body.stream:
                 events = flown(body, serving, adapter)
-                first = next(events)
+                first = next(events, None)
+                if first is None:
+                    raise HTTPException(status_code=503, detail=UNFINISHED)
                 return StreamingResponse(ndjson(first, events), media_type="application/x-ndjson")
             with flights.flying(body.route, adapter.name if adapter else None):
                 completion = serving.complete(body.request(spec, adapter))

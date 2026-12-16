@@ -14,6 +14,7 @@ from minibrain.gateway.errors import RELAY_ONLY
 from minibrain.ml.completion import Piece
 from minibrain.releases import refusal
 from minibrain.serve.backend import (
+    UNFINISHED,
     AdapterRef,
     CompletionRequest,
     EngineUnavailableError,
@@ -78,7 +79,9 @@ def relay_router(token: str) -> APIRouter:
             if not body.stream:
                 return JSONResponse(serving.complete(request).as_dict())
             events = events_of(serving, request)
-            first = next(events)
+            first = next(events, None)
+            if first is None:
+                raise EngineUnavailableError(UNFINISHED)
         except EngineUnavailableError as error:
             return JSONResponse({"detail": str(error)}, status_code=503)
         except (OutputFormatError, UnsupportedParameterError) as error:

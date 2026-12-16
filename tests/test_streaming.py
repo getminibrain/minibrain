@@ -6,9 +6,12 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import cast
 
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from minibrain.base_models import QWEN3_0_6B, base_model
+from minibrain.gateway.balance import Balancer
 from minibrain.gateway.chat import sse
 from minibrain.gateway.config import Grant
 from minibrain.gateway.logs import LogBuffer, LogEntry
@@ -186,3 +189,78 @@ def test_sglang_streams_content_reasoning_and_calls(tmp_path: Path) -> None:
     assert (tool.tool_calls[0].name, json.loads(tool.tool_calls[0].arguments)) == ("get_weather", {"city": "Paris"})
     bodies = [json.loads(line)["body"] for line in log.read_text().splitlines()]
     assert bodies[0]["stream"] is True and bodies[0]["stream_options"] == {"include_usage": True}
+
+
+class BrokenOff(httpx.SyncByteStream):
+    def __init__(self, first: bytes, error: Exception | None) -> None:
+        self.first = first
+        self.error = error
+
+    def __iter__(self) -> Iterator[bytes]:
+        yield self.first
+        if self.error is not None:
+            raise self.error
+
+
+def answer_of(first: bytes, error: Exception | None = None) -> httpx.Client:
+    def handle(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, stream=BrokenOff(first, error))
+
+    return httpx.Client(transport=httpx.MockTransport(handle), base_url="http://engine.test")
+
+
+PIECE = json.dumps({"piece": {"content": "Hel"}}).encode() + b"\n"
+
+
+@pytest.mark.parametrize(
+    ("first", "error"),
+    [(PIECE, httpx.RemoteProtocolError("peer closed connection")), (PIECE + b'{"piece": {"cont\n', None)],
+)
+def test_an_engine_that_breaks_off_its_stream_is_marked_down(first: bytes, error: Exception | None) -> None:
+    balancer = Balancer()
+    replica = {"url": "http://engine.test", "state": "ready"}
+    backend = EngineBackend(
+        lambda: {"qwen3-0.6b": [replica]}, GATEWAY_TOKEN, http=answer_of(first, error), balancer=balancer
+    )
+    with pytest.raises(EngineUnavailableError, match=r"broke off|not JSON"):
+        list(backend.stream(CompletionRequest(QWEN3_0_6B, ASK, None, 8)))
+    assert balancer.state(replica) == "down"
+
+
+def sse_lines(*chunks: dict | str) -> Iterator[str]:
+    for chunk in chunks:
+        yield f"data: {chunk if isinstance(chunk, str) else json.dumps(chunk)}"
+
+
+def test_a_server_error_or_a_cut_stream_is_never_reported_as_a_finished_answer(tmp_path: Path) -> None:
+    server = SglangBackend(lambda _artifact: tmp_path)
+    request = CompletionRequest(QWEN3_0_6B, ASK, None, 8)
+    piece = {"choices": [{"delta": {"content": "Hel"}, "finish_reason": None}]}
+    failed = sse_lines(piece, {"error": {"message": "CUDA error: device-side assert"}})
+    with pytest.raises(EngineUnavailableError, match="device-side assert"):
+        list(server.events(request, failed, time.perf_counter()))
+    with pytest.raises(EngineUnavailableError, match="before it finished"):
+        list(server.events(request, sse_lines(piece), time.perf_counter()))
+    done = list(server.events(request, sse_lines(piece, "[DONE]"), time.perf_counter()))
+    assert isinstance(done[-1], Completion) and done[-1].text == "Hel"
+    server.close()
+
+
+class Silent(FakeBackend):
+    def stream(self, request: CompletionRequest) -> Iterator[Event]:
+        return iter(())
+
+
+def test_a_stream_that_ends_before_its_answer_is_a_503_not_a_server_error(harness: Harness, tmp_path: Path) -> None:
+    app = create_engine_app(
+        QWEN3_0_6B, "http://coordinator", "t", tmp_path / "engine", backend=Silent(), call_token=ENGINE_CALL_TOKEN
+    )
+    body = {"messages": ASK, "max_tokens": 8, "stream": True}
+    with TestClient(app, headers=ENGINE_CALLS) as engine:
+        assert engine.post("/generate", json=body).status_code == 503
+    auth = tool_base(harness, tmp_path, THINKING_TEMPLATE, key="silent")
+    harness.use_backend(Silent())
+    reply = harness.client.post(
+        "/v1/chat/completions", headers=auth, json={"model": "silent", "messages": ASK, "stream": True}
+    )
+    assert reply.status_code == 503

@@ -508,16 +508,17 @@ class LocalConfig:
         self.lock = threading.Lock()
 
     def rebuild(self) -> GatewayConfig:
-        with self.lock, self.sessions() as session:
-            advance_moves(session)
-            session.commit()
-            draft = build_config(session, self.store, self.settings, {}, self.auth)
-            replicas = registered_replicas(session, draft.problems)
-            config = build_config(session, self.store, self.settings, replicas, self.auth) if replicas else draft
-        self.built_at = time.monotonic()
-        if config.version != self.config.version:
-            self.config = config
-        return self.config
+        with self.lock:
+            with self.sessions() as session:
+                advance_moves(session)
+                session.commit()
+                draft = build_config(session, self.store, self.settings, {}, self.auth)
+                replicas = registered_replicas(session, draft.problems)
+                config = build_config(session, self.store, self.settings, replicas, self.auth) if replicas else draft
+            self.built_at = time.monotonic()
+            if config.version != self.config.version:
+                self.config = config
+            return self.config
 
     def current(self) -> GatewayConfig:
         if self.max_age <= 0 or time.monotonic() - self.built_at > self.max_age:
