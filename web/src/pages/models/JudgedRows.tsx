@@ -122,12 +122,14 @@ export function useContractChange(detail: ModelDetail, onSaved: (saved: ModelDet
             destructive
             onConfirm={() =>
                 pending
-                    ? save.mutateAsync({
-                          contract: pending.contract,
-                          preset: pending.preset,
-                          database: pending.database,
-                          breaking: true,
-                      })
+                    ? save
+                          .mutateAsync({
+                              contract: pending.contract,
+                              preset: pending.preset,
+                              database: pending.database,
+                              breaking: true,
+                          })
+                          .catch(() => undefined)
                     : undefined
             }
         />

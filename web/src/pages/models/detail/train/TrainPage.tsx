@@ -478,7 +478,7 @@ function TrainForm({
                 destructive
                 onConfirm={() => {
                     run.setBreaking(null);
-                    return run.create.mutateAsync(true);
+                    return run.create.mutateAsync(true).catch(() => undefined);
                 }}
             />
         </>

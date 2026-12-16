@@ -267,10 +267,13 @@ export function Presets({
                 destructive
                 onConfirm={() =>
                     current &&
-                    remove.mutateAsync(current.id).then(() => {
-                        setChosen(null);
-                        toast({ title: "Preset deleted", tone: "success" });
-                    })
+                    remove
+                        .mutateAsync(current.id)
+                        .then(() => {
+                            setChosen(null);
+                            toast({ title: "Preset deleted", tone: "success" });
+                        })
+                        .catch(() => undefined)
                 }
             />
             <ErrorLine error={presets.error ?? (naming ? null : save.error) ?? remove.error} />
