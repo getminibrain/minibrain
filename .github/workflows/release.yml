@@ -81,9 +81,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
         run: |
-          runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${SHA}&event=push&status=success" \
-            --jq '.total_count')
-          if [ "${runs}" -gt 0 ]; then
+          ran=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${SHA}&event=push&status=success" \
+            --jq '.workflow_runs[].id' | while read -r run; do
+              gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/jobs" \
+                --jq '.jobs[] | select(.name == "Python 3.12") | .steps[] | select(.name == "Tests" and .conclusion == "success") | .name'
+            done)
+          if [ -n "${ran}" ]; then
             echo "tested=true" >> "${GITHUB_OUTPUT}"
             echo "CI already passed on ${SHA}: the tests are not run again" >> "${GITHUB_STEP_SUMMARY}"
           else
