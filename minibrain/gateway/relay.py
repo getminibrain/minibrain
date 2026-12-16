@@ -108,7 +108,9 @@ class RelayBackend(EngineBackend):
         ask: Callable[[str], None],
         http: HttpClient | None = None,
     ) -> None:
-        super().__init__(dict, gateway_token, http or httpx.Client(timeout=GENERATE_TIMEOUT))
+        relay = http or httpx.Client(timeout=GENERATE_TIMEOUT)
+        super().__init__(dict, gateway_token, relay)
+        self.relay = relay
         self.gateway_url = gateway_url.rstrip("/")
         self.ask = ask
 
@@ -120,11 +122,11 @@ class RelayBackend(EngineBackend):
         url = f"{self.gateway_url}{RELAY_PATH}"
         try:
             if stream:
-                response = stack.enter_context(self.http.stream("POST", url, json=body, headers=headers))
+                response = stack.enter_context(self.relay.stream("POST", url, json=body, headers=headers))
                 if response.status_code != 200:
                     response.read()
             else:
-                response = self.http.request("POST", url, json=body, headers=headers)
+                response = self.relay.request("POST", url, json=body, headers=headers)
         except (httpx.TransportError, OSError) as error:
             stack.close()
             raise EngineUnavailableError(f"no gateway answers at {self.gateway_url}: {error}") from error
