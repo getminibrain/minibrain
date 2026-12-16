@@ -9,6 +9,10 @@ ATTACKS = {
     "SELECT * FROM read_csv_auto('/etc/hosts')": "read_csv_auto() cannot be used in dataset SQL",
     "SELECT * FROM information_schema.tables": "not information_schema.tables",
     "SELECT * FROM tickets;\nPRAGMA version": "only a single SELECT query can run here",
+    "SELECT * FROM tickets, range((SELECT count(*) FROM duckdb_settings()))": "duckdb_settings() cannot be used",
+    "SELECT * FROM unnest([current_setting('home_directory')])": "current_setting() cannot be used",
+    "SELECT * FROM generate_series(1, 2, (SELECT sleep_ms(1) IS NULL)::INT)": "sleep_ms() cannot be used",
+    "SELECT * FROM tickets, 'tickets.csv'": "tickets.csv is not a table name",
 }
 LEAKS = ("127.0.0.1", "temp_directory", "home_directory", "extension_directory", "table_catalog", "staged_")
 

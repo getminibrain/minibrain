@@ -98,6 +98,7 @@ MAX_NESTING = 100
 MAX_TREE_DEPTH = 500
 NOT_A_BRACKET = re.compile(r"[^()\[\]{}]+")
 OPENING_BRACKETS = frozenset("([{")
+FILE_LIKE = re.compile(r"[./\\:]")
 TOO_NESTED = f"the query nests too deeply (more than {MAX_NESTING} levels); flatten it, for example with WITH"
 
 
@@ -298,7 +299,9 @@ def connect(
     output: Path | None = None,
     spill: Path | None = None,
 ) -> duckdb.DuckDBPyConnection:
-    connection = duckdb.connect(config={**offline_config(), **thread_pools(tables)})
+    connection = duckdb.connect(
+        config={**offline_config(), **thread_pools(tables), "python_enable_replacements": False}
+    )
     try:
         register(connection)
         add_functions(connection)
@@ -406,6 +409,8 @@ def check_table(node: dict[str, Any]) -> None:
     if catalog or schema.lower() not in ("", "main"):
         qualified = ".".join(part for part in (catalog, schema, name) if part)
         raise SourceError(f"refer to sources by their table name alone, not {qualified}")
+    if FILE_LIKE.search(name):
+        raise SourceError(f"{name} is not a table name; read sources by the table names listed beside the editor")
     if name.lower() in catalog_views():
         raise SourceError(f"{name} is DuckDB's own catalogue, which dataset SQL cannot read; read sources by name")
 
@@ -432,8 +437,8 @@ def base_tables(node: Any, found: set[str]) -> set[str]:
         if kind == "TABLE_FUNCTION":
             function = node.get("function")
             check_table_function(function)
-            arguments = function.get("children") if isinstance(function, dict) else None
-            for value in [arguments, *(value for key, value in node.items() if key != "function")]:
+            inside = list(function.values()) if isinstance(function, dict) else []
+            for value in [*inside, *(value for key, value in node.items() if key != "function")]:
                 base_tables(value, found)
             return found
         if node.get("class") in ("FUNCTION", "WINDOW") and node.get("function_name") is not None:
@@ -453,10 +458,19 @@ def error_context(statement: str, position: int) -> str:
     return f"\n\n{prefix}{line}\n{' ' * (len(prefix) + len(before[-1]))}^"
 
 
+def code_brackets(sql: str) -> Iterator[str]:
+    raw = sql.encode()
+    tokens = duckdb.tokenize(sql)
+    ends = [position for position, _ in tokens[1:]] + [len(raw)]
+    for (position, kind), end in zip(tokens, ends, strict=True):
+        if kind == duckdb.token_type.operator:
+            yield from NOT_A_BRACKET.sub("", raw[position:end].decode(errors="ignore"))
+
+
 def too_nested(sql: str) -> bool:
     depth = 0
-    for bracket in NOT_A_BRACKET.sub("", sql):
-        depth += 1 if bracket in OPENING_BRACKETS else -1
+    for bracket in code_brackets(sql):
+        depth = depth + 1 if bracket in OPENING_BRACKETS else max(0, depth - 1)
         if depth > MAX_NESTING:
             return True
     return False

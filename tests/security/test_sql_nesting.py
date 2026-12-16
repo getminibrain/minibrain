@@ -6,7 +6,7 @@ import pytest
 
 from minibrain.data.mapping_parse import serialized
 from minibrain.data.schema_changes import sql_usage
-from minibrain.data.sources import READERS, SourceError, Table, run_query, statement_tables
+from minibrain.data.sources import MAX_NESTING, READERS, SourceError, Table, run_query, statement_tables, too_nested
 from tests.conftest import Harness, tickets_csv
 from tests.test_datasets import upload
 
@@ -81,3 +81,14 @@ def test_ordinary_nesting_still_runs(tmp_path: Path) -> None:
     assert len(run_query(tables, subqueries(40), None).rows) == 20
     for sql in deep_shapes(40).values():
         statement_tables(sql)
+
+
+def test_brackets_in_strings_and_comments_neither_hide_nor_add_nesting() -> None:
+    deep = subqueries(MAX_NESTING + 5)
+    closers = ")" * (MAX_NESTING + 5)
+    assert too_nested(f"SELECT '{closers}' AS hidden, * FROM {deep[len('SELECT * FROM ') :]}")
+    assert too_nested(f"-- {closers}\n{deep}")
+    assert too_nested(f"/* {closers} */ {deep}")
+    assert too_nested(f"SELECT 1 {closers}, * FROM {deep[len('SELECT * FROM ') :]}")
+    assert not too_nested(f"SELECT '{'(' * (MAX_NESTING + 5)}' AS text FROM tickets")
+    assert not too_nested(f"SELECT 1 AS n -- {'(' * (MAX_NESTING + 5)}\nFROM tickets")

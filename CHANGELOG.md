@@ -49,6 +49,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - An engine's failure in the Health panel shows its whole error, wrapped, instead of cutting it at two lines.
 - A version's page says Versions once: the trail above its name links back to the list, and the second trail under
   the tabs is gone.
+- Dataset SQL checks every function inside the arguments of `range`, `generate_series`, `unnest`, `json_each` and
+  `json_tree` against the allowed list, refuses a file name or path in `FROM`, and counts nesting outside strings and
+  comments only.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 
