@@ -42,6 +42,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- **Cancel** while replacing a secret header setting, such as the OpenTelemetry headers, no longer saves the
+  half-typed value or clears the saved one.
 - A training example whose prompt fills the whole sequence length is left out, since it has no answer left to
   learn, and a run of only such examples stops with that reason; a loss or score that is not a number is stored as
   empty, so it no longer breaks Postgres, the API or model cards.

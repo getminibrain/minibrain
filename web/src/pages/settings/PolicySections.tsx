@@ -193,7 +193,8 @@ function HeadersRow({ policy, inactive }: { policy: PolicyInfo; inactive?: strin
     const [draft, setDraft] = useState<string | null>(null);
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        change.mutate(draft ?? "", { onSuccess: () => setDraft(null) });
+        if (!draft) return;
+        change.mutate(draft, { onSuccess: () => setDraft(null) });
     };
     if (names.length > 0 && draft === null) {
         return (
@@ -261,7 +262,7 @@ function HeadersRow({ policy, inactive }: { policy: PolicyInfo; inactive?: strin
                             </Button>
                         )}
                         {draft !== null && names.length > 0 && (
-                            <Button variant="ghost" onClick={() => setDraft(null)}>
+                            <Button type="button" variant="ghost" onClick={() => setDraft(null)}>
                                 Cancel
                             </Button>
                         )}
