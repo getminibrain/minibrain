@@ -14,7 +14,7 @@ WHEEL_FILES = [
     r"minibrain/catalog/catalog\.json",
     r"minibrain/data/names_models\.json",
     r"minibrain/presets/[a-z_]+\.yaml",
-    r"minibrain/tasks/[a-z_]+/[a-z_]+\.jsonl",
+    r"minibrain/tasks/[a-z0-9_-]+/[a-z0-9_.-]+\.jsonl",
     r"minibrain/registry/migrations/script\.py\.mako",
     r"minibrain/demo_data/demo_[a-z0-9_]+\.(csv|parquet|jsonl)",
     r"minibrain/demo_data/demo_shop\.sqlite",

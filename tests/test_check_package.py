@@ -14,6 +14,7 @@ WHEEL = [
     "minibrain/THIRD_PARTY_NOTICES.md",
     "minibrain/build.json",
     "minibrain/presets/classify.yaml",
+    "minibrain/tasks/general_mix/general-chat-1.jsonl",
     "minibrain/demo_data/demo_shop.sqlite",
     "minibrain/demo_data/demo_banking77.csv",
     "minibrain/demo_data/demo_hr_policies/annual-leave.md",
