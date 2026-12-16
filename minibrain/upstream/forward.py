@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from minibrain.cookies import no_cookies
 from minibrain.gateway.config import Upstream
 from minibrain.gateway.errors import OpenAIError
-from minibrain.pinned_http import PinnedTransport
+from minibrain.pinned_http import provider_transport
 from minibrain.policy import PolicyError
 from minibrain.providers.chat import (
     PROVIDER_LABELS,
@@ -164,7 +164,7 @@ class LocalForwarder:
         self.sessions = sessions
         self.settings = settings
         self.http = http or httpx.Client(
-            transport=PinnedTransport(loopback=True),
+            transport=provider_transport(),
             timeout=TIMEOUT,
             follow_redirects=False,
             trust_env=False,

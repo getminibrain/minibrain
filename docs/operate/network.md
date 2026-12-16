@@ -224,6 +224,28 @@ leaves the install.
 source included, and whether it is allowed. The OpenTelemetry exporter ignores proxy variables and follows no redirects.
 Installs with no outside access: [Air-gapped installs](../install/air-gapped.md).
 
+### Through a proxy
+
+Where the coordinator reaches the internet only through a proxy, set `MINIBRAIN_OUTBOUND_PROXY` on the coordinator and
+on workers, such as `http://user:password@proxy.internal:3128`. Reference models, upstream routes, model downloads,
+repairs, the Hugging Face look-up, the connection check and catalogue updates then go through it: `https://` addresses
+through a `CONNECT` tunnel, so the proxy never sees the provider key or the rows.
+
+- The Network policy and the **Reference models** policy check each destination before minibrain connects to the
+  proxy, so the proxy never sees a call to a host the policies refuse.
+- A destination that is or resolves here to loopback, a link-local address such as a cloud metadata service, or an
+  unspecified, multicast or reserved address is refused before the proxy. A name that does not resolve here is left
+  to the proxy.
+- `localhost` and loopback addresses never go through the proxy. `MINIBRAIN_OUTBOUND_NO_PROXY` lists other hosts that
+  are reached directly, comma-separated; an entry covers the host and its subdomains, such as `llm.internal` or
+  `.corp.example`.
+- The proxy's user name and password go only to the proxy, in `Proxy-Authorization`; minibrain never logs them or
+  shows them in an error or the audit log.
+
+Without `MINIBRAIN_OUTBOUND_PROXY`, reference models and upstream routes connect directly and ignore `HTTP_PROXY` and
+`HTTPS_PROXY`; downloads follow them. HTTPS JSON sources, artifact storage, databases, the SIEM and the OpenTelemetry
+collector never use `MINIBRAIN_OUTBOUND_PROXY`.
+
 ### HTTPS JSON sources
 
 The host is checked against the Network policy when the source is added and on every read. Redirects are not followed.
@@ -251,9 +273,10 @@ endpoint an Admin set) or an OpenAI-compatible URL an Admin set. Everything is s
 | **Test** | One short message, no data |
 
 - Calls to a reference model's address connect to the address minibrain resolved and checked, directly: proxy
-  variables are ignored. A link-local address such as a cloud metadata service, or an unspecified, multicast or
-  reserved one, is refused, however it is written in IPv6; an OpenAI-compatible server on this machine (loopback) is
-  allowed, since only Admins set the address.
+  variables are ignored; set `MINIBRAIN_OUTBOUND_PROXY` to use a proxy ([Through a proxy](#through-a-proxy)). A
+  link-local address such as a cloud metadata service, or an unspecified, multicast or reserved one, is refused,
+  however it is written in IPv6; an OpenAI-compatible server on this machine (loopback) is allowed, since only Admins
+  set the address.
 - Scoring and labelling runs and route changes are audited; every call through a route is in the request log.
 - An address marked **Inside your network**, such as a Bedrock VPC endpoint, only changes what the pages say
   ([Inside your network](../build/reference-models.md#inside-your-network)). The policies apply as before.

@@ -1,6 +1,7 @@
 import ipaddress
+import os
 import socket
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 import httpcore
 import httpx
@@ -100,3 +101,62 @@ def refusal_of(error: Exception) -> AddressRefused | None:
             return found
         found = found.__cause__ or found.__context__
     return None
+
+
+PROXY_ENV = "MINIBRAIN_OUTBOUND_PROXY"
+NO_PROXY_ENV = "MINIBRAIN_OUTBOUND_NO_PROXY"
+LOCAL_NAMES = frozenset({"localhost", "localhost.localdomain"})
+
+
+def outbound_proxy() -> str | None:
+    return os.environ.get(PROXY_ENV, "").strip() or None
+
+
+def bypass_list() -> tuple[str, ...]:
+    entries = os.environ.get(NO_PROXY_ENV, "").split(",")
+    return tuple(entry.strip().lower().lstrip(".") for entry in entries if entry.strip())
+
+
+def loopback_literal(host: str) -> bool:
+    try:
+        return ipaddress.ip_address(host.split("%", 1)[0]).is_loopback
+    except ValueError:
+        return False
+
+
+def goes_direct(host: str, bypass: Sequence[str]) -> bool:
+    name = host.lower().rstrip(".")
+    if name in LOCAL_NAMES or loopback_literal(name):
+        return True
+    return any(name == entry or name.endswith(f".{entry}") for entry in bypass)
+
+
+def refuse_through_proxy(host: str) -> None:
+    refused = next((address for address in addresses_of(host) if off_limits(address)), None)
+    if refused is not None:
+        reason = AddressRefused(f"{host} resolves to {refused}, {OFF_LIMITS}")
+        raise httpx.ConnectError(str(reason)) from reason
+
+
+class ProxiedTransport(httpx.BaseTransport):
+    def __init__(self, proxy: str, direct: httpx.BaseTransport) -> None:
+        self.direct = direct
+        self.proxied = httpx.HTTPTransport(proxy=httpx.Proxy(proxy), trust_env=False)
+        self.bypass = bypass_list()
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        host = request.url.host
+        if goes_direct(host, self.bypass):
+            return self.direct.handle_request(request)
+        refuse_through_proxy(host)
+        return self.proxied.handle_request(request)
+
+    def close(self) -> None:
+        self.direct.close()
+        self.proxied.close()
+
+
+def provider_transport() -> httpx.BaseTransport:
+    direct = PinnedTransport(loopback=True)
+    proxy = outbound_proxy()
+    return direct if proxy is None else ProxiedTransport(proxy, direct)

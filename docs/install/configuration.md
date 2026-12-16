@@ -175,6 +175,7 @@ missing on this machine. Unknown keys are warnings. It exits `1` on an error, so
 | `MINIBRAIN_DATABASE_URL` | Metadata in Postgres, such as `postgresql+psycopg://user:password@host/db`; needs the `postgres` extra |
 | `MINIBRAIN_STORAGE_S3_SECRET` | The artifact bucket's secret key, when `storage` names no other |
 | `MINIBRAIN_HF_ENDPOINT` | An internal Hugging Face mirror; with the Allowlist network policy, allow its host |
+| `MINIBRAIN_OUTBOUND_PROXY`, `MINIBRAIN_OUTBOUND_NO_PROXY` | The proxy that reference models, upstream routes and downloads go through, and the hosts reached directly ([Through a proxy](../operate/network.md#through-a-proxy)) |
 | `MINIBRAIN_CATALOG_URL` | Where **Check for updates** and the daily check read the model catalogue; `https://getminibrain.com/catalog.json` by default |
 | `MINIBRAIN_MODELS_S3_URL`, `AWS_*` | Base model imports from an S3-compatible bucket ([Import a model](../build/models.md#import-a-model)) |
 | `MINIBRAIN_TRAIN_DEVICE` | Forces `cuda`, `xpu`, `mps` or `cpu` for training ([GPUs](gpus.md)) |

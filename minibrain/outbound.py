@@ -4,6 +4,7 @@ from urllib.parse import urlparse
 
 import httpx
 
+from minibrain.pinned_http import ProxiedTransport, outbound_proxy
 from minibrain.policy import Policy, PolicyError
 
 Rule = Policy | Callable[[], Policy]
@@ -42,4 +43,7 @@ def outbound_client(rule: Rule, **options: Any) -> httpx.Client:
         checked(current(), str(request.url))
 
     hooks = options.pop("event_hooks", {})
+    proxy = outbound_proxy()
+    if proxy is not None:
+        options |= {"transport": ProxiedTransport(proxy, httpx.HTTPTransport(trust_env=False)), "trust_env": False}
     return httpx.Client(event_hooks=hooks | {"request": [check, *hooks.get("request", [])]}, **options)

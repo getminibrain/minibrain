@@ -10,6 +10,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 - `minibrain config check [FILE]` checks a `minibrain.yaml` the way the coordinator does at start, so a mistake
   shows before you deploy it; `admin`, `audit`, `config` and `keys` without an action list their actions.
+- `MINIBRAIN_OUTBOUND_PROXY` sends reference model calls, upstream routes and downloads through a proxy, after the
+  Network policy has allowed each destination; `MINIBRAIN_OUTBOUND_NO_PROXY` lists hosts reached directly.
 - `minibrain upgrade` installs the latest release, or `--version`, the way minibrain was installed: it runs the
   installer for an installer or `uv tool` install, and prints the commands for Docker, pip and a checkout. `--check`
   lists each newer release with its highlights and installs nothing, and `--from ./wheels` upgrades an air-gapped
