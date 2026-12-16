@@ -1,18 +1,23 @@
 import subprocess
 from dataclasses import replace
 from datetime import timedelta
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
+import torch
 from sqlalchemy import select
 
 from minibrain.base_models import QWEN3_0_6B
+from minibrain.ml.devices import cap_to_grant, spread_map
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.gpus import COUNT_ENV, FRACTION_ENV, Grant, copy_slot, usable
 from minibrain.models.hardware import GIB, VISIBLE_DEVICES, Gpu, NodeReport, needed_bytes, split_need
 from minibrain.models.placement import weights_of
 from minibrain.registry.models import Job, now
 from minibrain.runners import Processes
+from minibrain.serve import sglang_backend, vllm_backend
 from minibrain.worker import job_env
 from tests.conftest import Harness
 from tests.test_compute import RACK
@@ -194,3 +199,36 @@ def test_each_grant_reaches_the_child_as_its_environment(monkeypatch: pytest.Mon
     Processes().job(["python", "-m", "job"], {"PATH": "/bin"} | grant.job_env({}), grant, stdin=False)
     assert seen["env"][VISIBLE_DEVICES] == "2,3" and "MINIBRAIN_WORKER_TOKEN" not in seen["env"]
     assert seen["stdin"] == subprocess.DEVNULL and seen["start_new_session"] is True
+
+
+def test_a_split_engine_starts_sglang_or_vllm_with_tensor_parallelism(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / "config.json").write_text("{}")
+    spec = replace(QWEN3_0_6B, path=str(tmp_path))
+    monkeypatch.delenv(COUNT_ENV, raising=False)
+    assert "--tp-size" not in sglang_backend.launch_command(spec, 9000)
+    assert "--tensor-parallel-size" not in vllm_backend.launch_command(spec, tmp_path / "vllm.sock")
+    monkeypatch.setenv(COUNT_ENV, "4")
+    sglang = sglang_backend.launch_command(spec, 9000)
+    assert sglang[sglang.index("--tp-size") + 1] == "4"
+    vllm = vllm_backend.launch_command(spec, tmp_path / "vllm.sock")
+    assert vllm[vllm.index("--tensor-parallel-size") + 1] == "4"
+
+
+def test_a_job_given_several_gpus_spreads_its_model_over_them(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert spread_map("cuda", {}) == "cuda"
+    assert spread_map("cuda", {COUNT_ENV: "2"}) == "auto"
+    assert spread_map("cuda:1", {COUNT_ENV: "2", "LOCAL_RANK": "1"}) == "cuda:1"
+    assert spread_map("mps", {COUNT_ENV: "2"}) == "mps"
+    capped: list[tuple[float, int]] = []
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda _device: SimpleNamespace(total_memory=80 * GIB))
+    monkeypatch.setattr(
+        torch.cuda, "set_per_process_memory_fraction", lambda share, device: capped.append((share, device))
+    )
+    assert cap_to_grant({"MINIBRAIN_GPU_BYTES": str(40 * GIB), COUNT_ENV: "2"}) == 0.5
+    assert capped == [(0.5, 0), (0.5, 1)]
+    capped.clear()
+    cap_to_grant({"MINIBRAIN_GPU_BYTES": str(40 * GIB), COUNT_ENV: "2", "LOCAL_RANK": "1"})
+    assert capped == [(0.5, 1)]

@@ -461,9 +461,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **GGUF export** · planned · ml
   Download a version merged and quantised as GGUF for llama.cpp.
   UI: Models › model › version › Export · Roadmap: v2
-- **Multi-GPU models** · planned · ml, admin
+- **Multi-GPU models** · partial · ml, admin
   Train and serve bases larger than one GPU on one machine.
-  Roadmap: Models and training
+  UI: Discover, Models › Add model, Models › model › Deploy · API: GET /api/catalog, GET /api/models/{name}/placement · CLI: minibrain worker · Docs: install/gpus.md#models-larger-than-one-gpu · Tests: tests/test_gpu_placement.py::test_a_model_larger_than_one_gpu_gets_the_gpus_it_needs_on_one_machine, tests/test_gpu_placement.py::test_a_split_engine_starts_sglang_or_vllm_with_tensor_parallelism, tests/test_gpu_placement.py::test_without_sglang_or_vllm_a_model_larger_than_one_gpu_does_not_fit, tests/test_gpu_placement.py::test_a_job_given_several_gpus_spreads_its_model_over_them, tests/test_compute.py::test_a_model_larger_than_one_gpu_splits_across_the_fewest_gpus_that_hold_it · Roadmap: Before release
 - **Multi-node training** · planned · ml, admin
   Train across nodes with Ray.
   Roadmap: v2

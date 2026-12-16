@@ -8,6 +8,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Added
 
+- Models larger than one GPU: a model that does not fit one NVIDIA GPU splits across 2, 4 or 8 GPUs of one machine
+  with tensor parallelism, on SGLang (`--tp-size`) or vLLM (`--tensor-parallel-size`). Discover, Add model and Deploy
+  say how many GPUs it takes.
 - Several copies of a model on one machine: on NVIDIA machines a deployment's replicas are placed one per GPU, so a
   machine with 8 GPUs runs up to 8 copies of a busy model; replicas spread over the pool's machines first.
 

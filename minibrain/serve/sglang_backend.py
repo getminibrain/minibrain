@@ -9,7 +9,7 @@ from typing import Any
 
 from minibrain.base_models import BaseModelSpec
 from minibrain.child_env import only_runtime
-from minibrain.models.gpus import CEILING_ENV, memory_flags
+from minibrain.models.gpus import CEILING_ENV, COUNT_ENV, memory_flags
 from minibrain.serve.backend import CompletionRequest
 from minibrain.serve.dialects import (
     ALWAYS,
@@ -73,6 +73,7 @@ def launch_command(spec: BaseModelSpec, port: int) -> list[str]:
         "--max-loras-per-batch",
         str(MAX_LORAS_PER_BATCH),
         *memory_flags("--mem-fraction-static", CEILING_ENV),
+        *memory_flags("--tp-size", COUNT_ENV),
         *parser_flags(spec),
         *tokenizer_flags("--tokenizer-path", spec),
     ]

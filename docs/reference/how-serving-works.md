@@ -76,6 +76,21 @@ machine and the weight format:
 - Workers start and stop engines for the models deployed to their pool. `minibrain serve`'s worker serves the `local`
   pool; a coordinator started alone (`minibrain coordinator`) has no `local` pool for serving.
 
+### GPUs per engine
+
+The coordinator decides which GPUs each engine gets; the worker starts the engine on exactly those, with
+`CUDA_VISIBLE_DEVICES` naming them ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
+
+- A model that fits one GPU takes one. A replica of it runs per GPU, so one machine can hold several copies, each its
+  own engine on its own port.
+- A larger model takes 2, 4 or 8 GPUs of one machine. SGLang starts with `--tp-size N` and vLLM with
+  `--tensor-parallel-size N`, splitting every layer over the N GPUs; the engine is still one replica with one address.
+  Without SGLang or vLLM such a model does not fit the machine.
+- What the coordinator gave out is kept in the database, so every coordinator sharing it agrees. A worker that has not
+  checked in for a minute gives its GPUs back.
+- A worker runs each engine as a process today. How it starts one on its GPUs is one small part of the worker, so a
+  container or a Kubernetes pod can take its place later.
+
 ### Engines on demand
 
 A call to a version that is not deployed, a base in the Playground, or a safety model, asks the coordinator for an

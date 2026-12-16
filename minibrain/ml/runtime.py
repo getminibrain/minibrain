@@ -23,7 +23,7 @@ from transformers import (
 
 from minibrain.base_models import BaseModelSpec, tokenizer_folder
 from minibrain.ml.completion import Completion
-from minibrain.ml.devices import inference_dtype, pick_device, weights_dtype
+from minibrain.ml.devices import inference_dtype, pick_device, spread_map, weights_dtype
 from minibrain.serve.rendering import TemplateTools, as_text, chat_text
 from minibrain.serve.sampling import Sampling, StopCutter, stopped_at
 from minibrain.serve.structured import TokenTrie
@@ -58,7 +58,8 @@ def load_tokenizer(spec: BaseModelSpec, padding_side: str = "left") -> PreTraine
 
 def load_base_model(spec: BaseModelSpec, device: str, dtype: torch.dtype | None = None) -> PreTrainedModel:
     dtype = dtype or weights_dtype(device)
-    return AutoModelForCausalLM.from_pretrained(spec.folder(), local_files_only=True, dtype=dtype, device_map=device)
+    placed = spread_map(device)
+    return AutoModelForCausalLM.from_pretrained(spec.folder(), local_files_only=True, dtype=dtype, device_map=placed)
 
 
 def render_prompt(

@@ -68,20 +68,42 @@ Training and serving use the first device PyTorch has: CUDA (NVIDIA, or AMD thro
 
 ## Engines and jobs on one machine
 
-On a machine with NVIDIA GPUs, each engine and each training, scoring, judging or export job takes a whole idle GPU,
-so two never load onto the same memory:
+On a machine with NVIDIA GPUs, the coordinator gives each engine and each training, scoring, judging or export job its
+own GPUs, and the worker starts it on exactly those, so two never load onto the same memory:
 
 - Each takes the first idle GPU its model fits on, counting 90% of each GPU's memory as usable.
-- With no idle GPU, a job stays queued and an engine waits. Each says which GPU holds what, and starts when one
-  frees.
+- A model larger than one GPU takes the fewest idle GPUs that hold it together, 2, 4 or 8 of them on one machine:
+  SGLang and vLLM split an engine with tensor parallelism, and a training run shards its weights across them
+  ([Models larger than one GPU](#models-larger-than-one-gpu)).
+- With too few idle GPUs, a job stays queued and an engine waits. Each says how many GPUs it needs, which GPU holds
+  what, and starts when they free.
 - Engines of live models come first. An engine loaded only to try a model, in the Playground or as a version that is
   not live, stops when a live model on the machine waits for a GPU
   ([Try a base model](../build/playground.md#try-a-base-model)).
-- minibrain sets `CUDA_VISIBLE_DEVICES` for each engine and job, so each sees only its own GPU. A worker that is
+- minibrain sets `CUDA_VISIBLE_DEVICES` for each engine and job, so each sees only its own GPUs. A worker that is
   itself started with `CUDA_VISIBLE_DEVICES` or `--gpus device=0,1` hands out only those GPUs
   ([One worker per machine](machines.md#one-worker-per-machine)).
+- Every coordinator reads and writes the GPUs it gave out in the database, so coordinators sharing one Postgres never
+  give the same GPU twice ([More than one coordinator](production.md#more-than-one-coordinator)).
 
-One engine uses one GPU. Apple silicon, CPUs, and AMD and Intel GPUs do not split engines and jobs this way.
+A deployed model's replicas are placed per GPU, or per group of GPUs when it needs several, so a machine with 8 GPUs
+runs up to 8 copies of a busy model ([Replicas](../build/deployments.md#replicas)). Apple silicon, CPUs, and AMD and
+Intel GPUs run one copy per machine and do not split engines and jobs this way.
+
+### Models larger than one GPU
+
+A model whose weights × 1.2 + 0.5 GB do not fit 90% of the machine's largest GPU splits across 2, 4 or 8 GPUs of one
+machine: each GPU then holds about its share of the weights plus 0.5 GB. Discover, **Add model** and **Deploy** say how
+many GPUs it takes and why.
+
+- Serving the split model needs SGLang or vLLM on the machine ([SGLang and vLLM](#sglang-and-vllm)): minibrain starts
+  SGLang with `--tp-size N` and vLLM with `--tensor-parallel-size N`. A machine with only `transformers` serves a model
+  only if it fits one GPU.
+- Scoring, judging and export jobs on a model larger than one GPU spread its layers over the GPUs they are given.
+- Training takes several GPUs only when no plan fits one: the memory planner then shards it with FSDP
+  ([Memory planning](../build/training-recipes.md#memory-planning)).
+- A model too large for every machine of its pool, even across all of a machine's GPUs, is refused with what it needs.
+  Across several machines is not supported yet.
 
 ### RAM on a machine with no GPU
 
@@ -106,6 +128,7 @@ live one on a single GPU. An Admin turns it on there. `policy.gpu_sharing: true`
 <img class="light:sl-hidden" src="../assets/screenshots/settings-compute-dark.webp" alt="The GPUs panel of Settings › Compute: GPU sharing, off, lets engines and jobs share an NVIDIA GPU">
 
 - An engine or job takes an idle GPU first; with none, it shares the GPU with the most room, if its model fits there.
+  A model split across several GPUs never shares: it always takes whole idle GPUs.
 - An engine alone on a GPU takes all of it for its KV cache, the memory that holds the prompts it is answering. On
   the machine's last idle GPU it leaves room for the smallest training run of its own model. Beside other work, it
   takes what its model needs to serve plus a KV cache of a quarter of its weights, at least 2 GB. SGLang and vLLM
