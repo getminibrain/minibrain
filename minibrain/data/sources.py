@@ -464,7 +464,7 @@ def error_context(statement: str, position: int) -> str:
 def code_brackets(sql: str) -> Iterator[str]:
     raw = sql.encode()
     tokens = duckdb.tokenize(sql)
-    ends = [position for position, _ in tokens[1:]] + [len(raw)]
+    ends = [position for position, _ in tokens[1:]] + ([len(raw)] if tokens else [])
     for (position, kind), end in zip(tokens, ends, strict=True):
         if kind == duckdb.token_type.operator:
             yield from NOT_A_BRACKET.sub("", raw[position:end].decode(errors="ignore"))

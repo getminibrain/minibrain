@@ -76,3 +76,10 @@ def test_every_route_that_takes_sql_refuses_what_the_sandbox_forbids(
         assert not [leak for leak in LEAKS if leak in answer.text], f"{route}: {answer.text}"
     assert harness.client.get("/api/datasets/probe").status_code == 404
     assert not [path for path in WRITTEN if path.exists()]
+
+
+@pytest.mark.parametrize("sql", ["", "   ", "\n", "--", "/* */"])
+def test_blank_sql_is_never_a_server_error(builder: TestClient, sql: str) -> None:
+    for route, (method, path, extra) in entry_points("support-triage").items():
+        answer = builder.request(method, path, json=extra | {"sql": sql})
+        assert answer.status_code < 500, f"{route}: {answer.status_code} {answer.text}"
