@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from datetime import timedelta
 from typing import Any, cast
 
 import anyio
@@ -7,19 +8,23 @@ import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 from starlette.routing import Route
 
 from minibrain import body_gate
 from minibrain.api.access import PUBLIC_PATHS, SIGN_IN_NEEDED
 from minibrain.auth.join_tokens import INVALID_GATEWAY, INVALID_WORKER
 from minibrain.auth.key_access import UNKNOWN_KEY
-from minibrain.body_gate import PUBLIC_BODIES, BodyGate
+from minibrain.body_gate import PUBLIC_BODIES, BodyGate, Credential
 from minibrain.body_limit import BODY_METHODS
 from minibrain.gateway.errors import RELAY_ONLY
 from minibrain.gateway.front_door import open_front_door
+from minibrain.registry.models import ApiKey, JoinRequest, JoinToken, now
 from tests.conftest import Harness
 from tests.security.test_route_matrix import flat
 from tests.test_access import filled
+from tests.test_join_requests import approved, asked
+from tests.test_join_tokens import engine_token_for, issue
 
 MIB = 1024 * 1024
 STRANGE_KEY = "mb_" + "x" * 40
@@ -200,7 +205,7 @@ def test_at_most_four_large_bodies_are_read_at_once(monkeypatch: pytest.MonkeyPa
         await send({"type": "http.response.start", "status": 200, "headers": []})
         await send({"type": "http.response.body", "body": b"", "more_body": False})
 
-    gate = BodyGate(holding, known=lambda _scope, _token: True, checked=("/v1/",))
+    gate = BodyGate(holding, known=lambda _scope, _token: Credential.KNOWN, checked=("/v1/",))
 
     async def one(size: int) -> None:
         sent: list[dict[str, Any]] = []
@@ -238,4 +243,40 @@ def test_a_waiting_machine_reads_its_request_through_a_proxy_that_streams_bodies
     answer = harness.client.get("/internal/join/requests/self", headers=streamed)
     assert answer.status_code == 200 and answer.json()["state"] == "pending"
     stranger = {"Authorization": "Bearer mbr_" + "s" * 43, "Transfer-Encoding": "chunked"}
-    assert harness.client.get("/internal/join/requests/self", headers=stranger).status_code == 401
+    assert harness.client.get("/internal/join/requests/self", headers=stranger).status_code == 404
+    status, read = call(harness.app, scope_for("/internal/join/requests/self", 15 * MIB, key, "GET"))
+    assert (status, read) == (413, False)
+
+
+def lapsed_credentials(harness: Harness) -> dict[str, tuple[str, str]]:
+    machine = approved(harness).credential
+    pending = asked(harness, host="gpu-waiting").key
+    pool = issue(harness, "gpu")
+    engine = engine_token_for(harness, pool["secret"], "gpu")
+    key = harness.client.post("/api/keys", json={"name": "app", "all_models": True}).json()
+    with harness.sessions() as session:
+        session.execute(update(JoinToken).values(revoked_at=now()))
+        session.execute(update(JoinRequest).where(JoinRequest.credential_digest.is_not(None)).values(revoked_at=now()))
+        session.execute(update(ApiKey).values(expires_at=now() - timedelta(minutes=1)))
+        session.commit()
+    return {
+        "pending request on worker": (pending, "/internal/worker/check-in"),
+        "pending request on gateway": (pending, "/internal/gateway/engines"),
+        "revoked pool token": (pool["secret"], "/internal/worker/check-in"),
+        "revoked machine": (machine, "/internal/worker/check-in"),
+        "engine token of a revoked pool token": (engine, "/internal/gateway/engines"),
+        "expired key on mcp": (key["secret"], "/mcp"),
+    }
+
+
+def test_a_pending_revoked_or_expired_credential_gets_at_most_the_public_cap(harness: Harness) -> None:
+    for name, (token, path) in lapsed_credentials(harness).items():
+        status, read = call(harness.app, scope_for(path, 15 * MIB, token))
+        assert status in (401, 413) and not read, name
+
+
+def test_an_engine_token_gets_a_body_read_only_on_engine_routes(harness: Harness) -> None:
+    engine = engine_token_for(harness, issue(harness, "gpu")["secret"], "gpu")
+    assert call(harness.app, scope_for("/internal/worker/check-in", 15 * MIB, engine)) == (401, False)
+    status, read = call(harness.app, scope_for("/internal/gateway/engines", 2, engine))
+    assert read and status == 422

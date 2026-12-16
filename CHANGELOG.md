@@ -72,6 +72,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - An engine certificate always names its engine, and gateways refuse one that names none. An approved machine's
   engines announce themselves and ask for certificates only for that machine, and no machine re-registers another
   machine's engine in its pool.
+- A call to `/internal` or `/mcp` with a revoked or expired credential, or a pending join request's key outside the
+  join routes, reads at most 64 KiB of its body and never one of the four large-body slots.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

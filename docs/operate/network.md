@@ -168,7 +168,7 @@ from the same host and address replaces the older one.
 
 A call with a body to `/v1`, `/internal` or `/mcp` without a known credential (an API key, a machine credential, an
 engine token or the gateway token) answers 401 before its body is read, whatever its method, and `/api` refuses one
-without a session or key the same way, through the front door too. Sign-in, setup, password reset and join requests, open to anyone, read at most 64 KiB. Bodies are
+without a session or key the same way, through the front door too. Sign-in, setup, password reset and join requests, open to anyone, read at most 64 KiB, and so does a call with a revoked or expired credential, which its route then refuses. A pending join request's key counts only on the join routes, and an engine token only on engine routes. Bodies are
 capped at 8 MiB on `/v1`, 16 MiB on `/internal` (32 MiB for a gateway's request logs) and 16 MiB elsewhere,
 uploads aside, and each process reads at most 4 bodies over 1 MiB at once: a fifth waits up to 5 seconds, then
 answers 503.

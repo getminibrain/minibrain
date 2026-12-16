@@ -1,5 +1,6 @@
 import hmac
 from collections.abc import Callable, Container
+from enum import Enum
 from functools import partial
 
 import anyio
@@ -9,8 +10,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from minibrain.auth.engine_tokens import signed_claim
-from minibrain.auth.join_requests import MACHINE_PREFIX, REQUEST_PREFIX
+from minibrain.auth import join_requests, join_tokens
+from minibrain.auth.engine_tokens import behind, signed_claim
+from minibrain.auth.join_requests import MACHINE_PREFIX
 from minibrain.auth.join_tokens import INVALID_GATEWAY, INVALID_WORKER, LOCAL_KEY_FILE, find, is_join_token
 from minibrain.auth.key_access import UNKNOWN_KEY, bearer_token
 from minibrain.body_limit import (
@@ -25,7 +27,7 @@ from minibrain.body_limit import (
 )
 from minibrain.gateway.errors import RELAY_ONLY, OpenAIError
 from minibrain.mcp.http import MCP_PATH, NO_KEY
-from minibrain.registry.models import ApiKey, JoinRequest
+from minibrain.registry.models import ApiKey, JoinRequest, now
 from minibrain.registry.service import KEY_PREFIX, token_digest
 from minibrain.settings import Settings
 from minibrain.upstream.forward import UPSTREAM_PREFIX
@@ -39,12 +41,20 @@ INTERNAL_PREFIX = "/internal/"
 RELAY_PREFIX = "/internal/relay/"
 WORKER_PREFIX = "/internal/worker/"
 GATEWAY_PREFIX = "/internal/gateway/"
+JOIN_PREFIX = "/internal/join/"
 PUBLIC_BODIES = frozenset({"/api/auth/login", "/api/auth/setup", "/api/auth/reset", "/internal/join/requests"})
 UNKNOWN = "This request's credential is missing or unknown"
 CHALLENGE = {"WWW-Authenticate": 'Bearer realm="minibrain"'}
 BUSY = "This server is reading as many large requests as it takes at once; try again in 5 s."
 
-Known = Callable[[Scope, str], bool]
+
+class Credential(Enum):
+    KNOWN = "known"
+    LAPSED = "lapsed"
+    UNKNOWN = "unknown"
+
+
+Known = Callable[[Scope, str], Credential]
 
 
 def gated(path: str) -> bool:
@@ -109,44 +119,57 @@ def capped(receive: Receive, path: str, limit: int) -> Receive:
     return counted
 
 
+def verdict(found: bool, lapsed: bool) -> Credential:
+    if not found:
+        return Credential.UNKNOWN
+    return Credential.LAPSED if lapsed else Credential.KNOWN
+
+
+def machine_known(session: Session, token: str) -> Credential:
+    if is_join_token(token):
+        found = find(session, token)
+        return verdict(found is not None, found is not None and join_tokens.lapse(found) is not None)
+    if token.startswith(MACHINE_PREFIX):
+        digest = token_digest(token)
+        row = session.scalar(select(JoinRequest).where(JoinRequest.credential_digest == digest))
+        return verdict(row is not None, row is not None and join_requests.lapse(row) is not None)
+    return Credential.UNKNOWN
+
+
 def coordinator_known(sessions: sessionmaker[Session], settings: Settings) -> Known:
-    def known(scope: Scope, token: str) -> bool:
-        if scope["path"] == MCP_PATH or scope["path"].startswith(UPSTREAM_PREFIX):
+    def known(scope: Scope, token: str) -> Credential:
+        path = scope["path"]
+        if path == MCP_PATH or path.startswith(UPSTREAM_PREFIX):
             return api_key_known(sessions, token)
         own = (settings.secret("gateway_token"), settings.secret(LOCAL_KEY_FILE))
         if any(hmac.compare_digest(token.encode(), secret.encode()) for secret in own):
-            return True
-        if signed_claim(settings, token) is not None:
-            return True
+            return Credential.KNOWN
+        if not path.startswith((WORKER_PREFIX, GATEWAY_PREFIX)):
+            return Credential.UNKNOWN
+        claim = signed_claim(settings, token)
         with sessions() as session:
-            if is_join_token(token):
-                found = find(session, token)
-                return found is not None
-            if token.startswith(MACHINE_PREFIX):
-                digest = token_digest(token)
-                return session.scalar(select(JoinRequest.id).where(JoinRequest.credential_digest == digest)) is not None
-            if token.startswith(REQUEST_PREFIX):
-                digest = token_digest(token)
-                return session.scalar(select(JoinRequest.id).where(JoinRequest.digest == digest)) is not None
-        return False
+            if claim is not None:
+                return verdict(path.startswith(GATEWAY_PREFIX), behind(session, *claim)[1] is not None)
+            return machine_known(session, token)
 
     return known
 
 
 def gateway_known(keys: Callable[[], Container[str]], gateway_token: str) -> Known:
-    def known(scope: Scope, token: str) -> bool:
+    def known(scope: Scope, token: str) -> Credential:
         if scope["path"].startswith(RELAY_PREFIX):
-            return hmac.compare_digest(token.encode(), gateway_token.encode())
-        return token.startswith(KEY_PREFIX) and token_digest(token) in keys()
+            return verdict(hmac.compare_digest(token.encode(), gateway_token.encode()), False)
+        return verdict(token.startswith(KEY_PREFIX) and token_digest(token) in keys(), False)
 
     return known
 
 
-def api_key_known(sessions: sessionmaker[Session], token: str) -> bool:
+def api_key_known(sessions: sessionmaker[Session], token: str) -> Credential:
     if not token.startswith(KEY_PREFIX):
-        return False
+        return Credential.UNKNOWN
     with sessions() as session:
-        return session.scalar(select(ApiKey.id).where(ApiKey.digest == token_digest(token))) is not None
+        key = session.scalar(select(ApiKey).where(ApiKey.digest == token_digest(token)))
+        return verdict(key is not None, key is not None and key.expires_at is not None and key.expires_at <= now())
 
 
 class BodyGate:
@@ -164,13 +187,17 @@ class BodyGate:
             await self.app(scope, receive, send)
             return
         path = scope["path"]
-        if path in self.public:
+        if path in self.public or path.startswith(JOIN_PREFIX):
             await self.public_call(scope, receive, send)
             return
         if path.startswith(self.checked):
             token = bearer_token(Headers(scope=scope).get("authorization")) or ""
-            if not token or not await anyio.to_thread.run_sync(partial(self.known, scope, token)):
+            found = await anyio.to_thread.run_sync(partial(self.known, scope, token)) if token else Credential.UNKNOWN
+            if found == Credential.UNKNOWN:
                 await unknown_response(path, token)(scope, receive, send)
+                return
+            if found == Credential.LAPSED:
+                await self.public_call(scope, receive, send)
                 return
         if not large(scope):
             await self.app(scope, receive, send)
