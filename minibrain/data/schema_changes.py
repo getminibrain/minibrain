@@ -60,7 +60,7 @@ WHOLE = re.compile(r"^U?(TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT)$|^INT\d*$")
 DECIMAL = re.compile(r"^(FLOAT|DOUBLE|REAL|DECIMAL|NUMERIC)")
 NESTED = re.compile(r"^(STRUCT|MAP|UNION)")
 PLAIN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-TRAILING = re.compile(rb'("(?:[^"]|"")*"|[A-Za-z_][A-Za-z0-9_$]*)$')
+TRAILING_REVERSED = re.compile(rb'"(?:[^"]|"")*"|[A-Za-z0-9_$]*[A-Za-z_]')
 NO_LOCATION = 2**63
 
 
@@ -381,6 +381,11 @@ def unquoted(text: str) -> str:
     return text[1:-1].replace('""', '"') if text.startswith('"') else text
 
 
+def trailing_name(text: bytes) -> tuple[int, str] | None:
+    found = TRAILING_REVERSED.match(text[::-1])
+    return None if found is None else (len(text) - found.end(), found.group()[::-1].decode())
+
+
 def swapped_sql(sql: str, column: str, replacement: str) -> str:
     statements = parsed(sql)
     if statements is None:
@@ -394,9 +399,9 @@ def swapped_sql(sql: str, column: str, replacement: str) -> str:
             continue
         if start >= NO_LOCATION or start + length > len(raw):
             continue
-        found = TRAILING.search(raw[start : start + length])
-        if found is not None and unquoted(found.group(1).decode()).lower() == column.lower():
-            spans.add((start + found.start(), start + found.end()))
+        found = trailing_name(raw[start : start + length])
+        if found is not None and unquoted(found[1]).lower() == column.lower():
+            spans.add((start + found[0], start + length))
     for begin, end in sorted(spans, reverse=True):
         raw = raw[:begin] + identifier(replacement).encode() + raw[end:]
     return raw.decode()

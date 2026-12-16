@@ -3,7 +3,7 @@ from typing import Any
 import pytest
 
 from minibrain.data.mapping import ColumnMap, Condition
-from minibrain.data.schema_changes import compared, swapped_map, swapped_sql, usage_of
+from minibrain.data.schema_changes import compared, swapped_map, swapped_sql, trailing_name, usage_of
 from minibrain.registry.models import DatasetVersion
 from tests.conftest import Harness, listed_dataset
 
@@ -203,6 +203,15 @@ def test_values_pick_the_replacement_among_several_new_columns() -> None:
 )
 def test_swapped_sql_changes_only_column_references(sql: str, expected: str) -> None:
     assert swapped_sql(sql, "body", "text") == expected
+
+
+@pytest.mark.timeout(5)
+def test_the_name_at_the_end_of_a_reference_is_found_in_one_pass() -> None:
+    assert trailing_name(b't."a""b"') == (2, '"a""b"')
+    assert trailing_name(b"t.Body_2") == (2, "Body_2")
+    assert trailing_name(b"t.2x") == (3, "x")
+    assert trailing_name(b"A" * 200_000 + b"!") is None
+    assert trailing_name(b'"' + b'""' * 100_000 + b"!") is None
 
 
 def test_swapped_map_reaches_every_place_a_column_is_named() -> None:

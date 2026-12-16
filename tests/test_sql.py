@@ -123,6 +123,13 @@ def test_anything_but_one_read_only_select_is_refused(sql: str, reason: str) -> 
         checked(sql)
 
 
+@pytest.mark.timeout(5)
+@pytest.mark.parametrize("sql", ["SELECT 1" + " /*" * 60_000, "SELECT 1 /* x" + " /*" * 60_000])
+def test_a_long_run_of_unclosed_comments_is_refused_at_once(sql: str) -> None:
+    with pytest.raises(StatementRefused, match="comment is not closed"):
+        checked(sql)
+
+
 def test_order_whitespace_case_and_fences() -> None:
     assert ordered("SELECT name FROM customers ORDER BY name")
     assert not ordered("SELECT * FROM (SELECT name FROM customers ORDER BY name) AS x")

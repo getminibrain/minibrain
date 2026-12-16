@@ -8,7 +8,7 @@ TOKEN = re.compile(
     (?P<space>\s+)
     | (?P<line>--(?=[ \t\r\n\f\v]|$)[^\r\n]*)
     | (?P<dashes>--)
-    | (?P<block>/\*.*?\*/)
+    | (?P<block>/\*.*?(?:\*/|\Z))
     | (?P<quoted>'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`)
     | (?P<bracket>\[[^\[\]]*\])
     | (?P<word>[A-Za-z_][A-Za-z0-9_$]*)
@@ -152,6 +152,8 @@ def code_tokens(sql: str, hash_is_comment: bool = True) -> list[Token]:
         if token.kind in ("space", "line"):
             continue
         if token.kind == "block":
+            if not closed_comment(token.text):
+                raise StatementRefused("a comment is not closed")
             if token.text.lower().startswith(RUNNING_COMMENTS):
                 raise StatementRefused("comments that run code (/*! … */) are not allowed")
             if "/*" in token.text[2:-2]:
@@ -180,9 +182,19 @@ def bracketed(inner: str) -> list[Token]:
     return [Token("symbol", "["), *code_tokens(inner), Token("symbol", "]")]
 
 
+def closed_comment(text: str) -> bool:
+    return len(text) >= 4 and text.endswith("*/")
+
+
+def stripped_token(found: re.Match[str]) -> str:
+    text = found.group()
+    if found.lastgroup in ("quoted", "line") or (found.lastgroup == "block" and closed_comment(text)):
+        return ""
+    return text
+
+
 def unclosed_comment(sql: str) -> bool:
-    stripped = TOKEN.sub(lambda found: "" if found.lastgroup in ("block", "quoted", "line") else found.group(), sql)
-    return "/*" in stripped
+    return "/*" in TOKEN.sub(stripped_token, sql)
 
 
 def statement_of(sql: str) -> list[Token]:

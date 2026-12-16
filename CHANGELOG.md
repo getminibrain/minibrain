@@ -38,6 +38,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 ### Fixed
 
 - `minibrain restore` shows any secret in the trusted settings it prints, such as a client secret, as `[redacted]`.
+- A query with a long run of unclosed comments is refused at once, instead of holding the check for seconds.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 
