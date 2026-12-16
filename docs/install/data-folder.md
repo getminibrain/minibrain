@@ -47,6 +47,10 @@ With local storage, base models and artifacts stay in the home folder. For S3-co
 **Settings › Storage**, or in the `storage:` section of `minibrain.yaml` ([Configuration](configuration.md)). Keep
 versioning on in the bucket, so a restore can find objects deleted after a backup.
 
+The endpoint may be on this machine or your network, such as MinIO, but never a link-local address such as a cloud
+metadata service (169.254.169.254), however it is written: minibrain resolves the name on each connection and connects
+to the address it checked.
+
 ## Keep the master key apart
 
 `keys/` holds the local master key that encrypts artifacts at rest. Back it up, but store it apart from the data: a

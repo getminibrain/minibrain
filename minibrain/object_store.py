@@ -1,3 +1,4 @@
+import ipaddress
 import os
 import secrets
 from collections.abc import Callable, Iterator
@@ -11,6 +12,7 @@ from sqlalchemy.orm import Session
 from minibrain import provision, shared_secrets
 from minibrain.artifacts import ArtifactStore, is_artifact_id
 from minibrain.encryption.envelope import HEADER
+from minibrain.pinned_http import OFF_LIMITS, off_limits, refusal_of
 from minibrain.registry.models import AuditEvent
 from minibrain.registry.settings_store import read, write
 from minibrain.settings import Settings
@@ -94,6 +96,9 @@ def clean(config: StorageConfig) -> StorageConfig:
     endpoint = config.endpoint.strip().rstrip("/")
     if endpoint and urlparse(endpoint).scheme not in ("http", "https"):
         raise StorageError("the endpoint must start with https:// or http://")
+    host = urlparse(endpoint).hostname or ""
+    if literal_address(host) and off_limits(host, loopback=True):
+        raise StorageError(f"the endpoint {host} is {OFF_LIMITS}")
     return replace(
         config,
         endpoint=endpoint,
@@ -119,6 +124,14 @@ def require_complete(config: StorageConfig, secret: str) -> None:
         raise StorageError(f"S3 storage needs {', '.join(missing)}")
 
 
+def literal_address(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host.split("%", 1)[0])
+    except ValueError:
+        return False
+    return True
+
+
 def addressing(endpoint: str) -> str:
     host = urlparse(endpoint).hostname or ""
     return "virtual" if host == AWS_DOMAIN or host.endswith(f".{AWS_DOMAIN}") else "path"
@@ -126,6 +139,8 @@ def addressing(endpoint: str) -> str:
 
 def s3_filesystem(config: StorageConfig, secret: str) -> Any:
     import s3fs
+
+    from minibrain.pinned_aio import PinnedResolver
 
     return s3fs.S3FileSystem(
         key=config.access_key,
@@ -139,6 +154,7 @@ def s3_filesystem(config: StorageConfig, secret: str) -> Any:
             "retries": {"max_attempts": 2, "mode": "standard"},
             "connect_timeout": 5,
             "read_timeout": 60,
+            "connector_args": {"resolver": PinnedResolver()},
         },
     )
 
@@ -253,7 +269,9 @@ def check(config: StorageConfig, secret: str) -> None:
             echoed = stream.read()
         blobs.fs.rm_file(probe)
     except Exception as error:
-        raise StorageError(f"could not write to {blobs.describe()}: {type(error).__name__}: {error}") from error
+        refused = refusal_of(error)
+        reason = str(refused) if refused is not None else f"{type(error).__name__}: {error}"
+        raise StorageError(f"could not write to {blobs.describe()}: {reason}") from error
     if echoed != payload:
         raise StorageError(f"{blobs.describe()} returned different bytes than were written")
 
