@@ -36,7 +36,7 @@ answers the questions a security review asks, each with the page that holds the 
 | What leaves the network? | Only the calls the Network policy allows: Open, Allowlist or Offline. Every destination is listed ([What leaves your network](network.md#what-leaves-your-network)) |
 | Does it send data to its developers? | Anonymous usage counts once a day, on by default, off with one setting. Never prompts, data or names ([Usage statistics](usage-statistics.md)) |
 | Does it run with no internet access? | Yes ([Air-gapped installs](../install/air-gapped.md)) |
-| What does the browser enforce? | Every response carries a Content Security Policy: scripts, styles, fonts and requests come from minibrain itself, and no other site can frame its pages. Over HTTPS, including through a [listed proxy](accounts.md#client-addresses-behind-a-proxy), responses also set Strict-Transport-Security for a year |
+| What does the browser enforce? | Every response carries a Content Security Policy: scripts, styles, fonts and requests come from minibrain itself, no other site can frame its pages or keep a handle on its window, and pages may not use the camera, microphone, location, payments or USB devices. Answers from `/api`, `/v1` and `/mcp` carry `Cache-Control: no-store`, so neither the browser nor a proxy keeps a copy. Over HTTPS, including through a [listed proxy](accounts.md#client-addresses-behind-a-proxy), responses also set Strict-Transport-Security for a year |
 
 ## Evidence
 

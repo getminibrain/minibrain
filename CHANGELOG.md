@@ -45,6 +45,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   nothing, instead of a server error.
 - Coordinators sharing one Postgres database keep the GPUs they give to engines in the database, so no two give the
   same GPU to two engines, or to an engine and a job.
+- Answers from `/api`, `/v1` and `/mcp` carry `Cache-Control: no-store`, and every response sets
+  `Cross-Origin-Opener-Policy: same-origin` and a `Permissions-Policy` that turns off the camera, microphone,
+  location, payments and USB devices.
 
 ## [0.2.1](https://github.com/getminibrain/minibrain/releases/tag/v0.2.1) - 2026-12-16
 

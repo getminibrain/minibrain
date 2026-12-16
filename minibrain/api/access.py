@@ -51,8 +51,12 @@ SECURITY_HEADERS = (
     (b"x-frame-options", b"DENY"),
     (b"content-security-policy", CONTENT_POLICY.encode()),
     (b"referrer-policy", b"same-origin"),
+    (b"cross-origin-opener-policy", b"same-origin"),
+    (b"permissions-policy", b"camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=()"),
 )
 TRANSPORT_SECURITY = (b"strict-transport-security", b"max-age=31536000")
+NOT_STORED = (b"cache-control", b"no-store")
+PRIVATE_PREFIXES = (API_PREFIX, "/v1/", "/mcp")
 
 
 def forwarded_client(value: str | None, auth: AuthConfig) -> str | None:
@@ -170,7 +174,11 @@ class SecurityHeaders:
             await self.app(scope, receive, send)
             return
 
-        wanted = (*SECURITY_HEADERS, TRANSPORT_SECURITY) if scope.get("scheme") == "https" else SECURITY_HEADERS
+        wanted = (
+            *SECURITY_HEADERS,
+            *((TRANSPORT_SECURITY,) if scope.get("scheme") == "https" else ()),
+            *((NOT_STORED,) if scope["path"].startswith(PRIVATE_PREFIXES) else ()),
+        )
 
         async def sending(message: Message) -> None:
             if message["type"] == "http.response.start":
