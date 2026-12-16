@@ -101,6 +101,25 @@ spec:
       port: {{ .Values.gateway.service.port }}
       targetPort: http
       protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-gateway-pods
+  labels:
+    {{- include "minibrain.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway-pods
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "minibrain.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+  ports:
+    - name: http
+      port: 8100
+      targetPort: http
+      protocol: TCP
 {{- if and .Values.gateway.podDisruptionBudget.enabled (gt (int .Values.gateway.replicas) 1) }}
 ---
 apiVersion: policy/v1

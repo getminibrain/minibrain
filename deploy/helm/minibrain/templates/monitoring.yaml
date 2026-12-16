@@ -1,6 +1,7 @@
 {{- $fullname := include "minibrain.fullname" . -}}
 {{- if and .Values.metrics.enabled .Values.metrics.serviceMonitor.enabled }}
 {{- range $component, $job := dict "coordinator" "minibrain" "gateway" "minibrain-gateways" }}
+{{- $scraped := printf "%s-pods" $component }}
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
@@ -19,7 +20,7 @@ spec:
   selector:
     matchLabels:
       {{- include "minibrain.selectorLabels" $ | nindent 6 }}
-      app.kubernetes.io/component: {{ $component }}
+      app.kubernetes.io/component: {{ $scraped }}
   endpoints:
     - port: http
       path: /metrics
@@ -48,4 +49,17 @@ metadata:
     {{- end }}
 spec:
   {{- .Files.Get "files/minibrain-alerts.yaml" | nindent 2 }}
+  {{- if gt (int .Values.gateway.replicas) 0 }}
+    - name: minibrain-chart
+      rules:
+        - alert: MinibrainGatewayDown
+          expr: absent(up{job="minibrain-gateways"})
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: No minibrain gateway is scraped
+            description: Prometheus has found no standalone gateway to scrape for 3 minutes, so calls to /v1 through them fail.
+            runbook_url: https://getminibrain.com/docs/operate/alerts#minibraingatewaydown
+  {{- end }}
 {{- end }}

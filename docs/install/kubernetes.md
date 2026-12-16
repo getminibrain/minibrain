@@ -58,7 +58,7 @@ The worker shows online in the pool `gpu`. Deploy a model there and call it thro
 | `image.registry`, `image.repository`, `image.tag` | `ghcr.io`, `getminibrain/minibrain`, the chart's release with `-cuda` | The image of every pod |
 | `image.digest`, `image.variant` | empty, `cuda` | A digest that pins the image; `cpu` for the CPU tag |
 | `imagePullSecrets` | none | Credentials for a private registry |
-| `coordinator.replicas` | `1` | More than one needs `database` and a bucket |
+| `coordinator.replicas` | `1` | More than one needs `database`, a bucket and one master key: `masterKey.existingSecret`, or `config.policy.encryption` set to `vault`, `hsm` or `kms` |
 | `coordinator.persistence` | 100 GiB, ReadWriteOnce | The coordinator's home folder, one volume per pod |
 | `coordinator.models.existingClaim` | empty | A volume of model weights, read-only at `/models` |
 | `gateway.replicas` | `2` | Gateways; a PodDisruptionBudget keeps all but one up during node drains |
@@ -100,7 +100,7 @@ pools:
 
 | Key | Default | Does |
 |---|---|---|
-| `name` | required | The pool: up to 63 lowercase letters, digits, dots, dashes or underscores, not `local` |
+| `name` | required | The pool: up to 63 lowercase letters, digits, dots, dashes or underscores, starting and ending with a letter or digit, not `local`; two pools must not differ only in those marks, such as `a_b` and `a.b` |
 | `replicas` | `1` | Machines in the pool, one pod each |
 | `gpus`, `gpuResource` | `1`, `nvidia.com/gpu` | GPUs per pod; `0` for a CPU pool |
 | `nodeSelector`, `tolerations`, `affinity` | tolerates the `nvidia.com/gpu` taint | The nodes the pool runs on |
@@ -193,8 +193,8 @@ turns off outbound calls and mounts a volume of model weights at `/models`:
 | Value | Does |
 |---|---|
 | `metrics.enabled` | Turns on `/metrics` on the coordinator and the gateways, with the token in `minibrain-tokens` |
-| `metrics.serviceMonitor.enabled` | Two ServiceMonitors that scrape with that token, as the jobs `minibrain` and `minibrain-gateways` |
-| `metrics.prometheusRule.enabled` | A PrometheusRule with minibrain's [alert rules](../operate/alerts.md) |
+| `metrics.serviceMonitor.enabled` | Two ServiceMonitors that scrape every coordinator and gateway pod with that token, Ready or not, as the jobs `minibrain` and `minibrain-gateways` |
+| `metrics.prometheusRule.enabled` | A PrometheusRule with minibrain's [alert rules](../operate/alerts.md), and `MinibrainGatewayDown` when no gateway is scraped at all |
 | `metrics.serviceMonitor.labels`, `metrics.prometheusRule.labels` | Labels your Prometheus selects them by |
 
 ServiceMonitors and PrometheusRules need the Prometheus Operator. Without it, scrape the coordinator and the gateways

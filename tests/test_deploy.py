@@ -1,4 +1,6 @@
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -70,3 +72,64 @@ def test_alerts_use_only_metrics_minibrain_exports(harness: Harness, monkeypatch
         for name in METRIC.findall(LABEL_PARTS.sub("", rule["expr"])):
             family = next((name.removesuffix(part) for part in HISTOGRAM_PARTS if name.endswith(part)), name)
             assert family in exported, f"{rule['alert']} uses {name}, which no /metrics exports"
+
+
+HELM = shutil.which("helm")
+needs_helm = pytest.mark.skipif(HELM is None, reason="helm is not on the PATH")
+HA = {
+    "coordinator.replicas": "2",
+    "database.url": "postgresql://minibrain@db/minibrain",
+    "storage.s3.enabled": "true",
+    "storage.s3.endpoint": "https://s3.internal",
+    "storage.s3.bucket": "artifacts",
+    "storage.s3.accessKey": "key",
+    "storage.s3.existingSecret": "s3",
+}
+
+
+def rendered(values: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    sets = [item for key, value in values.items() for item in ("--set", f"{key}={value}")]
+    return subprocess.run([str(HELM), "template", "t", str(CHART), *sets], capture_output=True, text=True, check=False)
+
+
+def documents(values: dict[str, str]) -> list[dict[str, Any]]:
+    found = rendered(values)
+    assert found.returncode == 0, found.stderr
+    return [item for item in yaml.safe_load_all(found.stdout) if item]
+
+
+@needs_helm
+def test_coordinators_above_one_need_one_master_key() -> None:
+    refused = rendered(HA)
+    assert refused.returncode != 0 and "masterKey.existingSecret" in refused.stderr
+    assert rendered(HA | {"masterKey.existingSecret": "master"}).returncode == 0
+    assert rendered(HA | {"config.policy.encryption": "vault"}).returncode == 0
+
+
+@needs_helm
+def test_monitoring_sees_pods_that_are_not_ready_and_a_gateway_outage() -> None:
+    metrics = {"metrics.enabled": "true", "metrics.serviceMonitor.enabled": "true"}
+    found = documents(metrics | {"metrics.prometheusRule.enabled": "true"})
+    monitors = {item["metadata"]["name"]: item for item in found if item["kind"] == "ServiceMonitor"}
+    services = {item["metadata"]["name"]: item for item in found if item["kind"] == "Service"}
+    for component in ("coordinator", "gateway"):
+        selected = monitors[f"t-minibrain-{component}"]["spec"]["selector"]["matchLabels"]
+        [service] = [
+            item
+            for item in services.values()
+            if item["metadata"]["labels"]["app.kubernetes.io/component"] == selected["app.kubernetes.io/component"]
+        ]
+        assert service["spec"]["publishNotReadyAddresses"] is True
+    [rule] = [item for item in found if item["kind"] == "PrometheusRule"]
+    exprs = [rule["expr"] for group in rule["spec"]["groups"] for rule in group["rules"]]
+    assert 'absent(up{job="minibrain-gateways"})' in exprs
+
+
+@needs_helm
+def test_pool_names_must_make_valid_and_distinct_kubernetes_names() -> None:
+    for bad in (".bad_", "gpu__", "-gpu"):
+        assert rendered({"pools[0].name": bad}).returncode != 0, bad
+    clash = rendered({"pools[0].name": "a_b", "pools[1].name": "a.b"})
+    assert clash.returncode != 0 and "same" in clash.stderr
+    names = [item["metadata"]["name"] for item in documents({"pools[0].name": "gpu_a.b"})]
+    assert all(not name.endswith("-") for name in names) and "t-minibrain-worker-gpu-a-b" in names

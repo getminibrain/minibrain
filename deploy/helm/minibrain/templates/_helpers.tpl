@@ -70,7 +70,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 
 {{- define "minibrain.poolResource" -}}
-{{- printf "%s-worker-%s" (include "minibrain.fullname" .root) (regexReplaceAll "[^a-z0-9-]" .pool.name "-") | trunc 52 | trimSuffix "-" -}}
+{{- printf "%s-worker-%s" (include "minibrain.fullname" .root) (regexReplaceAll "[^a-z0-9-]" .pool.name "-") | trunc 52 | trimAll "-" -}}
 {{- end -}}
 
 {{- define "minibrain.pools" -}}
@@ -92,13 +92,18 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- if and .Values.storage.s3.enabled (hasKey .Values.config "storage") -}}
 {{- fail "set the bucket in storage.s3 or in config.storage, not both" -}}
 {{- end -}}
+{{- $encryption := toString (dig "policy" "encryption" "local" (.Values.config | default dict)) -}}
+{{- if and (gt $replicas 1) (not .Values.masterKey.existingSecret) (not (has $encryption (list "vault" "hsm" "kms"))) -}}
+{{- fail "coordinator.replicas above 1 needs one master key for every coordinator: set masterKey.existingSecret, or config.policy.encryption to vault, hsm or kms" -}}
+{{- end -}}
 {{- $seen := dict -}}
+{{- $resources := dict -}}
 {{- range .Values.pools -}}
 {{- if not .name -}}
 {{- fail "every entry in pools needs a name" -}}
 {{- end -}}
-{{- if not (regexMatch "^[a-z0-9._-]{1,63}$" .name) -}}
-{{- fail (printf "pool %s: pool names are up to 63 lowercase letters, digits, dots, dashes or underscores" .name) -}}
+{{- if not (regexMatch "^[a-z0-9]([a-z0-9._-]{0,61}[a-z0-9])?$" .name) -}}
+{{- fail (printf "pool %s: pool names are up to 63 lowercase letters, digits, dots, dashes or underscores, and start and end with a letter or digit" .name) -}}
 {{- end -}}
 {{- if eq .name "local" -}}
 {{- fail "pool local is the coordinator's own machine: name the pool something else" -}}
@@ -107,6 +112,11 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- fail (printf "pool %s is listed twice" .name) -}}
 {{- end -}}
 {{- $_ := set $seen .name true -}}
+{{- $resource := include "minibrain.poolResource" (dict "root" $ "pool" .) -}}
+{{- if hasKey $resources $resource -}}
+{{- fail (printf "pools %s and %s get the same Kubernetes name %s: rename one" (get $resources $resource) .name $resource) -}}
+{{- end -}}
+{{- $_ := set $resources $resource .name -}}
 {{- end -}}
 {{- end -}}
 
