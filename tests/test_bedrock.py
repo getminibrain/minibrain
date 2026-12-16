@@ -12,7 +12,7 @@ from minibrain.known_secrets import known_secrets
 from minibrain.providers.bedrock import AwsKeys
 from minibrain.providers.chat import ChatRequest, Endpoint, ProviderError, scrubbed, secrets_of
 from minibrain.providers.clients import client_for
-from minibrain.providers.translate import messages_body
+from minibrain.providers.translate import StreamTranslation, messages_body
 from minibrain.registry.models import AuditEvent, JobKind, ReferenceModel
 from tests.conftest import Harness
 from tests.fake_provider import Failure, FakeProvider, Seen
@@ -528,3 +528,20 @@ def test_a_route_to_bedrock_is_refused_offline(
     assert refused.status_code == 403 and refused.json()["error"]["code"] == "upstream_not_allowed"
     assert provider.seen == []
     assert ROUTE in refused.json()["error"]["message"]
+
+
+def test_a_streamed_tool_call_without_arguments_gets_an_empty_object() -> None:
+    translation = StreamTranslation(MODEL, False)
+    events = [
+        {"type": "message_start", "message": {"id": "msg_1", "usage": {"input_tokens": 3}}},
+        {"type": "content_block_start", "index": 0, "content_block": {"type": "tool_use", "id": "t1", "name": "now"}},
+        {"type": "content_block_delta", "index": 0, "delta": {"type": "input_json_delta", "partial_json": ""}},
+        {"type": "content_block_stop", "index": 0},
+        {"type": "message_delta", "delta": {"stop_reason": "tool_use"}, "usage": {"output_tokens": 2}},
+        {"type": "message_stop"},
+    ]
+    lines = translation.events(f"data: {json.dumps(item)}" for item in events)
+    chunks = [json.loads(line.removeprefix("data: ")) for line in lines if line.strip() != "data: [DONE]"]
+    deltas = [chunk["choices"][0]["delta"] for chunk in chunks if chunk["choices"]]
+    calls = [delta["tool_calls"][0] for delta in deltas if "tool_calls" in delta]
+    assert json.loads("".join(call["function"].get("arguments", "") for call in calls)) == {}

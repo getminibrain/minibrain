@@ -21489,9 +21489,11 @@
                 "type": "string",
                 "enum": [
                   "none",
+                  "minimal",
                   "low",
                   "medium",
-                  "high"
+                  "high",
+                  "xhigh"
                 ]
               },
               {

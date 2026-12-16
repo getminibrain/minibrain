@@ -227,6 +227,7 @@ class StreamTranslation:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     calls: dict[int, int] = field(default_factory=dict)
+    argued: set[int] = field(default_factory=set)
 
     def chunk(self, choices: list[dict[str, Any]], **extra: Any) -> str:
         head = {"id": self.response_id, "object": "chat.completion.chunk", "created": self.created}
@@ -260,9 +261,19 @@ class StreamTranslation:
         if delta.get("type") == "text_delta":
             return [self.delta({"content": str(delta.get("text") or "")})]
         if delta.get("type") == "input_json_delta" and index in self.calls:
-            call = {"index": self.calls[index], "function": {"arguments": str(delta.get("partial_json") or "")}}
+            partial = str(delta.get("partial_json") or "")
+            if partial:
+                self.argued.add(index)
+            call = {"index": self.calls[index], "function": {"arguments": partial}}
             return [self.delta({"tool_calls": [call]})]
         return []
+
+    def closed(self, index: int) -> list[str]:
+        if index not in self.calls or index in self.argued:
+            return []
+        self.argued.add(index)
+        call = {"index": self.calls[index], "function": {"arguments": "{}"}}
+        return [self.delta({"tool_calls": [call]})]
 
     def ended(self, data: dict[str, Any]) -> list[str]:
         self.counted(mapping(data.get("usage")))
@@ -286,6 +297,8 @@ class StreamTranslation:
             return self.opened(index, mapping(data.get("content_block")))
         if kind == "content_block_delta":
             return self.added(index, mapping(data.get("delta")))
+        if kind == "content_block_stop":
+            return self.closed(index)
         if kind == "message_delta":
             return self.ended(data)
         if kind == "message_stop":

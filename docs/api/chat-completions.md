@@ -63,7 +63,7 @@ The answer:
 | `stream` | boolean | `false` | Send the answer as server-sent events ([Streaming](streaming.md)) |
 | `response_format` | object | `{"type": "text"}` | Ask for JSON ([Structured output](structured-output.md)) |
 | `tools`, `tool_choice`, `parallel_tool_calls` | | none, `auto`, `true` | Let the model call functions ([Tool calling](tool-calling.md)) |
-| `reasoning_effort` | string | the model's | `none`, `low`, `medium` or `high` ([Reasoning](reasoning.md)) |
+| `reasoning_effort` | string | the model's | `none`, `low`, `medium` or `high` ([Reasoning](reasoning.md)); an upstream route also passes on `minimal` and `xhigh` |
 | `safety` | object | none | Extension: check the call with a safety model ([Safety model](safety.md)) |
 | `retrieval` | object | none | Extension: `{"groups": [...]}` narrows the documents searched ([Citations](#citations)) |
 | `max_tokens`, `max_completion_tokens`, sampling | | | [Sampling](#sampling) |

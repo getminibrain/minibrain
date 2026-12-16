@@ -348,3 +348,14 @@ def test_sglang_receives_ebnf_for_labels_and_json_schema_for_schemas(tmp_path: P
         "json_schema": {"name": "response", "schema": TICKET, "strict": True},
     }
     assert "ebnf" not in chat_bodies[1]
+
+
+def test_an_answer_is_checked_against_pattern_and_max_properties() -> None:
+    code = {"type": "string", "pattern": "^[A-Z]{3}-[0-9]+$"}
+    assert violation(code, "ABC-12") is None
+    assert violation(code, "abc-12") == "$ must match ^[A-Z]{3}-[0-9]+$"
+    small = {"type": "object", "maxProperties": 1}
+    assert violation(small, {"a": 1}) is None
+    assert violation(small, {"a": 1, "b": 2}) == "$ allows at most 1 properties"
+    slow = {"type": "string", "pattern": "^(a|aa)+$"}
+    assert violation(slow, "a" * 40 + "b") == "$ is too complex to check"

@@ -401,3 +401,15 @@ def test_a_standalone_gateway_waits_for_route_calls_as_long_as_the_coordinator(t
     app = create_gateway_app("http://coordinator.test", "t", tmp_path / "gw", backend=FakeBackend(), background=False)
     waits = app.state.upstream.client.timeout
     assert waits.read is not None and TIMEOUT.read is not None and waits.read > TIMEOUT.read
+
+
+def test_a_route_passes_on_every_openai_effort_and_keeps_retrieval_to_itself(
+    harness: Harness, provider: FakeProvider
+) -> None:
+    routed(harness, provider)
+    headers = route_key(harness)
+    for effort in ("minimal", "xhigh"):
+        response = call(harness, headers, reasoning_effort=effort, retrieval={"groups": ["hr"]})
+        assert response.status_code == 200, response.text
+        seen = provider.requests_to("openai")[-1].body
+        assert seen["reasoning_effort"] == effort and "retrieval" not in seen

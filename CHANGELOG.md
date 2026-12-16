@@ -153,6 +153,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   and refuse cloud metadata, link-local, multicast and reserved addresses. HTTPS JSON sources and engine addresses
   also refuse such addresses when IPv6 carries them (mapped, 6to4, Teredo) and AWS's IPv6 metadata address.
 - Saving S3 storage at a new endpoint or region asks for the secret again.
+- Upstream routes take `reasoning_effort` `minimal` and `xhigh` and pass them on, never send minibrain's `retrieval`
+  field to the provider, and a streamed Bedrock tool call without arguments ends with `{}` as its arguments; a JSON
+  schema answer is checked against `pattern` and `maxProperties` too.
 - An upstream route's stream that the provider breaks off ends with an error event and `[DONE]`, one that carries a
   provider error (such as Bedrock's) is logged as failed instead of answered or closed, and a standalone gateway waits
   for route calls as long as the coordinator does.

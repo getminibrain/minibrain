@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from itertools import product
 from typing import Any
 
+import regex
+
 MAX_CHOICES = 256
 MAX_DEPTH = 64
 MAX_STEPS = 1_000_000
@@ -13,6 +15,7 @@ MAX_SPREAD = 10_000
 TOO_COMPLEX = "is too complex to check"
 MAX_COUNT = 100_000
 MAX_REPEAT = 1_000
+PATTERN_SECONDS = 0.1
 QUANTIFIER = re.compile(r"(?<!\\)\{(\d+)(?:,(\d*))?\}")
 JSON_OBJECT: dict[str, Any] = {"type": "object"}
 FENCE = re.compile(r"```[\w-]*[ \t]*\n(.*?)\n?```", re.DOTALL)
@@ -272,6 +275,8 @@ def check_object(schema: dict[str, Any], value: Any, root: Any, path: str, depth
     missing = [name for name in schema.get("required", []) if name not in value]
     if missing:
         return f"{path}.{missing[0]} is required"
+    if "maxProperties" in schema and len(value) > schema["maxProperties"]:
+        return f"{path} allows at most {schema['maxProperties']} properties"
     properties = schema.get("properties", {})
     extra = schema.get("additionalProperties", True)
     for key, item in value.items():
@@ -306,6 +311,16 @@ def check_string(schema: dict[str, Any], value: Any, _root: Any, path: str, _dep
         return f"{path} needs at least {schema['minLength']} characters"
     if "maxLength" in schema and len(value) > schema["maxLength"]:
         return f"{path} allows at most {schema['maxLength']} characters"
+    pattern = schema.get("pattern")
+    if isinstance(pattern, str):
+        try:
+            matched = regex.search(pattern, value, timeout=PATTERN_SECONDS) is not None
+        except TimeoutError:
+            return f"{path} {TOO_COMPLEX}"
+        except regex.error:
+            return None
+        if not matched:
+            return f"{path} must match {pattern}"
     return None
 
 

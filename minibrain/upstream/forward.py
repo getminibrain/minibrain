@@ -35,7 +35,7 @@ from minibrain.upstream.store import NO_REFERENCE
 
 CHAT_PATH = "/chat/completions"
 UPSTREAM_PREFIX = "/internal/upstream"
-MINIBRAIN_FIELDS = ("safety",)
+MINIBRAIN_FIELDS = ("safety", "retrieval")
 UPSTREAM_KIND = "upstream_error"
 FATAL_CODES = {401: "upstream_key_refused", 403: "upstream_key_refused", 404: "upstream_not_found"}
 BROKE_OFF = "the provider broke off its answer"

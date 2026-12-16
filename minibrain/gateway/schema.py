@@ -200,7 +200,9 @@ class ChatCompletionRequest(BaseModel):
     parallel_tool_calls: bool | None = Field(
         default=None, description="false keeps only the first call the model makes; true (the default) keeps all."
     )
-    reasoning_effort: Literal["none", "low", "medium", "high"] | None = Field(default=None, description=REASONING_HELP)
+    reasoning_effort: Literal["none", "minimal", "low", "medium", "high", "xhigh"] | None = Field(
+        default=None, description=REASONING_HELP
+    )
     safety: Safety = None
     retrieval: RetrievalRequest | None = Field(default=None, description=RETRIEVAL_HELP)
 
