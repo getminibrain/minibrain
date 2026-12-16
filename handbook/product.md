@@ -999,6 +999,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Third-party notices** · shipped · admin
   Every dependency's licence and copyright, in the wheel, image and release.
   Docs: operate/supply-chain.md#third-party-notices · Tests: tests/test_third_party_notices.py::test_the_notices_come_from_the_lockfiles_without_the_network, tests/test_third_party_notices.py::test_texts_shared_by_packages_are_printed_once_after_the_tables, tests/test_third_party_notices.py::test_the_wheel_and_the_sdist_carry_the_notices, tests/test_third_party_notices.py::test_a_build_without_the_notices_fails_and_names_the_command, tests/test_third_party_notices.py::test_the_image_build_reaches_the_check_when_the_notices_are_missing
+- **Package contents check** · shipped · admin
+  CI fails a wheel or sdist holding an unexpected file.
+  Docs: operate/supply-chain.md#package-contents · Tests: tests/test_check_package.py::test_the_files_a_release_ships_pass, tests/test_check_package.py::test_a_wheel_with_an_unexpected_file_fails, tests/test_check_package.py::test_an_sdist_with_an_unexpected_file_fails, tests/test_check_package.py::test_an_sdist_with_a_link_fails
 - **Signed releases** · partial · admin
   Verify every release file, image and PyPI upload, offline too.
   Docs: install/verify-release.md · Tests: tests/test_release_notes.py::test_notes_list_breaking_changes_first_and_link_the_comparison, tests/test_release_notes.py::test_prerelease_notes_lead_with_what_is_unreleased_and_link_the_tagged_changelog, tests/test_verify_release.py::test_a_name_is_listed_only_when_it_matches_exactly, tests/test_verify_release.py::test_images_are_checked_by_digest_and_their_provenance_by_the_release_workflow, tests/test_workflows.py::test_the_release_cleans_the_build_cache_once_per_run_for_its_own_owner, tests/test_workflows.py::test_tools_run_as_root_in_ci_are_installed_by_hash · Roadmap: Before release

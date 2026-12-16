@@ -404,6 +404,8 @@ jobs:
           unzip -p dist/minibrain-*.whl minibrain/THIRD_PARTY_NOTICES.md | cmp - THIRD_PARTY_NOTICES.md
           tar -tzf dist/minibrain-*.tar.gz | grep -q "/web/dist/index.html"
           tar -tzf dist/minibrain-*.tar.gz | grep -q "^minibrain-[^/]*/THIRD_PARTY_NOTICES.md$"
+      - name: Check the wheel and the sdist hold only files they ship on purpose
+        run: uv run --no-project python scripts/check_package.py dist/minibrain-*.whl dist/minibrain-*.tar.gz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: minibrain-wheel

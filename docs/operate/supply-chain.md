@@ -115,6 +115,14 @@ uv run --no-project python -m scripts.third_party_notices
 
 Without it, `uv build` and `docker build` stop and name that command.
 
+## Package contents
+
+Every CI build fails when the wheel or the sdist holds a file neither ships on purpose (`scripts/check_package.py`).
+The wheel holds the Python package, the built UI, the bundled presets, catalogue and changelog, the release
+screenshots and the demo data; the sdist holds the repository's tracked folders. Neither may hold a database other
+than the demo shop, a key, a certificate, a log, a backup, an `.env` file, a link, or a local data folder such as
+`.minibrain`.
+
 ## Signed releases
 
 The release workflow signs every release file and image keyless through Sigstore, so no signing key exists to leak.
