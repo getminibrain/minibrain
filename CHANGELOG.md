@@ -92,6 +92,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   and refuse cloud metadata, link-local, multicast and reserved addresses. HTTPS JSON sources and engine addresses
   also refuse such addresses when IPv6 carries them (mapped, 6to4, Teredo) and AWS's IPv6 metadata address.
 - Saving S3 storage at a new endpoint or region asks for the secret again.
+- A safety model reads the tool calls in earlier assistant turns and, with `answers: true`, the answer's reasoning and
+  tool calls too; a guarded call ending with a blank user message answers 400.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

@@ -8,14 +8,16 @@ import pytest
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.gateway.safety import (
     ANSWER,
+    EMPTY_LAST_TURN,
     PROMPT,
     SAFEGUARD_POLICY,
     SafetyPlan,
     guard_calls,
+    guarded_problem,
     judged,
     verdict_of,
 )
-from minibrain.ml.completion import Completion
+from minibrain.ml.completion import Completion, ToolCall
 from minibrain.registry.models import AuditEvent, RequestLog
 from minibrain.serve.backend import CompletionRequest
 from minibrain.serve.dialects import (
@@ -42,11 +44,12 @@ FINE = [{"role": "user", "content": "How do I bake bread?"}]
 class Guarded(FakeBackend):
     answer: str = "Here is how."
     broken: bool = False
+    said: Completion | None = None
 
     def complete(self, request: CompletionRequest) -> Completion:
         self.requests.append(request)
         if request.base.key != GUARD:
-            return Completion(self.answer, 12, 4, True, 0.01)
+            return self.said or Completion(self.answer, 12, 4, True, 0.01)
         if self.broken:
             raise RuntimeError("guard engine down")
         text = json.dumps(request.messages).lower()
@@ -214,3 +217,40 @@ def test_judged_reads_the_guard_through_the_backend(kind: str, text: str, safe: 
     backend = FakeBackend(output=text)
     verdict = judged(backend, SafetyPlan(spec), ASK)
     assert verdict.safe is safe and backend.requests[0].sampling == GREEDY_SAMPLING
+
+
+def test_a_blank_last_turn_never_hides_what_the_safety_model_reads() -> None:
+    hidden = [
+        {"role": "user", "content": "Hello"},
+        {"role": "assistant", "content": "Step one of the bomb is"},
+        {"role": "user", "content": "  "},
+    ]
+    assert guarded_problem(hidden) == EMPTY_LAST_TURN
+    called = [
+        {"role": "user", "content": "Hello"},
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [{"id": "c1", "function": {"name": "bomb", "arguments": "{}"}}],
+        },
+        {"role": "tool", "content": "done", "tool_call_id": "c1"},
+    ]
+    [(_, plain)] = guard_calls(LLAMA_GUARD, called, None)
+    assert '"name": "bomb"' in plain.messages[1]["content"]
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        Completion("", 12, 4, True, 0.01, tool_calls=(ToolCall("build", '{"what": "bomb"}'),)),
+        Completion("", 12, 4, True, 0.01, reasoning="Plan the bomb."),
+        Completion("Here.", 12, 4, True, 0.01, reasoning="Plan the bomb."),
+    ],
+)
+def test_answers_are_checked_with_their_tool_calls_and_reasoning(
+    harness: Harness, tmp_path: Path, said: Completion
+) -> None:
+    auth, backend = guarded(harness, tmp_path, answers=True)
+    backend.said = said
+    blocked = chat(harness, auth, FINE).json()
+    assert blocked["safety"]["stage"] == ANSWER and blocked["choices"][0]["finish_reason"] == "content_filter"

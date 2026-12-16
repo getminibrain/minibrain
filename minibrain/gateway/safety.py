@@ -119,13 +119,25 @@ class GuardCall:
 GUARDED_LAST = ("user", "tool")
 LAST_TURN = "A call a safety model checks ends with a user or tool message, so the safety model reads what is answered."
 NOTHING_TO_CHECK = "A call a safety model checks needs text in its messages for the safety model to read."
+EMPTY_LAST_TURN = "A call a safety model checks ends with a user message that has text, so the safety model reads it."
+
+
+def calls_of(message: dict[str, Any]) -> str:
+    calls = [call.get("function") for call in message.get("tool_calls") or [] if isinstance(call, dict)]
+    return f"Tool calls: {json.dumps(calls, ensure_ascii=False)}" if calls else ""
+
+
+def text_of(message: dict[str, Any]) -> str:
+    text = str(message.get("content") or "")
+    calls = calls_of(message) if message.get("role") == "assistant" else ""
+    return "\n\n".join(part for part in (text, calls) if part.strip())
 
 
 def turns(conversation: list[dict[str, Any]]) -> list[dict[str, str]]:
     found: list[dict[str, str]] = []
     for message in conversation:
         role = message.get("role")
-        text = str(message.get("content") or "")
+        text = text_of(message)
         if role == "tool":
             role, text = "user", f"Tool result: {text}"
         if role == "system":
@@ -144,7 +156,11 @@ def turns(conversation: list[dict[str, Any]]) -> list[dict[str, str]]:
 def guarded_problem(conversation: list[dict[str, Any]]) -> str | None:
     if not conversation or conversation[-1].get("role") not in GUARDED_LAST:
         return LAST_TURN
-    return None if checked(conversation, None) else NOTHING_TO_CHECK
+    if not checked(conversation, None):
+        return NOTHING_TO_CHECK
+    if conversation[-1].get("role") == "user" and not text_of(conversation[-1]).strip():
+        return EMPTY_LAST_TURN
+    return None
 
 
 def checked(conversation: list[dict[str, Any]], answer: str | None) -> list[dict[str, str]]:

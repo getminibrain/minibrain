@@ -463,6 +463,12 @@ def prompt_refusal(backend: ServingBackend, chat: ChatPlan) -> Completion | None
     return refused(verdict) if verdict is not None and not verdict.safe else None
 
 
+def everything_said(completion: Completion) -> str:
+    calls = [call.as_openai()["function"] for call in completion.tool_calls]
+    parts = (completion.reasoning or "", completion.text, json.dumps(calls, ensure_ascii=False) if calls else "")
+    return "\n\n".join(part for part in parts if part.strip())
+
+
 def answer(backend: ServingBackend, chat: ChatPlan) -> Completion:
     if chat.uncovered:
         return not_covered()
@@ -470,9 +476,10 @@ def answer(backend: ServingBackend, chat: ChatPlan) -> Completion:
     if blocked is not None:
         return blocked
     completion = conformed(chat.requested, completed(backend, chat.request, chat.requested is not None), chat.route)
-    if chat.safety is None or not chat.safety.answers or not completion.text:
+    said = everything_said(completion)
+    if chat.safety is None or not chat.safety.answers or not said:
         return completion
-    verdict = checked(backend, chat, completion.text)
+    verdict = checked(backend, chat, said)
     return refused(verdict, completion) if verdict is not None and not verdict.safe else completion
 
 

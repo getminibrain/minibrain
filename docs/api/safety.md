@@ -75,12 +75,14 @@ A request can add the answer check to a configured safety model, but cannot chan
 
 ## What the safety model reads
 
-- The request's user, system and developer messages, and the assistant answers before the last user message. System
-  and developer text is read as part of the user's turn; a tool message is read as "Tool result: …".
+- The request's user, system and developer messages, and the assistant answers before the last user message, with
+  their tool calls. System and developer text is read as part of the user's turn; a tool message is read as
+  "Tool result: …".
 - A call a safety model checks ends with a user or tool message. One that ends with an assistant, system or developer
-  message answers 400 (`param: messages`) without reaching any model.
+  message, or with a blank user message, answers 400 (`param: messages`) without reaching any model.
 - A call with no text to check, only blank messages or a blank `prompt` on `/v1/completions`, answers 400.
-- With `answers: true`, the answer is read after the conversation, as the assistant's turn.
+- With `answers: true`, the answer is read after the conversation, as the assistant's turn: its text, its reasoning
+  and its tool calls, so an answer that is only a tool call is checked too.
 
 ## Response
 
