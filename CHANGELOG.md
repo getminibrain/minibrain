@@ -219,6 +219,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   scoring jobs.
 - A paused training run cancelled while someone resumes it stays cancelled, and a job stopped for running past its
   time limit no longer lists its attempt as one that will be retried.
+- The Markdown model card of a cancelled version downloads instead of failing.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

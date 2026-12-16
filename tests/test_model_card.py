@@ -331,3 +331,13 @@ def test_a_free_text_card_never_lists_its_expected_answers(harness: Harness) -> 
     bom = json.dumps(harness.client.get(f"{path}/aibom.json").json())
     markdown = harness.client.get(f"{path}/card.md").text
     assert not [label for label in LABELS if f"{label} (" in bom or f"| {label} |" in markdown]
+
+
+def test_a_cancelled_version_exports_its_markdown_card(harness: Harness) -> None:
+    trained_card(harness)
+    with harness.sessions() as session:
+        version = session.scalars(select(Version).where(Version.number == 0)).one()
+        version.status = VersionStatus.CANCELLED
+        session.commit()
+    response = harness.client.get(f"{CARD}/0/card.md")
+    assert response.status_code == 200 and "· Cancelled ·" in response.text

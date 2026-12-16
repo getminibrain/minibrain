@@ -34,6 +34,7 @@ STATES = {
     "training": "Training",
     "scoring": "Scoring",
     "failed": "Failed",
+    "cancelled": "Cancelled",
     "deleting": "Deleting",
 }
 NO_DATA = "No data yet: this version has no dataset version, so nothing here was read from data."
