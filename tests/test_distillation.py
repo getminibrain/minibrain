@@ -78,6 +78,18 @@ def test_a_range_without_kept_calls_says_how_to_get_them(harness: Harness, provi
     assert harness.client.post(SOURCE, json={"route_id": 999}).status_code == 404
 
 
+def test_a_range_without_a_time_zone_is_read_as_utc(harness: Harness, provider: FakeProvider) -> None:
+    route = routed(harness, provider)
+    logged(harness, 3, days_ago=2)
+    naive = {"since": (now() - timedelta(days=7)).replace(tzinfo=None).isoformat()}
+    counts = harness.client.get(f"/api/upstream-routes/{route['id']}/calls", params=naive)
+    assert (counts.status_code, counts.json()["calls"]) == (200, 3)
+    added = harness.client.post(SOURCE, json={"route_id": route["id"]} | naive)
+    assert (added.status_code, added.json()["rows"]) == (201, 3)
+    ending = {"since": (now() - timedelta(days=1)).isoformat(), "until": now().replace(tzinfo=None).isoformat()}
+    assert harness.client.get(f"/api/upstream-routes/{route['id']}/calls", params=ending).status_code == 200
+
+
 def test_a_model_trained_on_route_calls_is_scored_beside_the_reference_model(
     harness: Harness, provider: FakeProvider
 ) -> None:

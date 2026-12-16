@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from minibrain.auth.addresses import ip_of
@@ -141,11 +141,14 @@ def collect(session: Session, raw: str) -> Answer:
     state = state_of(row)
     if state != APPROVED:
         return Answer(state, row.code)
-    if row.collected_at is not None:
-        raise HTTPException(status_code=410, detail="this machine already holds its approval")
     credential = MACHINE_PREFIX + secrets.token_urlsafe(32)
-    row.credential_digest = token_digest(credential)
-    row.collected_at = now()
+    claimed = session.execute(
+        update(JoinRequest)
+        .where(JoinRequest.id == row.id, JoinRequest.collected_at.is_(None))
+        .values(credential_digest=token_digest(credential), collected_at=now())
+    )
+    if getattr(claimed, "rowcount", 0) != 1:
+        raise HTTPException(status_code=410, detail="this machine already holds its approval")
     return Answer(APPROVED, row.code, row.pool, credential)
 
 

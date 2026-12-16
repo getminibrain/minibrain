@@ -46,6 +46,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- A machine that collects its approval twice at once gets one machine credential and a 410 for the other request;
+  an upstream route's call range without a time zone is read as UTC instead of failing.
 - `minibrain keys rotate` and `minibrain keys encrypt-existing` refuse while a pass from Settings is queued or
   running, and hold the pass slot while they run, so the coordinator never starts a second pass beside them.
 - Single sign-on refuses an ID token for several audiences that does not name minibrain's client in `azp`, and any

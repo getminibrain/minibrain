@@ -2,7 +2,7 @@ import hashlib
 import io
 import json
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import ColumnElement, Select, func, select
@@ -31,15 +31,20 @@ NOTHING_KEPT = (
 )
 
 
+def in_utc(moment: datetime | None) -> datetime | None:
+    return moment if moment is None or moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
 @dataclass(frozen=True)
 class CallRange:
     since: datetime | None
     until: datetime | None
 
     def checked(self) -> "CallRange":
-        if self.since is not None and self.until is not None and self.since >= self.until:
+        found = CallRange(in_utc(self.since), in_utc(self.until))
+        if found.since is not None and found.until is not None and found.since >= found.until:
             raise SourceError("the range starts before it ends: pick a start earlier than the end")
-        return self
+        return found
 
     def conditions(self) -> list[ColumnElement[bool]]:
         found: list[ColumnElement[bool]] = []

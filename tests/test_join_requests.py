@@ -5,8 +5,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
 
+from minibrain.auth import join_requests
 from minibrain.auth.join_requests import PER_ADDRESS
 from minibrain.auth.roles import Role
 from minibrain.joining import Approval, Asked, JoinRefused, approval_path, ask, save, saved, wait
@@ -98,6 +101,32 @@ def test_an_approved_machine_joins_the_pool_the_admin_picked(harness: Harness) -
     with harness.sessions() as session:
         row = session.scalars(select(JoinRequest)).one()
         assert request.key not in row.digest and found.credential not in (row.credential_digest or "")
+
+
+def test_two_collects_at_once_hand_out_one_credential(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+    request = asked(harness)
+    assert approve(harness, waiting(harness)[0]["id"]).status_code == 204
+    found_first = join_requests.by_key
+    answers: list[join_requests.Answer] = []
+
+    def raced(session: Session, raw: str) -> JoinRequest | None:
+        row = found_first(session, raw)
+        if not answers:
+            monkeypatch.setattr(join_requests, "by_key", found_first)
+            with harness.sessions() as other:
+                answers.append(join_requests.collect(other, raw))
+                other.commit()
+        return row
+
+    monkeypatch.setattr(join_requests, "by_key", raced)
+    with harness.sessions() as session, pytest.raises(HTTPException) as late:
+        join_requests.collect(session, request.key)
+    assert late.value.status_code == 410
+    with harness.sessions() as session:
+        row = session.scalars(select(JoinRequest)).one()
+    assert answers[0].credential is not None and row.credential_digest == join_requests.token_digest(
+        answers[0].credential
+    )
 
 
 def test_approve_and_deny_answer_204_with_no_body_for_the_ui_to_read(harness: Harness) -> None:
