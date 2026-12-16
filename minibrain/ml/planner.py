@@ -636,6 +636,17 @@ def candidates(base: Base, machine: Machine, settings: Settings, seq: int, rows:
     return [replace(option, grad_accum=settings.grad_accum) for option in found]
 
 
+@dataclass(frozen=True)
+class Need:
+    devices: int
+    peak: int
+
+
+def smallest_need(base: Base, machine: Machine, settings: Settings, seq: int) -> Need | None:
+    peak = smallest_peak(base, machine, settings, seq)
+    return None if peak is None else Need(1, peak)
+
+
 def smallest_peak(base: Base, machine: Machine, settings: Settings, seq: int) -> int | None:
     options = [option for option in candidates(base, machine, settings, seq, 1) if option.supported]
     return min((option.peak_bytes for option in options), default=None)

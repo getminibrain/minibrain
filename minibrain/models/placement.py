@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from minibrain.models.deployments import owner_key, owner_row, pools_of, served_base
 from minibrain.models.full_versions import base_key_of
+from minibrain.models.gpus import copies_on, copy_slot
 from minibrain.models.hardware import LOCAL_POOL, NodeReport, fit, needed_bytes, pool_fit
 from minibrain.registry.compute import (
     DRAINING,
@@ -187,16 +188,20 @@ def rank(key: str, host: str) -> bytes:
     return hashlib.sha256(f"{key}|{host}".encode(), usedforsecurity=False).digest()
 
 
-def fitting_hosts(session: Session, pool: str, hosts: list[str], key: str) -> list[str]:
+def host_copies(session: Session, pool: str, hosts: list[str], key: str) -> dict[str, int]:
     weights, requires = weights_of(session, key)
-    found = []
+    found: dict[str, int] = {}
     for host in hosts:
         node = session.get(Node, node_id(pool, host))
         report = NodeReport.from_dict(node.hardware | {"host": host}) if node is not None and node.hardware else None
         level = fit(weights, requires, report.hardware(pool)).get("level") if report is not None else "unknown"
         if level != "insufficient":
-            found.append(host)
+            found[host] = copies_on(report, weights) if report is not None else 1
     return found
+
+
+def fitting_hosts(session: Session, pool: str, hosts: list[str], key: str) -> list[str]:
+    return list(host_copies(session, pool, hosts, key))
 
 
 def host_zones(session: Session, pool: str) -> dict[str, str]:
@@ -229,28 +234,49 @@ def across_zones(hosts: list[str], zones: dict[str, str], key: str, running: set
     return order
 
 
-def assigned(session: Session, pool: str, key: str, replicas: int, room: PortRoom | None = None) -> list[str]:
+def spread(order: list[str], capacity: dict[str, int], replicas: int) -> dict[str, int]:
+    found: dict[str, int] = {}
+    while sum(found.values()) < replicas:
+        before = sum(found.values())
+        for host in order:
+            if sum(found.values()) < replicas and found.get(host, 0) < capacity[host]:
+                found[host] = found.get(host, 0) + 1
+        if sum(found.values()) == before:
+            break
+    return found
+
+
+def assigned(session: Session, pool: str, key: str, replicas: int, room: PortRoom | None = None) -> dict[str, int]:
     hosts = sorted(engine_hosts(session, pool))
-    usable = fitting_hosts(session, pool, hosts, key)
-    order = across_zones(usable, host_zones(session, pool), key, running_hosts(session, pool, key))
+    capacity = host_copies(session, pool, hosts, key)
+    order = across_zones(list(capacity), host_zones(session, pool), key, running_hosts(session, pool, key))
     if room is not None:
         free = [host for host in order if room.has_room(pool, host, key)]
         order = free + [host for host in order if host not in free]
-    return order[:replicas]
+    return spread(order, capacity, replicas)
 
 
 def replica_room(session: Session, pool: str, key: str) -> int:
-    if pool == LOCAL_POOL:
-        return 1
-    return max(1, len(fitting_hosts(session, pool, sorted(engine_hosts(session, pool)), key)))
+    return max(1, sum(host_copies(session, pool, sorted(engine_hosts(session, pool)), key).values()))
+
+
+def room_text(pool: str, room: int, name: str) -> str:
+    noun = "replica" if room == 1 else "replicas"
+    return (
+        f"Pool {pool} has room for {room} {noun} of {name}: one per online machine where it fits, or on NVIDIA "
+        "machines one per GPU or group of GPUs it needs"
+    )
 
 
 def replica_count(session: Session, pool: str, key: str, name: str, asked: int | None, kept: int) -> int:
     room = replica_room(session, pool, key)
     if asked is not None and asked > room:
-        noun = "replica" if room == 1 else "replicas"
-        raise PlacementError(f"Pool {pool} has room for {room} {noun} of {name}: one per online machine where it fits")
+        raise PlacementError(room_text(pool, room, name))
     return asked if asked is not None else min(kept, room)
+
+
+def slots_of(key: str, copies: int) -> list[str]:
+    return [copy_slot(key, copy) for copy in range(1, copies + 1)]
 
 
 def desired_engines(
@@ -263,13 +289,27 @@ def desired_engines(
     room: PortRoom | None = None,
 ) -> list[str]:
     if pool == LOCAL_POOL:
-        return list(local or []) if engine_hosts(session, pool).get(host) == worker else []
+        return local_slots(session, placements, host, local) if engine_hosts(session, pool).get(host) == worker else []
     if node_state(session, pool, host) == DRAINING:
         return kept_while_draining(session, placements, pool, host)
     if engine_hosts(session, pool).get(host) != worker:
         return []
     wanted = [key for key, pools_of in placements.items() if pools_of.get(pool)]
-    return sorted(key for key in wanted if host in assigned(session, pool, key, placements[key][pool], room))
+    found: list[str] = []
+    for key in sorted(wanted):
+        found += slots_of(key, assigned(session, pool, key, placements[key][pool], room).get(host, 0))
+    return found
+
+
+def local_slots(
+    session: Session, placements: dict[str, dict[str, int]], host: str, local: list[str] | None
+) -> list[str]:
+    found: list[str] = []
+    for key in local or []:
+        asked = placements.get(key, {}).get(LOCAL_POOL, 1)
+        capacity = host_copies(session, LOCAL_POOL, [host], key).get(host, 1)
+        found += slots_of(key, max(1, min(asked, capacity)))
+    return found
 
 
 def kept_while_draining(session: Session, placements: dict[str, dict[str, int]], pool: str, host: str) -> list[str]:

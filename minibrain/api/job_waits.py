@@ -9,8 +9,8 @@ from minibrain.api.schemas import JobWait, PoolState, PoolWait, ServedModel, Wai
 from minibrain.api.served import served_models
 from minibrain.jobs.checkpoints import place_of
 from minibrain.ml.planner import gigabytes
-from minibrain.models.gpu_book import GpuBook, engine_holder, job_holds, job_least, roomiest
-from minibrain.models.gpus import Hold, choose, holders_of, room_bytes, shared, taken_bytes
+from minibrain.models.gpu_book import GpuBook, choose_for, engine_holder, job_holds, job_need, roomiest
+from minibrain.models.gpus import Hold, holders_of, room_bytes, shared, slot_model, taken_bytes
 from minibrain.models.hardware import LOCAL_POOL, NodeReport
 from minibrain.models.ram import holders_text, job_ram, models_in_ram, ram_free, ram_holds
 from minibrain.models.train_facts import TRAINER_ROLE
@@ -38,6 +38,7 @@ class Room:
     free: int | None = None
     needs: int | None = None
     holders: str = ""
+    gpus: int = 1
 
 
 @dataclass(frozen=True)
@@ -79,8 +80,10 @@ def engine_name(served: Served, pool: str, key: str) -> str:
 
 
 def named_holds(asked: Asked, pool: str, node: str) -> list[Hold]:
-    grants = asked.book.engine_grants(node)
-    engines = [grant.hold(engine_name(asked.served, pool, key)) for key, grant in sorted(grants.items())]
+    grants = sorted(asked.book.engine_grants(asked.session, node).items())
+    engines = [
+        hold for slot, grant in grants for hold in grant.holds(engine_name(asked.served, pool, slot_model(slot)))
+    ]
     return engines + job_holds(asked.session, node)
 
 
@@ -108,13 +111,13 @@ def machine_room(asked: Asked, pool: str, host: str) -> Room:
         return Room(True)
     node = node_id(pool, host)
     holds = named_holds(asked, pool, node)
-    least = job_least(asked.session, asked.job, report)
-    sharing = asked.book.sharing(asked.session)
+    need = job_need(asked.session, asked.job, report)
+    sharing = asked.book.sharing(asked.session) and need.devices == 1
     taken = taken_bytes(report, holds)
     room = [free if sharing or taken[index] == 0 else 0 for index, free in enumerate(room_bytes(report, holds))]
     device = roomiest(room)
-    fits = choose(report, holds, least, sharing) is not None
-    return Room(fits, max(0, room[device]), least, "" if fits else holders_of(device, holds))
+    fits = choose_for(report, holds, need, sharing) is not None
+    return Room(fits, max(0, room[device]), need.peak, "" if fits else holders_of(device, holds), need.devices)
 
 
 def roomiest_of(rooms: list[Room]) -> Room | None:
@@ -160,7 +163,9 @@ NOT_TAKEN = Reason(
 
 
 def short_reason(room: Room, tail: str) -> Reason:
-    needs = f"needs {gigabytes(room.needs or 0)}, {gigabytes(room.free or 0)} free{room.holders}"
+    amount = gigabytes(room.needs or 0)
+    asked = f"{room.gpus} idle GPUs with {amount} each" if room.gpus > 1 else amount
+    needs = f"needs {asked}, {gigabytes(room.free or 0)} free{room.holders}"
     return Reason(SHORT, f"{needs[0].upper()}{needs[1:]}{tail}", "Pool ", f": {needs}{tail}")
 
 

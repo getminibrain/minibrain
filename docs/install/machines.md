@@ -102,7 +102,7 @@ placed and priced alike in one pool, such as one per GPU type or rack.
 
 | The pool decides | Set in |
 |---|---|
-| Where a deployment's replicas run, one per online machine where the model fits | The Deploy dialog ([Deployments](../build/deployments.md)) |
+| Where a deployment's replicas run: one per GPU or group of GPUs on NVIDIA machines, else one per machine where it fits | The Deploy dialog ([Deployments](../build/deployments.md)) |
 | Which workers run a model's training and scoring | The Train page, **Pool** |
 | Any work, serving only or training only | The pool row's **…** menu › **Pool settings › Used for** |
 | The price of an hour of its GPU time | **Settings › Compute › Compute prices**, or `compute.prices` in `minibrain.yaml` |

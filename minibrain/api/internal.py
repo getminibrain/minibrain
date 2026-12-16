@@ -46,7 +46,7 @@ from minibrain.jobs.queue import EventIn, SqlJobQueue, WorkerInfo
 from minibrain.lifecycle import STOPPING
 from minibrain.models.bucket import WEIGHTS, stored_files, writes_bucket
 from minibrain.models.engine_waits import WaitReason
-from minibrain.models.gpus import Grant
+from minibrain.models.gpus import Grant, slot_model
 from minibrain.models.hardware import LOCAL_POOL, NodeReport
 from minibrain.models.machine_metrics import MachineSample, MetricsHistory
 from minibrain.models.placement import desired_engines
@@ -69,6 +69,7 @@ from minibrain.worker import COORDINATOR_KINDS, LEASE_HEADER
 CLAIM_POLL_SECONDS = 0.5
 MAX_CHECK_IN_WAIT_SECONDS = 30.0
 MAX_ENGINES = 256
+MAX_GPUS = 64
 
 
 def worker_caller(request: Request, session: SessionDep, authorization: Annotated[str, Header()] = "") -> Caller:
@@ -178,9 +179,10 @@ class EngineGpu(pydantic.BaseModel):
     bytes: int = Field(ge=0)
     total_bytes: int = Field(gt=0)
     beside_bytes: int = Field(default=0, ge=0)
+    devices: list[Annotated[int, Field(ge=0)]] = Field(default_factory=list, max_length=MAX_GPUS)
 
     def grant(self) -> Grant:
-        return Grant(self.device, self.bytes, self.total_bytes, self.beside_bytes)
+        return Grant(self.device, self.bytes, self.total_bytes, self.beside_bytes, tuple(self.devices))
 
 
 class WorkerBody(pydantic.BaseModel):
@@ -227,14 +229,15 @@ class ClaimResponse(pydantic.BaseModel):
     token: str
     params: dict[str, Any]
     lease_seconds: int
-    gpu: dict[str, int] | None = None
+    gpu: dict[str, Any] | None = None
     env: dict[str, str] = Field(default_factory=dict)
     trace_id: str | None = None
 
 
 class HostedEngine(pydantic.BaseModel):
     model: str
-    gpu: dict[str, int] | None = None
+    slot: str | None = None
+    gpu: dict[str, Any] | None = None
     waiting: str | None = None
 
 
@@ -365,17 +368,16 @@ def admitted(session: SessionDep, request: Request, caller: Caller, body: Worker
         refuse_other_release("worker", reported_release(body.hardware))
 
 
-def report_engine_gpus(request: Request, body: WorkerBody) -> None:
-    if body.pool == LOCAL_POOL:
-        return
-    running = {key: found.grant() for key, found in body.engine_gpus.items()}
-    request.app.state.gpus.reported(node_id(body.pool, body.host), body.id, running)
+def report_engine_gpus(session: Session, request: Request, body: WorkerBody) -> None:
+    running = {slot: found.grant() for slot, found in body.engine_gpus.items()}
+    request.app.state.gpus.reported(session, node_id(body.pool, body.host), body.id, running)
 
 
-def hosted(key: str, found: Grant | str | None) -> HostedEngine:
+def hosted(slot: str, found: Grant | str | None) -> HostedEngine:
+    model = slot_model(slot)
     if isinstance(found, str):
-        return HostedEngine(model=key, waiting=found)
-    return HostedEngine(model=key, gpu=found.as_dict() if found is not None else None)
+        return HostedEngine(model=model, slot=slot, waiting=found)
+    return HostedEngine(model=model, slot=slot, gpu=found.as_dict() if found is not None else None)
 
 
 class Registered(pydantic.BaseModel):
@@ -394,7 +396,7 @@ def register_worker(
 ) -> Registered:
     admitted(session, request, caller, body)
     report_worker(session, metrics, body, rejoin=True, address=address_of(request))
-    report_engine_gpus(request, body)
+    report_engine_gpus(session, request, body)
     queue.register(body.info())
     return Registered(warning=shared_warning(session, local, node_id(body.pool, body.host)))
 
@@ -404,7 +406,7 @@ def checked_in(
 ) -> str:
     admitted(session, request, caller, worker)
     state = report_worker(session, metrics, worker, address=address_of(request))
-    report_engine_gpus(request, worker)
+    report_engine_gpus(session, request, worker)
     queue.register(worker.info())
     return state
 
@@ -436,7 +438,7 @@ def wanted_engines(
         return CheckInReply(engines=None)
     config = request.app.state.gateway_config.current()
     demand = request.app.state.demand
-    demand.adopt(body.running, worker.pool, config.placements)
+    demand.adopt([slot_model(slot) for slot in body.running], worker.pool, config.placements)
     tried = trial_keys(session, config, demand.placed(worker.pool), worker.pool)
     placements = {key: found for key, found in config.placements.items() if key not in config.problems}
     placements |= {key: {worker.pool: 1} for key in tried}
@@ -447,9 +449,9 @@ def wanted_engines(
     live = [key for key in wanted if key not in tried]
     trials = [key for key in wanted if key in tried]
     machine = node_id(worker.pool, worker.host)
-    grants = request.app.state.gpus.hosted(session, worker.report(), machine, live + trials)
+    grants = request.app.state.gpus.hosted(session, worker.report(), machine, live + trials, worker.id)
     if trials and any(isinstance(grants.get(key), str) for key in live):
-        grants = request.app.state.gpus.hosted(session, worker.report(), machine, live)
+        grants = request.app.state.gpus.hosted(session, worker.report(), machine, live, worker.id)
         request.app.state.gpus.give_way(machine, trials, f"{worker.host}: {GIVES_WAY}")
         trials = []
     engines = [hosted(key, grants.get(key)) for key in live + trials]

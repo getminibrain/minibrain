@@ -16,7 +16,7 @@ from minibrain.jobs.checkpoints import CHECKPOINT_WAIT, checkpoint_node, machine
 from minibrain.jobs.make_way import BACKGROUND_KINDS, gives_way, waiting_behind
 from minibrain.jobs.output import EVENT, STATE
 from minibrain.jobs.policy import LEASE, backoff, policy
-from minibrain.models.gpus import GRANT_NODE, Grant, shared
+from minibrain.models.gpus import GRANT_NODE, Grant, on_gpus, shared
 from minibrain.models.hardware import LOCAL_POOL, NodeReport, models_in_ram
 from minibrain.registry.compute import node_id
 from minibrain.registry.models import (
@@ -83,7 +83,7 @@ class Claim:
     token: str
     params: dict[str, Any]
     lease_seconds: int
-    gpu: dict[str, int] | None = None
+    gpu: dict[str, Any] | None = None
     trace_id: str | None = None
 
 
@@ -415,7 +415,7 @@ class SqlJobQueue:
             session.add(
                 JobAttempt(job_id=job.id, number=job.attempt, worker=worker.id, node_id=machine, started_at=moment)
             )
-            on_gpu = f" on GPU {grant.device}" if grant is not None else ""
+            on_gpu = on_gpus(grant)
             add_state(session, job, f"attempt {job.attempt} started in pool {worker.pool} ({worker.host}){on_gpu}")
             session.commit()
             return Claim(

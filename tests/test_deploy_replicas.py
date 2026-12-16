@@ -21,15 +21,18 @@ def test_each_pool_says_how_many_replicas_it_has_room_for(harness: Harness) -> N
     two_machines(harness)
     join(harness, "rack", worker="w-twin")
     create_model(harness)
-    assert rooms(harness) == {"local": 1, "rack": 2}
+    assert rooms(harness) == {"local": 1, "rack": 8}
 
 
 def test_replicas_beyond_the_room_are_refused(harness: Harness) -> None:
     two_machines(harness)
     create_model(harness)
-    refused = deploy(harness, "rack", replicas=3)
+    refused = deploy(harness, "rack", replicas=9)
     assert refused.status_code == 422
-    room = "Pool rack has room for 2 replicas of Support Triage: one per online machine where it fits"
+    room = (
+        "Pool rack has room for 8 replicas of Support Triage: one per online machine where it fits, or on NVIDIA "
+        "machines one per GPU or group of GPUs it needs"
+    )
     assert refused.json()["detail"] == room
     local = deploy(harness, "local", replicas=2)
     assert local.status_code == 422 and "room for 1 replica of" in local.json()["detail"]

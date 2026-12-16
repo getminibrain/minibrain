@@ -82,9 +82,18 @@ line says so.
 
 ## Replicas
 
-A model runs at most one replica per online machine of its pool where it fits. The **Replicas** row says how many
-fit; asking for more is refused. Change replicas on a live model under **Deployment › Replicas** on its **Settings**
-tab.
+A replica is one copy of the model on its own engine. The **Replicas** row says how many fit in the pool; asking for
+more is refused. Change replicas on a live model under **Deployment › Replicas** on its **Settings** tab.
+
+| Machine | Replicas it runs |
+|---|---|
+| NVIDIA GPUs | One per GPU, or per group of GPUs when the model is larger than one GPU: 8 on an 8-GPU machine, 4 of a model that takes 2 |
+| Apple silicon, CPU, AMD or Intel GPUs | One |
+
+- Replicas spread over the pool's machines first, one each, then take further GPUs of the same machines.
+- A model larger than one GPU takes 2, 4 or 8 GPUs of one machine per replica, split with tensor parallelism; that
+  needs SGLang or vLLM there ([Models larger than one GPU](../install/gpus.md#models-larger-than-one-gpu)).
+- A replica whose GPUs are busy waits for them, and the model's status says what holds them.
 
 Start the pool's machines with `--zone` and replicas spread over zones, so losing one zone leaves the model up
 ([Zones](../install/machines.md#zones)).

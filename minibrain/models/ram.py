@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
-from minibrain.ml.planner import HEADROOM, REFERENCE_SEQ, Base, Machine, gigabytes, settings_of, smallest_peak
+from minibrain.ml.planner import HEADROOM, REFERENCE_SEQ, Base, Machine, Need, gigabytes, settings_of, smallest_need
 from minibrain.models.full_versions import base_key_of
 from minibrain.models.hardware import GIB, NodeReport, half_precision, loaded_bytes, models_in_ram, needed_bytes
 from minibrain.models.placement import weights_of
@@ -82,7 +82,7 @@ def planned_peak(params: Mapping[str, Any]) -> int | None:
     return int(peak) if isinstance(peak, int | float) and not isinstance(peak, bool) and peak > 0 else None
 
 
-def training_peak(params: Mapping[str, Any], machine: Machine) -> int | None:
+def training_peak(params: Mapping[str, Any], machine: Machine) -> Need | None:
     recipe = params.get("recipe")
     found = params.get("plan_base")
     if not isinstance(recipe, dict) or not isinstance(found, dict):
@@ -93,7 +93,7 @@ def training_peak(params: Mapping[str, Any], machine: Machine) -> int | None:
     except (KeyError, TypeError, ValueError):
         return None
     seq = recipe.get("seq_len")
-    return smallest_peak(base, machine, settings, int(seq) if isinstance(seq, int) and seq > 0 else REFERENCE_SEQ)
+    return smallest_need(base, machine, settings, int(seq) if isinstance(seq, int) and seq > 0 else REFERENCE_SEQ)
 
 
 def job_model(job: Job) -> str | None:
@@ -103,7 +103,8 @@ def job_model(job: Job) -> str | None:
 
 def training_ram(session: Session, job: Job, report: NodeReport) -> int | None:
     params = job.params or {}
-    peak = training_peak(params, Machine.from_report(report)) or planned_peak(params)
+    found = training_peak(params, Machine.from_report(report))
+    peak = found.peak if found is not None else planned_peak(params)
     if peak is not None:
         return int(peak) + RUNTIME_BYTES
     return scoring_ram(session, job, report)

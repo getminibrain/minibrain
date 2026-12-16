@@ -14,6 +14,7 @@ from minibrain.api.schemas import JobUsage, MemoryPoint, RunMemory
 from minibrain.jobs.device_time import CPU, GPU, device_hours, device_kind, span_seconds
 from minibrain.jobs.metrics import Eta, device_of, latest_data, latest_eta
 from minibrain.models.gpu_book import GpuBook, job_holder
+from minibrain.models.gpus import Grant
 from minibrain.models.machine_metrics import MachineSample, MetricsHistory
 from minibrain.models.ram import planned_peak
 from minibrain.registry.compute import node_id
@@ -76,7 +77,7 @@ def eta_of(session: Session, job: Job, moment: datetime) -> Eta | None:
 def held_gpus(job: Job, device: str | None, devices: int) -> list[int]:
     grant = job.gpu
     if isinstance(grant, dict) and isinstance(grant.get("device"), int):
-        return [int(grant["device"])]
+        return list(Grant.from_dict(grant).devices)
     kind, _, index = (device or "").partition(":")
     if kind not in GPU_KINDS:
         return []

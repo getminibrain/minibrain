@@ -9107,7 +9107,7 @@ export interface components {
             needed_bytes: number;
             /**
              * Available Bytes
-             * @description Memory on one GPU when per_gpu, as minibrain runs each model on one GPU; else the machine's.
+             * @description Memory on one GPU when per_gpu, as a model takes whole GPUs there; else the machine's.
              */
             available_bytes: number | null;
             /** Basis */
@@ -9118,6 +9118,12 @@ export interface components {
              * @default false
              */
             per_gpu?: boolean;
+            /**
+             * Gpus
+             * @description GPUs one copy takes: more than 1 when SGLang or vLLM splits it with tensor parallelism.
+             * @default 1
+             */
+            gpus?: number;
         };
         /** FolderCreate */
         FolderCreate: {

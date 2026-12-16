@@ -21,6 +21,10 @@ CPU_BF16_FLAGS = frozenset({"avx512_bf16", "amx_bf16", "bf16"})
 CPUINFO = Path("/proc/cpuinfo")
 HALF_PRECISIONS = ("bf16", "fp16")
 VISIBLE_DEVICES = "CUDA_VISIBLE_DEVICES"
+USABLE_SHARE = 0.9
+SPLIT_KINDS = ("cuda",)
+SPLIT_ENGINES = ("sglang", "vllm")
+SPLIT_SIZES = (2, 4, 8, 16)
 
 MachineIdentity = tuple[str, str, str, int, int | None, str]
 
@@ -37,6 +41,7 @@ class Hardware:
     pool: str = ""
     gpu_bytes: int | None = None
     cpu_bf16: bool = False
+    splits: bool = False
 
     @property
     def place(self) -> str:
@@ -122,7 +127,12 @@ class NodeReport:
             pool,
             max((gpu.memory_bytes for gpu in self.gpus), default=None),
             self.cpu_bf16,
+            self.splits_models,
         )
+
+    @property
+    def splits_models(self) -> bool:
+        return self.accelerator in SPLIT_KINDS and any(engine in SPLIT_ENGINES for engine in self.engines)
 
     @property
     def loads_in_32_bit(self) -> bool:
@@ -243,6 +253,30 @@ def needed_bytes(weights_bytes: int) -> int:
     return int(weights_bytes * INFERENCE_OVERHEAD) + FIXED_OVERHEAD
 
 
+def usable(total: int) -> int:
+    return int(total * USABLE_SHARE)
+
+
+def split_need(need: int, count: int) -> int:
+    return need if count <= 1 else -(-(need - FIXED_OVERHEAD) // count) + FIXED_OVERHEAD
+
+
+def gpus_needed(need: int, gpu_bytes: int, gpus: int, splits: bool) -> int | None:
+    if need <= usable(gpu_bytes):
+        return 1
+    if not splits:
+        return None
+    return next(
+        (count for count in SPLIT_SIZES if count <= gpus and split_need(need, count) <= usable(gpu_bytes)), None
+    )
+
+
+def split_count(hardware: Hardware, need: int) -> int:
+    if not hardware.per_gpu or hardware.gpu_bytes is None or need <= hardware.gpu_bytes:
+        return 1
+    return gpus_needed(need, hardware.gpu_bytes, hardware.gpus, hardware.splits) or 1
+
+
 def loaded_bytes(weights_bytes: int, half: bool, hardware: Hardware | None) -> int:
     doubled = half and hardware is not None and runs_in_32_bit(hardware.kind, hardware.cpu_bf16)
     return weights_bytes * 2 if doubled else weights_bytes
@@ -260,7 +294,14 @@ def fit(weights_bytes: int, requires: dict[str, Any], hardware: Hardware | None,
         )
     available = hardware.model_bytes if hardware is not None else None
     if hardware is None or not hardware.known or available is None:
-        return {"level": "unknown", "needed_bytes": need, "available_bytes": None, "basis": basis, "per_gpu": False}
+        return {
+            "level": "unknown",
+            "needed_bytes": need,
+            "available_bytes": None,
+            "basis": basis,
+            "per_gpu": False,
+            "gpus": 1,
+        }
     accelerator = requires.get("accelerator")
     if accelerator and accelerator != hardware.kind:
         refusal = requires.get("note") or f"Needs a {accelerator.upper()} accelerator."
@@ -270,7 +311,11 @@ def fit(weights_bytes: int, requires: dict[str, Any], hardware: Hardware | None,
             "available_bytes": available,
             "basis": refusal,
             "per_gpu": hardware.per_gpu,
+            "gpus": 1,
         }
+    count = split_count(hardware, need)
+    if count > 1:
+        return split_fit(need, count, available, basis, hardware)
     level = "fits" if need <= available * FITS_SHARE else "limited" if need <= available else "insufficient"
     return {
         "level": level,
@@ -278,6 +323,24 @@ def fit(weights_bytes: int, requires: dict[str, Any], hardware: Hardware | None,
         "available_bytes": available,
         "basis": f"{basis} {room_text(hardware, available)}",
         "per_gpu": hardware.per_gpu,
+        "gpus": 1,
+    }
+
+
+def split_fit(need: int, count: int, available: int, basis: str, hardware: Hardware) -> dict[str, Any]:
+    each = split_need(need, count)
+    level = "fits" if each <= available * FITS_SHARE else "limited"
+    split = (
+        f"It splits across {count} GPUs with tensor parallelism, about {each / GIB:.1f} GB on each, and each GPU in "
+        f"{hardware.place} has {available / GIB:.1f} GB."
+    )
+    return {
+        "level": level,
+        "needed_bytes": need,
+        "available_bytes": available,
+        "basis": f"{basis} {split}",
+        "per_gpu": True,
+        "gpus": count,
     }
 
 
@@ -285,9 +348,14 @@ def room_text(hardware: Hardware, available: int) -> str:
     amount = f"{available / GIB:.1f} GB"
     if not hardware.per_gpu:
         return f"{hardware.place} has {amount} {hardware.memory_label}."
+    if hardware.gpus > 1 and not hardware.splits:
+        return (
+            f"Without SGLang or vLLM minibrain runs each model on one GPU, and the largest GPU in {hardware.place} "
+            f"has {amount}."
+        )
     if hardware.gpus > 1:
-        return f"minibrain runs each model on one GPU, and the largest GPU in {hardware.place} has {amount}."
-    return f"minibrain runs each model on one GPU; {hardware.place} has {amount} GPU memory."
+        return f"The largest GPU in {hardware.place} has {amount}, and {hardware.gpus} GPUs together do not hold it."
+    return f"{hardware.place} has {amount} GPU memory on its one GPU."
 
 
 def pool_fit(

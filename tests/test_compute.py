@@ -112,24 +112,31 @@ def test_discover_judges_fit_against_the_selected_pool(harness: Harness) -> None
     smallest, largest = xl[0]["variants"][0]["fit"], xl[-1]["variants"][0]["fit"]
     assert smallest["level"] in {"fits", "limited"} and smallest["per_gpu"] is True
     assert smallest["available_bytes"] == 80 * GIB
-    assert smallest["basis"].endswith(
-        "minibrain runs each model on one GPU, and the largest GPU in pool rack (gpu-01) has 80.0 GB."
-    )
+    split = next(variant["fit"] for entry in xl for variant in entry["variants"] if variant["fit"]["gpus"] > 1)
+    assert split["level"] in {"fits", "limited"} and "each GPU in pool rack (gpu-01) has 80.0 GB" in split["basis"]
     assert largest["level"] == "insufficient"
     local_xl = next(entry for entry in local["entries"] if entry["id"] == xl[0]["id"])
     assert local_xl["variants"][0]["fit"]["level"] == "insufficient"
 
 
-def test_a_model_must_fit_one_gpu_whatever_the_machine_has_in_all() -> None:
+def test_a_model_larger_than_one_gpu_splits_across_the_fewest_gpus_that_hold_it() -> None:
     four = RACK.hardware()
-    assert (four.memory_bytes, four.model_bytes, four.per_gpu) == (320 * GIB, 80 * GIB, True)
-    assert fit(50 * GIB, {}, four)["level"] == "fits"
-    too_large = fit(100 * GIB, {}, four)
-    assert (too_large["level"], too_large["available_bytes"]) == ("insufficient", 80 * GIB)
+    assert (four.memory_bytes, four.model_bytes, four.per_gpu, four.splits) == (320 * GIB, 80 * GIB, True, True)
+    one_gpu = fit(50 * GIB, {}, four)
+    assert (one_gpu["level"], one_gpu["gpus"]) == ("fits", 1)
+    two = fit(100 * GIB, {}, four)
+    assert (two["level"], two["gpus"], two["available_bytes"]) == ("fits", 2, 80 * GIB)
+    assert "splits across 2 GPUs with tensor parallelism, about 60.5 GB on each" in two["basis"]
+    assert fit(200 * GIB, {}, four)["gpus"] == 4
+    too_large = fit(300 * GIB, {}, four)
+    assert (too_large["level"], too_large["gpus"]) == ("insufficient", 1)
+    assert too_large["basis"].endswith("The largest GPU in gpu-01 has 80.0 GB, and 4 GPUs together do not hold it.")
+    plain = replace(RACK, engines=["transformers"]).hardware()
+    assert fit(100 * GIB, {}, plain)["level"] == "insufficient"
+    assert "Without SGLang or vLLM minibrain runs each model on one GPU" in fit(100 * GIB, {}, plain)["basis"]
     one = replace(four, gpus=1)
-    assert fit(60 * GIB, {}, one)["basis"].endswith(
-        "minibrain runs each model on one GPU; gpu-01 has 80.0 GB GPU memory."
-    )
+    assert fit(60 * GIB, {}, one)["basis"].endswith("gpu-01 has 80.0 GB GPU memory on its one GPU.")
+    assert fit(100 * GIB, {}, one)["level"] == "insufficient"
     assert NodeReport.from_dict(RACK.as_dict()) == RACK
 
 

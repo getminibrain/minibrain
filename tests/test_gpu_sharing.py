@@ -40,6 +40,11 @@ MAC = replace(RACK, host="mac", system="darwin", arch="arm64", accelerator="mps"
 OTHER = replace(QWEN3_0_6B, key="qwen3-other")
 
 
+def grants_of(book: GpuBook, node: str) -> dict[str, Grant]:
+    with book.sessions() as session:
+        return book.engine_grants(session, node)
+
+
 def held_on(harness: Harness, node: NodeReport) -> tuple[HeldEngines, GpuBook]:
     book = GpuBook(harness.sessions, harness.settings)
     return HeldEngines(book, node), book
@@ -48,9 +53,9 @@ def held_on(harness: Harness, node: NodeReport) -> tuple[HeldEngines, GpuBook]:
 def test_engines_and_jobs_take_whole_idle_gpus_by_default() -> None:
     first = choose_engine(TWO_GPUS, [], 10 * GIB, 20 * GIB, 30 * GIB, sharing=False)
     assert first is not None and (first.device, first.bytes, first.beside_bytes) == (0, usable(80 * GIB), 0)
-    second = choose_engine(TWO_GPUS, [first.hold("a")], 10 * GIB, 20 * GIB, 30 * GIB, sharing=False)
+    second = choose_engine(TWO_GPUS, first.holds("a"), 10 * GIB, 20 * GIB, 30 * GIB, sharing=False)
     assert second is not None and (second.device, second.bytes) == (1, usable(80 * GIB))
-    both = [first.hold("a"), second.hold("b")]
+    both = [*first.holds("a"), *second.holds("b")]
     assert choose_engine(TWO_GPUS, both, 10 * GIB, 20 * GIB, 30 * GIB, sharing=False) is None
     job = choose(TWO_GPUS, [Hold("a", 0, 10 * GIB)], 30 * GIB, sharing=False)
     assert job is not None and (job.device, job.bytes, job.beside_bytes) == (1, 80 * GIB, 0)
@@ -60,7 +65,7 @@ def test_engines_and_jobs_take_whole_idle_gpus_by_default() -> None:
 def test_with_sharing_on_an_engine_leaves_room_to_train_on_the_last_idle_gpu() -> None:
     first = choose_engine(TWO_GPUS, [], 10 * GIB, 20 * GIB, 30 * GIB, sharing=True)
     assert first is not None and (first.device, first.bytes, first.beside_bytes) == (0, usable(80 * GIB), 0)
-    second = choose_engine(TWO_GPUS, [first.hold("a")], 10 * GIB, 20 * GIB, 30 * GIB, sharing=True)
+    second = choose_engine(TWO_GPUS, first.holds("a"), 10 * GIB, 20 * GIB, 30 * GIB, sharing=True)
     assert second is not None and (second.device, second.bytes) == (1, usable(80 * GIB) - 30 * GIB)
     held = [Hold("a", 0, 70 * GIB), Hold("b", 1, 30 * GIB)]
     third = choose_engine(TWO_GPUS, held, 10 * GIB, 20 * GIB, 30 * GIB, sharing=True)
@@ -68,7 +73,7 @@ def test_with_sharing_on_an_engine_leaves_room_to_train_on_the_last_idle_gpu() -
     assert third.fraction == 0.25 and third.ceiling == 0.62
     cramped = choose_engine(TWO_GPUS, [Hold("x", 1, 80 * GIB)], 10 * GIB, 50 * GIB, 30 * GIB, sharing=True)
     assert cramped is not None and (cramped.device, cramped.bytes) == (0, usable(80 * GIB))
-    job = choose(TWO_GPUS, [first.hold("a")], 30 * GIB, sharing=True)
+    job = choose(TWO_GPUS, first.holds("a"), 30 * GIB, sharing=True)
     assert job is not None and (job.device, job.bytes) == (1, 80 * GIB)
     assert choose(TWO_GPUS, [Hold("a", 0, 70 * GIB), Hold("b", 1, 70 * GIB)], 10 * GIB, sharing=True) is None
 
@@ -82,9 +87,9 @@ def test_two_engines_on_a_two_gpu_machine_get_different_devices(harness: Harness
     for env in envs:
         assert float(env[FRACTION_ENV]) > 0 and env[CEILING_ENV] == env[FRACTION_ENV]
     machine = f"local/{TWO_GPUS.host}"
-    assert sorted(book.engine_grants(machine)) == sorted([QWEN3_0_6B.key, OTHER.key])
+    assert sorted(grants_of(book, machine)) == sorted([QWEN3_0_6B.key, OTHER.key])
     held.release(QWEN3_0_6B.key)
-    assert list(book.engine_grants(machine)) == [OTHER.key]
+    assert list(grants_of(book, machine)) == [OTHER.key]
 
 
 def test_an_engine_with_no_gpu_left_waits_and_says_why(harness: Harness) -> None:
@@ -108,13 +113,13 @@ def test_a_second_engine_shares_a_gpu_only_when_sharing_is_on(harness: Harness) 
     shared_first = held.grant(QWEN3_0_6B.key)
     second = held.grant(OTHER.key)
     assert isinstance(shared_first, Grant) and isinstance(second, Grant) and second.device == shared_first.device
-    assert sorted(book.engine_grants(f"local/{L4.host}")) == sorted([QWEN3_0_6B.key, OTHER.key])
+    assert sorted(grants_of(book, f"local/{L4.host}")) == sorted([QWEN3_0_6B.key, OTHER.key])
 
 
 def test_apple_and_cpu_machines_start_engines_as_before(harness: Harness) -> None:
     held, book = held_on(harness, MAC)
     assert held.grant(QWEN3_0_6B.key) is None and held.grant(OTHER.key) is None
-    assert book.engine_grants(f"local/{MAC.host}") == {}
+    assert grants_of(book, f"local/{MAC.host}") == {}
 
 
 def test_engine_commands_carry_the_memory_fraction(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -304,7 +309,8 @@ def test_the_training_plan_says_when_a_run_fits_beside_a_live_model_or_plans_aga
     assert live is not None and live["beside"] == "replans"
     assert live["room_bytes"] == usable(24 * GIB) - live["held_bytes"] > 0
     small = {QWEN3_0_6B.key: Grant(0, 2 * GIB, 24 * GIB)}
-    harness.app.state.gpus.reported(f"rack/{L4.host}", f"w-{L4.host}", small)
+    with harness.sessions() as session:
+        harness.app.state.gpus.reported(session, f"rack/{L4.host}", f"w-{L4.host}", small)
     roomy = planned_on(harness, "rack")["live_models"]
     assert roomy is not None and (roomy["beside"], roomy["held_bytes"]) == ("fits", 2 * GIB)
     assert roomy["room_bytes"] == usable(24 * GIB) - 2 * GIB
@@ -314,7 +320,8 @@ def test_the_training_plan_shows_no_live_models_on_a_mac(harness: Harness) -> No
     join(harness, "studio", MAC)
     create_with_dataset(harness)
     held = {QWEN3_0_6B.key: Grant(0, GIB, 12 * GIB)}
-    harness.app.state.gpus.reported(f"studio/{MAC.host}", f"w-{MAC.host}", held)
+    with harness.sessions() as session:
+        harness.app.state.gpus.reported(session, f"studio/{MAC.host}", f"w-{MAC.host}", held)
     assert planned_on(harness, "studio")["live_models"] is None
 
 

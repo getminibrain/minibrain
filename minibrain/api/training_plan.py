@@ -254,8 +254,8 @@ def room_beside(found: Plan, machine: Machine, holds: EngineHolds) -> EngineRoom
     report = holds.reports.get(place)
     if report is None:
         return None
-    least = training_least(found.base, found.settings, found.seq_len, report)
-    return None if least is None else holds.book.engine_room(report, place, least)
+    need = training_least(found.base, found.settings, found.seq_len, report)
+    return None if need is None else holds.book.engine_room(report, place, need)
 
 
 def live_models(found: Plan, holds: EngineHolds) -> LiveModelsInfo | None:

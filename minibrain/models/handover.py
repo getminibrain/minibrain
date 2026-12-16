@@ -27,7 +27,7 @@ class Progress:
 def needed(session: Session, key: str, pool: str, replicas: int) -> int:
     if pool == LOCAL_POOL:
         return 1
-    return max(1, len(assigned(session, pool, key, replicas)))
+    return max(1, sum(assigned(session, pool, key, replicas).values()))
 
 
 def failure_of(session: Session, key: str, pool: str) -> str:

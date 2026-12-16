@@ -72,6 +72,7 @@ from minibrain.worker import HttpClient
 FETCHING = "fetching"
 LOADING = "loading"
 NDJSON = "application/x-ndjson"
+COPY_LOCK = ".copying"
 GIB = 1024**3
 START_TIMEOUT_SECONDS = 1800.0
 PROGRESS_SECONDS = 30.0
@@ -439,11 +440,24 @@ def listing_of(client: HttpClient, token: str, key: str) -> dict[str, Any]:
     return dict(response.json())
 
 
+@contextmanager
+def one_copier(folder: Path) -> Iterator[None]:
+    import fcntl
+
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    with (folder.parent / COPY_LOCK).open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
 def copy_base(
     client: HttpClient, token: str, found: dict[str, Any], key: str, folder: Path, progress: Progress | None = None
 ) -> None:
     headers = {"Authorization": f"Bearer {token}"}
-    with bucket_client() as bucket:
+    with bucket_client() as bucket, one_copier(folder):
         files_url = f"/internal/gateway/bases/{key}/files"
         opener = opener_for(found, client, files_url, headers, bucket, lambda: listing_of(client, token, key))
         ensure(folder, found["files"], opener, found.get("content_hash"), progress)

@@ -4,6 +4,18 @@ What changed in each minibrain release, newest first. Each version links to its
 [GitHub release](https://github.com/getminibrain/minibrain/releases), with its files and signatures. To move to a
 new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
+## Unreleased
+
+### Added
+
+- Several copies of a model on one machine: on NVIDIA machines a deployment's replicas are placed one per GPU, so a
+  machine with 8 GPUs runs up to 8 copies of a busy model; replicas spread over the pool's machines first.
+
+### Security
+
+- Coordinators sharing one Postgres database keep the GPUs they give to engines in the database, so no two give the
+  same GPU to two engines, or to an engine and a job.
+
 ## [0.2.1](https://github.com/getminibrain/minibrain/releases/tag/v0.2.1) - 2026-12-16
 
 ### Highlights

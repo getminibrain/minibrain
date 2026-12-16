@@ -2752,10 +2752,13 @@ class FitInfo(BaseModel):
     level: Literal["fits", "limited", "insufficient", "unknown"]
     needed_bytes: int
     available_bytes: int | None = Field(
-        description="Memory on one GPU when per_gpu, as minibrain runs each model on one GPU; else the machine's."
+        description="Memory on one GPU when per_gpu, as a model takes whole GPUs there; else the machine's."
     )
     basis: str
     per_gpu: bool = Field(default=False, description="Whether available_bytes is the largest single GPU's memory.")
+    gpus: int = Field(
+        default=1, description="GPUs one copy takes: more than 1 when SGLang or vLLM splits it with tensor parallelism."
+    )
 
 
 class FasterOnCpu(BaseModel):

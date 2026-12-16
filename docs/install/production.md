@@ -212,6 +212,7 @@ Several coordinators can share one Postgres database behind the coordinator's lo
 | The hourly purge of request logs, chats, job logs, old audit events and departed machines | The leader |
 | Building the gateway configuration | Every coordinator |
 | Placing a model loaded for trying, kept in the database so every coordinator agrees | Every coordinator |
+| Giving engines and jobs their GPUs, kept in the database and locked per machine so no GPU is given twice | Every coordinator |
 
 - The leader holds a Postgres advisory lock on its session. If it stops, Postgres releases the lock and the next
   coordinator takes over; TCP keepalives bound how long a cut-off leader keeps it. Leader work is safe to run twice.

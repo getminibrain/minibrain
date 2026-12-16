@@ -4,17 +4,17 @@ import os
 import socket
 import threading
 from collections.abc import Callable
-from typing import Any, Protocol
+from typing import Any
 from urllib.parse import urlsplit
 
-from minibrain.child_env import without_credentials
 from minibrain.console import Say, quiet
 from minibrain.models.engine_waits import PORTS
-from minibrain.models.gpus import Grant
+from minibrain.models.gpus import Grant, on_gpus, slot_copy, slot_model
 from minibrain.models.hardware import LOCAL_POOL
+from minibrain.runners import Processes, Runner, Running
 from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, engine_runs, exits_of
 from minibrain.serve.engine_socket import EngineSocket
-from minibrain.supervise import Supervisor, python_module
+from minibrain.supervise import python_module
 from minibrain.worker import CoordinatorClient, WorkerConfig
 
 ENGINE_KEY_ENV = "MINIBRAIN_ENGINE_TOKEN"
@@ -108,10 +108,6 @@ def advertise_address(
     return source
 
 
-class Running(Protocol):
-    def shutdown(self) -> None: ...
-
-
 Launch = Callable[[str, str, dict[str, str]], Running]
 
 
@@ -167,6 +163,11 @@ def serving_text(advertise: str, bind: str, tls: bool) -> str:
     return f"Serving engines at {advertise}{listening}; {state}"
 
 
+def engine_label(slot: str) -> str:
+    copy = slot_copy(slot)
+    return slot_model(slot) if copy == 1 else f"{slot_model(slot)} (copy {copy})"
+
+
 class EngineHost:
     def __init__(
         self,
@@ -178,7 +179,10 @@ class EngineHost:
         ports: range = DEFAULT_PORTS_RANGE,
         engine: str = "auto",
         say: Say = quiet,
+        runner: Runner | None = None,
     ) -> None:
+        self.runner = runner or Processes()
+        self.grants: dict[str, Grant | None] = {}
         self.config = config
         self.client = client
         self.advertise = advertise or machine_name()
@@ -209,14 +213,14 @@ class EngineHost:
             self.socket.start()
         return str(self.socket.path)
 
-    def start(self, key: str, token: str, env: dict[str, str]) -> Running:
-        port = self.port_for(key)
+    def start(self, slot: str, token: str, env: dict[str, str]) -> Running:
+        key = slot_model(slot)
+        port = self.port_for(slot)
         command = engine_command(self.config, key, port, self.advertise, self.bind, self.socket_path(), self.engine)
         exits = exits_of(key, self.config.pool, self.config.host, f"http://{self.advertise}:{port}", self.report)
         runs = engine_runs(self.config.home / LOG_FOLDER, exits)
-        supervisor = Supervisor(f"engine {key}", command, without_credentials({ENGINE_KEY_ENV: token} | env), runs=runs)
-        supervisor.start()
-        return supervisor
+        gpus = self.grants.get(slot)
+        return self.runner.engine(f"engine {slot}", command, {ENGINE_KEY_ENV: token} | env, gpus, runs)
 
     def report(self, failure: FailureReport) -> None:
         log.warning("%s", failure.error)
@@ -229,7 +233,8 @@ class EngineHost:
 
     def begin(self, key: str, item: dict[str, Any], token: str) -> None:
         grant = Grant.from_dict(item["gpu"]) if item.get("gpu") else None
-        where = f" on GPU {grant.device}" if grant is not None else ""
+        where = on_gpus(grant)
+        self.grants[key] = grant
         try:
             started = self.launch(key, token, grant.engine_env(os.environ) if grant is not None else {})
         except PortsTakenError as error:
@@ -239,8 +244,10 @@ class EngineHost:
         except BaseException:
             self.held.pop(key, None)
             raise
+        finally:
+            self.grants.pop(key, None)
         log.info("started an engine for %s in pool %s%s", key, self.config.pool, where)
-        self.say(f"Engine for {key} starting{where}")
+        self.say(f"Engine for {engine_label(key)} starting{where}")
         self.running[key] = started
         self.waits.pop(key, None)
         self.blocked.pop(key, None)
@@ -264,7 +271,7 @@ class EngineHost:
         if found.get("engines") is None:
             return
         self.announce(bool(found.get("engine_tls")))
-        items = {str(item["model"]): item for item in found["engines"]}
+        items = {str(item.get("slot") or item["model"]): item for item in found["engines"]}
         wanted = set(items)
         with self.lock:
             for key in sorted(wanted - self.running.keys()):
@@ -278,7 +285,7 @@ class EngineHost:
                 self.running.pop(key).shutdown()
                 self.held.pop(key, None)
                 self.config.engine_gpus.pop(key, None)
-                self.say(f"Engine for {key} stopped: it is no longer placed on this machine")
+                self.say(f"Engine for {engine_label(key)} stopped: it is no longer placed on this machine")
             for key in self.waits.keys() - wanted:
                 self.waits.pop(key)
             for key in self.blocked.keys() - wanted:
@@ -290,7 +297,7 @@ class EngineHost:
         for key, supervisor in running.items():
             supervisor.shutdown()
             self.config.engine_gpus.pop(key, None)
-            self.say(f"Engine for {key} stopped")
+            self.say(f"Engine for {engine_label(key)} stopped")
         if self.socket is not None:
             self.socket.stop()
             self.socket = None

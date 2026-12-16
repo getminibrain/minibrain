@@ -21,7 +21,6 @@ from typing import IO, Any, BinaryIO, Protocol
 import httpx
 
 from minibrain.artifacts import CHUNK, ArtifactStore, Packing, Stored, StreamReader
-from minibrain.child_env import without_credentials
 from minibrain.console import Say, elapsed, quiet
 from minibrain.coordinator_link import CoordinatorLink, reason_of
 from minibrain.jobs.device_time import device_time
@@ -37,6 +36,7 @@ from minibrain.models.health import size_problems
 from minibrain.models.machine_metrics import Sampler
 from minibrain.registry.models import JobKind
 from minibrain.releases import refusal, version_headers
+from minibrain.runners import Processes, Runner
 from minibrain.serve.engine_output import FailureReport
 from minibrain.serve.select import ENGINE_LABELS
 from minibrain.supervise import python_module
@@ -470,9 +470,14 @@ class Lease:
         self.thread.join()
 
 
-def job_env(claim: dict[str, Any]) -> dict[str, str]:
+def grant_of(claim: dict[str, Any]) -> Grant | None:
     gpu = claim.get("gpu")
-    granted = Grant.from_dict(gpu).job_env(os.environ) if gpu else {}
+    return Grant.from_dict(gpu) if gpu else None
+
+
+def job_env(claim: dict[str, Any]) -> dict[str, str]:
+    grant = grant_of(claim)
+    granted = grant.job_env(os.environ) if grant is not None else {}
     return dict(claim.get("env") or {}) | granted
 
 
@@ -545,7 +550,9 @@ class Worker:
         modules: dict[str, str] | None = None,
         say: Say = quiet,
         engines: Hosting | None = None,
+        runner: Runner | None = None,
     ):
+        self.runner = runner or Processes()
         self.config = config
         self.client = client or CoordinatorClient(config)
         self.modules = modules or MODULES
@@ -828,7 +835,15 @@ class Worker:
             publisher = self.publisher(claim)
             started = time.monotonic()
             ended = self.supervise(
-                job_id, token, lease, arguments, log_path, job_env(claim), publisher, self.secrets(claim)
+                job_id,
+                token,
+                lease,
+                arguments,
+                log_path,
+                job_env(claim),
+                publisher,
+                self.secrets(claim),
+                grant_of(claim),
             )
             seconds = time.monotonic() - started
             stored_error = publisher.finish() if publisher is not None else None
@@ -877,15 +892,9 @@ class Worker:
         env: dict[str, str] | None = None,
         publisher: Publisher | None = None,
         secrets: bytes | None = None,
+        gpus: Grant | None = None,
     ) -> Ended:
-        process = subprocess.Popen(
-            python_module(*arguments),
-            stdin=subprocess.PIPE if secrets is not None else subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-            env=without_credentials(QUIET_ENV | (env or {})),
-        )
+        process = self.runner.job(python_module(*arguments), QUIET_ENV | (env or {}), gpus, secrets is not None)
         if process.stdout is None:
             raise RuntimeError("child has no stdout")
         if publisher is not None:

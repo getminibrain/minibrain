@@ -7,12 +7,12 @@ from typing import Any, ClassVar
 
 import pytest
 
+from minibrain import runners
 from minibrain.child_env import DENIED, only_runtime, without_credentials
 from minibrain.coordinator_link import GATEWAY_KEY_ENV
 from minibrain.gateway.front_door import FRONT_DOOR_KEY_ENV
 from minibrain.models import machine_metrics
 from minibrain.retrieval import reader_process
-from minibrain.serve import host
 from minibrain.serve.host import ENGINE_KEY_ENV, EngineHost
 from minibrain.serve.sglang_backend import SglangBackend
 from minibrain.serve.vllm_backend import VllmBackend
@@ -76,7 +76,7 @@ def test_an_engine_process_sees_only_its_own_token(
     harness: Harness, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     canaries(monkeypatch)
-    monkeypatch.setattr(host, "Supervisor", Recorded)
+    monkeypatch.setattr(runners, "Supervisor", Recorded)
     config = harness.worker_config()
     engines = EngineHost(config, CoordinatorClient(config, http=harness.client), "127.0.0.1", ports=range(18440, 18450))
     monkeypatch.setattr(engines, "socket_path", lambda: str(tmp_path / "engine.sock"))

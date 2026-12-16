@@ -1057,6 +1057,17 @@ class EngineReplica(Base):
     restart_requested: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
+class EngineGrant(Base):
+    __tablename__ = "engine_grants"
+
+    node_id: Mapped[str] = mapped_column(primary_key=True)
+    slot: Mapped[str] = mapped_column(primary_key=True)
+    worker: Mapped[str]
+    grant: Mapped[dict[str, Any]] = mapped_column(JSON)
+    reported: Mapped[bool] = mapped_column(default=False)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+
+
 class Gateway(Base):
     __tablename__ = "gateways"
 
