@@ -14,6 +14,7 @@ from pydantic import Field
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
+from starlette.concurrency import run_in_threadpool
 
 from minibrain.api.bases import BaseWeights, LiveBases, live
 from minibrain.api.bases import base_file as file_of
@@ -577,16 +578,20 @@ async def upload_artifact(
         raise HTTPException(status_code=422, detail="bad artifact id or packing")
     if not plain_name(x_artifact_name):
         raise HTTPException(status_code=422, detail="an artifact's name is a plain file name, without folders")
-    check_upload(session, request, caller, x_artifact_kind, x_artifact_replace == "1")
+    await run_in_threadpool(check_upload, session, request, caller, x_artifact_kind, x_artifact_replace == "1")
     if x_artifact_kind == WEIGHTS and not writes_bucket(store):
         raise HTTPException(status_code=422, detail="Storage is no longer a bucket; start the transfer again")
-    session.close()
+    await run_in_threadpool(session.close)
     try:
         stored = await store_body(store, request, artifact_id, replace=x_artifact_replace == "1")
     except ArtifactError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
-    register(session, stored.id, x_artifact_kind, x_artifact_packing, x_artifact_name, stored.size)
-    session.commit()
+
+    def recorded() -> None:
+        register(session, stored.id, x_artifact_kind, x_artifact_packing, x_artifact_name, stored.size)
+        session.commit()
+
+    await run_in_threadpool(recorded)
     return StoredArtifact(id=stored.id, size=stored.size)
 
 

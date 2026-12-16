@@ -1,6 +1,7 @@
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from anyio import to_thread
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers
@@ -109,12 +110,12 @@ class BodyLimit:
         self.folders = folders
         self.stored = stored
 
-    def limit_of(self, scope: Scope) -> int | None:
+    async def limit_of(self, scope: Scope) -> int | None:
         path = scope["path"]
         if streamed(scope):
             return declared_length(scope)
         if path in UPLOAD_PATHS and self.uploads is not None:
-            return self.uploads(scope)
+            return await to_thread.run_sync(self.uploads, scope)
         return limit_for(path)
 
     def folders_of(self, scope: Scope) -> Sequence[Path]:
@@ -126,7 +127,7 @@ class BodyLimit:
         if scope["type"] == "http" and streamed(scope) and declared_length(scope) is None:
             await too_large_response(LengthRequired(scope["path"]))(scope, receive, send)
             return
-        limit = self.limit_of(scope) if scope["type"] == "http" else None
+        limit = await self.limit_of(scope) if scope["type"] == "http" else None
         if limit is None:
             await self.app(scope, receive, send)
             return
@@ -136,7 +137,7 @@ class BodyLimit:
         if declared is not None and declared > limit:
             await too_large_response(BodyTooLarge(path, limit))(scope, receive, send)
             return
-        short = short_folder(folders, declared or 0)
+        short = await to_thread.run_sync(short_folder, folders, declared or 0) if folders else None
         if short is not None:
             await too_large_response(NoRoom(path, short))(scope, receive, send)
             return
@@ -151,7 +152,7 @@ class BodyLimit:
                 if received > limit:
                     raise BodyTooLarge(path, limit)
                 if folders and received // ROOM_EVERY != before // ROOM_EVERY:
-                    short = short_folder(folders, 0)
+                    short = await to_thread.run_sync(short_folder, folders, 0)
                     if short is not None:
                         raise NoRoom(path, short)
             return message

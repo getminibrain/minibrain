@@ -140,6 +140,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   and refuse cloud metadata, link-local, multicast and reserved addresses. HTTPS JSON sources and engine addresses
   also refuse such addresses when IPv6 carries them (mapped, 6to4, Teredo) and AWS's IPv6 metadata address.
 - Saving S3 storage at a new endpoint or region asks for the secret again.
+- Upload size limits, free-space checks, artifact uploads, job event streams and the longest-answer limit read the
+  database and disks outside the server's event loop, so a slow database no longer stalls every other request.
 - A list filter, such as `model` on requests and jobs or `target` on the audit log, takes up to 200 values and
   answers 422 beyond that, instead of a server error.
 - Job and request filters read only plain digits as numbers, a list cursor carrying a number no column holds is

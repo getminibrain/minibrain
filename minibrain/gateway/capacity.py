@@ -120,7 +120,7 @@ class GenerationStream(StreamingResponse):
     async def stream_response(self, send: Send) -> None:
         start = {"type": "http.response.start", "status": self.status_code, "headers": self.raw_headers}
         await send(start)
-        minutes = self.generations.stream_minutes()
+        minutes = await to_thread.run_sync(self.generations.stream_minutes)
         try:
             with anyio.move_on_after(minutes * 60) as limit:
                 async for chunk in self.body_iterator:
