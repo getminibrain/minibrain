@@ -2,7 +2,7 @@
 set -u
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-all=(smoke installer docker compose helm two-machines sso hsm)
+all=(smoke installer docker compose helm two-machines sso hsm security)
 
 usage() {
     printf 'usage: scripts/gates/run.sh [gate ...]\ngates: %s\n' "${all[*]}"

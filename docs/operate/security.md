@@ -79,6 +79,7 @@ Each role, key and machine is trusted with a set part of the install, and the se
 | Known vulnerabilities and licences of the Python and web dependencies | On every code change ([Supply chain](supply-chain.md)) |
 | The wheel and the sdist hold only the files they ship on purpose | On every code change ([Package contents](supply-chain.md#package-contents)) |
 | The release workflows are scanned for unsafe triggers, injected expressions and actions with advisories; the Dockerfile, Compose files and Helm chart for insecure settings | On every code change |
+| The built package attacked as a running install: every route called with each kind of caller, the API fuzzed as an Admin and a Viewer key, headers and cookies checked, secrets searched for in its logs and files, and the UI scanned with OWASP ZAP | Before every release and nightly |
 | Images scanned before they are published; every file and image signed, with SBOMs and build provenance | Each release ([Verify a release](../install/verify-release.md)) |
 
 ## What minibrain leaves to you

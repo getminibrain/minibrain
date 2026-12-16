@@ -177,7 +177,7 @@ this is done.
 
 ## Release gates
 
-Most tests use fake engines and jobs, so the installs customers use are checked by eight gates, one script each in
+Most tests use fake engines and jobs, so the installs customers use are checked by nine gates, one script each in
 [`scripts/gates/`](../scripts/gates). Each follows the published install and security docs, asserts real outcomes
 (HTTP statuses, a `/v1` answer, a pod Ready, a signed-in role), writes its full output to
 `.gates/logs/<gate>.log`, prints one line (`PASS <gate>` or `FAIL <gate>: <reason>`), exits non-zero on failure and
@@ -193,6 +193,7 @@ removes what it created, even when it fails.
 | `two-machines` | A coordinator and a worker in separate containers: join approval, the demo model scored, deployed on the worker's pool, `/v1` answering, the engine on the worker over TLS (not trusted by system CAs, no plain HTTP) |
 | `sso` | Keycloak as the OIDC provider and a Playwright sign-in ([`web/gates/sso.spec.ts`](../web/gates/sso.spec.ts)): groups map to Admin, Builder and no role; a wrong password signs nobody in |
 | `hsm` | SoftHSM2 as the PKCS#11 provider: switch, test, rotate, `keys encrypt-existing`, restart, every file reads back |
+| `security` | The wheel against the attack suite and over HTTP: `tests/security` with the installed package, every route of `minibrain openapi` as a stranger, keys and sessions (no 5xx, no way in), headers and cookie flags, canary secrets searched in the log and the home, schemathesis as an Admin and a Viewer key, the OWASP ZAP baseline ([`handbook/security.md`](security.md)) |
 
 Run them from a checkout (Docker, uv and pnpm for most; `kind`, `kubectl` and `helm` for `helm`; `softhsm2-util`
 for `hsm`; `jq` and `curl` everywhere). The runner runs them one at a time, all by default, and builds the wheel and
