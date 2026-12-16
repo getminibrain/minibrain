@@ -40,12 +40,13 @@ def choice_filter(trie: TokenTrie, prompt_length: int, stop: int) -> AllowedToke
     return allowed
 
 
-def stop_ids(tokenizer: PreTrainedTokenizerBase, tokens: tuple[str, ...]) -> list[int]:
+def stop_ids(tokenizer: PreTrainedTokenizerBase, tokens: tuple[str, ...], configured: object = None) -> list[int]:
     vocabulary = tokenizer.get_vocab()
     found = [vocabulary[token] for token in tokens if token in vocabulary]
-    eos = tokenizer.eos_token_id
-    if isinstance(eos, int) and eos not in found:
-        found.append(eos)
+    extra = configured if isinstance(configured, list) else [configured]
+    for eos in [tokenizer.eos_token_id, *extra]:
+        if isinstance(eos, int) and eos not in found:
+            found.append(eos)
     return found
 
 
@@ -140,17 +141,23 @@ class Prepared:
     extra: dict[str, Any]
 
 
+class PromptTooLongError(ValueError):
+    pass
+
+
 class Runtime:
     def __init__(self, spec: BaseModelSpec, device: str | None = None) -> None:
         self.spec = spec
         self.device = device or pick_device()
         self.tokenizer = load_tokenizer(spec)
+        if self.tokenizer.pad_token is None and self.tokenizer.eos_token is not None:
+            self.tokenizer.pad_token = self.tokenizer.eos_token
         self.model: PreTrainedModel | PeftModelForCausalLM = load_base_model(
             spec, self.device, inference_dtype(self.device)
         )
         self.model.eval()
         self.adapters: set[str] = set()
-        self.stop_ids = stop_ids(self.tokenizer, spec.stop_tokens)
+        self.stop_ids = stop_ids(self.tokenizer, spec.stop_tokens, self.model.generation_config.eos_token_id)
 
     def ensure_adapter(self, name: str, path: Path) -> None:
         if name in self.adapters:
@@ -213,7 +220,12 @@ class Runtime:
         batch = self.tokenizer(prompts, return_tensors="pt", padding=True, add_special_tokens=False).to(self.device)
         prompt_length = batch["input_ids"].shape[1]
         allowed = choice_filter(self.choice_trie(choices), prompt_length, self.stop_ids[0]) if choices else None
-        room = max(context_limit(self.model, self.tokenizer) - prompt_length, 1)
+        limit = context_limit(self.model, self.tokenizer)
+        if prompt_length >= limit:
+            raise PromptTooLongError(
+                f"The prompt is {prompt_length} tokens and {self.spec.key} reads at most {limit}; shorten it."
+            )
+        room = limit - prompt_length
         config = sampled_config(self.model.generation_config, sampling)
         config.max_new_tokens = min(max_new_tokens or room, room)
         config.eos_token_id = self.stop_ids

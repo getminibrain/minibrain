@@ -202,6 +202,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   and the notifier checks storage and machines before it writes, so other writes do not wait on those calls.
 - Full fine-tuning on a GPU without bf16, such as a T4 or V100, keeps the weights in 32-bit and trains in 16-bit
   mixed precision, instead of stopping on its first step.
+- Scoring and the transformers engine run an imported model whose tokenizer has no padding token, stop at every
+  end token its generation config lists, and refuse a prompt longer than the model's context with that reason.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

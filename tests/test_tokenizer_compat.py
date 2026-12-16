@@ -2,14 +2,15 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from transformers import AutoTokenizer, GenerationConfig
 
 from minibrain.base_models import QWEN3_0_6B, tokenizer_folder
-from minibrain.ml.runtime import load_tokenizer
+from minibrain.ml.runtime import PromptTooLongError, Runtime, load_tokenizer
 from minibrain.models.rules import needed
 from minibrain.models.templates import template_in_files
 from minibrain.serve.sglang_backend import launch_command
 from minibrain.serve.vllm_backend import launch_command as vllm_command
-from tests.tiny_model import tiny_tokenizer
+from tests.tiny_model import END, START, tiny_model, tiny_tokenizer, token_id
 
 COMPAT_TEMPLATE = "{{ 'compat' }}"
 REMOTE_CONFIG = (
@@ -72,3 +73,22 @@ def test_sglang_and_vllm_are_given_the_compatible_tokenizer(tmp_path: Path) -> N
     (tmp_path / "config.json").write_text("{}")
     assert "--tokenizer-path" not in launch_command(plain, 1)
     assert "--tokenizer" not in vllm_command(plain, tmp_path / "vllm.sock")
+
+
+def test_an_imported_model_without_a_pad_token_or_with_several_end_tokens_generates(tmp_path: Path) -> None:
+    spec = tiny_model(tmp_path / "tiny")
+    folder = Path(spec.folder())
+    tokenizer = AutoTokenizer.from_pretrained(str(folder))
+    tokenizer.pad_token = None
+    tokenizer.save_pretrained(str(folder))
+    config = GenerationConfig.from_pretrained(str(folder))
+    ends = [token_id(tiny_tokenizer(), END), token_id(tiny_tokenizer(), START)]
+    config.eos_token_id = ends
+    config.pad_token_id = None
+    config.save_pretrained(str(folder))
+    runtime = Runtime(replace(spec, stop_tokens=()), "cpu")
+    assert set(ends) <= set(runtime.stop_ids)
+    [answer] = runtime.generate(["<|im_start|>user\nbilling<|im_end|>\n"], None, 4)
+    assert answer.prompt_tokens > 0
+    with pytest.raises(PromptTooLongError, match="reads at most 512"):
+        runtime.generate(["billing " * 600], None, 4)
