@@ -34,7 +34,13 @@ def test_removing_a_machine_revokes_every_certificate_issued_through_its_approva
         "/internal/worker/check-in", json={"worker": worker}, headers=bearer(approval.credential)
     )
     engine = checked.json()["engine_token"]
-    issued = [certify(harness, token, host) for token in (engine, approval.credential) for host in (HOST, "decoy")]
+    issued = [certify(harness, token, HOST) for token in (engine, approval.credential)]
+    for token in (engine, approval.credential):
+        body = {"id": "e-decoy", "host": "decoy", "pool": POOL, "url": "https://decoy.test:8300"}
+        decoy = harness.client.post(
+            "/internal/gateway/certificates", json=body | {"csr": signing_request()[1]}, headers=bearer(token)
+        )
+        assert decoy.status_code == 403 and f"for {HOST} only" in decoy.json()["detail"]
     lab_worker = {"id": "w-lab", "host": "lab-1", "kinds": ["train"], "pool": "lab"}
     lab_engine = harness.internal("/check-in", {"worker": lab_worker}).json()["engine_token"]
     lab = {"id": "e-lab", "host": "lab-1", "pool": "lab", "url": "https://lab-1.test:8300", "csr": signing_request()[1]}
@@ -46,9 +52,7 @@ def test_removing_a_machine_revokes_every_certificate_issued_through_its_approva
         rows = session.scalars(select(EngineCertificate).order_by(EngineCertificate.id)).all()
         assert [(row.host, row.revoked_at is not None) for row in rows] == [
             (HOST, True),
-            ("decoy", True),
             (HOST, True),
-            ("decoy", True),
             ("lab-1", False),
         ]
     revoked = x509.load_pem_x509_crl(trust(harness)["revoked"].encode())
