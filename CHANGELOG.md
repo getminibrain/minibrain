@@ -42,6 +42,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - Artifact storage uses virtual-hosted bucket addresses only for an AWS endpoint (`amazonaws.com` or a host under it);
   any other endpoint whose name merely ends in those letters gets path-style addresses.
 - An engine's failure in the Health panel shows its whole error, wrapped, instead of cutting it at two lines.
+- A version's page says Versions once: the trail above its name links back to the list, and the second trail under
+  the tabs is gone.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

@@ -440,15 +440,6 @@ export function VersionView({ row, number }: { row: ModelRow; number: number | n
                 }
             />
             <ModelTabs row={row} />
-            <Breadcrumbs
-                items={[
-                    { label: "Versions", href: modelPageHref(row.key, "versions") },
-                    {
-                        label: versionLabel(version),
-                        href: modelVersionHref(row.key, version.number),
-                    },
-                ]}
-            />
             <VersionFailure slug={row.key} version={version} />
             <PanelSections>
                 <SummarySection
