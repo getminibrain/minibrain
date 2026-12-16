@@ -1,3 +1,4 @@
+import gzip
 import json
 import os
 from collections.abc import Iterator
@@ -179,6 +180,19 @@ def test_iceberg_tables_read_their_newest_metadata(bucket: FakeS3) -> None:
     assert remote.iceberg_state(resolved(bucket), "s3://lake/warehouse/t").fingerprint != state.fingerprint
     with pytest.raises(SourceError, match="no Iceberg metadata"):
         remote.iceberg_state(resolved(bucket), "s3://lake/elsewhere")
+
+
+def test_iceberg_metadata_past_the_limit_is_refused(bucket: FakeS3, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(remote, "METADATA_LIMIT", 1000)
+    bucket.bucket("lake")
+    bomb = gzip.compress(json.dumps({"current-snapshot-id": 1, "pad": "x" * 50_000}).encode())
+    assert len(bomb) < 1000
+    bucket.put("lake", "zipped/metadata/00001-uuid.gz.metadata.json", bomb)
+    with pytest.raises(SourceError, match="larger than"):
+        remote.iceberg_state(resolved(bucket), "s3://lake/zipped")
+    bucket.put("lake", "plain/metadata/00001-uuid.metadata.json", json.dumps({"pad": "x" * 2000}).encode())
+    with pytest.raises(SourceError, match="larger than"):
+        remote.iceberg_state(resolved(bucket), "s3://lake/plain")
 
 
 def test_missing_extensions_are_named_and_never_downloaded(harness: Harness, bucket: FakeS3, tmp_path: Path) -> None:

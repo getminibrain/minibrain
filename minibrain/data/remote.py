@@ -1,4 +1,6 @@
+import gzip
 import hashlib
+import io
 import json
 import re
 import threading
@@ -37,6 +39,7 @@ REMOTE_KINDS = (S3_SOURCE, DATABASE, ICEBERG)
 STATE_SECONDS = 30.0
 GLOB = re.compile(r"[*?\[]")
 METADATA = re.compile(r"^v?(\d+)[-.].*metadata\.json$")
+METADATA_LIMIT = 64 * 1024 * 1024
 IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_$]*$")
 CONNECTION_KINDS = {S3_SOURCE: (S3,), ICEBERG: (S3,), DATABASE: DATABASES}
 
@@ -369,6 +372,12 @@ def metadata_version(name: str) -> int | None:
     return int(found.group(1)) if found else None
 
 
+def within_limit(raw: bytes) -> bytes:
+    if len(raw) > METADATA_LIMIT:
+        raise SourceError(f"the metadata file is larger than {METADATA_LIMIT // (1024 * 1024)} MiB")
+    return raw
+
+
 def iceberg_state(connection: Resolved, path: str) -> RemoteState:
     bucket, rest = parse_s3(path, connection)
     root = f"{bucket}/{rest.strip('/')}"
@@ -387,11 +396,10 @@ def iceberg_state(connection: Resolved, path: str) -> RemoteState:
     metadata = versions[-1][1]
     try:
         with fs.open(f"{root}/metadata/{metadata}", "rb") as stream:
-            raw = stream.read()
+            raw = within_limit(stream.read(METADATA_LIMIT + 1))
         if metadata.endswith(".gz.metadata.json"):
-            import gzip
-
-            raw = gzip.decompress(raw)
+            with gzip.GzipFile(fileobj=io.BytesIO(raw)) as unpacked:
+                raw = within_limit(unpacked.read(METADATA_LIMIT + 1))
         table = json.loads(raw)
     except Exception as error:
         raise SourceError(f"could not read s3://{root}/metadata/{metadata}: {plain_message(error)}") from error

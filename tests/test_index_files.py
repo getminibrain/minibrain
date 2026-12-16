@@ -3,9 +3,10 @@ from typing import Any
 
 import pytest
 
-from minibrain.registry.models import IndexChunk, IndexDocument
+from minibrain.registry.models import Artifact, IndexChunk, IndexDocument
 from minibrain.retrieval import extract
 from minibrain.retrieval.chunks import chunked, is_document
+from minibrain.retrieval.documents import DocumentError, bucket_reader
 from minibrain.retrieval.extract import ENCRYPTED_PDF, ENCRYPTED_WORD, NO_PDF_TEXT, Unreadable, extracted
 from minibrain.tasks.sources import Source, fitted
 from tests.conftest import Harness
@@ -180,3 +181,28 @@ def test_uploads_take_pdf_and_word_up_to_their_own_limit(
     old = send(harness, {"old.doc": b"\xd0\xcf\x11\xe0"})
     assert old.status_code == 409 and "PDF or Word (.docx)" in old.text
     assert send(harness, {"leave.pdf": pdf_bytes(LEAVE_PAGES)}).status_code == 201
+
+
+def test_a_replaced_upload_releases_the_file_it_replaced(harness: Harness, embedder: FakeEmbedder) -> None:
+    create_answerer(harness)
+    assert send(harness, {"notes.txt": b"first notes about leave"}).status_code == 201
+    with harness.sessions() as session:
+        first = {item.id for item in session.query(Artifact).filter(Artifact.name == "notes.txt")}
+    assert send(harness, {"notes.txt": b"second notes about leave"}).status_code == 201
+    with harness.sessions() as session:
+        second = {item.id for item in session.query(Artifact).filter(Artifact.name == "notes.txt")}
+    assert len(first) == len(second) == 1 and first != second
+
+
+class GrowingBucket:
+    def __init__(self, raw: bytes) -> None:
+        self.raw = raw
+
+    def cat_file(self, name: str, start: int | None = None, end: int | None = None) -> bytes:
+        return self.raw[start:end]
+
+
+def test_an_object_that_grew_after_listing_is_refused() -> None:
+    read = bucket_reader(GrowingBucket(b"x" * 6_000_000), "docs/notes.txt", "notes.txt", 10, ())
+    with pytest.raises(DocumentError, match="larger than 5 MB"):
+        read()

@@ -230,11 +230,14 @@ def add_file(
         raise IndexProblem(f"{clean} is {problem}")
     register(session, stored.id, DOCUMENT_KIND, Packing.FILE, clean, stored.size)
     found = files_source(index, groups)
+    replaced = {str(item["artifact"]) for item in found.get("files") or [] if item.get("name") == clean}
     files = [item for item in found.get("files") or [] if item.get("name") != clean]
     files.append({"name": clean, "artifact": stored.id, "size": stored.size})
     target = found | {"files": sorted(files, key=lambda item: str(item["name"]))}
     index.sources = [target if item.get("id") == target["id"] else item for item in index.sources]
     index.updated_at = now()
+    for artifact_id in replaced - {stored.id}:
+        release_file(session, store, artifact_id)
     return target
 
 

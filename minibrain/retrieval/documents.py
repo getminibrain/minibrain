@@ -19,6 +19,7 @@ from minibrain.data.shared import table_of
 from minibrain.data.sources import SourceError, quote_identifier, run_query, select_from
 from minibrain.data.watched import FOLDER_CHANGED, FolderChanged, Watched, verified, watch
 from minibrain.registry.models import Source
+from minibrain.retrieval import extract
 from minibrain.retrieval.chunks import Break, is_document, is_packed, readable
 from minibrain.retrieval.extract import Unreadable, size_problem
 from minibrain.retrieval.reader_process import ReaderFailed, shared_reader
@@ -93,6 +94,10 @@ def document_of(name: str, location: str, raw: bytes, groups: tuple[str, ...]) -
     return Document(name, found.title, location, found.text, groups, found.breaks, found.pages)
 
 
+def read_limit(name: str) -> int:
+    return (extract.MAX_PACKED_BYTES if is_packed(name) else MAX_DOCUMENT_BYTES) + 1
+
+
 def too_large(name: str, size: int, location: str) -> None:
     if is_packed(name):
         problem = size_problem(name, size)
@@ -127,8 +132,10 @@ def folder_reader(
     def read() -> Document | None:
         try:
             with verified([watched]):
-                too_large(relative, path.stat().st_size, relative)
-                return document_of(relative, relative, path.read_bytes(), groups)
+                with path.open("rb") as stream:
+                    raw = stream.read(read_limit(relative))
+                too_large(relative, len(raw), relative)
+                return document_of(relative, relative, raw, groups)
         except FolderChanged:
             raise DocumentError(f"{relative}: {FOLDER_CHANGED}") from None
 
@@ -162,7 +169,9 @@ def bucket_documents(session: Session, settings: Settings, source: dict[str, Any
 def bucket_reader(fs: Any, name: str, key: str, size: int, groups: tuple[str, ...]) -> Callable[[], Document | None]:
     def read() -> Document | None:
         too_large(key, size, key)
-        return document_of(key, f"s3://{name}", bytes(fs.cat_file(name)), groups)
+        raw = bytes(fs.cat_file(name, start=0, end=read_limit(key)))
+        too_large(key, len(raw), key)
+        return document_of(key, f"s3://{name}", raw, groups)
 
     return read
 
