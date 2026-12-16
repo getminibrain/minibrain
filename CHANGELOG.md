@@ -31,6 +31,11 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   experts in RAM, and refuses when RAM cannot hold them.
 - When a pool's GPUs are too small for a base and its GGUF variant fits them, Deploy and Discover suggest the
   variant, as they already did on a pool with no GPU.
+- Re-answer logged inputs: **Add upstream route calls** can keep only the inputs of an app's calls, so OpenAI's,
+  Anthropic's or Google's answers are never stored. A dataset on them saves its first version without answers, and
+  **Label rows** has an open-weight reference model answer every row for review on **Feedback**; accepted answers
+  join the training data. The dialog lists open-weight reference models first as recommended, and a dataset labelled
+  by a restricted provider keeps the terms warning. `POST /api/sources/upstream-route` takes `keep_answers`.
 
 ### Changed
 

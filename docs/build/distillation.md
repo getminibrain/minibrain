@@ -11,7 +11,8 @@ against the one you call today, switch your app over by changing the model name.
 
 :::caution
 OpenAI's, Anthropic's and Google's terms forbid using their models' answers to train other models, and accounts can
-be suspended for it. Distil from an open-weight model whose licence allows it ([Provider terms](#provider-terms)).
+be suspended for it. Distil from an open-weight model whose licence allows it, or keep only your app's inputs and have
+one answer them ([Re-answer logged inputs](#re-answer-logged-inputs)).
 :::
 
 ## Distil a model
@@ -69,15 +70,47 @@ For training data, use an open-weight teacher whose licence allows training on i
 | Qwen (most sizes) | Apache 2.0; a few carry Qwen's own licence |
 
 Serve it on your own machines or through a host that speaks the chat completions API, add it as an OpenAI-compatible
-reference model, and point the upstream route at it.
+reference model, and either point the upstream route at it or have it answer the logged inputs again.
 
-minibrain has no way yet to keep only the inputs of logged calls and have an open-weight reference model answer them:
-a dataset needs rows with answers, so a dataset of inputs alone is refused. Until then, send the app's calls through a
-route to an open-weight model from the start.
+If your app already calls OpenAI, Anthropic or Google, keep only the inputs of its calls and have an open-weight
+reference model answer them again ([Re-answer logged inputs](#re-answer-logged-inputs)). The provider's answers are
+never stored, so they never become training data.
 
 Scoring a reference model on your held-out rows trains nothing, so these terms do not stop it
 ([Reference models](reference-models.md)). A model you run yourself is covered by its own licence
 ([Licences and policies](models.md#licences-and-policies)).
+
+## Re-answer logged inputs
+
+Your app's inputs are yours; the answers of a hosted model are under its provider's terms. Keep the inputs of the
+logged calls, leave out the answers, and have an open-weight reference model answer the inputs again. Its answers wait
+for review on **Feedback**, and the ones people accept become the training data.
+
+Needs: the Builder role, an upstream route with logged calls ([Distil a model](#distil-a-model), steps 1 to 3), and an
+open-weight reference model, such as gpt-oss-120b, Qwen or DeepSeek, added as an OpenAI-compatible reference model
+([Add a reference model](reference-models.md#add-a-reference-model)).
+
+1. Open **Data › Add › Upstream route calls**, pick the route and the range, and set **Answers** to **Keep the inputs,
+   answer them again**. It is preset when the route goes to OpenAI, Anthropic, Google or Claude on Amazon Bedrock.
+   Click **Add calls**. The source's `output` column is empty, and the source shows **Answers: Left out**.
+2. Click **Create dataset** on the source. `input` maps to the input and the empty `output` to the answer. The dataset
+   reads **Inputs only**, and its first version is saved without answers.
+3. Add a model on the dataset (**Models › Add model**). A **Labels** model takes the labels you type, since the data
+   has none yet.
+4. On the dataset, click **Label rows** (or **Feedback › Label rows**) and pick the model and a reference model
+   ([Label rows](labelling.md#label-rows)). The reference models under **Recommended for training data** come first;
+   picking one under **Terms forbid training on answers** shows the warning. Click **Start labelling**.
+5. Review the answers on **Feedback**, unsure ones first ([Review feedback](feedback.md#review-feedback)). Accepted
+   answers join the training data the next time the model trains.
+6. Train a version ([Train a version](training.md)) and compare it with the hosted model on the **Evaluation** tab
+   ([Score one](reference-models.md#score-one)): scoring trains nothing.
+
+Through the API: `POST /api/sources/upstream-route` with `keep_answers: false`, then `POST /api/datasets`, then the
+labelling calls ([Labelling](labelling.md#label-rows)). The source's `upstream.answers_kept` and the dataset's
+`inputs_only` say the answers were left out.
+
+Such a dataset carries no terms warning. It gets one if a model on it is labelled by OpenAI, Anthropic, Google or
+Claude on Amazon Bedrock, since those answers then become training data.
 
 ## Add the calls as a source
 
@@ -87,13 +120,14 @@ Scoring a reference model on your held-out rows trains nothing, so these terms d
 |---|---|---|
 | **Route** | none | The upstream route |
 | **From**, **To** | the first call, now | The range of calls |
-| **Name** | the route's name followed by "calls" | The source's name |
+| **Answers** | **Keep the inputs, answer them again** when the route goes to OpenAI, Anthropic, Google or Claude on Amazon Bedrock, else **Keep the reference model's answers** | Whether to copy the answers ([Re-answer logged inputs](#re-answer-logged-inputs)) |
+| **Name** | the route's name followed by "calls", or "inputs" without the answers | The source's name |
 
 The dialog counts the answered calls in the range and how many kept their input and answer. Only those are copied:
 failed calls, and calls made while the route did not keep content, are left out.
 
 The source is a JSON Lines file on your install with the columns `input` (the last user message), `output` (the
-reference model's answer), `at` and `response_id`. It is a copy taken when you add it: later calls do not change it.
+reference model's answer, empty when the answers are left out), `at` and `response_id`. It is a copy taken when you add it: later calls do not change it.
 Adding the same calls twice finds the source already there. `POST /api/sources/upstream-route` does the same.
 
 ## Reading the scores

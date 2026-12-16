@@ -50,6 +50,9 @@ now.
 - Each distinct input is sent once. Inputs already waiting on **Feedback**, or accepted, are left out, so a second run
   sends only new rows.
 - A dataset that maps a messages column has nothing to label: its conversations already end in an answer.
+- A dataset of logged inputs whose answers were left out has every row to label: that is how an open-weight model
+  answers your app's calls again ([Re-answer logged inputs](distillation.md#re-answer-logged-inputs)). Its **Label
+  rows** button opens the dialog with its model picked.
 
 ## What is sent
 
@@ -92,7 +95,10 @@ When the reference model is one of these, the **Label rows** dialog shows a warn
 label in [Suggested labels](feedback.md#suggested-labels) comes from these runs, so the same applies to it.
 
 Label with an open-weight model whose licence allows it, such as gpt-oss (Apache 2.0), DeepSeek (MIT), GLM (MIT) or
-Qwen (most sizes Apache 2.0), added as an OpenAI-compatible reference model. Scoring GPT, Claude or Gemini on your
+Qwen (most sizes Apache 2.0), added as an OpenAI-compatible reference model. The dialog lists these first, under
+**Recommended for training data**, and the others under **Terms forbid training on answers**;
+`GET /api/reference-models` returns the warning for each as `terms_warning`. A dataset labelled by one of the
+restricted providers shows the warning too. Scoring GPT, Claude or Gemini on your
 held-out rows trains nothing and is unaffected ([Reference models](reference-models.md#score-one)).
 
 ## A teacher inside your network

@@ -34,10 +34,12 @@ import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
 import { TermsWarning } from "~/components/TermsWarning";
+import { StatusText } from "~/components/models/StatusText";
 import { datasetDeleteNote } from "~/lib/datasetUse";
 import { count } from "~/lib/format";
 import { modelVersionHref } from "~/lib/modelLinks";
 import { relativeTime } from "~/lib/time";
+import { LabelRowsButton } from "~/pages/feedback/LabelRows";
 import { ChecksList, checksCaption } from "./Checks";
 import { PathLinks } from "./DatasetFolders";
 import {
@@ -102,6 +104,24 @@ export function useDatasetRefresh(slug: string) {
     };
 }
 
+function AnswersNotice({ dataset }: { dataset: DatasetSummary }) {
+    if (!dataset.inputs_only) {
+        return null;
+    }
+    const model = dataset.models[0] ?? null;
+    const next = model
+        ? " · Label the rows with an open-weight reference model and review its answers on Feedback; accepted answers join the training data."
+        : " · The provider's answers were left out. Add a model on this dataset, then label its rows with an open-weight reference model.";
+    return (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p>
+                <StatusText tone="info">Inputs only</StatusText>
+                <span className="text-muted-foreground">{next}</span>
+            </p>
+            {model && <LabelRowsButton model={model} />}
+        </div>
+    );
+}
 function rowsText(value: number): string {
     return `${count(value)} ${value === 1 ? "row" : "rows"}`;
 }
@@ -622,6 +642,7 @@ export function DatasetDetail({
                 <p className="text-destructive">{`The query fails: ${dataset.error}`}</p>
             )}
             {dataset.terms_warning && <TermsWarning text={dataset.terms_warning} />}
+            <AnswersNotice dataset={dataset} />
             <RowLimitNotice dataset={dataset} />
             <FirstVersionNotice dataset={dataset} />
             {dataset.schema_change ? (

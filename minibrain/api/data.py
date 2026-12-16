@@ -141,6 +141,7 @@ from minibrain.data.sources import (
 from minibrain.data.splits import counted_labels
 from minibrain.data.steps import Context, Step, apply_steps, checked_steps, scrubbed_counts
 from minibrain.data.transcripts import SHOWN, Viewpoint, model_view, preset_view, suggested_preset, transcripts
+from minibrain.labelling.runs import teacher_terms_warning
 from minibrain.policy import PolicyError
 from minibrain.registry.models import AuditEvent, Dataset, DatasetVersion, Source, now
 from minibrain.registry.service import ConflictError, get_model, latest_version
@@ -151,7 +152,7 @@ from minibrain.tasks.contracts import FREE_TEXT, MAX_LABELS, suggested_contract
 from minibrain.tasks.examples import turns_of
 from minibrain.tasks.rewrites import BASIS as REWRITE_BASIS
 from minibrain.tasks.rewrites import rewrites_inputs
-from minibrain.upstream.calls import ROUTE_SOURCE, answers_terms_warning
+from minibrain.upstream.calls import ROUTE_SOURCE, answers_kept, answers_terms_warning, route_map
 
 router = APIRouter(prefix="/api")
 
@@ -305,7 +306,9 @@ def dataset_summary(settings: Settings, store: ArtifactStore, dataset: Dataset) 
         steps=STEP_LIST.validate_python(dataset.steps or []),
         recognisers=[RecogniserInfo.model_validate(item) for item in dataset.recognisers or []],
         schema_change=dataset_schema_change(settings, store, dataset),
-        terms_warning=answers_terms_warning(list(dataset.sources)),
+        terms_warning=answers_terms_warning(list(dataset.sources))
+        or (teacher_terms_warning(session, dataset) if session is not None else None),
+        inputs_only=any(not answers_kept(source) for source in dataset.sources),
     )
 
 
@@ -590,7 +593,8 @@ def create_dataset(body: DatasetCreate, session: SessionDep, settings: SettingsD
         recognisers=body.recognisers,
     )
     requested = mapping.sql is not None or requested_map(mapping) is not None
-    dataset = add_dataset(session, settings, store, body.name, None if requested else source, folder)
+    proposed = route_map(source) if source is not None else None
+    dataset = add_dataset(session, settings, store, body.name, None if requested else source, folder, proposed)
     if requested and source is not None:
         dataset.source = source
         dataset.sources = [source]

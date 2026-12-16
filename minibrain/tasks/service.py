@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, object_session
 
 from minibrain.artifacts import ArtifactStore
+from minibrain.data.dataset_versions import awaits_answers
 from minibrain.data.golden import golden_location, version_splits
 from minibrain.data.golden_rows import golden_inputs, normalized, read_golden
 from minibrain.data.splits import DatasetVersionError, read_split
@@ -137,6 +138,8 @@ def contract_with_data(
             raise ConflictError(f"{model.name} needs at least two labels: type them, or pick a dataset")
         return current
     labels = data_labels(session, store, dataset_version)
+    if not labels and current.labels is not None and awaits_answers(dataset_version.dataset):
+        return current
     if len(labels) < 2:
         raise ConflictError(
             f"{model.name} classifies into labels found in its data, and this dataset version has "

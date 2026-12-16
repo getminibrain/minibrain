@@ -280,7 +280,11 @@ function SourceStats({ source, datasets }: { source: SourceSummary; datasets: nu
             {source.upstream && (
                 <>
                     <Fact label="Route" value={source.upstream.route} />
-                    <Fact label="Answered by" value={source.upstream.reference ?? "–"} />
+                    {source.upstream.answers_kept ? (
+                        <Fact label="Answered by" value={source.upstream.reference ?? "–"} />
+                    ) : (
+                        <Fact label="Answers" value="Left out, to label again" />
+                    )}
                     <Fact label="Range" value={callsText(source) ?? "–"} />
                 </>
             )}

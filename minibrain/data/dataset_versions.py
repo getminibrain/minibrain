@@ -75,6 +75,7 @@ from minibrain.registry.models import Artifact, AuditEvent, Dataset, DatasetVers
 from minibrain.registry.service import ConflictError, latest_dataset_version, latest_version
 from minibrain.settings import Settings
 from minibrain.tasks.examples import Example, encode_turns
+from minibrain.upstream.calls import answers_kept
 from minibrain.wording import plural
 
 DATASET_VERSION_FILE = "dataset_version.parquet"
@@ -142,12 +143,30 @@ class Taken:
     passages: int = 0
 
 
+NO_ANSWERS_YET = Finding(
+    "empty",
+    "warning",
+    "No answers yet",
+    "The rows are inputs whose answers were left out. Label them with a reference model and accept the answers on "
+    "Feedback; accepted answers join the training data.",
+)
+
+
+def awaits_answers(dataset: Dataset | None) -> bool:
+    return dataset is not None and bool(dataset.sources) and not all(map(answers_kept, dataset.sources))
+
+
+def answers_pending(findings: list[Finding]) -> list[Finding]:
+    return [NO_ANSWERS_YET if item.check == "empty" and item.count == 0 else item for item in findings]
+
+
 def checked(
     session: Session,
     settings: Settings,
     target: Path,
     recognisers: tuple[Recogniser, ...] = (),
     faked: Sequence[str] = (),
+    pending: bool = False,
 ) -> Taken:
     rows_read = read_rows(target)
     summary = split_summary(rows_read, held_out_inputs(target))
@@ -160,6 +179,8 @@ def checked(
         scan=scanner(recognisers, home=settings.home),
         faked=faked,
     )
+    if pending and summary.examples == 0:
+        findings = answers_pending(findings)
     stop = blocking(findings)
     if stop is not None:
         raise ConflictError(f"{stop.title}: {stop.detail}")
@@ -353,7 +374,14 @@ def saved_version(session: Session, settings: Settings, dataset: Dataset, sample
         if rows == 0:
             raise ConflictError("The query returns no rows, so there is no version to save.")
         applied = stepped(settings, dataset, target, limit)
-        result = checked(session, settings, target, recognisers_of(dataset.recognisers), faked_kinds(dataset.steps))
+        result = checked(
+            session,
+            settings,
+            target,
+            recognisers_of(dataset.recognisers),
+            faked_kinds(dataset.steps),
+            awaits_answers(dataset),
+        )
     moment = now()
     found = latest_version(dataset)
     was_sampled = found is not None and found.sample is not None
@@ -471,6 +499,12 @@ def too_few_rows(dataset_version: DatasetVersion) -> str | None:
         f"The data has {have} after removing empty and repeated inputs; "
         f"training and scoring need at least {MIN_ROWS:,}."
     )
+
+
+def short_of_rows(dataset_version: DatasetVersion) -> str | None:
+    if dataset_version.base is None and awaits_answers(dataset_version.dataset):
+        return None
+    return too_few_rows(dataset_version)
 
 
 def require_splits(dataset_version: DatasetVersion) -> None:

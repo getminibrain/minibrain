@@ -445,6 +445,11 @@ class RouteCallsOrigin(BaseModel):
     since: datetime | None
     until: datetime
     rows: int
+    answers_kept: bool = Field(
+        default=True,
+        description="False when only the inputs were copied: the output column is empty until a labelling run "
+        "answers it.",
+    )
     terms_warning: str | None = Field(
         default=None, description="Set when the answering provider's terms forbid training other models on its outputs."
     )
@@ -632,7 +637,9 @@ class DatasetVersionInfo(BaseModel):
     feedback_rows: int = 0
     sample: SampleInfo | None = None
     too_few_rows: str | None = Field(
-        default=None, description="Why training and scoring refuse this version, when it holds too few rows."
+        default=None,
+        description="Why training and scoring refuse this version, when it holds too few rows; unset for inputs "
+        "awaiting answers, which accepted labelled answers fill when a model trains.",
     )
     sql: str | None = Field(default=None, description="The query the version was saved with.")
     sources: int = Field(default=0, description="How many sources the query read.")
@@ -773,7 +780,12 @@ class DatasetSummary(BaseModel):
     terms_warning: str | None = Field(
         default=None,
         description="Set when the dataset reads upstream route calls answered by a provider whose terms forbid "
-        "training other models on its outputs.",
+        "training other models on its outputs, or a model on it was labelled by such a provider.",
+    )
+    inputs_only: bool = Field(
+        default=False,
+        description="The dataset reads upstream route calls copied without their answers; a labelling run answers "
+        "them.",
     )
 
 

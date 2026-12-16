@@ -15168,7 +15168,7 @@
           "Data"
         ],
         "summary": "Add an upstream route's calls as a source",
-        "description": "Copies the kept inputs and answers of the route's calls in the range into a JSON Lines source with input, output, at and response_id columns.",
+        "description": "Copies the kept inputs and answers of the route's calls in the range into a JSON Lines source with input, output, at and response_id columns. With keep_answers false, output is left empty for a labelling run to fill.",
         "operationId": "add_calls_source_api_sources_upstream_route_post",
         "requestBody": {
           "content": {
@@ -24189,7 +24189,13 @@
               }
             ],
             "title": "Terms Warning",
-            "description": "Set when the dataset reads upstream route calls answered by a provider whose terms forbid training other models on its outputs."
+            "description": "Set when the dataset reads upstream route calls answered by a provider whose terms forbid training other models on its outputs, or a model on it was labelled by such a provider."
+          },
+          "inputs_only": {
+            "type": "boolean",
+            "title": "Inputs Only",
+            "description": "The dataset reads upstream route calls copied without their answers; a labelling run answers them.",
+            "default": false
           }
         },
         "type": "object",
@@ -24439,7 +24445,7 @@
               }
             ],
             "title": "Too Few Rows",
-            "description": "Why training and scoring refuse this version, when it holds too few rows."
+            "description": "Why training and scoring refuse this version, when it holds too few rows; unset for inputs awaiting answers, which accepted labelled answers fill when a model trains."
           },
           "sql": {
             "anyOf": [
@@ -42813,6 +42819,18 @@
             ],
             "title": "Problem"
           },
+          "terms_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Warning",
+            "description": "Set when the provider's terms forbid training other models on its outputs; unset ones are recommended for labelling."
+          },
           "runs": {
             "type": "integer",
             "title": "Runs"
@@ -44580,6 +44598,12 @@
             "type": "integer",
             "title": "Rows"
           },
+          "answers_kept": {
+            "type": "boolean",
+            "title": "Answers Kept",
+            "description": "False when only the inputs were copied: the output column is empty until a labelling run answers it.",
+            "default": true
+          },
           "terms_warning": {
             "anyOf": [
               {
@@ -44647,6 +44671,12 @@
               }
             ],
             "title": "Name"
+          },
+          "keep_answers": {
+            "type": "boolean",
+            "title": "Keep Answers",
+            "description": "False copies only the inputs and leaves the output column empty, so the provider's answers are never stored; a labelling run with a reference model of your choice answers them again.",
+            "default": true
           }
         },
         "type": "object",

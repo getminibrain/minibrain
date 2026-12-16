@@ -59,7 +59,7 @@ from minibrain.api.schemas import (
 )
 from minibrain.auth.roles import role_of
 from minibrain.connections.spec import ConnectionProblem
-from minibrain.data.dataset_versions import Changes, Sample, changes_since, too_few_rows, version_number
+from minibrain.data.dataset_versions import Changes, Sample, changes_since, short_of_rows, version_number
 from minibrain.data.demo_data import is_demo
 from minibrain.data.mapping import legacy_template, plain_columns, read_map, shown_as_columns
 from minibrain.data.shared import table_of
@@ -235,7 +235,7 @@ def dataset_version_info(dataset_version: DatasetVersion, samples: bool = False)
         checks=check_infos(dataset_version, samples),
         feedback_rows=dataset_version.feedback_rows,
         sample=SampleInfo.model_validate(dataset_version.sample) if dataset_version.sample else None,
-        too_few_rows=too_few_rows(dataset_version),
+        too_few_rows=short_of_rows(dataset_version),
         sql=dataset_version.sql,
         sources=len(dataset_version.fingerprints or {}),
         steps=[AppliedStepInfo.model_validate(item) for item in dataset_version.steps or []],

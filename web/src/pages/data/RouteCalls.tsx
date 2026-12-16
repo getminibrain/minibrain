@@ -10,7 +10,10 @@ import {
     DialogTitle,
     EmptyState,
     Input,
+    Label,
     Link,
+    RadioGroup,
+    RadioGroupItem,
     Select,
     SelectContent,
     SelectItem,
@@ -68,7 +71,19 @@ export function callsText(source: SourceSummary): string | null {
     return `${since} to ${shortDate(origin.until)}`;
 }
 
-function CallCount({ route, since, until }: { route: number; since: string; until: string }) {
+const ANSWERS = [
+    { value: "drop", label: "Keep the inputs, answer them again" },
+    { value: "keep", label: "Keep the reference model's answers" },
+] as const;
+
+type Answers = (typeof ANSWERS)[number]["value"];
+
+function CallCount({
+    route,
+    since,
+    until,
+    answers,
+}: { route: number; since: string; until: string; answers: Answers }) {
     const calls = useRouteCalls(route, startOf(since), endOf(until));
     if (!calls.data) {
         return calls.error ? (
@@ -83,7 +98,7 @@ function CallCount({ route, since, until }: { route: number; since: string; unti
         <p className={kept === 0 ? "text-destructive" : "text-muted-foreground"}>
             {kept === 0
                 ? `No call in this range kept its input and answer${answered > 0 ? ` (${count(answered)} answered without content)` : ""}. Turn on Keep request inputs and answers for the route, and add the calls once some come in.`
-                : `${count(kept)} ${kept === 1 ? "call" : "calls"} with their input and answer will be copied${left > 0 ? `; ${count(left)} without content are left out` : ""}.`}
+                : `${count(kept)} ${kept === 1 ? "call" : "calls"} with their input and answer will be copied${answers === "drop" ? ", inputs only" : ""}${left > 0 ? `; ${count(left)} without content are left out` : ""}.`}
         </p>
     );
 }
@@ -105,15 +120,19 @@ export function AddRouteCallsDialog({
     const [since, setSince] = useState("");
     const [until, setUntil] = useState("");
     const [name, setName] = useState("");
+    const [answersPicked, setAnswers] = useState<Answers | null>(null);
     const nameProblem = useSourceNameProblem(name);
     const route = picked ?? list[0]?.id ?? null;
-    const warning = list.find((item) => item.id === route)?.terms_warning ?? null;
+    const restricted = list.find((item) => item.id === route)?.terms_warning ?? null;
+    const answers = answersPicked ?? (restricted ? "drop" : "keep");
+    const warning = answers === "keep" ? restricted : null;
     const close = () => {
         onOpenChange(false);
         setPicked(null);
         setSince("");
         setUntil("");
         setName("");
+        setAnswers(null);
     };
     const add = useMutation({
         mutationFn: () =>
@@ -124,6 +143,7 @@ export function AddRouteCallsDialog({
                         since: startOf(since),
                         until: endOf(until),
                         name: name.trim() || null,
+                        keep_answers: answers === "keep",
                     },
                 }),
             ),
@@ -149,9 +169,10 @@ export function AddRouteCallsDialog({
                     <DialogHeader>
                         <DialogTitle>Add upstream route calls</DialogTitle>
                         <DialogDescription>
-                            Copies the inputs and answers of the calls apps made through an upstream
-                            route into a source, so a model of your own can learn from the reference
-                            model's answers. Later calls do not change it.
+                            Copies the inputs of the calls apps made through an upstream route into
+                            a source, with the reference model's answers or for a reference model of
+                            your choice to answer again, so a model of your own can learn from them.
+                            Later calls do not change it.
                         </DialogDescription>
                     </DialogHeader>
                     {routes.data && list.length === 0 ? (
@@ -226,6 +247,33 @@ export function AddRouteCallsDialog({
                                 </FormControl>
                             </FormRow>
                             <FormRow
+                                id="calls-answers"
+                                label="Answers"
+                                detail={
+                                    answers === "drop"
+                                        ? "Label the rows afterwards; answers wait for review."
+                                        : "Copied as the provider gave them."
+                                }
+                                tip="Keeping only the inputs never stores the provider's answers. Label the rows with an open-weight reference model, such as gpt-oss-120b, Qwen or DeepSeek, and review its answers on Feedback."
+                            >
+                                <RadioGroup
+                                    value={answers}
+                                    onValueChange={(value) => setAnswers(value as Answers)}
+                                    aria-label="Answers"
+                                    className="flex flex-col gap-2"
+                                >
+                                    {ANSWERS.map((option) => (
+                                        <Label
+                                            key={option.value}
+                                            className="flex items-center gap-2 font-normal"
+                                        >
+                                            <RadioGroupItem value={option.value} />
+                                            {option.label}
+                                        </Label>
+                                    ))}
+                                </RadioGroup>
+                            </FormRow>
+                            <FormRow
                                 id="calls-name"
                                 label="Name"
                                 detail="Optional."
@@ -243,7 +291,9 @@ export function AddRouteCallsDialog({
                             </FormRow>
                         </FormRows>
                     )}
-                    {route !== null && <CallCount route={route} since={since} until={until} />}
+                    {route !== null && (
+                        <CallCount route={route} since={since} until={until} answers={answers} />
+                    )}
                     {warning && <TermsWarning text={warning} />}
                     <ErrorLine error={routes.error ?? add.error} />
                     <DialogFooter>

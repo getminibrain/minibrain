@@ -1,12 +1,16 @@
 from datetime import timedelta
+from typing import Any
 
 from sqlalchemy import select
 
-from minibrain.registry.models import RequestLog, UpstreamRoute, now
+from minibrain.data.dataset_versions import dataset_version_location, training_dataset_version
+from minibrain.data.splits import read_split
+from minibrain.registry.models import JobKind, RequestLog, Source, UpstreamRoute, now
+from minibrain.registry.service import get_model
 from tests.conftest import LABELS, Harness
 from tests.fake_provider import FakeProvider
 from tests.test_flow import finish
-from tests.test_reference_models import run_job, runs, score
+from tests.test_reference_models import add_reference, run_job, runs, score
 from tests.test_upstream_routes import ROUTE, call, route_key, routed
 
 SOURCE = "/api/sources/upstream-route"
@@ -14,7 +18,9 @@ NAME = "Ticket triage"
 SLUG = "ticket-triage"
 
 
-def logged(harness: Harness, rows: int, days_ago: int = 1, kept: bool = True, status: int = 200) -> None:
+def logged(
+    harness: Harness, rows: int, days_ago: int = 1, kept: bool = True, status: int = 200, answer: str | None = None
+) -> None:
     with harness.sessions() as session:
         route = session.scalars(select(UpstreamRoute)).one()
         moment = now() - timedelta(days=days_ago)
@@ -27,7 +33,7 @@ def logged(harness: Harness, rows: int, days_ago: int = 1, kept: bool = True, st
                     status=status,
                     latency_ms=120.0,
                     input=f"ticket {index} {days_ago} about {label}" if kept else None,
-                    output=label if kept else None,
+                    output=(answer or label) if kept else None,
                     response_id=f"chatcmpl-{days_ago}-{index}",
                     upstream_route_id=route.id,
                 )
@@ -136,3 +142,109 @@ def test_calls_answered_by_an_open_weight_model_carry_no_warning(harness: Harnes
     assert source["upstream"]["terms_warning"] is None
     dataset = harness.client.post("/api/datasets", json={"name": NAME, "source_id": source["id"]}).json()
     assert dataset["terms_warning"] is None
+
+
+PROVIDER_ANSWER = "the provider's own answer"
+INPUTS = "Ticket inputs"
+
+
+def stored(harness: Harness, source_id: int) -> bytes:
+    with harness.sessions() as session:
+        source = session.get(Source, source_id)
+        assert source is not None and source.artifact_id is not None
+        with harness.app.state.store.open(source.artifact_id) as handle:
+            return handle.read()
+
+
+def inputs_only(harness: Harness, provider: FakeProvider) -> dict[str, Any]:
+    route = routed(harness, provider)
+    logged(harness, 20, answer=PROVIDER_ANSWER)
+    response = harness.client.post(SOURCE, json={"route_id": route["id"], "keep_answers": False})
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def listed_dataset(harness: Harness) -> dict[str, Any]:
+    return next(item for item in harness.client.get("/api/datasets").json() if item["slug"] == SLUG)
+
+
+def label_inputs(harness: Harness, reference: dict[str, Any]) -> dict[str, Any]:
+    body = {"reference_model_id": reference["id"], "samples": 1}
+    started = harness.client.post(f"/api/models/{SLUG}/labelling", json=body)
+    assert started.status_code == 201, started.text
+    assert harness.worker(kinds=[JobKind.LABEL]).run_once()
+    return started.json()
+
+
+def test_an_inputs_only_source_never_holds_the_providers_answers(harness: Harness, provider: FakeProvider) -> None:
+    source = inputs_only(harness, provider)
+    assert (source["name"], source["rows"]) == (f"{ROUTE} inputs", 20)
+    assert [column["name"] for column in source["columns"]] == ["input", "output", "at", "response_id"]
+    assert (source["upstream"]["answers_kept"], source["upstream"]["terms_warning"]) == (False, None)
+    assert PROVIDER_ANSWER.encode() not in stored(harness, source["id"])
+    rows = harness.client.get(f"/api/sources/{source['id']}/rows").json()["rows"]
+    assert {row[1] for row in rows} == {""}
+    assert rows[0][0] == "ticket 0 1 about billing"
+    dataset = harness.client.post("/api/datasets", json={"name": INPUTS, "source_id": source["id"]}).json()
+    assert (dataset["mapping"]["input_column"], dataset["mapping"]["label_column"]) == ("input", "output")
+    assert (dataset["inputs_only"], dataset["terms_warning"]) == (True, None)
+    assert (dataset["dataset_version"]["rows"], dataset["dataset_version"]["too_few_rows"]) == (20, None)
+    kept = harness.client.post(SOURCE, json={"route_id": source["upstream"]["route_id"]}).json()
+    assert (kept["upstream"]["answers_kept"], kept["id"] != source["id"]) == (True, True)
+    assert kept["upstream"]["terms_warning"] is not None
+
+
+def test_an_open_weight_teacher_answers_logged_inputs_into_the_review_queue(
+    harness: Harness, provider: FakeProvider
+) -> None:
+    source = inputs_only(harness, provider)
+    harness.client.post("/api/datasets", json={"name": NAME, "source_id": source["id"]})
+    created = harness.client.post(
+        "/api/models", json={"name": NAME, "preset": "classify", "labels": LABELS, "dataset": SLUG}
+    )
+    assert created.status_code == 201, created.text
+    plan = harness.client.get(f"/api/models/{SLUG}/labelling").json()["plan"]
+    assert (plan["unanswered"], plan["ready"]) == (20, 20)
+    teacher = add_reference(harness, provider, "openai_compatible")
+    references = harness.client.get("/api/reference-models").json()["models"]
+    warned = {item["provider"]: item["terms_warning"] is not None for item in references}
+    assert warned == {"openai": True, "openai_compatible": False}
+    run = label_inputs(harness, teacher)
+    assert run["rows"] == 20
+    sent = provider.requests_to("openai_compatible")
+    assert len(sent) == 20
+    assert all(PROVIDER_ANSWER not in str(item.body) for item in sent)
+    queue = harness.client.get("/api/feedback", params={"model": SLUG}).json()
+    assert queue["total"] == 20
+    assert {(item["origin"], item["status"], item["sent_by"]) for item in queue["items"]} == {
+        ("labelling", "pending", "openai_compatible reference")
+    }
+    assert all(item["suggestion"] in LABELS for item in queue["items"])
+    dataset = listed_dataset(harness)
+    assert (dataset["inputs_only"], dataset["terms_warning"]) == (True, None)
+    assert dataset["dataset_version"]["checks"][0]["title"] == "No answers yet"
+    for item in queue["items"][:15]:
+        review = harness.client.post(f"/api/feedback/{item['id']}/review", json={"decision": "accept"})
+        assert review.status_code == 200, review.text
+    assert trained_answers(harness) == {item["suggestion"] for item in queue["items"][:15]}
+
+
+def trained_answers(harness: Harness) -> set[str]:
+    with harness.sessions() as session:
+        version = training_dataset_version(session, harness.settings, get_model(session, SLUG))
+        location = dataset_version_location(session, harness.app.state.store, version)
+        assert version.feedback_rows == 15
+        splits = ("golden", "eval", "shots", "train")
+        return {example.expected for name in splits for example in read_split(location, name)}
+
+
+def test_inputs_answered_by_a_restricted_provider_keep_the_warning(harness: Harness, provider: FakeProvider) -> None:
+    source = inputs_only(harness, provider)
+    harness.client.post("/api/datasets", json={"name": NAME, "source_id": source["id"]})
+    harness.client.post("/api/models", json={"name": NAME, "preset": "classify", "labels": LABELS, "dataset": SLUG})
+    closed = harness.client.get("/api/reference-models").json()["models"][0]
+    estimate = harness.client.post(f"/api/models/{SLUG}/labelling/estimate", json={"reference_model_id": closed["id"]})
+    assert estimate.json()["terms_warning"] == closed["terms_warning"]
+    label_inputs(harness, closed)
+    dataset = listed_dataset(harness)
+    assert dataset["terms_warning"] == closed["terms_warning"]

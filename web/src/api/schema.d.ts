@@ -4599,7 +4599,7 @@ export interface paths {
         put?: never;
         /**
          * Add an upstream route's calls as a source
-         * @description Copies the kept inputs and answers of the route's calls in the range into a JSON Lines source with input, output, at and response_id columns.
+         * @description Copies the kept inputs and answers of the route's calls in the range into a JSON Lines source with input, output, at and response_id columns. With keep_answers false, output is left empty for a labelling run to fill.
          */
         post: operations["add_calls_source_api_sources_upstream_route_post"];
         delete?: never;
@@ -7717,9 +7717,15 @@ export interface components {
             schema_change?: components["schemas"]["SchemaChangeInfo"] | null;
             /**
              * Terms Warning
-             * @description Set when the dataset reads upstream route calls answered by a provider whose terms forbid training other models on its outputs.
+             * @description Set when the dataset reads upstream route calls answered by a provider whose terms forbid training other models on its outputs, or a model on it was labelled by such a provider.
              */
             terms_warning?: string | null;
+            /**
+             * Inputs Only
+             * @description The dataset reads upstream route calls copied without their answers; a labelling run answers them.
+             * @default false
+             */
+            inputs_only?: boolean;
         };
         /** DatasetVersionDiff */
         DatasetVersionDiff: {
@@ -7803,7 +7809,7 @@ export interface components {
             sample?: components["schemas"]["SampleInfo"] | null;
             /**
              * Too Few Rows
-             * @description Why training and scoring refuse this version, when it holds too few rows.
+             * @description Why training and scoring refuse this version, when it holds too few rows; unset for inputs awaiting answers, which accepted labelled answers fill when a model trains.
              */
             too_few_rows?: string | null;
             /**
@@ -14589,6 +14595,11 @@ export interface components {
             key_set: boolean;
             /** Problem */
             problem: string | null;
+            /**
+             * Terms Warning
+             * @description Set when the provider's terms forbid training other models on its outputs; unset ones are recommended for labelling.
+             */
+            terms_warning?: string | null;
             /** Runs */
             runs: number;
             /**
@@ -15239,6 +15250,12 @@ export interface components {
             /** Rows */
             rows: number;
             /**
+             * Answers Kept
+             * @description False when only the inputs were copied: the output column is empty until a labelling run answers it.
+             * @default true
+             */
+            answers_kept?: boolean;
+            /**
              * Terms Warning
              * @description Set when the answering provider's terms forbid training other models on its outputs.
              */
@@ -15260,6 +15277,12 @@ export interface components {
             until?: string | null;
             /** Name */
             name?: string | null;
+            /**
+             * Keep Answers
+             * @description False copies only the inputs and leaves the output column empty, so the provider's answers are never stored; a labelling run with a reference model of your choice answers them again.
+             * @default true
+             */
+            keep_answers?: boolean;
         };
         /** RuleCheckInfo */
         RuleCheckInfo: {

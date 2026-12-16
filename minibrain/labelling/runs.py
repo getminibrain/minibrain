@@ -31,6 +31,7 @@ from minibrain.jobs.queue import enqueue
 from minibrain.labelling.job import PER_MINUTE
 from minibrain.labelling.queries import answer_length_sql, unanswered_sql
 from minibrain.presets import preset
+from minibrain.providers.terms import terms_warning
 from minibrain.references.store import ReferenceProblem, get_reference, key_problem, require_allowed
 from minibrain.registry.models import (
     AuditEvent,
@@ -288,6 +289,17 @@ def active_run(session: Session, model: Model) -> LabellingRun | None:
 def runs_for(session: Session, model: Model) -> list[LabellingRun]:
     query = select(LabellingRun).where(LabellingRun.model_id == model.id).order_by(LabellingRun.id.desc())
     return list(session.scalars(query))
+
+
+def teacher_terms_warning(session: Session, dataset: Dataset) -> str | None:
+    query = (
+        select(LabellingRun.provider, LabellingRun.provider_model)
+        .join(Model, LabellingRun.model_id == Model.id)
+        .where(Model.dataset_id == dataset.id, LabellingRun.status != FAILED)
+        .distinct()
+    )
+    warnings = (terms_warning(provider, model) for provider, model in session.execute(query))
+    return next((found for found in warnings if found is not None), None)
 
 
 def recent_runs(session: Session, limit: int) -> list[LabellingRun]:

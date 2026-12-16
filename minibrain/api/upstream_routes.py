@@ -84,6 +84,11 @@ class RouteCallsSource(BaseModel):
     since: datetime | None = Field(default=None, description="The first call to include; unset for the first one.")
     until: datetime | None = Field(default=None, description="Calls before this moment; unset for now.")
     name: str | None = Field(default=None, max_length=120)
+    keep_answers: bool = Field(
+        default=True,
+        description="False copies only the inputs and leaves the output column empty, so the provider's answers "
+        "are never stored; a labelling run with a reference model of your choice answers them again.",
+    )
 
 
 def keys_of(session: Session, route: UpstreamRoute) -> int:
@@ -177,11 +182,13 @@ def route_calls(
     summary="Add an upstream route's calls as a source",
     description=(
         "Copies the kept inputs and answers of the route's calls in the range into a JSON Lines source with "
-        "input, output, at and response_id columns."
+        "input, output, at and response_id columns. With keep_answers false, output is left empty for a labelling "
+        "run to fill."
     ),
 )
 def add_calls_source(
     body: RouteCallsSource, response: Response, session: SessionDep, settings: SettingsDep, store: StoreDep
 ) -> SourceAdded:
-    added = add_route_calls(session, store, body.route_id, CallRange(body.since, body.until), body.name)
+    span = CallRange(body.since, body.until)
+    added = add_route_calls(session, store, body.route_id, span, body.name, body.keep_answers)
     return added_source(session, settings, store, added, response)

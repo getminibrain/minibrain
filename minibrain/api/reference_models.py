@@ -13,6 +13,7 @@ from minibrain.auth.identity import current_actor
 from minibrain.policy import PolicyError
 from minibrain.providers.chat import ChatRequest, ProviderError, provider_label, with_retries
 from minibrain.providers.clients import client_for
+from minibrain.providers.terms import terms_warning
 from minibrain.references.runs import (
     Plan,
     cost_of,
@@ -101,6 +102,11 @@ class ReferenceModelInfo(BaseModel):
     inside_network: bool = Field(description=INSIDE_NETWORK)
     key_set: bool
     problem: str | None
+    terms_warning: str | None = Field(
+        default=None,
+        description="Set when the provider's terms forbid training other models on its outputs; unset ones are "
+        "recommended for labelling.",
+    )
     runs: int
     created_at: datetime
     updated_at: datetime
@@ -194,6 +200,7 @@ def info_of(session: Session, settings: Settings, reference: ReferenceModel) -> 
         inside_network=reference.inside_network,
         key_set=missing is None,
         problem=blocked(session, reference.base_url) or missing,
+        terms_warning=terms_warning(reference.provider, reference.model),
         runs=runs_of(session, reference),
         created_at=reference.created_at,
         updated_at=reference.updated_at,

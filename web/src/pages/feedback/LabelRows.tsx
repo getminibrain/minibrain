@@ -42,6 +42,8 @@ import { ProviderMark, SentBox } from "~/pages/models/detail/evaluation/referenc
 
 const SETTINGS_PATH = "/settings/reference-models";
 const SHOWN_RUNS = 3;
+const RECOMMENDED = "Recommended for training data";
+const RESTRICTED = "Terms forbid training on answers";
 const OUTPUTS: Record<LabellingPlan["output"], string> = {
     labels: "its labels",
     json: "its JSON schema",
@@ -144,19 +146,20 @@ function useEstimate(draft: Draft, ready: boolean) {
 function LabelDialog({
     open,
     onOpenChange,
-}: { open: boolean; onOpenChange: (open: boolean) => void }) {
+    model = null,
+}: { open: boolean; onOpenChange: (open: boolean) => void; model?: string | null }) {
     const toast = useToast();
     const client = useQueryClient();
     const can = useCan();
     const models = useModels();
     const references = useReferenceModels(open);
-    const usable = (references.data?.models ?? []).filter((item) => item.key_set && !item.problem);
-    const [draft, setDraft] = useState<Draft>({
-        model: null,
-        reference: null,
-        samples: 3,
-        rows: null,
-    });
+    const listed = (references.data?.models ?? []).filter((item) => item.key_set && !item.problem);
+    const usable = [
+        ...listed.filter((item) => !item.terms_warning),
+        ...listed.filter((item) => item.terms_warning),
+    ];
+    const initial: Draft = { model, reference: null, samples: 3, rows: null };
+    const [draft, setDraft] = useState<Draft>(initial);
     const set = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
     const labelling = useLabelling(open ? draft.model : null);
     const plan = labelling.data?.plan ?? null;
@@ -191,7 +194,7 @@ function LabelDialog({
     });
     const close = () => {
         onOpenChange(false);
-        setDraft({ model: null, reference: null, samples: 3, rows: null });
+        setDraft(initial);
         start.reset();
     };
     const submit = (event: FormEvent) => {
@@ -247,6 +250,7 @@ function LabelDialog({
                                         value: String(item.id),
                                         label: item.name,
                                         icon: <ProviderMark provider={item.provider} />,
+                                        group: item.terms_warning ? RESTRICTED : RECOMMENDED,
                                     }))}
                                 />
                             ) : (
@@ -347,7 +351,7 @@ function LabelDialog({
     );
 }
 
-export function LabelRowsButton() {
+export function LabelRowsButton({ model = null }: { model?: string | null }) {
     const [open, setOpen] = useState(false);
     const references = useReferenceModels();
     const refusal = references.data?.refusal ?? null;
@@ -369,7 +373,7 @@ export function LabelRowsButton() {
             <Button variant="outline" onClick={() => setOpen(true)}>
                 {label}
             </Button>
-            <LabelDialog open={open} onOpenChange={setOpen} />
+            <LabelDialog open={open} onOpenChange={setOpen} model={model} />
         </>
     );
 }
