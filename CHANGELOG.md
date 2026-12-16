@@ -146,6 +146,11 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   and refuse cloud metadata, link-local, multicast and reserved addresses. HTTPS JSON sources and engine addresses
   also refuse such addresses when IPv6 carries them (mapped, 6to4, Teredo) and AWS's IPv6 metadata address.
 - Saving S3 storage at a new endpoint or region asks for the secret again.
+- A streamed answer that an engine breaks off, cuts short or ends with an error now ends with an error instead of
+  looking finished, the engine is set aside for a while as for a stall, and a stream that ends before its first
+  token answers 503.
+- A revoked key or a removed route can no longer reappear for a moment when two gateway configuration rebuilds
+  overlap on the coordinator.
 - An engine whose machine has no engine for its weights starts and reports that it cannot run, instead of
   restarting over and over, and the Playground's 503 when no engine answers no longer names internal addresses.
 - A model whose source cannot be read (a file gone, a database that does not answer, a host the Network policy
