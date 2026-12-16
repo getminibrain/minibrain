@@ -6477,6 +6477,12 @@ export interface components {
             };
             fit: components["schemas"]["FitInfo"];
             train_fit: components["schemas"]["TrainFitInfo"];
+            /**
+             * Suggested
+             * @description The GGUF variant Discover suggests for the pool: its machines have no GPU, or no other format fits them, and llama.cpp runs this one there.
+             * @default false
+             */
+            suggested?: boolean;
         };
         /** CatalogueUpdate */
         CatalogueUpdate: {
@@ -8771,31 +8777,6 @@ export interface components {
              */
             content: boolean;
         };
-        /** FasterOnCpu */
-        FasterOnCpu: {
-            /**
-             * Key
-             * @description The base model the GGUF variant is, or becomes once added from Discover.
-             */
-            key: string;
-            /** Name */
-            name: string;
-            /**
-             * Catalog Id
-             * @description The Discover entry that offers the variant.
-             */
-            catalog_id: string;
-            /**
-             * Installed
-             * @description Whether the variant is already added to this install.
-             */
-            installed: boolean;
-            /**
-             * Llama Cpp
-             * @description Whether a machine of the pool has llama.cpp (the llamacpp extra).
-             */
-            llama_cpp: boolean;
-        };
         /** FeedbackDetail */
         FeedbackDetail: {
             /** Id */
@@ -9156,6 +9137,21 @@ export interface components {
              * @description Memory one copy needs on each of its GPUs.
              */
             each_bytes?: number | null;
+            /**
+             * Experts In Ram
+             * @description For a GGUF mixture of experts larger than the GPU: the layers whose experts llama.cpp keeps in system RAM (its --n-cpu-moe), the rest of the model staying on the GPU. Null when it is not split this way.
+             */
+            experts_in_ram?: number | null;
+            /**
+             * Expert Layers
+             * @description Layers with experts, when experts_in_ram is set.
+             */
+            expert_layers?: number | null;
+            /**
+             * Ram Bytes
+             * @description RAM the experts and tables kept there take, when experts_in_ram is set.
+             */
+            ram_bytes?: number | null;
         };
         /** FolderCreate */
         FolderCreate: {
@@ -9343,6 +9339,43 @@ export interface components {
             score: number | null;
             /** Base Score */
             base_score: number | null;
+        };
+        /** GgufSuggestion */
+        GgufSuggestion: {
+            /**
+             * Key
+             * @description The base model the GGUF variant is, or becomes once added from Discover.
+             */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Catalog Id
+             * @description The Discover entry that offers the variant.
+             */
+            catalog_id: string;
+            /**
+             * Installed
+             * @description Whether the variant is already added to this install.
+             */
+            installed: boolean;
+            /**
+             * Llama Cpp
+             * @description Whether a machine of the pool has llama.cpp (the llamacpp extra).
+             */
+            llama_cpp: boolean;
+            /**
+             * Reason
+             * @description cpu: no online machine of the pool has a GPU, and llama.cpp runs GGUF faster there. too_large: the model does not fit the pool's GPUs, and its GGUF variant does.
+             * @enum {string}
+             */
+            reason: "cpu" | "too_large";
+            /**
+             * Experts In Ram
+             * @description Whether llama.cpp keeps some of the variant's experts in RAM in this pool.
+             * @default false
+             */
+            experts_in_ram?: boolean;
         };
         /** GoldenExample */
         GoldenExample: {
@@ -13427,8 +13460,8 @@ export interface components {
              * @description Why nothing new deploys here: the pool is not used for serving, or no worker serves pool local.
              */
             refused?: string | null;
-            /** @description When no online machine of the pool has a GPU and the base is not GGUF: the base's GGUF variant in the catalogue, which llama.cpp runs faster on a CPU. llama.cpp serves base models and prompt-only versions, not trained weights. Null otherwise. */
-            faster_on_cpu?: components["schemas"]["FasterOnCpu"] | null;
+            /** @description When the base is not GGUF and either no online machine of the pool has a GPU or the base is too large for the pool's GPUs: the base's GGUF variant in the catalogue that runs there with llama.cpp. llama.cpp serves base models and prompt-only versions, not trained weights. Null otherwise. */
+            gguf_variant?: components["schemas"]["GgufSuggestion"] | null;
         };
         /** PoolPrice */
         PoolPrice: {

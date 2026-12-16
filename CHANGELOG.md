@@ -21,6 +21,13 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   parameters and `general_share` in the training API set the share; 0 turns it off. The general rows are never
   scored, and the version's recipe, the job page, the model card and the AI bill of materials name the set and how
   many rows the run trained on.
+- Qwen4 35B A3B comes as two GGUF variants from Unsloth, UD-Q4_K_XL (36 GB) and Q8_0 (60 GB), which llama.cpp serves
+  on a 16 to 24 GB GPU or on a CPU with enough RAM.
+- A GGUF mixture of experts larger than its GPU runs there: llama.cpp keeps the shared layers and as many experts as
+  fit on the GPU and the rest in RAM. Deploy reads "Runs · experts partly in RAM" and says how many layers keep their
+  experts in RAM, and refuses when RAM cannot hold them.
+- When a pool's GPUs are too small for a base and its GGUF variant fits them, Deploy and Discover suggest the
+  variant, as they already did on a pool with no GPU.
 
 ### Changed
 

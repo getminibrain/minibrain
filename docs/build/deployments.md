@@ -70,8 +70,10 @@ A pool is a named group of machines. `minibrain serve` is the pool `local`; othe
 
 When no online machine of the pool you deploy to has a GPU, and Discover offers a GGUF variant of the base, **Pool**
 in **Deploy** adds "Runs faster on a CPU with llama.cpp" with a link to that variant, such as Qwen3 0.6B Q8_0.
-llama.cpp runs GGUF weights faster on a CPU than `transformers` runs the full-precision ones. It serves base models
-and prompt-only versions, not trained weights, so a trained version gets no suggestion. To take it:
+llama.cpp runs GGUF weights faster on a CPU than `transformers` runs the full-precision ones. On a CPU the whole model
+loads into RAM. When the base is too large for the GPUs of every pool and a GGUF variant fits them, the line reads
+"Fits the GPUs of" the pool instead, such as Qwen4 35B A3B UD-Q4_K_XL on a 24 GB GPU. llama.cpp serves base models and
+prompt-only versions, not trained weights, so a trained version gets no suggestion. To take it:
 
 - A base model: add the variant from Discover and deploy it instead.
 - A prompt-only version: **Switch base** to the variant ([Train on a new base](training.md#train-on-a-new-base)), then
@@ -79,6 +81,19 @@ and prompt-only versions, not trained weights, so a trained version gets no sugg
 
 The pool's machines need the `llamacpp` extra ([Add extras](../install/python.md#add-extras)); until one has it, the
 line says so.
+
+### Experts in RAM
+
+A GGUF mixture of experts larger than its GPU still runs there: llama.cpp keeps the shared layers and the experts of
+as many layers as fit on the GPU, and the experts of the first layers in RAM, as its `--n-cpu-moe` does. Only a few
+experts work on each token, so this runs far faster than the CPU alone.
+
+- minibrain picks how many layers keep their experts in RAM: the fewest that let the rest fit 80% of the GPU, at
+  weights × 1.2 + 0.5 GB. A GPU shared with other engines gets the share it is granted.
+- **Pool** in **Deploy** reads "Runs · experts partly in RAM", and the line under it says how many layers keep their
+  experts in RAM.
+- The experts in RAM, plus any table the model keeps there, must fit 85% of the machine's RAM. When they do not, or
+  the shared layers alone do not fit the GPU, the pool reads **Too small** and says why.
 
 ## Replicas
 

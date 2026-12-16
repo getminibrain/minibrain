@@ -104,6 +104,8 @@ many GPUs it takes and why.
   ([Memory planning](../build/training-recipes.md#memory-planning)).
 - A model too large for every machine of its pool, even across all of a machine's GPUs, is refused with what it needs.
   Across several machines is not supported yet.
+- A GGUF mixture of experts takes one GPU and keeps the experts that do not fit there in RAM
+  ([Experts in RAM](../build/deployments.md#experts-in-ram)).
 
 ### RAM on a machine with no GPU
 
@@ -160,7 +162,8 @@ With no GPU, minibrain trains and serves on the CPU; training there suits models
 the CPU build to skip the CUDA download: `UV_TORCH_BACKEND=cpu`, or the CPU Docker image.
 
 To serve faster, add the `llamacpp` extra and deploy a GGUF variant: llama.cpp runs it faster than `transformers` on a
-CPU. **Deploy** suggests the variant when the pool has no GPU ([On a CPU](../build/deployments.md#on-a-cpu)).
+CPU. **Deploy** suggests the variant when the pool has no GPU, or when its GPUs are too small for the base and the
+variant fits them ([On a CPU](../build/deployments.md#on-a-cpu)).
 
 ## SGLang and vLLM
 

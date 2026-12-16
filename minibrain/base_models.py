@@ -1,3 +1,4 @@
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -6,6 +7,7 @@ QWEN_STOP_TOKENS = ("<|im_end|>", "<|endoftext|>")
 CONFIG_FILE = "config.json"
 TOKENIZER_COMPAT = "tokenizer-compat"
 TOKENIZER_JSON = "tokenizer.json"
+GGUF_SUFFIX = ".gguf"
 
 
 def tokenizer_folder(folder: Path) -> Path:
@@ -15,6 +17,34 @@ def tokenizer_folder(folder: Path) -> Path:
 
 class MissingWeightsError(Exception):
     pass
+
+
+def positive(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
+
+@dataclass(frozen=True)
+class ExpertLayout:
+    weights: int
+    experts: int
+    layers: int
+    in_ram: int = 0
+
+    def offloaded(self, layers: int) -> int:
+        return -(-self.experts * layers // self.layers)
+
+    @staticmethod
+    def of(files: Iterable[Mapping[str, Any]]) -> "ExpertLayout | None":
+        listed = [entry for entry in files if str(entry.get("path", "")).endswith(GGUF_SUFFIX)]
+        marked = next((entry["experts"] for entry in listed if isinstance(entry.get("experts"), dict)), None)
+        if marked is None:
+            return None
+        experts, layers = positive(marked.get("bytes")), positive(marked.get("layers"))
+        sizes = [positive(entry.get("size")) or 0 for entry in listed]
+        if experts is None or layers is None:
+            return None
+        in_ram = sum(size for entry, size in zip(listed, sizes, strict=True) if entry.get("in_ram") is True)
+        return ExpertLayout(sum(sizes), experts, layers, in_ram)
 
 
 @dataclass(frozen=True)
@@ -34,6 +64,7 @@ class BaseModelSpec:
     efforts: tuple[str, ...] | None = None
     guard: str | None = None
     artifact: dict[str, Any] | None = None
+    experts: ExpertLayout | None = None
 
     def present(self) -> Path | None:
         if not self.path:
@@ -73,6 +104,7 @@ class BaseModelSpec:
             efforts=tuple(data["efforts"]) if data.get("efforts") is not None else None,
             guard=data.get("guard"),
             artifact=dict(data["artifact"]) if data.get("artifact") else None,
+            experts=ExpertLayout(**data["experts"]) if data.get("experts") else None,
         )
 
 
@@ -98,6 +130,7 @@ def trained_spec(base: BaseModelSpec, weights: Path, key: str | None = None) -> 
         content_hash=None,
         format="safetensors",
         artifact=None,
+        experts=None,
     )
 
 

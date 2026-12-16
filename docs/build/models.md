@@ -47,6 +47,12 @@ installed, minibrain tries it first and falls back to `transformers` when it can
 names one), so a release that supports Qwen 4 speeds it up with no change on your side. It needs transformers 5.26 or
 later, as minibrain installs.
 
+Qwen 4 also comes as two GGUF variants from Unsloth, UD-Q4_K_XL (36 GB) and Q8_0 (60 GB), which llama.cpp serves on a
+16 to 24 GB GPU or on a CPU with enough RAM. Each is two files: the model, and its n-gram lookup table, which stays in
+RAM. On a GPU too small for the whole model, llama.cpp keeps the shared layers and as many experts as fit on the GPU
+and the rest in RAM ([Experts in RAM](deployments.md#experts-in-ram)). On a pool whose GPUs are too small for the
+other formats, or with no GPU, the side sheet marks the variant that runs there **Suggested**.
+
 The catalogue ships with each release. An Admin checks for a newer one under **Settings › Models › Model catalogue**
 (**Check for updates**, or **Check every day**). The check reads `https://getminibrain.com/catalog.json`
 (`MINIBRAIN_CATALOG_URL` names another), never Hugging Face, and follows the Network policy. Entries that need a newer

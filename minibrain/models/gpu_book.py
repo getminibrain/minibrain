@@ -31,7 +31,8 @@ from minibrain.models.gpus import (
     waiting_text,
 )
 from minibrain.models.hardware import FIXED_OVERHEAD, NodeReport, needed_bytes, split_need
-from minibrain.models.placement import weights_of
+from minibrain.models.offload import least_gpu
+from minibrain.models.placement import layout_of, weights_of
 from minibrain.models.ram import (
     RamHold,
     engine_holder,
@@ -210,9 +211,10 @@ class GpuBook:
             return None
         with self.lock:
             weights = weights_of(session, key)[0]
+            layout = layout_of(session, key)
             holds = self.holds(session, node)
-            least = needed_bytes(weights)
-            count = engine_gpus(report, weights)
+            least = needed_bytes(weights) if layout is None else least_gpu(layout)
+            count = engine_gpus(report, weights) if layout is None else 1
             sharing = self.sharing(session) and count == 1
             reserve = training_reserve(session, self.settings, key, weights, report) if sharing else 0
             grant = choose_engine(report, holds, least, serving_bytes(weights), reserve, sharing, count)

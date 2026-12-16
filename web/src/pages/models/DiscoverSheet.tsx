@@ -283,7 +283,17 @@ function TooLarge({ fit, pool }: { fit: CatalogVariantInfo["fit"]; pool: string 
     );
 }
 
-function Fits({ fits, verb, pool }: { fits: boolean; verb: string; pool: string }) {
+function Fits({
+    fits,
+    verb,
+    pool,
+    note,
+}: {
+    fits: boolean;
+    verb: string;
+    pool: string;
+    note?: string;
+}) {
     if (!fits) {
         return null;
     }
@@ -292,8 +302,22 @@ function Fits({ fits, verb, pool }: { fits: boolean; verb: string; pool: string 
             <span>
                 {`${verb} on `}
                 <PoolLink name={pool} />
+                {note && ` · ${note}`}
             </span>
         </StatusText>
+    );
+}
+
+function Suggested({ variant, pool }: { variant: CatalogVariantInfo; pool: string }) {
+    if (!variant.suggested) {
+        return null;
+    }
+    return (
+        <span className="text-sm whitespace-normal text-muted-foreground">
+            {"Suggested for "}
+            <PoolLink name={pool} />
+            {": llama.cpp runs it there"}
+        </span>
     );
 }
 
@@ -358,6 +382,7 @@ function Formats({
                                             <span className="text-sm whitespace-normal text-muted-foreground">
                                                 {variant.runtimes.map(engineLabel).join(", ")}
                                             </span>
+                                            <Suggested variant={variant} pool={catalog.pool} />
                                             {!pickable && <DownloadStatus added={added} />}
                                         </span>
                                     </TableCell>
@@ -371,6 +396,11 @@ function Formats({
                                                 fits={runnable(variant.fit.level)}
                                                 verb="Runs"
                                                 pool={catalog.pool}
+                                                note={
+                                                    variant.fit.experts_in_ram
+                                                        ? "experts partly in RAM"
+                                                        : undefined
+                                                }
                                             />
                                             <TooLarge fit={variant.fit} pool={catalog.pool} />
                                         </span>

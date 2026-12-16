@@ -41,17 +41,26 @@ const GGUF_VARIANT = {
     catalog_id: "qwen3-0.6b",
     installed: false,
     llama_cpp: true,
+    reason: "cpu",
+    experts_in_ram: false,
 };
 const FASTER_ON_CPU = "Runs faster on a CPU with llama.cpp: Qwen3 0.6B Q8_0, its GGUF variant";
 
-async function poolsWithoutGpu(page: Page, slug: string) {
+type MockedPool = { fit: Record<string, unknown>; gguf_variant: unknown };
+
+async function poolsChanged(page: Page, slug: string, change: (pool: MockedPool) => void) {
+    await page.unroute(`**/api/models/${slug}/placement*`);
     await page.route(`**/api/models/${slug}/placement*`, async (route) => {
         const response = await route.fetch();
         const placement = await response.json();
-        for (const pool of placement.pools) {
-            pool.faster_on_cpu = GGUF_VARIANT;
-        }
+        placement.pools.forEach(change);
         await route.fulfill({ response, json: placement });
+    });
+}
+
+async function poolsWithoutGpu(page: Page, slug: string) {
+    await poolsChanged(page, slug, (pool) => {
+        pool.gguf_variant = GGUF_VARIANT;
     });
 }
 
@@ -121,6 +130,31 @@ test("a version that fails the deploy rule cannot go live, and a rollback is nev
             "href",
             /^\/discover\/qwen3-0\.6b/,
         );
+        await dialog.getByRole("button", { name: "Cancel" }).click();
+    });
+
+    await test.step("GPUs too small for the base point at the GGUF variant that fits them", async () => {
+        await poolsChanged(page, slug, (pool) => {
+            pool.fit = { ...pool.fit, level: "insufficient" };
+            pool.gguf_variant = { ...GGUF_VARIANT, reason: "too_large", experts_in_ram: true };
+        });
+        await page.goto(`/models/${slug}/versions/0`);
+        await page.getByRole("button", { name: "Deploy v0" }).first().click();
+        const dialog = page.getByRole("dialog", { name: "Deploy v0?" });
+        await expect(dialog).toContainText("Fits the GPUs of");
+        await expect(dialog).toContainText(
+            "Qwen3 0.6B Q8_0, its GGUF variant, experts partly in RAM",
+        );
+        await dialog.getByRole("button", { name: "Cancel" }).click();
+    });
+
+    await test.step("a GGUF mixture of experts says how many layers keep their experts in RAM", async () => {
+        await poolsChanged(page, slug, (pool) => {
+            pool.fit = { ...pool.fit, experts_in_ram: 15, expert_layers: 40 };
+            pool.gguf_variant = null;
+        });
+        const dialog = await deployDialogOf(page, slug, 0);
+        await expect(dialog).toContainText("the experts of 15 of 40 layers in RAM");
         await dialog.getByRole("button", { name: "Cancel" }).click();
         await page.unroute(`**/api/models/${slug}/placement*`);
     });

@@ -7,10 +7,12 @@ from typing import Any, Protocol
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from minibrain.base_models import ExpertLayout
 from minibrain.models.deployments import owner_key, owner_row, pools_of, served_base
 from minibrain.models.full_versions import base_key_of
 from minibrain.models.gpus import copies_on, copy_slot
-from minibrain.models.hardware import LOCAL_POOL, NodeReport, fit, needed_bytes, pool_fit
+from minibrain.models.hardware import LOCAL_POOL, Hardware, NodeReport, needed_bytes
+from minibrain.models.offload import experts_pool_fit, machine_fit
 from minibrain.registry.compute import (
     DRAINING,
     Pool,
@@ -50,6 +52,7 @@ class PoolOption:
     description: str | None = None
     cpu_only: bool = False
     llama_cpp: bool = False
+    hardware: tuple[Hardware, ...] = ()
 
     @property
     def runs(self) -> bool:
@@ -66,6 +69,16 @@ def weights_of(session: Session, engine: str) -> tuple[int, dict[str, Any]]:
     query = select(CatalogVariant).where(CatalogVariant.catalog_id == key).order_by(CatalogVariant.position).limit(1)
     variant = session.scalar(query)
     return (variant.weights_bytes, dict(variant.requires)) if variant is not None else (0, {})
+
+
+def layout_of(session: Session, engine: str) -> ExpertLayout | None:
+    key = base_key_of(session, engine)
+    base = session.get(BaseModel, key)
+    if base is not None:
+        return ExpertLayout.of(base.files)
+    query = select(CatalogVariant).where(CatalogVariant.catalog_id == key).order_by(CatalogVariant.position).limit(1)
+    variant = session.scalar(query)
+    return ExpertLayout.of(variant.files) if variant is not None else None
 
 
 def key_of(found: Deployment) -> str:
@@ -86,11 +99,13 @@ def placed_bytes(session: Session, skip: str) -> dict[str, int]:
     return found
 
 
-def option_of(pool: Pool, weights: int, requires: dict[str, Any], placed: int) -> PoolOption:
+def option_of(
+    pool: Pool, weights: int, requires: dict[str, Any], placed: int, layout: ExpertLayout | None = None
+) -> PoolOption:
     machines = pool.machines()
     memory = [machine.memory_bytes for machine in machines if machine.memory_bytes is not None]
     free = max(memory) - placed if memory else None
-    fit = pool_fit(weights, requires, machines)
+    fit = experts_pool_fit(weights, requires, machines, layout)
     online = [node.report for node in pool.nodes if node.online]
     return PoolOption(
         pool.name,
@@ -101,6 +116,7 @@ def option_of(pool: Pool, weights: int, requires: dict[str, Any], placed: int) -
         description=pool.description,
         cpu_only=bool(online) and all(report.accelerator == "cpu" for report in online),
         llama_cpp=any("llamacpp" in report.engines for report in online),
+        hardware=tuple(machines),
     )
 
 
@@ -108,11 +124,12 @@ def pool_options(
     session: Session, local: NodeReport, key: str, owner: str, local_serving: bool = True
 ) -> list[PoolOption]:
     weights, requires = weights_of(session, key)
+    layout = layout_of(session, key)
     placed = placed_bytes(session, owner)
     uses = all_workloads(session)
     return [
         replace(
-            option_of(pool, weights, requires, placed.get(pool.name, 0)),
+            option_of(pool, weights, requires, placed.get(pool.name, 0), layout),
             room=replica_room(session, pool.name, key),
             refused=serving_refusal(pool.name, uses.get(pool.name, ANY))
             or (NO_LOCAL_WORKER if pool.name == LOCAL_POOL and not local_serving else None),
@@ -190,11 +207,13 @@ def rank(key: str, host: str) -> bytes:
 
 def host_copies(session: Session, pool: str, hosts: list[str], key: str) -> dict[str, int]:
     weights, requires = weights_of(session, key)
+    layout = layout_of(session, key)
     found: dict[str, int] = {}
     for host in hosts:
         node = session.get(Node, node_id(pool, host))
         report = NodeReport.from_dict(node.hardware | {"host": host}) if node is not None and node.hardware else None
-        level = fit(weights, requires, report.hardware(pool)).get("level") if report is not None else "unknown"
+        hardware = report.hardware(pool) if report is not None else None
+        level = machine_fit(weights, requires, hardware, layout)["level"] if hardware is not None else "unknown"
         if level != "insufficient":
             found[host] = copies_on(report, weights) if report is not None else 1
     return found

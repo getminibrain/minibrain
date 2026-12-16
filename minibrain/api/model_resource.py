@@ -1,4 +1,4 @@
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import Field
@@ -25,8 +25,8 @@ from minibrain.api.schemas import (
     BaseModelDetail,
     BaseRemoval,
     DeployRequest,
-    FasterOnCpu,
     FitInfo,
+    GgufSuggestion,
     ModelDetail,
     ModelRow,
     ModelUpdate,
@@ -35,12 +35,14 @@ from minibrain.api.schemas import (
 )
 from minibrain.auth.identity import current_actor, current_role
 from minibrain.auth.roles import LABELS, Role, allows
+from minibrain.base_models import ExpertLayout
 from minibrain.models.deployments import owner_key, pinned_pool, served_base
-from minibrain.models.placement import Asked, automatic, pool_options
-from minibrain.registry.models import BaseModel, Model
+from minibrain.models.offload import experts_pool_fit
+from minibrain.models.placement import RUNS, Asked, PoolOption, automatic, pool_options
+from minibrain.registry.models import BaseModel, CatalogVariant, Model
 from minibrain.registry.service import no_model
 from minibrain.settings import Settings
-from minibrain.tasks.rebase import Target, cpu_target
+from minibrain.tasks.rebase import Target, gguf_targets
 from minibrain.teardown import delete_base, delete_custom
 
 router = APIRouter(prefix="/api/models")
@@ -203,7 +205,7 @@ def placement(
     key = base or served_base(model)
     options = pool_options(session, node, key, owner_key(model), settings.local_serving)
     chosen = automatic(options)
-    cpu = cpu_target(session, key)
+    ggufs = gguf_targets(session, key)
     return Placement(
         pool=deployment.pool if deployment is not None else None,
         moving_from=deployment.moving_from if deployment is not None else None,
@@ -219,18 +221,34 @@ def placement(
                 free_bytes=option.free_bytes,
                 room=option.room,
                 refused=option.refused,
-                faster_on_cpu=faster_on_cpu(cpu, option.llama_cpp) if cpu is not None and option.cpu_only else None,
+                gguf_variant=gguf_suggestion(ggufs, option),
             )
             for option in options
         ],
     )
 
 
-def faster_on_cpu(target: Target, llama_cpp: bool) -> FasterOnCpu:
-    return FasterOnCpu(
+def fit_in(variant: CatalogVariant, option: PoolOption) -> dict[str, Any]:
+    layout = ExpertLayout.of(variant.files)
+    return experts_pool_fit(variant.weights_bytes, variant.requires, option.hardware, layout)
+
+
+def gguf_suggestion(ggufs: list[tuple[Target, CatalogVariant]], option: PoolOption) -> GgufSuggestion | None:
+    too_large = option.machines > 0 and option.fit["level"] == "insufficient"
+    if not ggufs or not (option.cpu_only or too_large):
+        return None
+    fits = [(target, fit_in(variant, option)) for target, variant in ggufs]
+    running = [(target, fit) for target, fit in fits if fit["level"] in RUNS]
+    found = running[0] if running else fits[0] if option.cpu_only else None
+    if found is None:
+        return None
+    target, fit = found
+    return GgufSuggestion(
         key=target.key,
         name=target.name,
         catalog_id=target.catalog_id,
         installed=target.installed,
-        llama_cpp=llama_cpp,
+        llama_cpp=option.llama_cpp,
+        reason="cpu" if option.cpu_only else "too_large",
+        experts_in_ram=bool(fit.get("experts_in_ram")),
     )

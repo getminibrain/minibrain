@@ -75,7 +75,7 @@ class Broken:
 
 
 def test_engine_falls_back_to_transformers_when_the_chosen_one_fails(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize: Broken())
+    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize, _node: Broken())
     monkeypatch.setattr(TransformersBackend, "load", lambda _self, _spec: None)
     node = with_engines(MAC, "mlx", "transformers")
     engine, backend = load_backend(QWEN3_0_6B, node, None, lambda _artifact: Path())
@@ -238,7 +238,7 @@ def test_an_engine_fetches_its_weights_before_it_loads_and_says_so(
         def load(self, spec: BaseModelSpec) -> None:
             loaded.set()
 
-    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize: Loading())
+    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize, _node: Loading())
     node = with_engines(CPU, "transformers")
     gateway = harness.settings.secret("gateway_token")
     expected = call_token(gateway, LOCAL_POOL)
@@ -318,7 +318,7 @@ def test_a_failed_fetch_is_reported_and_nothing_loads(tmp_path: Path, monkeypatc
     def fetch(_progress: Progress) -> None:
         raise CopyError("the bucket answered 403 for model.safetensors")
 
-    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize: Broken())
+    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize, _node: Broken())
     node = with_engines(CPU, "transformers")
     app = create_engine_app(
         QWEN3_0_6B, "http://coordinator", "t", tmp_path / "engine", node=node, fetch=fetch, call_token=ENGINE_CALL_TOKEN

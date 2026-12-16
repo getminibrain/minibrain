@@ -29,7 +29,7 @@ from minibrain.api.schemas import (
 from minibrain.api.training_plan import train_fit
 from minibrain.api.views import job_info
 from minibrain.auth.identity import current_actor
-from minibrain.base_models import DEFAULT_BASE_MODEL
+from minibrain.base_models import DEFAULT_BASE_MODEL, ExpertLayout
 from minibrain.jobs.queue import enqueue
 from minibrain.leader import Leader
 from minibrain.ml.planner import Machine
@@ -45,8 +45,10 @@ from minibrain.models.catalog import (
 )
 from minibrain.models.connectivity import CONNECTIVITY
 from minibrain.models.copies import BUCKET
-from minibrain.models.hardware import LOCAL_POOL, Hardware, NodeReport, half_precision, pool_fit
+from minibrain.models.hardware import LOCAL_POOL, Hardware, NodeReport, half_precision
 from minibrain.models.hubadd import HubAddError, lookup, parse_repo
+from minibrain.models.offload import experts_pool_fit
+from minibrain.models.placement import RUNS
 from minibrain.models.registry import start_download, weights_space
 from minibrain.models.rules import licence_use
 from minibrain.models.train_facts import trainer_machines
@@ -66,6 +68,7 @@ from minibrain.registry.models import (
 from minibrain.registry.service import ConflictError, NotFoundError
 from minibrain.registry.settings_store import write
 from minibrain.settings import Settings
+from minibrain.tasks.rebase import GGUF
 
 router = APIRouter(prefix="/api/catalog")
 SYNC_INTERVAL_SECONDS = 24 * 3600
@@ -141,7 +144,21 @@ def added_for(session: Session, settings: Settings, entry: CatalogModel) -> list
 
 def variant_fit(variant: CatalogVariant, machines: list[Hardware]) -> dict[str, Any]:
     half = half_precision(variant.format, variant.precision)
-    return pool_fit(variant.weights_bytes, variant.requires, machines, half)
+    return experts_pool_fit(variant.weights_bytes, variant.requires, machines, ExpertLayout.of(variant.files), half)
+
+
+def suggested_gguf(variants: list[CatalogVariantInfo], machines: list[Hardware]) -> str | None:
+    known = [machine for machine in machines if machine.known]
+    cpu_only = bool(known) and all(machine.kind == "cpu" for machine in known)
+    others_run = any(variant.fit.level in RUNS for variant in variants if variant.format != GGUF)
+    if not known or (others_run and not cpu_only):
+        return None
+    return next((variant.id for variant in variants if variant.format == GGUF and variant.fit.level in RUNS), None)
+
+
+def with_suggestion(variants: list[CatalogVariantInfo], machines: list[Hardware]) -> list[CatalogVariantInfo]:
+    chosen = suggested_gguf(variants, machines)
+    return [variant.model_copy(update={"suggested": variant.id == chosen}) for variant in variants]
 
 
 def variant_info(
@@ -194,7 +211,9 @@ def entry_info(
         moe=entry.moe,
         superseded_by=entry.superseded_by,
         origin=entry.origin,
-        variants=[variant_info(entry, variant, machines, trainers) for variant in entry.variants],
+        variants=with_suggestion(
+            [variant_info(entry, variant, machines, trainers) for variant in entry.variants], machines
+        ),
         added=added_for(session, settings, entry),
     )
 

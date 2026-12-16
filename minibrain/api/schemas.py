@@ -2781,14 +2781,30 @@ class FitInfo(BaseModel):
         default=1, description="GPUs one copy takes: more than 1 when SGLang or vLLM splits it with tensor parallelism."
     )
     each_bytes: int | None = Field(default=None, description="Memory one copy needs on each of its GPUs.")
+    experts_in_ram: int | None = Field(
+        default=None,
+        description="For a GGUF mixture of experts larger than the GPU: the layers whose experts llama.cpp keeps in "
+        "system RAM (its --n-cpu-moe), the rest of the model staying on the GPU. Null when it is not split this way.",
+    )
+    expert_layers: int | None = Field(default=None, description="Layers with experts, when experts_in_ram is set.")
+    ram_bytes: int | None = Field(
+        default=None, description="RAM the experts and tables kept there take, when experts_in_ram is set."
+    )
 
 
-class FasterOnCpu(BaseModel):
+class GgufSuggestion(BaseModel):
     key: str = Field(description="The base model the GGUF variant is, or becomes once added from Discover.")
     name: str
     catalog_id: str = Field(description="The Discover entry that offers the variant.")
     installed: bool = Field(description="Whether the variant is already added to this install.")
     llama_cpp: bool = Field(description="Whether a machine of the pool has llama.cpp (the llamacpp extra).")
+    reason: Literal["cpu", "too_large"] = Field(
+        description="cpu: no online machine of the pool has a GPU, and llama.cpp runs GGUF faster there. too_large: "
+        "the model does not fit the pool's GPUs, and its GGUF variant does."
+    )
+    experts_in_ram: bool = Field(
+        default=False, description="Whether llama.cpp keeps some of the variant's experts in RAM in this pool."
+    )
 
 
 class PoolPlacement(BaseModel):
@@ -2803,11 +2819,11 @@ class PoolPlacement(BaseModel):
         default=None,
         description="Why nothing new deploys here: the pool is not used for serving, or no worker serves pool local.",
     )
-    faster_on_cpu: FasterOnCpu | None = Field(
+    gguf_variant: GgufSuggestion | None = Field(
         default=None,
-        description="When no online machine of the pool has a GPU and the base is not GGUF: the base's GGUF variant "
-        "in the catalogue, which llama.cpp runs faster on a CPU. llama.cpp serves base models and prompt-only "
-        "versions, not trained weights. Null otherwise.",
+        description="When the base is not GGUF and either no online machine of the pool has a GPU or the base is too "
+        "large for the pool's GPUs: the base's GGUF variant in the catalogue that runs there with llama.cpp. llama.cpp "
+        "serves base models and prompt-only versions, not trained weights. Null otherwise.",
     )
 
 
@@ -2861,6 +2877,11 @@ class CatalogVariantInfo(BaseModel):
     requires: dict[str, Any]
     fit: FitInfo
     train_fit: TrainFitInfo
+    suggested: bool = Field(
+        default=False,
+        description="The GGUF variant Discover suggests for the pool: its machines have no GPU, or no other format "
+        "fits them, and llama.cpp runs this one there.",
+    )
 
 
 class AddedInfo(BaseModel):

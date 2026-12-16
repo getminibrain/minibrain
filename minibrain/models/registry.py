@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, object_session
 
 from minibrain import storage
 from minibrain.artifacts import ArtifactError, plain_name
-from minibrain.base_models import BASE_MODELS, QWEN_STOP_TOKENS, BaseModelSpec
+from minibrain.base_models import BASE_MODELS, GGUF_SUFFIX, QWEN_STOP_TOKENS, BaseModelSpec, ExpertLayout
 from minibrain.connections.imports import check_connection_policy, pick_connection
 from minibrain.encryption.envelope import EnvelopeError
 from minibrain.jobs.queue import enqueue
@@ -99,8 +99,16 @@ def transfer_target(settings: Settings, model: BaseModel) -> dict[str, Any]:
     return {"store": BUCKET, "out": str(staging_dir(settings, model.id))}
 
 
+SHARD = re.compile(r"-(\d{5})-of-\d{5}\.gguf$")
+
+
+def first_shard(path: str) -> bool:
+    found = SHARD.search(path)
+    return path.endswith(GGUF_SUFFIX) and (found is None or int(found.group(1)) == 1)
+
+
 def gguf_file(model: BaseModel) -> str | None:
-    return next((str(entry["path"]) for entry in model.files if str(entry["path"]).endswith(".gguf")), None)
+    return next((str(entry["path"]) for entry in model.files if first_shard(str(entry["path"]))), None)
 
 
 TEMPLATES: dict[tuple[str, str], str | None] = {}
@@ -177,6 +185,7 @@ def spec_for(settings: Settings, model: BaseModel) -> BaseModelSpec:
         reasoning=detect_reasoning(template),
         efforts=template_efforts(template),
         guard=detect_guard(model.repo, model.name),
+        experts=ExpertLayout.of(model.files) if weights_file else None,
     )
 
 

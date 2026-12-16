@@ -1,11 +1,17 @@
+import ctypes
 import json
+import os
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from typing import Any
 
 from minibrain.base_models import BaseModelSpec
 from minibrain.ml.completion import Completion
+from minibrain.models.gpus import FRACTION_ENV
+from minibrain.models.hardware import DISCRETE_GPUS, FITS_SHARE, NodeReport
+from minibrain.models.offload import engine_offload
 from minibrain.serve.backend import (
     AdapterNotSupportedError,
     CompletionRequest,
@@ -32,6 +38,70 @@ ARGUMENTS = {
     "repetition_penalty": "repeat_penalty",
     "seed": "seed",
 }
+EXPERT_TENSORS = r"blk\.{layer}\.ffn_(up|down|gate|gate_up)_(ch|)exps"
+LOOKUP_TABLE = "per_layer_token_embd"
+PATCHING = threading.Lock()
+
+
+class TensorOverride(ctypes.Structure):
+    _fields_ = [("pattern", ctypes.c_char_p), ("buft", ctypes.c_void_p)]
+
+
+def granted_share(environ: Mapping[str, str]) -> float:
+    try:
+        return float(environ[FRACTION_ENV])
+    except (KeyError, ValueError):
+        return FITS_SHARE
+
+
+def cpu_tensors(spec: BaseModelSpec, node: NodeReport | None, environ: Mapping[str, str]) -> tuple[str, ...]:
+    layout = spec.experts
+    if layout is None or node is None or node.accelerator not in DISCRETE_GPUS or not node.gpus:
+        return ()
+    plan = engine_offload(layout, sum(gpu.memory_bytes for gpu in node.gpus), granted_share(environ))
+    experts = tuple(EXPERT_TENSORS.format(layer=layer) for layer in range(plan.layers))
+    return experts + ((LOOKUP_TABLE,) if layout.in_ram else ())
+
+
+def cpu_buffer_type(library: Any) -> int:
+    try:
+        function = library._lib.ggml_backend_cpu_buffer_type
+    except AttributeError:
+        function = library.load_shared_library("ggml-base", library._base_path).ggml_backend_cpu_buffer_type
+    function.argtypes = []
+    function.restype = ctypes.c_void_p
+    return int(function())
+
+
+def override_table(patterns: tuple[str, ...], buffer: int) -> ctypes.Array[TensorOverride]:
+    table = (TensorOverride * (len(patterns) + 1))()
+    for index, pattern in enumerate(patterns):
+        table[index].pattern = pattern.encode()
+        table[index].buft = buffer
+    return table
+
+
+@contextmanager
+def tensors_on_cpu(patterns: tuple[str, ...]) -> Iterator[Any]:
+    if not patterns:
+        yield None
+        return
+    import llama_cpp.llama_cpp as library
+
+    table = override_table(patterns, cpu_buffer_type(library))
+    original = library.llama_model_default_params
+
+    def with_overrides() -> Any:
+        params = original()
+        params.tensor_buft_overrides = ctypes.addressof(table)
+        return params
+
+    with PATCHING:
+        library.llama_model_default_params = with_overrides
+        try:
+            yield table
+        finally:
+            library.llama_model_default_params = original
 
 
 def sampling_arguments(sampling: Sampling, stops: tuple[str, ...]) -> dict[str, Any]:
@@ -53,9 +123,12 @@ def grammar(constraint: Constraint | None) -> Any:
 
 
 class LlamaCppBackend:
-    def __init__(self) -> None:
+    def __init__(self, node: NodeReport | None = None, environ: Mapping[str, str] = os.environ) -> None:
         self.models: dict[str, Any] = {}
+        self.tables: dict[str, Any] = {}
         self.lock = threading.Lock()
+        self.node = node
+        self.environ = environ
 
     def load(self, spec: BaseModelSpec) -> None:
         self.runtime(spec)
@@ -64,9 +137,11 @@ class LlamaCppBackend:
         if spec.key not in self.models:
             from llama_cpp import Llama
 
-            self.models[spec.key] = Llama(
-                model_path=str(gguf_path(spec)), n_ctx=CONTEXT_TOKENS, n_gpu_layers=-1, verbose=False
-            )
+            with tensors_on_cpu(cpu_tensors(spec, self.node, self.environ)) as table:
+                self.models[spec.key] = Llama(
+                    model_path=str(gguf_path(spec)), n_ctx=CONTEXT_TOKENS, n_gpu_layers=-1, verbose=False
+                )
+            self.tables[spec.key] = table
         return self.models[spec.key]
 
     def render(self, model: Any, request: CompletionRequest) -> str:

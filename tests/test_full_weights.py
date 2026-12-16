@@ -163,7 +163,7 @@ def test_an_engine_fetches_full_weights_from_coordinator_before_it_loads(
         def load(self, spec: BaseModelSpec) -> None:
             loaded.append(spec)
 
-    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize: Loading())
+    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize, _node: Loading())
     with harness.sessions() as session:
         model = session.scalar(select(Model).where(Model.slug == SLUG))
         assert model is not None

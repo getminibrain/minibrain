@@ -5,7 +5,7 @@ import httpx
 from packaging.version import InvalidVersion, Version
 
 from minibrain.artifacts import plain_name
-from minibrain.base_models import TOKENIZER_COMPAT
+from minibrain.base_models import GGUF_SUFFIX, TOKENIZER_COMPAT
 from minibrain.ml.context import FinalError, JobSpec, emit, run_child, write_result
 from minibrain.models.catalog import unreachable_text
 from minibrain.outbound import OutboundRefusedError, Rule, outbound_client, rule_of
@@ -38,7 +38,8 @@ def runnable(entry: dict[str, Any], current: Version | None) -> bool:
 
 def catalogue_path(path: str) -> bool:
     folder, _, name = path.rpartition("/")
-    return folder in ("", TOKENIZER_COMPAT) and plain_name(name)
+    quant_folder = name.endswith(GGUF_SUFFIX) and plain_name(folder)
+    return (folder in ("", TOKENIZER_COMPAT) or quant_folder) and plain_name(name)
 
 
 def unsafe_names(entry: dict[str, Any]) -> list[str]:

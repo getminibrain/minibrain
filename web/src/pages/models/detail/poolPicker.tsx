@@ -1,6 +1,6 @@
 import { Link, type PickOption, PickSelect } from "obp-ui";
 import type { ReactNode } from "react";
-import type { FasterOnCpu, Placement, PoolPlacement } from "~/api/client";
+import type { GgufSuggestion, Placement, PoolPlacement } from "~/api/client";
 import { FormRow } from "~/components/FormRows";
 import { NewTabIcon, useNewTab } from "~/components/NewTab";
 import { PoolLink } from "~/components/PoolLink";
@@ -38,11 +38,20 @@ export function fitText(pool: PoolPlacement): string {
     if (pool.machines === 0) {
         return "No machine online";
     }
-    const share = shareText(pool);
+    const share = expertsInRam(pool) ? "experts partly in RAM" : shareText(pool);
     if (share === null) {
         return `Needs ${bytes(pool.fit.needed_bytes)}`;
     }
     return pool.fit.level === "limited" ? `Tight · ${share}` : `Runs · ${share}`;
+}
+
+function expertsInRam(pool: PoolPlacement): boolean {
+    return Boolean(pool.fit.experts_in_ram);
+}
+
+function inRamText(pool: PoolPlacement): string {
+    const { experts_in_ram, expert_layers } = pool.fit;
+    return `, the experts of ${experts_in_ram} of ${expert_layers} layers in RAM`;
 }
 
 function needsText(pool: PoolPlacement | undefined): string | null {
@@ -53,7 +62,8 @@ function needsText(pool: PoolPlacement | undefined): string | null {
         return "waits for a machine to come online";
     }
     const share = shareText(pool);
-    return share ? `needs ${share}` : `needs ${bytes(pool.fit.needed_bytes)}`;
+    const needs = share ? `needs ${share}` : `needs ${bytes(pool.fit.needed_bytes)}`;
+    return expertsInRam(pool) ? `${needs}${inRamText(pool)}` : needs;
 }
 
 export function resolvedPool(placement: Placement | undefined, value: string): string | null {
@@ -89,19 +99,46 @@ function options(placement: Placement): PickOption[] {
     ];
 }
 
-function FasterOnCpuLine({ found, newTab }: { found: FasterOnCpu; newTab: boolean }) {
+function ggufTail(found: GgufSuggestion): string {
+    const where = found.experts_in_ram
+        ? ", its GGUF variant, experts partly in RAM"
+        : ", its GGUF variant";
+    return found.llama_cpp ? where : `${where}, once its machines have minibrain[llamacpp]`;
+}
+
+function suggestedPool(
+    placement: Placement | undefined,
+    target: string | null,
+): PoolPlacement | undefined {
+    const pools = placement?.pools ?? [];
+    return target
+        ? pools.find((pool) => pool.name === target)
+        : pools.find((pool) => pool.gguf_variant);
+}
+
+function GgufLine({ pool, newTab }: { pool: PoolPlacement; newTab: boolean }) {
     const opens = useNewTab(newTab);
+    const found = pool.gguf_variant;
+    if (!found) {
+        return null;
+    }
     const href = found.installed ? modelPageHref(found.key) : discoverModelHref(found.catalog_id);
     return (
         <span className="text-sm text-muted-foreground">
-            {"Runs faster on a CPU with llama.cpp: "}
+            {found.reason === "cpu" ? (
+                "Runs faster on a CPU with llama.cpp: "
+            ) : (
+                <>
+                    {"Fits the GPUs of "}
+                    <PoolLink name={pool.name} newTab={newTab} />
+                    {" with llama.cpp: "}
+                </>
+            )}
             <Link href={href} {...opens} className="text-primary hover:underline">
                 {found.name}
                 {opens.target && <NewTabIcon />}
             </Link>
-            {found.llama_cpp
-                ? ", its GGUF variant"
-                : ", its GGUF variant, once its machines have minibrain[llamacpp]"}
+            {ggufTail(found)}
         </span>
     );
 }
@@ -111,17 +148,18 @@ export function PoolRow({
     value,
     onChange,
     newTab = false,
-    suggestCpu = false,
+    suggestGguf = false,
 }: {
     placement: Placement | undefined;
     value: string;
     onChange: (value: string) => void;
     newTab?: boolean;
-    suggestCpu?: boolean;
+    suggestGguf?: boolean;
 }) {
     const target = resolvedPool(placement, value);
     const chosen = placement?.pools.find((pool) => pool.name === target);
     const needs = needsText(chosen);
+    const suggested = suggestedPool(placement, target);
     return (
         <FormRow id="deploy-pool" label="Pool" align="start">
             <PickSelect
@@ -146,9 +184,7 @@ export function PoolRow({
                     )}
                 </span>
             )}
-            {suggestCpu && chosen?.faster_on_cpu && (
-                <FasterOnCpuLine found={chosen.faster_on_cpu} newTab={newTab} />
-            )}
+            {suggestGguf && suggested && <GgufLine pool={suggested} newTab={newTab} />}
             {chosen?.refused && (
                 <span className="text-sm text-muted-foreground">
                     {`${chosen.refused} It keeps serving here until it is undeployed or moved.`}

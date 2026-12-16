@@ -1,3 +1,4 @@
+import io
 import json
 import re
 import sys
@@ -8,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from minibrain.models.gguf import Header, file_facts, read_header
 from minibrain.models.rules import (
     EMBEDDING_ARCHITECTURES,
     LICENCE_OVERRIDES,
@@ -127,12 +129,15 @@ CANDIDATES: list[dict[str, Any]] = [
         "generation": "4",
         "tokens": QWEN3_TOKENS,
         "fp8": "Qwen/Qwen4-35B-A3B-FP8",
+        "gguf": "unsloth/Qwen4-35B-A3B-GGUF",
+        "gguf_quants": ("UD-Q4_K_XL", "Q8_0"),
         "params_b": 35.0,
         "tier": "L",
         "runtimes": ["transformers"],
         "description": "Qwen's newest generation: a 35B mixture of experts (3B active per token) with 20B of n-gram "
         "lookup tables held in RAM; minibrain trains and serves it on text, leaving its vision encoder as it is. "
-        "Until your vLLM or SGLang release supports Qwen 4, the slower transformers engine serves it.",
+        "Until your vLLM or SGLang release supports Qwen 4, the slower transformers engine serves it; its GGUF "
+        "variants run with llama.cpp on a 16 to 24 GB GPU, with some experts in RAM, or on a CPU.",
     },
     {
         "repo": "Qwen/Qwen3.5-122B-A10B",
@@ -340,6 +345,8 @@ CANDIDATES: list[dict[str, Any]] = [
 
 
 GGUF_PREFERENCE = ("Q8_0", "q8_0", "Q4_K_M")
+HEADER_CHUNK = 1 << 24
+HEADER_LIMIT = 1 << 28
 TOOL_FAMILIES = {"mistral", "mistral-nemo", "mistral-small", "gpt-oss"}
 TOOL_GENERATIONS = {
     ("qwen", "2.5"),
@@ -403,6 +410,11 @@ def files_of(info: dict[str, Any], keep: Any) -> list[dict[str, Any]]:
     return sorted(found, key=lambda item: item["path"])
 
 
+def quant_file(path: str, quant: str) -> bool:
+    folder, _, name = path.rpartition("/")
+    return folder == quant and name.endswith(".gguf") and f"-{quant}-" in name
+
+
 class Builder:
     def __init__(self, client: httpx.Client) -> None:
         self.client = client
@@ -444,6 +456,47 @@ class Builder:
             "requires": requires,
         }
 
+    def gguf_header(self, repo: str, revision: str, path: str) -> Header | None:
+        size = HEADER_CHUNK
+        while size <= HEADER_LIMIT:
+            headers = {"Range": f"bytes=0-{size - 1}"}
+            response = self.client.get(f"{HUB}/{repo}/resolve/{revision}/{path}", headers=headers)
+            if response.status_code not in (200, 206):
+                return None
+            try:
+                return read_header(io.BytesIO(response.content))
+            except ValueError:
+                if len(response.content) < size:
+                    return None
+                size *= 2
+        return None
+
+    def with_facts(self, repo: str, revision: str, files: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        ggufs = [item["path"] for item in files if item["path"].endswith(".gguf")]
+        headers = {path: self.gguf_header(repo, revision, path) for path in ggufs}
+        layers = next((found.loaded_layers() for found in headers.values() if found and found.loaded_layers()), None)
+        return [
+            item | (file_facts(found, item["size"], layers) if (found := headers.get(item["path"])) else {})
+            for item in files
+        ]
+
+    def gguf_file_variant(
+        self, entry_id: str, repo: str, info: dict[str, Any], quant: str, files: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        return {
+            "id": f"{entry_id}:{quant.lower()}:gguf",
+            "label": f"GGUF {quant.upper()}",
+            "format": "gguf",
+            "precision": quant.lower(),
+            "repo": repo,
+            "revision": info["sha"],
+            "files": files,
+            "size_bytes": sum(item["size"] for item in files),
+            "weights_bytes": sum(item["size"] for item in files if item["path"].endswith(".gguf")),
+            "runtimes": ["llama.cpp"],
+            "requires": {},
+        }
+
     def gguf_variant(self, entry_id: str, repo: str) -> dict[str, Any] | None:
         info = self.info(repo)
         if info is None:
@@ -453,20 +506,20 @@ class Builder:
         if chosen is None:
             return None
         files = files_of(info, lambda path: path in (chosen, "LICENSE"))
-        quant = next(marker for marker in GGUF_PREFERENCE if marker in chosen).lower()
-        return {
-            "id": f"{entry_id}:{quant}:gguf",
-            "label": f"GGUF {quant.upper()}",
-            "format": "gguf",
-            "precision": quant,
-            "repo": repo,
-            "revision": info["sha"],
-            "files": files,
-            "size_bytes": sum(item["size"] for item in files),
-            "weights_bytes": sum(item["size"] for item in files if item["path"].endswith(".gguf")),
-            "runtimes": ["llama.cpp"],
-            "requires": {},
-        }
+        quant = next(marker for marker in GGUF_PREFERENCE if marker in chosen)
+        return self.gguf_file_variant(entry_id, repo, info, quant, files)
+
+    def gguf_quant_variants(self, entry_id: str, repo: str, quants: tuple[str, ...]) -> list[dict[str, Any]]:
+        info = self.info(repo)
+        if info is None:
+            return []
+        found = []
+        for quant in quants:
+            files = files_of(info, lambda path, quant=quant: path == "LICENSE" or quant_file(path, quant))
+            if any(item["path"].endswith(".gguf") for item in files):
+                files = self.with_facts(repo, info["sha"], files)
+                found.append(self.gguf_file_variant(entry_id, repo, info, quant, files))
+        return found
 
     def entry(self, candidate: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any] | None:
         repo = candidate["repo"]
@@ -518,7 +571,9 @@ class Builder:
         if candidate.get("runtimes"):
             for found in variants:
                 found["runtimes"] = list(candidate["runtimes"])
-        if candidate.get("gguf"):
+        if candidate.get("gguf_quants"):
+            variants += self.gguf_quant_variants(entry_id, candidate["gguf"], candidate["gguf_quants"])
+        elif candidate.get("gguf"):
             gguf = self.gguf_variant(entry_id, candidate["gguf"])
             if gguf is not None:
                 variants.append(gguf)

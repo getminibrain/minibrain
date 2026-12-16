@@ -374,7 +374,9 @@ class Announcer:
             log.warning("could not tell the coordinator that this engine stopped")
 
 
-def make_backend(engine: str, materialize: Callable[[dict[str, Any]], Path]) -> EngineRuntime:
+def make_backend(
+    engine: str, materialize: Callable[[dict[str, Any]], Path], node: NodeReport | None = None
+) -> EngineRuntime:
     if engine == "mlx":
         from minibrain.serve.mlx_backend import MlxBackend
 
@@ -382,7 +384,7 @@ def make_backend(engine: str, materialize: Callable[[dict[str, Any]], Path]) -> 
     if engine == "llamacpp":
         from minibrain.serve.llamacpp_backend import LlamaCppBackend
 
-        return LlamaCppBackend()
+        return LlamaCppBackend(node)
     if engine == "sglang":
         from minibrain.serve.sglang_backend import SglangBackend
 
@@ -398,7 +400,7 @@ def load_backend(
     spec: BaseModelSpec, node: NodeReport, requested: str | None, materialize: Callable[[dict[str, Any]], Path]
 ) -> tuple[str, EngineRuntime]:
     engine = choose_engine(node, spec.format, requested)
-    backend = make_backend(engine, materialize)
+    backend = make_backend(engine, materialize, node)
     try:
         backend.load(spec)
     except Exception:

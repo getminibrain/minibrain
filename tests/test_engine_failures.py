@@ -261,7 +261,7 @@ def test_an_engine_that_cannot_load_sends_its_last_lines_and_log_and_restarts_wh
     harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(engine_module, "ANNOUNCE_SECONDS", 0.05)
-    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize: OutOfMemory())
+    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize, _node: OutOfMemory())
     log_file = written(tmp_path / "e-oom.log", "Loading checkpoint shards: 100%", "RuntimeError: out of memory")
     restarted = threading.Event()
     calls = call_headers(harness.settings.secret("gateway_token"), LOCAL_POOL)
@@ -307,7 +307,7 @@ def test_an_engine_that_loads_too_slowly_fails_then_recovers_when_it_finishes(
         def status(self) -> list[dict[str, Any]]:
             return [{"base_model": BASE, "adapters": []}]
 
-    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize: Slow())
+    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize, _node: Slow())
     app = create_engine_app(
         QWEN3_0_6B,
         "http://coordinator",

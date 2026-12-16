@@ -89,15 +89,12 @@ def is_gguf(base: BaseModel) -> bool:
     return (base.variant is not None and base.variant.format == GGUF) or gguf_file(base) is not None
 
 
-def cpu_target(session: Session, key: str) -> Target | None:
+def gguf_targets(session: Session, key: str) -> list[tuple[Target, CatalogVariant]]:
     base = session.get(BaseModel, key)
-    if base is not None and is_gguf(base):
-        return None
     entry = catalogue_entry(session, key)
-    if entry is None:
-        return None
-    variant = next((item for item in entry.variants if item.format == GGUF), None)
-    return target_of(session, entry, variant) if variant is not None else None
+    if (base is not None and is_gguf(base)) or entry is None:
+        return []
+    return [(target_of(session, entry, variant), variant) for variant in entry.variants if variant.format == GGUF]
 
 
 def target_of(session: Session, entry: CatalogModel, variant: CatalogVariant) -> Target:

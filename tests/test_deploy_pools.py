@@ -459,10 +459,10 @@ def test_an_engine_no_live_model_needs_stops_once_idle() -> None:
 CPU_BOX = replace(RACK, host="cpu-01", accelerator="cpu", usable_bytes=24 * GIB, gpus=[], ram_bytes=32 * GIB)
 
 
-def faster_on_cpu(harness: Harness, base: str | None = None) -> dict[str, Any]:
+def gguf_variant(harness: Harness, base: str | None = None) -> dict[str, Any]:
     query = {"base": base} if base else {}
     placement = harness.client.get(f"/api/models/{SLUG}/placement", params=query).json()
-    return {pool["name"]: pool["faster_on_cpu"] for pool in placement["pools"]}
+    return {pool["name"]: pool["gguf_variant"] for pool in placement["pools"]}
 
 
 def test_a_pool_with_no_gpu_suggests_the_gguf_variant_llama_cpp_runs_faster(harness: Harness) -> None:
@@ -470,7 +470,7 @@ def test_a_pool_with_no_gpu_suggests_the_gguf_variant_llama_cpp_runs_faster(harn
     join(harness, "rack")
     join(harness, "edge", CPU_BOX)
     create_model(harness)
-    found = faster_on_cpu(harness)
+    found = gguf_variant(harness)
     assert found["local"] is None and found["rack"] is None
     assert found["edge"] == {
         "key": "qwen3-0.6b-q8_0-gguf",
@@ -478,11 +478,13 @@ def test_a_pool_with_no_gpu_suggests_the_gguf_variant_llama_cpp_runs_faster(harn
         "catalog_id": BASE,
         "installed": False,
         "llama_cpp": False,
+        "reason": "cpu",
+        "experts_in_ram": False,
     }
     join(harness, "edge", replace(CPU_BOX, host="cpu-02", engines=["transformers", "llamacpp"]))
     add_gguf(harness)
-    assert {"installed": True, "llama_cpp": True}.items() <= faster_on_cpu(harness)["edge"].items()
-    assert faster_on_cpu(harness, base="qwen3-0.6b-q8_0-gguf")["edge"] is None
+    assert {"installed": True, "llama_cpp": True}.items() <= gguf_variant(harness)["edge"].items()
+    assert gguf_variant(harness, base="qwen3-0.6b-q8_0-gguf")["edge"] is None
 
 
 def test_a_pool_with_a_gpu_machine_suggests_nothing(harness: Harness) -> None:
@@ -490,4 +492,4 @@ def test_a_pool_with_a_gpu_machine_suggests_nothing(harness: Harness) -> None:
     join(harness, "edge", CPU_BOX)
     join(harness, "edge", replace(RACK, host="gpu-02"))
     create_model(harness)
-    assert faster_on_cpu(harness)["edge"] is None
+    assert gguf_variant(harness)["edge"] is None
