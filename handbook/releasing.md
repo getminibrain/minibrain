@@ -155,8 +155,8 @@ hand on its published files; the stable version follows once it passes. A fix on
 
 ### When something fails
 
-- A tag that does not match `pyproject.toml`, or a pinned version, changelog or upgrade test that disagrees with it,
-  fails the first job before anything is built. Delete the tag, fix and tag again:
+- A tag that does not match `pyproject.toml`, a tag on a commit that is not on `main` or a `release/x.y` branch, or a
+  pinned version, changelog or upgrade test that disagrees with it, fails the first job before anything is built. Delete the tag, fix and tag again:
   `git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z`.
 - A tag whose Sign and attest job fails has pushed and tagged its images but has no GitHub Release. Fix the cause,
   delete the tag and push it again: the image tags move to the new digests.
