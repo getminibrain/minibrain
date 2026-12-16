@@ -51,8 +51,8 @@ full path the installer printed.
 4. When uv's tool folder (`~/.local/bin`) is not on `PATH`, runs `uv tool update-shell`, so new terminals find
    `minibrain`, and prints the full path for this one.
 
-`https://getminibrain.com/install.sh` serves
-[`install.sh`](https://github.com/getminibrain/minibrain/blob/main/install.sh) from the `main` branch.
+`https://getminibrain.com/install.sh` serves the `install.sh` of the latest release, the copy that release signed
+([Read it before it runs](#read-it-before-it-runs)).
 
 ## Options
 
