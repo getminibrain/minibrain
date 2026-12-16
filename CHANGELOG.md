@@ -42,6 +42,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- A version rebuilt by a rebase is scored on the test examples of the version it rebuilds, as the docs say, so
+  examples added since, which may be in its training data, do not inflate its score.
 - Deleting a base model waits for, or with **Cancel jobs** cancels, every job that uses it, including jobs that use
   it as a judge or to score another model, instead of only its own downloads and checks.
 - Reading a GGUF file's chat template refuses a string over 16 MiB or arrays nested more than 8 deep, instead of

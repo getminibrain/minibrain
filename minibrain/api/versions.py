@@ -107,8 +107,9 @@ def start_version(
     inputs: MethodInputs | None = None,
     base_model: str | None = None,
     origin: dict[str, Any] | None = None,
+    same_test_as: Version | None = None,
 ) -> Version:
-    golden = snapshot(session, settings, store, model)
+    golden = snapshot(session, settings, store, model) if same_test_as is None else same_test_as.golden_set
     version = new_version(session, store, model, kind, dataset_version, recipe, breaking, base_model, golden)
     version.from_version = from_version
     version.method = method_of(recipe) if version.trained else None

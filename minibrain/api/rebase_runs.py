@@ -219,6 +219,7 @@ def rebuild(
         planned.inputs,
         rebase.base_model,
         {"rebase": rebase.id, "base_name": rebase.base_name},
+        same_test_as=source,
     )
     version.note = f"Rebuilt on {rebase.base_name} from v{source.number} (rebase #{rebase.id})"
     item.version_id = version.id

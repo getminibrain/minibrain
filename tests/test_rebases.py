@@ -375,3 +375,19 @@ def test_placement_can_be_asked_for_the_rebuilt_versions_base(harness: Harness) 
     here = harness.client.get(f"/api/models/{triage}/placement").json()
     there = harness.client.get(f"/api/models/{triage}/placement", params={"base": BASE}).json()
     assert here["pools"][0]["fit"]["needed_bytes"] != there["pools"][0]["fit"]["needed_bytes"]
+
+
+def test_a_rebuilt_version_is_scored_on_the_test_examples_of_the_version_it_rebuilds(harness: Harness) -> None:
+    triage = live_trained(harness, "Support Triage", 0.9)
+    added = harness.client.post(
+        f"/api/models/{triage}/test-examples",
+        json={"messages": [{"role": "user", "content": "New case"}], "expected": "billing"},
+    )
+    assert added.status_code == 201, added.text
+    add_chat_base(harness)
+    assert start(harness).status_code == 201
+    with harness.sessions() as session:
+        source = session.scalar(select(Version).join(Model).where(Model.slug == triage, Version.number == 1))
+        rebuilt = session.scalar(select(Version).join(Model).where(Model.slug == triage, Version.number == 2))
+        assert source is not None and rebuilt is not None
+        assert rebuilt.golden_set_id == source.golden_set_id
