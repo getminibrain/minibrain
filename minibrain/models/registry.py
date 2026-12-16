@@ -373,6 +373,9 @@ def start_import(
 ) -> BaseModel:
     connection = pick_connection(session, location, connection_id) if source_type == S3 else None
     check_s3_policy(session, source_type, connection.id if connection else None)
+    variant_id = variant_id or None
+    if variant_id is not None and session.get(CatalogVariant, variant_id) is None:
+        raise NotFoundError(f"no catalogue variant {variant_id}")
     require_free_name(session, name)
     base_model_id = address_for(session, slugify(name), api_name)
     model = BaseModel(
