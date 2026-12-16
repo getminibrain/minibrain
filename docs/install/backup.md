@@ -106,7 +106,8 @@ backup. Everything after the backup is gone; a SIEM keeps the audit events it re
 
 :::caution
 `--force` restores over existing data: it moves the parts it replaces into `<home>/.before-restore-<time>`, and with
-Postgres it drops every table first. Delete that folder once the coordinator runs.
+Postgres it copies the database with `pg_dump`, drops every table and restores the archive's, putting the copy back if
+that restore fails. Delete that folder once the coordinator runs.
 :::
 
 Rolling back an upgrade: [Upgrades](upgrades.md#roll-back).

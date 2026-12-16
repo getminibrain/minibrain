@@ -19,6 +19,7 @@ from sqlalchemy import create_engine, func, select, text
 from minibrain import cli, shared_secrets
 from minibrain.app import create_app
 from minibrain.backup import create as backup_create
+from minibrain.backup import databases as backup_databases
 from minibrain.backup import restore as backup_restore
 from minibrain.backup.archive import CHECKSUMS, MANIFEST, BackupError, Watch, checksums_text, manifest_from
 from minibrain.backup.create import compressed, create_backup, opened_output
@@ -379,6 +380,31 @@ def test_postgres_without_pg_dump_names_what_to_install(tmp_path: Path, monkeypa
     with pytest.raises(BackupError, match="pg_restore is not on the PATH"):
         restore_backup(settings, io.BytesIO())
     assert [path.name for path in settings.home.iterdir()] == []
+
+
+def test_a_forced_postgres_restore_that_fails_puts_the_database_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = "postgresql+psycopg://u:p@127.0.0.1:9/x"
+    database = {"tables": "current"}
+    copies: dict[str, str] = {}
+
+    def dumped(_url: str, target: Path, _read: object) -> None:
+        copies[target.name] = database["tables"]
+
+    def restored(command: list[str], _environment: dict[str, str]) -> None:
+        name = Path(command[-1]).name
+        if name == "new.dump":
+            raise BackupError("pg_restore: error: could not execute query")
+        database["tables"] = copies[name]
+
+    monkeypatch.setattr(backup_databases, "tool", lambda name: name)
+    monkeypatch.setattr(backup_databases, "postgres_snapshot", dumped)
+    monkeypatch.setattr(backup_databases, "drop_tables", lambda _url: database.update(tables="none"))
+    monkeypatch.setattr(backup_databases, "run_tool", restored)
+    with pytest.raises(BackupError, match="could not execute query"):
+        backup_databases.restore_postgres(url, tmp_path / "new.dump", replace=True)
+    assert database["tables"] == "current"
 
 
 def test_backup_to_standard_output(

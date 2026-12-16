@@ -172,10 +172,28 @@ def drop_tables(url: str) -> None:
         engine.dispose()
 
 
-def restore_postgres(url: str, dump: Path, replace: bool) -> None:
-    pg_restore = tool(PG_RESTORE)
+def pg_restore_from(url: str, dump: Path) -> None:
     address, environment = libpq(url)
-    if replace:
-        drop_tables(url)
-    command = [pg_restore, "--no-owner", "--no-privileges", "--exit-on-error", "--single-transaction"]
+    command = [tool(PG_RESTORE), "--no-owner", "--no-privileges", "--exit-on-error", "--single-transaction"]
     run_tool([*command, "--no-password", f"--dbname={address}", str(dump)], environment)
+
+
+def restore_postgres(url: str, dump: Path, replace: bool) -> None:
+    tool(PG_RESTORE)
+    if not replace:
+        pg_restore_from(url, dump)
+        return
+    previous = dump.with_name(f"{dump.name}.previous")
+    postgres_snapshot(url, previous, lambda _session: None)
+    drop_tables(url)
+    try:
+        pg_restore_from(url, dump)
+    except BaseException as error:
+        try:
+            drop_tables(url)
+            pg_restore_from(url, previous)
+        except Exception as again:
+            raise BackupError(f"{error}; putting the database back as it was also failed: {again}") from again
+        raise
+    finally:
+        previous.unlink(missing_ok=True)

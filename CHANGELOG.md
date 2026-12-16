@@ -42,6 +42,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- `minibrain restore --force` on Postgres copies the database before dropping its tables and puts it back if the
+  restore fails, instead of leaving it empty.
 - Stopping an engine stops every process it started, a frozen engine is stopped with the vLLM or SGLang server it
   ran, and a vLLM or SGLang server that never becomes healthy is stopped before minibrain falls back to
   transformers, so none is left holding GPU memory.
