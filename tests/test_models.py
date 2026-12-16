@@ -2,8 +2,10 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from typing import Any
 
 import pytest
+from packaging.version import Version
 from sqlalchemy import select
 
 from minibrain.base_models import QWEN3_0_6B, BaseModelSpec
@@ -13,7 +15,7 @@ from minibrain.models.copies import Progress
 from minibrain.models.hardware import GIB, Hardware, fit
 from minibrain.models.rules import publisher_of
 from minibrain.models.sources import StorageSource, location_url
-from minibrain.models.sync import validate
+from minibrain.models.sync import readable, validate
 from minibrain.registry.models import AuditEvent, CatalogModel, CatalogVariant, Job, JobKind, JobStatus
 from minibrain.serve.engine import remote_base
 from minibrain.storage import Space
@@ -264,8 +266,8 @@ LICENSED = {
 }
 
 
-def publish_catalogue(hub: Path, monkeypatch: pytest.MonkeyPatch, revision: str, newer: tuple[str, ...] = ()) -> None:
-    variant = {
+def tiny_variant(revision: str = REVISION) -> dict[str, Any]:
+    return {
         "id": "tiny:bf16",
         "label": "BF16",
         "format": "safetensors",
@@ -278,7 +280,17 @@ def publish_catalogue(hub: Path, monkeypatch: pytest.MonkeyPatch, revision: str,
         "runtimes": ["transformers"],
         "requires": {},
     }
-    tiny = {"id": "tiny", "repo": REPO, "min_version": "0.1.0", "popularity": 7, "variants": [variant]}
+
+
+def publish_catalogue(
+    hub: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    revision: str,
+    newer: tuple[str, ...] = (),
+    odd: tuple[dict[str, Any], ...] = (),
+) -> None:
+    variant = tiny_variant(revision)
+    tiny = {"id": "tiny", "repo": REPO, "min_version": "0.1.0", "popularity": 7, "variants": [variant, *odd]}
     later = [tiny | {"id": key, "min_version": "99.0", "variants": [variant | {"id": f"{key}:bf16"}]} for key in newer]
     snapshot = {"snapshot": "9999-01-01.1", "entries": [item | LICENSED for item in [tiny, *later]]}
     (hub / "catalog.json").write_text(json.dumps(snapshot))
@@ -670,6 +682,96 @@ def test_a_synced_catalogue_entry_needs_a_licence() -> None:
     with pytest.raises(FinalError, match=r"Catalogue entry tiny lacks license_name$"):
         validate({"snapshot": "1", "entries": [entry | LICENSED | {"license_name": " "}]})
     assert validate({"snapshot": "1", "entries": [entry | LICENSED]}) == [entry | LICENSED]
+
+
+def catalogue_entry(key: str, *variants: Any, **fields: Any) -> dict[str, Any]:
+    listed = list(variants) or [tiny_variant() | {"id": f"{key}:bf16"}]
+    return {"id": key, "repo": REPO, "min_version": "0.1.0", "variants": listed} | LICENSED | fields
+
+
+def test_a_synced_catalogue_skips_variants_this_release_cannot_read_and_keeps_the_rest() -> None:
+    good = tiny_variant()
+    odd = [
+        good | {"id": "tiny:exl3", "format": "exl3"},
+        good | {"id": "tiny:nested", "format": "gguf", "files": [{"path": "a/b/model.gguf", "size": 1}]},
+        good | {"id": "tiny:sharded", "files": {"shards": 2}},
+        good | {"id": "tiny:sized", "size_bytes": "1 GB"},
+        {"id": "tiny:bare", "label": "Bare"},
+        ["tiny", "q4"],
+    ]
+    kept, skipped = readable([catalogue_entry("tiny", good, *odd)], Version("0.2.1"))
+    assert kept == [catalogue_entry("tiny", good)]
+    assert [name for name, _ in skipped] == [
+        "tiny:exl3",
+        "tiny:nested",
+        "tiny:sharded",
+        "tiny:sized",
+        "tiny:bare",
+        "tiny variant 7",
+    ]
+    assert skipped[0][1] == "has format 'exl3', which this release cannot run"
+    assert skipped[4][1].startswith("lacks format, precision, repo, revision")
+
+
+def test_a_synced_catalogue_ignores_fields_this_release_does_not_know() -> None:
+    variant = tiny_variant() | {"layout": {"experts": 64}}
+    entry = catalogue_entry("tiny", variant, modalities=["text", "image"], future={"anything": True})
+    assert readable([entry], Version("0.2.1")) == ([entry], [])
+
+
+def test_a_synced_catalogue_skips_what_needs_a_newer_release() -> None:
+    future = tiny_variant() | {"id": "tiny:q4", "format": "gguf", "files": [{"path": "Q4/m.gguf", "size": 1}]}
+    entries = [
+        catalogue_entry("tiny", tiny_variant(), future | {"min_version": "0.3.0"}),
+        catalogue_entry("later", min_version="0.3.0", variants={"form": "unknown"}),
+        catalogue_entry("now", min_version="0.2.1"),
+    ]
+    kept, skipped = readable(entries, Version("0.2.1"))
+    assert [entry["id"] for entry in kept] == ["tiny", "now"]
+    assert kept[0]["variants"] == [tiny_variant()]
+    assert skipped == [("tiny:q4", "needs minibrain 0.3.0 or newer"), ("later", "needs minibrain 0.3.0 or newer")]
+    assert [entry["id"] for entry in readable(entries, Version("0.3.0"))[0]] == ["tiny", "now"]
+    assert readable(entries, Version("0.3.0"))[1] == [("later", "has variants in a form this release cannot read")]
+
+
+def test_a_synced_catalogue_skips_entries_it_cannot_read_and_keeps_the_rest() -> None:
+    entries = [
+        "tiny",
+        catalogue_entry("unlicensed", license=""),
+        catalogue_entry("../planted"),
+        catalogue_entry("typed", popularity="many"),
+        catalogue_entry("dated", min_version="soon"),
+        catalogue_entry("hollow", tiny_variant() | {"format": "exl3"}),
+        catalogue_entry("fine"),
+    ]
+    kept, skipped = readable(entries, Version("0.2.1"))
+    assert [entry["id"] for entry in kept] == ["fine"]
+    assert skipped == [
+        ("entry 1", "is not an entry this release can read"),
+        ("unlicensed", "lacks license"),
+        ("../planted", "has id '../planted', which this release does not accept"),
+        ("typed", "has popularity in a form this release cannot read"),
+        ("dated", "has min_version 'soon', not a version"),
+        ("tiny:bf16", "has format 'exl3', which this release cannot run"),
+    ]
+
+
+def test_a_catalogue_sync_keeps_the_entries_it_reads_when_one_variant_is_unreadable(
+    harness: Harness, hub: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    add_tiny(harness)
+    odd = tiny_variant() | {"id": "tiny:q4", "format": "gguf", "files": [{"path": "q4/deep/m.gguf", "size": 1}]}
+    publish_catalogue(hub, monkeypatch, "b" * 40, newer=("huge",), odd=(odd,))
+    assert harness.client.post("/api/catalog/sync").status_code == 202
+    assert harness.worker(kinds=["catalog_sync"]).run_once()
+    found = harness.client.get("/api/catalog").json()
+    assert found["catalog_check"]["outcome"] == "updated"
+    assert found["catalog_check"]["text"].endswith("2 need a newer minibrain and stay out until you upgrade")
+    tiny = next(entry for entry in found["entries"] if entry["id"] == "tiny")
+    assert [variant["id"] for variant in tiny["variants"]] == ["tiny:bf16"]
+    with harness.sessions() as session:
+        job = session.scalars(select(Job).where(Job.kind == JobKind.CATALOG_SYNC)).one()
+        assert job.result is not None and job.result["skipped"] == ["tiny:q4", "huge"]
 
 
 def test_demo_needing_a_download_offline_creates_nothing(

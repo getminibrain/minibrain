@@ -35,6 +35,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 ### Changed
 
 - Deploy, Discover and the machine sheet say how many GPUs a model takes and which GPUs each copy holds.
+- A catalogue check skips each model or format it cannot read, or that needs a newer minibrain (`min_version` on the
+  model or, now, on one variant), and updates the rest; one such entry no longer fails the whole check. The job log
+  names each one it skipped.
 
 ### Security
 

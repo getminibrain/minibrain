@@ -78,7 +78,8 @@ variant listed.
 The catalogue ships with each release. An Admin checks for a newer one under **Settings › Models › Model catalogue**
 (**Check for updates**, or **Check every day**). The check reads `https://getminibrain.com/catalog.json`
 (`MINIBRAIN_CATALOG_URL` names another), never Hugging Face, and follows the Network policy. Entries that need a newer
-minibrain release are left out until you upgrade.
+minibrain release, or that this release cannot read, are left out until you upgrade; the rest still updates, and the
+check's log names each one left out.
 
 ## Formats
 

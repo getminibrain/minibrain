@@ -509,6 +509,29 @@ After a stable release, publish that release's `minibrain/catalog/catalog.json` 
 served as `application/json` over HTTPS. A missing or unreadable file only tells installs the catalogue could not be
 reached; they keep the one bundled with their release.
 
+### Compatibility with older releases
+
+From the release after 0.2.1, an install skips, and names in the check's log, each model or variant it cannot read or
+that needs a newer release, and updates the rest; it ignores fields it does not know. Only a file with no `snapshot` or
+`entries` fails the check. So one published file serves every supported release if it follows these rules:
+
+- An entry or variant that an older supported release cannot run or read carries `min_version`, the oldest release
+  that can. Set it on the variant when only that variant is new (a new format, file layout or runtime), so older
+  releases keep the rest of the model. `requires` is for hardware (`accelerator`), not releases.
+- Add fields freely; never change the type of a field older releases read, and never change the form of an existing
+  variant: give it a new id. A sync removes the variants it is not given that nothing uses, so a variant an older
+  release skips by its id would be removed from installs that had it.
+- Never drop a variant from the published file to suit an older release: newer installs that sync it remove that
+  variant too.
+
+0.2.0 and 0.2.1 are stricter: they reject the whole file if any entry lacks a field, has a `min_version` that is not a
+version, or names a file in a folder other than `tokenizer-compat`, and they ignore `min_version` on variants. The
+GGUF variants whose files sit in a quant folder (`UD-Q4_K_XL/…`, `Q8_0/…`) are such entries, so a current
+`catalog.json` would fail every check on 0.2.0 and 0.2.1. Until both are unsupported, publish nothing at
+`/catalog.json`: those installs keep their bundled catalogue and report the address unreachable, and newer installs
+have these variants bundled. If a catalogue update cannot wait, the next simplest is a second file for newer releases
+(a new default `MINIBRAIN_CATALOG_URL` in a release), with `/catalog.json` frozen at a file 0.2.0 and 0.2.1 read.
+
 ## Website
 
 getminibrain.com is a static site on Cloudflare Workers Builds, built from its own repository on every push. Its
