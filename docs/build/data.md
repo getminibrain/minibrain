@@ -129,7 +129,10 @@ them by name.
   another address or over a weaker link. **Test connection** checks the settings before saving, and **Test** checks a
   saved connection. Tests are audited.
 - Each endpoint must be allowed by the network policy
-  ([What leaves your network](../operate/network.md#what-leaves-your-network)).
+  ([What leaves your network](../operate/network.md#what-leaves-your-network)). A host or endpoint written as a
+  link-local address such as a cloud metadata service (169.254.169.254), or an unspecified, multicast or reserved
+  address, however IPv6 carries it, is refused when saved, tested and used; this machine and private networks are
+  allowed.
 - Each row says which sources use the connection. A connection a source uses keeps its kind and cannot be deleted
   until those sources are, nor a database connection a [Text-to-SQL](text-to-sql.md) model queries. Model imports
   from a bucket read through a connection too ([Import a model](models.md#import-a-model)).

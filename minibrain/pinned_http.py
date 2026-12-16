@@ -40,7 +40,20 @@ def off_limits(address: str, loopback: bool = False) -> bool:
         found = ipaddress.ip_address(address.split("%", 1)[0])
     except ValueError:
         return True
-    return any(unusable(inner) or (inner.is_loopback and not loopback) for inner in carried(found))
+    return any(not loopback if inner.is_loopback else unusable(inner) for inner in carried(found))
+
+
+def literal_address(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host.split("%", 1)[0])
+    except ValueError:
+        return False
+    return True
+
+
+def written_off_limits(host: str) -> bool:
+    bare = host.strip().removeprefix("[").removesuffix("]")
+    return literal_address(bare) and off_limits(bare, loopback=True)
 
 
 def reachable(host: str, loopback: bool = False) -> list[str]:

@@ -19,6 +19,7 @@ from minibrain.connections.spec import (
     config_from,
 )
 from minibrain.connections.vault import VaultError, seal, unseal
+from minibrain.pinned_http import OFF_LIMITS, written_off_limits
 from minibrain.policy import LockedError, PolicyError
 from minibrain.policy import load as load_policy
 from minibrain.registry.models import AuditEvent, BaseModel, Connection, Model, now
@@ -110,7 +111,14 @@ def get_connection(session: Session, connection_id: int) -> Connection:
     return found
 
 
+def written_host(config: ConnectionConfig) -> str:
+    return (urlsplit(config.endpoint_url).hostname or "") if config.kind == S3 else config.host
+
+
 def check_policy(session: Session, name: str, config: ConnectionConfig) -> None:
+    host = written_host(config)
+    if written_off_limits(host):
+        raise ConnectionProblem(f"{name}: {host} is {OFF_LIMITS}")
     try:
         load_policy(session).outbound(config.address)
     except PolicyError as error:

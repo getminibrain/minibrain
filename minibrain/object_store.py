@@ -1,4 +1,3 @@
-import ipaddress
 import os
 import secrets
 from collections.abc import Callable, Iterator
@@ -12,7 +11,7 @@ from sqlalchemy.orm import Session
 from minibrain import provision, shared_secrets
 from minibrain.artifacts import ArtifactStore, is_artifact_id
 from minibrain.encryption.envelope import HEADER
-from minibrain.pinned_http import OFF_LIMITS, off_limits, refusal_of
+from minibrain.pinned_http import OFF_LIMITS, refusal_of, written_off_limits
 from minibrain.registry.models import AuditEvent
 from minibrain.registry.settings_store import read, write
 from minibrain.settings import Settings
@@ -97,7 +96,7 @@ def clean(config: StorageConfig) -> StorageConfig:
     if endpoint and urlparse(endpoint).scheme not in ("http", "https"):
         raise StorageError("the endpoint must start with https:// or http://")
     host = urlparse(endpoint).hostname or ""
-    if literal_address(host) and off_limits(host, loopback=True):
+    if written_off_limits(host):
         raise StorageError(f"the endpoint {host} is {OFF_LIMITS}")
     return replace(
         config,
@@ -122,14 +121,6 @@ def require_complete(config: StorageConfig, secret: str) -> None:
     ]
     if missing:
         raise StorageError(f"S3 storage needs {', '.join(missing)}")
-
-
-def literal_address(host: str) -> bool:
-    try:
-        ipaddress.ip_address(host.split("%", 1)[0])
-    except ValueError:
-        return False
-    return True
 
 
 def addressing(endpoint: str) -> str:
