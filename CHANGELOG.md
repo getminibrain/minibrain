@@ -46,6 +46,10 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- A settings or redirect link with a malformed `#` anchor opens the page instead of failing; marking notifications
+  read or clearing them says when it fails; a job's log that is cut off because the session ended takes you to sign
+  in; **Jump to the last line** keeps following new lines until you scroll up; and a chart whose range is a single
+  value draws one tick instead of hanging.
 - The Prometheus alert rules group by `namespace`, so one install that stops answering alerts even when another
   install in the same Prometheus is up, and the chart's gateway rule looks only at its own namespace.
 - Importing a model folder whose `config.json` or shard index is not valid JSON fails once with the file named, and

@@ -1,6 +1,7 @@
 import { type RouteComponent, useParams, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { type Role, usePerson } from "~/api/authQueries";
+import { decoded } from "~/lib/scrollToHash";
 
 type Params = Record<string, string | undefined>;
 
@@ -25,6 +26,6 @@ export function redirectByAnchor(
     return function AnchorRedirect() {
         const hash = useRouterState({ select: (state) => state.location.hash });
         const role = usePerson()?.role;
-        return <Redirect to={target(decodeURIComponent(hash), role)} />;
+        return <Redirect to={target(decoded(hash), role)} />;
     };
 }

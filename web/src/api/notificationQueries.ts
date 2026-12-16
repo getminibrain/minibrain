@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "obp-ui";
 import { usePerson } from "./authQueries";
 import { api, unwrap } from "./client";
 import type { components } from "./schema";
@@ -24,18 +25,32 @@ export function useInbox(show: InboxShow, enabled = true) {
 
 export function useMarkRead() {
     const client = useQueryClient();
+    const toast = useToast();
     return useMutation({
         mutationFn: (ids: number[] | null) =>
             unwrap(api.POST("/api/notifications/read", { body: { ids } })),
+        onError: (error) =>
+            toast({
+                title: "Could not mark notifications read",
+                description: error.message,
+                tone: "destructive",
+            }),
         onSettled: () => client.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
     });
 }
 
 export function useClearNotifications() {
     const client = useQueryClient();
+    const toast = useToast();
     return useMutation({
         mutationFn: (ids: number[] | null) =>
             unwrap(api.POST("/api/notifications/clear", { body: { ids } })),
+        onError: (error) =>
+            toast({
+                title: "Could not clear notifications",
+                description: error.message,
+                tone: "destructive",
+            }),
         onSettled: () => client.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
     });
 }

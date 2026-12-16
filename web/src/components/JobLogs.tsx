@@ -117,9 +117,13 @@ export function JobLogsSection({ job, anchor }: { job: JobInfo; anchor?: string 
     const box = useRef<HTMLDivElement>(null);
     const live = isActiveJob(job);
     const pinned = useOpenAtEnd(box, entries.length, !live);
+    const settling = useRef<(() => void) | null>(null);
+    useEffect(() => () => settling.current?.(), []);
     const toStart = () => {
         const log = logOf(box);
         if (log) {
+            settling.current?.();
+            settling.current = null;
             pinned.current = false;
             log.scrollTop = 0;
         }
@@ -127,7 +131,9 @@ export function JobLogsSection({ job, anchor }: { job: JobInfo; anchor?: string 
     const toEnd = () => {
         const log = logOf(box);
         if (log) {
-            settleAtEnd(log);
+            settling.current?.();
+            pinned.current = true;
+            settling.current = settleAtEnd(log, () => pinned.current);
         }
     };
     return (

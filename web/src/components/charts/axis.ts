@@ -105,6 +105,9 @@ function niceTicks(
     integer: boolean,
     anchored: boolean,
 ): number[] {
+    if (!(high > low) || !Number.isFinite(high - low)) {
+        return [low];
+    }
     const intervals = Math.max(1, count - 1);
     const most = intervals + 1;
     let step = firstStep((high - low) / intervals, integer);

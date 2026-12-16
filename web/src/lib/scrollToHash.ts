@@ -3,7 +3,7 @@ import { useEffect } from "react";
 
 const FLASH_MS = 1500;
 
-function decoded(value: string): string {
+export function decoded(value: string): string {
     try {
         return decodeURIComponent(value);
     } catch {

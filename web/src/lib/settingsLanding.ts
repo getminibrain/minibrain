@@ -1,5 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { decoded } from "~/lib/scrollToHash";
 import { entryAt } from "~/pages/settings/settingsIndex";
 
 const FLASH_MS = 1600;
@@ -68,7 +69,7 @@ export function useSettingsLanding() {
     const pathname = useRouterState({ select: (state) => state.location.pathname });
     const visit = useRouterState({ select: visitOf });
     useEffect(() => {
-        const anchor = decodeURIComponent(visit.slice(visit.indexOf("#") + 1));
+        const anchor = decoded(visit.slice(visit.indexOf("#") + 1));
         if (!anchor) {
             return;
         }

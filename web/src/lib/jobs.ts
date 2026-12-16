@@ -1,6 +1,6 @@
 import type { LogEntry } from "obp-ui";
 import { useEffect, useState } from "react";
-import { type JobEvent, type JobInfo, jobEventsUrl } from "~/api/client";
+import { type JobEvent, type JobInfo, checkSignedIn, jobEventsUrl } from "~/api/client";
 
 const MAX_EVENTS = 20000;
 const FLUSH_MS = 250;
@@ -245,15 +245,17 @@ export function useJobEvents(jobId: number): LogEntry[] {
                 pending.push(logEntry(event));
             }
         };
-        source.addEventListener("end", () => {
-            flush();
-            source.close();
-        });
-        source.addEventListener("signed_out", () => {
-            flush();
-            source.close();
-        });
         const timer = window.setInterval(flush, FLUSH_MS);
+        const stop = () => {
+            flush();
+            window.clearInterval(timer);
+            source.close();
+        };
+        source.addEventListener("end", stop);
+        source.addEventListener("signed_out", () => {
+            stop();
+            checkSignedIn().catch(() => undefined);
+        });
         return () => {
             window.clearInterval(timer);
             source.close();
