@@ -749,7 +749,8 @@ def card_data_of(session: Session, settings: Settings, version: Version) -> Card
     found = version.dataset_version
     if found is None:
         return None
-    return data_card(session, found, dataset_version_splits(session, settings, found))
+    labelled = version_contract(version).labels is not None
+    return data_card(session, found, dataset_version_splits(session, settings, found) if labelled else None)
 
 
 def build_card(session: Session, settings: Settings, model: Model, version: Version, owner: str) -> ModelCard:

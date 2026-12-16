@@ -193,7 +193,8 @@ from step 1.
 | Scores | Held-out and test set scores per grader, p50 and p95 latency, GPU time per 1M tokens |
 
 The version's **Model card** puts this on one page, as Markdown or JSON, beside an AI bill of materials
-([Supply chain](../operate/supply-chain.md)).
+([Supply chain](../operate/supply-chain.md)). Rows per label, and labels with few training rows, are on it only for a
+model that picks labels: other models' expected answers are training data and never on the card.
 
 **Export…**, in the version's menu, downloads safetensors files: either the adapter, which loads on the same base in
 minibrain, vLLM or PEFT, or the merged model, which is the base with the adapter folded in. A full fine-tuned version

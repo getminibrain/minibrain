@@ -103,6 +103,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - Scrub personal data runs before Chunk long inputs, so a value split across pieces is still found; a kind set to
   keep no longer shields an overlapping one, dropping wins over masking, a cell too slow to check is masked or its
   row dropped, and an IBAN written with dashes gets a fake instead of failing the step.
+- Model cards and AI bills of materials list rows per label only for models that pick labels, never another model's
+  expected answers.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

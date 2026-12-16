@@ -316,3 +316,18 @@ def test_ready_to_deploy_on_the_card_is_the_versions_deploy_rule_and_not_live(ha
         model.base_model = "another-base"
         session.commit()
     assert harness.client.get(f"{CARD}/0/card").json()["card"]["version"]["state"] == "not_deployed"
+
+
+def test_a_free_text_card_never_lists_its_expected_answers(harness: Harness) -> None:
+    dataset = create_on_data(harness)["dataset"]
+    created = harness.client.post("/api/models", json={"name": "Writer", "preset": "general", "dataset": dataset})
+    assert created.status_code == 201, created.text
+    complete(harness, "eval", {})
+    complete(harness, "eval", {})
+    path = "/api/models/writer/versions/0"
+    card = harness.client.get(f"{path}/card").json()["card"]
+    assert card["training_data"]["label_balance"] is None
+    assert not [limit for limit in card["limits"]["derived"] if limit["kind"] == "few_training_rows"]
+    bom = json.dumps(harness.client.get(f"{path}/aibom.json").json())
+    markdown = harness.client.get(f"{path}/card.md").text
+    assert not [label for label in LABELS if f"{label} (" in bom or f"| {label} |" in markdown]
