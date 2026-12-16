@@ -46,6 +46,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- **Label rows** reads a dataset whose SQL ends in `;` or a `--` comment, and labels a nested column as the same
+  JSON text the model trains on, so accepted labels match their rows.
 - An Iceberg table's metadata file is read up to 64 MiB, also once unzipped; a document in a folder or bucket is
   read only up to its size limit, even when it grew after it was listed; and an index file uploaded again under the
   same name deletes the copy it replaces.

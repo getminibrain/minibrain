@@ -1,11 +1,11 @@
-from minibrain.data.sources import filled
+from minibrain.data.sources import filled, wrapped
 
 EMPTY = "label IS NULL OR trim(CAST(label AS VARCHAR)) = ''"
 INPUT = "CAST(input AS VARCHAR)"
 
 
 def rows_of(sql: str) -> str:
-    return f"({sql}) AS labelled"
+    return f"({wrapped(sql)}) AS labelled"
 
 
 def unanswered_sql(sql: str) -> str:

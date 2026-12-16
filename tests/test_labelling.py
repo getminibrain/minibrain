@@ -3,6 +3,7 @@ import json
 import threading
 from typing import Any
 
+import duckdb
 import pytest
 from sqlalchemy import select
 
@@ -10,6 +11,7 @@ from minibrain.auth.roles import Role
 from minibrain.data.feedback import training_rows
 from minibrain.labelling import runs
 from minibrain.labelling.job import Pace
+from minibrain.labelling.queries import unanswered_sql
 from minibrain.registry.models import AuditEvent, Feedback, JobKind, LabellingRun, Model
 from tests.conftest import LABELS, Harness
 from tests.fake_provider import Failure, FakeProvider, guessed
@@ -341,3 +343,31 @@ def test_corrections_go_to_the_teacher_as_examples_and_test_examples_never_do(
         assert all(text not in said for text in (kept["input"], "secret test ticket", "please refund me"))
     [asked] = actions(harness, "model.label")[-1:]
     assert asked.detail["corrections"] == 2
+
+
+def test_the_rows_query_survives_a_trailing_semicolon_or_comment() -> None:
+    connection = duckdb.connect()
+    for tail in (";", " -- the open ones"):
+        sql = f"SELECT 'open ticket' AS input, NULL AS label{tail}"
+        assert connection.execute(unanswered_sql(sql)).fetchall() == [("open ticket",)]
+
+
+def test_nested_inputs_are_labelled_as_the_json_the_model_trains_on(harness: Harness, provider: FakeProvider) -> None:
+    allow(harness)
+    rows = [{"ticket": {"subject": f"about {LABELS[index % 4]}", "id": index}, "category": None} for index in range(4)]
+    answered = [LABELS[index % 4] for index in range(40)]
+    rows += [
+        {"ticket": {"subject": f"about {label}", "id": 10 + n}, "category": label} for n, label in enumerate(answered)
+    ]
+    body = ("\n".join(json.dumps(row) for row in rows) + "\n").encode()
+    source = harness.client.post("/api/sources", files={"file": ("nested.jsonl", body, "application/json")}).json()
+    mapping = {"inputs": ["ticket"], "answers": ["category"]}
+    made = harness.client.post("/api/datasets", json={"name": NAME, "source_id": source["id"], "mapping": mapping})
+    assert made.status_code == 201, made.text
+    created = harness.client.post("/api/models", json={"name": NAME, "preset": "classify", "dataset": SLUG})
+    assert created.status_code == 201, created.text
+    reference = add_reference(harness, provider)
+    assert start(harness, reference, samples=1).status_code == 201
+    assert run_job(harness)
+    inputs = {item["input"] for item in harness.client.get("/api/feedback", params={"model": SLUG}).json()["items"]}
+    assert len(inputs) == 4 and all(json.loads(text)["subject"].startswith("about ") for text in inputs)

@@ -1,9 +1,11 @@
 import json
 import math
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
+import duckdb
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -21,9 +23,9 @@ from minibrain.data.feedback import (
     refresh_group,
 )
 from minibrain.data.golden_rows import normalized
-from minibrain.data.mapping import PAIR, mapping_sql, read_map
+from minibrain.data.mapping import PAIR, ColumnMap, mapping_sql, read_map
 from minibrain.data.shared import dataset_sql, dataset_tables
-from minibrain.data.sources import SourceError, sandbox
+from minibrain.data.sources import SourceError, Table, quote_identifier, sandbox
 from minibrain.data.splits import HELD_OUT
 from minibrain.jobs.queue import enqueue
 from minibrain.labelling.job import PER_MINUTE
@@ -119,13 +121,22 @@ def tokens_of(text: str) -> int:
     return math.ceil(len(text) / CHARS_PER_TOKEN) + MESSAGE_TOKENS
 
 
-def labelling_sql(model: Model, dataset: Dataset) -> str:
+def labelling_map(model: Model, dataset: Dataset) -> ColumnMap | None:
     mapping = read_map(dataset.template)
+    if mapping is not None and mapping.kind != PAIR:
+        raise ConflictError(CHAT_DATA.format(name=model.name))
+    return mapping
+
+
+def column_types(connection: duckdb.DuckDBPyConnection, tables: Sequence[Table]) -> dict[str, str]:
+    described = (connection.execute(f"DESCRIBE {quote_identifier(table.name)}").fetchall() for table in tables)
+    return {str(row[0]): str(row[1]) for rows in described for row in rows}
+
+
+def labelling_sql(dataset: Dataset, mapping: ColumnMap | None, types: dict[str, str]) -> str:
     if mapping is None:
         return dataset_sql(dataset)
-    if mapping.kind != PAIR:
-        raise ConflictError(CHAT_DATA.format(name=model.name))
-    return mapping_sql(replace(mapping, skip_empty=False), [source.table_name for source in dataset.sources])
+    return mapping_sql(replace(mapping, skip_empty=False), [source.table_name for source in dataset.sources], types)
 
 
 def dedupe(texts: list[str]) -> list[str]:
@@ -136,10 +147,11 @@ def dedupe(texts: list[str]) -> list[str]:
 
 
 def found_rows(settings: Settings, store: ArtifactStore, model: Model, dataset: Dataset) -> Found:
-    sql = labelling_sql(model, dataset)
+    mapping = labelling_map(model, dataset)
     tables, aliases = dataset_tables(settings, store, dataset)
     try:
         with sandbox(tables, aliases) as connection:
+            sql = labelling_sql(dataset, mapping, column_types(connection, tables) if mapping else {})
             texts = connection.execute(unanswered_sql(sql)).fetchall()
             mean = connection.execute(answer_length_sql(sql)).fetchone()
     except SourceError as error:
