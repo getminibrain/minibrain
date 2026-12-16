@@ -5,14 +5,16 @@ sidebar:
   order: 2
 ---
 
-Labelling has a reference model, a model you rent such as GPT or Claude, answer the rows of a dataset that have no
-answer, such as tickets without a category. It answers with your model's instructions and answer format. Its answers
-wait on **Feedback**, where a person accepts, fixes or rejects each one, and the accepted ones join the model's next
-training data ([Feedback](feedback.md)).
+Labelling has a reference model, such as an open-weight model you reach through an API, answer the rows of a dataset
+that have no answer, such as tickets without a category. It answers with your model's instructions and answer format.
+Its answers wait on **Feedback**, where a person accepts, fixes or rejects each one, and the accepted ones join the
+model's next training data ([Feedback](feedback.md)).
 
 :::caution
 Labelling sends rows to the reference model's provider. It needs the Reference models policy, which is off by default
-and off with `MINIBRAIN_OFFLINE=1` ([Reference models](reference-models.md#turn-them-on)).
+and off with `MINIBRAIN_OFFLINE=1` ([Reference models](reference-models.md#turn-them-on)). Labelled rows become
+training data, which OpenAI's, Anthropic's and Google's terms forbid for their models' answers
+([Provider terms](#provider-terms)).
 :::
 
 ## Label rows
@@ -78,18 +80,32 @@ comment such as "Asked 3 times; 2 of the answers matched this one. Other answers
 reference model's answer as the suggested answer; the model's own answer is empty, since your model was not asked.
 For a label model, the reference model's answer is also on key 1 ([Suggested labels](feedback.md#suggested-labels)).
 
+## Provider terms
+
+The accepted answers of a run join your model's training data, so the reference model's terms matter. OpenAI's,
+Anthropic's and Google's terms forbid using their models' outputs to train other models, and OpenAI suspends accounts
+for it. Claude on Amazon Bedrock is under Anthropic's terms. This is not legal advice: read the agreement your
+organisation signed ([Provider terms](distillation.md#provider-terms)).
+
+When the reference model is one of these, the **Label rows** dialog shows a warning under the estimate, and
+`POST /api/models/{name}/labelling/estimate` returns it as `terms_warning`. It does not block the run. The **reference**
+label in [Suggested labels](feedback.md#suggested-labels) comes from these runs, so the same applies to it.
+
+Label with an open-weight model whose licence allows it, such as gpt-oss (Apache 2.0), DeepSeek (MIT), GLM (MIT) or
+Qwen (most sizes Apache 2.0), added as an OpenAI-compatible reference model. Scoring GPT, Claude or Gemini on your
+held-out rows trains nothing and is unaffected ([Reference models](reference-models.md#score-one)).
+
 ## A teacher inside your network
 
-Claude on Amazon Bedrock, in your own AWS account and reached through a VPC or on-premises endpoint, labels rows
-without them leaving your network:
+An open-weight model on a server inside your network, such as gpt-oss-120b on vLLM, labels rows without them leaving
+your network:
 
-1. Add it under **Settings › Reference models** with **Amazon Bedrock** as the provider, the region, a Claude model ID
-   such as `anthropic.claude-opus-5-5`, the private endpoint as **Endpoint**, and a Bedrock API key or access key
-   ([Claude on Amazon Bedrock](reference-models.md#claude-on-amazon-bedrock)).
+1. Add it under **Settings › Reference models** with **OpenAI-compatible** as the provider, the server's address as
+   **Base URL** and the model's ID ([Reference models](reference-models.md#add-a-reference-model)).
 2. Tick **Inside your network**. The dialog then says the rows stay inside your network, and the run keeps that mark
    ([Inside your network](reference-models.md#inside-your-network)).
-3. Label, review and train, then score the same Claude on the model's **Evaluation** tab to compare your model's score
-   and cost with it.
+3. Label, review and train, then score GPT, Claude or Gemini on the model's **Evaluation** tab to compare your model's
+   score and cost with them.
 
 ## Audit
 

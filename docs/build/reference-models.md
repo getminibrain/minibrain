@@ -143,7 +143,8 @@ message and answer are kept as long as Log retention allows, and become a datase
 
 Claude on Amazon Bedrock runs inside your own AWS account, in a region or behind a VPC or on-premises endpoint. As a
 reference model it scores against your versions, labels rows and answers upstream routes, and the rows stay inside
-your AWS boundary.
+your AWS boundary. Its answers are under Anthropic's terms, which forbid training other models on them: score with it,
+and label or distil with an open-weight model ([Provider terms](distillation.md#provider-terms)).
 
 **Add reference model** with **Amazon Bedrock** as the provider asks for:
 

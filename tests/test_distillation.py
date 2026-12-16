@@ -111,3 +111,28 @@ def test_a_model_trained_on_route_calls_is_scored_beside_the_reference_model(
     scored = runs(harness, SLUG)["runs"][0]
     assert (scored["status"], scored["score"]) == ("ready", 1.0)
     assert scored["held_out"]["examples"] == plan["held_out_rows"]
+
+
+def test_calls_answered_under_restrictive_terms_carry_the_warning_to_the_route_source_and_dataset(
+    harness: Harness, provider: FakeProvider
+) -> None:
+    route = routed(harness, provider)
+    listed = harness.client.get("/api/upstream-routes").json()["routes"][0]
+    assert listed["terms_warning"].startswith("OpenAI's terms forbid using its outputs to train other models")
+    logged(harness, 20)
+    source = harness.client.post(SOURCE, json={"route_id": route["id"]}).json()
+    assert source["upstream"]["terms_warning"] == listed["terms_warning"]
+    dataset = harness.client.post("/api/datasets", json={"name": NAME, "source_id": source["id"]}).json()
+    assert dataset["terms_warning"] == listed["terms_warning"]
+    listed_datasets = harness.client.get("/api/datasets").json()
+    assert [item["terms_warning"] for item in listed_datasets if item["slug"] == SLUG] == [listed["terms_warning"]]
+
+
+def test_calls_answered_by_an_open_weight_model_carry_no_warning(harness: Harness, provider: FakeProvider) -> None:
+    route = routed(harness, provider, "openai_compatible")
+    assert harness.client.get("/api/upstream-routes").json()["routes"][0]["terms_warning"] is None
+    logged(harness, 20)
+    source = harness.client.post(SOURCE, json={"route_id": route["id"]}).json()
+    assert source["upstream"]["terms_warning"] is None
+    dataset = harness.client.post("/api/datasets", json={"name": NAME, "source_id": source["id"]}).json()
+    assert dataset["terms_warning"] is None

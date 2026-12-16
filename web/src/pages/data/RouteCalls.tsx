@@ -29,6 +29,7 @@ import { useRouteCalls, useUpstreamRoutes } from "~/api/upstreamQueries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine, Stat } from "~/components/Section";
 import { SkeletonText } from "~/components/Skeletons";
+import { TermsWarning } from "~/components/TermsWarning";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
 import { ProviderMark } from "~/pages/models/detail/evaluation/references";
@@ -106,6 +107,7 @@ export function AddRouteCallsDialog({
     const [name, setName] = useState("");
     const nameProblem = useSourceNameProblem(name);
     const route = picked ?? list[0]?.id ?? null;
+    const warning = list.find((item) => item.id === route)?.terms_warning ?? null;
     const close = () => {
         onOpenChange(false);
         setPicked(null);
@@ -242,6 +244,7 @@ export function AddRouteCallsDialog({
                         </FormRows>
                     )}
                     {route !== null && <CallCount route={route} since={since} until={until} />}
+                    {warning && <TermsWarning text={warning} />}
                     <ErrorLine error={routes.error ?? add.error} />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={close}>

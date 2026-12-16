@@ -7682,6 +7682,11 @@ export interface components {
             recognisers?: components["schemas"]["RecogniserInfo"][];
             /** @description How the sources' columns changed since the latest version, when they did. */
             schema_change?: components["schemas"]["SchemaChangeInfo"] | null;
+            /**
+             * Terms Warning
+             * @description Set when the dataset reads upstream route calls answered by a provider whose terms forbid training other models on its outputs.
+             */
+            terms_warning?: string | null;
         };
         /** DatasetVersionDiff */
         DatasetVersionDiff: {
@@ -11209,6 +11214,11 @@ export interface components {
              * @description The estimated cost at list price.
              */
             total: number;
+            /**
+             * Terms Warning
+             * @description Set when the provider's terms forbid training other models on its outputs, as labelled rows are.
+             */
+            terms_warning?: string | null;
         };
         /** LabellingPlan */
         LabellingPlan: {
@@ -15144,6 +15154,11 @@ export interface components {
             until: string;
             /** Rows */
             rows: number;
+            /**
+             * Terms Warning
+             * @description Set when the answering provider's terms forbid training other models on its outputs.
+             */
+            terms_warning?: string | null;
         };
         /** RouteCallsSource */
         RouteCallsSource: {
@@ -17108,6 +17123,11 @@ export interface components {
              * @description Why calls would be refused now, if they would.
              */
             problem: string | null;
+            /**
+             * Terms Warning
+             * @description Set when the provider's terms forbid training other models on its outputs, as distillation does.
+             */
+            terms_warning?: string | null;
             /** Calls */
             calls: number;
             /**

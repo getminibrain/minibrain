@@ -33,6 +33,7 @@ import {
 import { BlockedButton } from "~/components/BlockedButton";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
+import { TermsWarning } from "~/components/TermsWarning";
 import { useCan } from "~/lib/access";
 import { money } from "~/lib/cost";
 import { count } from "~/lib/format";
@@ -321,6 +322,9 @@ function LabelDialog({
                     )}
                     {plan && plan.ready > 0 && (
                         <WhatIsSent model={modelName} plan={plan} estimate={estimate.data} />
+                    )}
+                    {plan && plan.ready > 0 && estimate.data?.terms_warning && (
+                        <TermsWarning text={estimate.data.terms_warning} />
                     )}
                     <ErrorLine error={labelling.error ?? estimate.error ?? start.error} />
                     <DialogFooter>

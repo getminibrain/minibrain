@@ -121,6 +121,18 @@ def test_the_estimate_is_at_list_price_and_sends_nothing(harness: Harness, provi
     assert provider.seen == []
 
 
+def test_the_estimate_warns_when_the_providers_terms_forbid_training_on_its_answers(
+    harness: Harness, provider: FakeProvider
+) -> None:
+    closed = prepared(harness, provider)
+    open_weight = add_reference(harness, provider, "openai_compatible")
+    warned = harness.client.post(f"{LABELLING}/estimate", json={"reference_model_id": closed["id"]}).json()
+    assert warned["terms_warning"].startswith("OpenAI's terms forbid using its outputs to train other models")
+    assert "gpt-oss-120b" in warned["terms_warning"]
+    plain = harness.client.post(f"{LABELLING}/estimate", json={"reference_model_id": open_weight["id"]}).json()
+    assert plain["terms_warning"] is None
+
+
 def test_labelled_rows_wait_for_review_with_uncertain_rows_first(harness: Harness, provider: FakeProvider) -> None:
     reference = prepared(harness, provider)
     wavering(provider)

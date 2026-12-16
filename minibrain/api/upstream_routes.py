@@ -13,6 +13,7 @@ from minibrain.api.sources import ADDED_RESPONSES, added_source
 from minibrain.auth.identity import current_actor
 from minibrain.policy import load as load_policy
 from minibrain.providers.chat import PROVIDER_LABELS
+from minibrain.providers.terms import terms_warning
 from minibrain.references.store import refusal
 from minibrain.registry.models import KeyScope, UpstreamRoute
 from minibrain.upstream.calls import CallRange, add_route_calls, count_calls
@@ -52,6 +53,10 @@ class UpstreamRouteInfo(BaseModel):
     request_bodies_chosen: bool = Field(description="The route's own switch, before an admin's lock.")
     request_bodies_locked: bool
     problem: str | None = Field(description="Why calls would be refused now, if they would.")
+    terms_warning: str | None = Field(
+        default=None,
+        description="Set when the provider's terms forbid training other models on its outputs, as distillation does.",
+    )
     calls: int
     keys: int = Field(description="API keys that name this route; keys for all models reach it too.")
     created_by: str | None
@@ -104,6 +109,7 @@ def route_info(session: Session, route: UpstreamRoute) -> UpstreamRouteInfo:
         request_bodies_chosen=route.request_bodies,
         request_bodies_locked=bool(policy["request_bodies_locked"]),
         problem=route_problem(session, route),
+        terms_warning=terms_warning(reference.provider, reference.model) if reference is not None else None,
         calls=calls_of(session, route),
         keys=keys_of(session, route),
         created_by=route.created_by,

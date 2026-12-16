@@ -33,6 +33,7 @@ import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
+import { TermsWarning } from "~/components/TermsWarning";
 import { datasetDeleteNote } from "~/lib/datasetUse";
 import { count } from "~/lib/format";
 import { modelVersionHref } from "~/lib/modelLinks";
@@ -620,6 +621,7 @@ export function DatasetDetail({
             {dataset.error && !dataset.schema_change?.blocking && (
                 <p className="text-destructive">{`The query fails: ${dataset.error}`}</p>
             )}
+            {dataset.terms_warning && <TermsWarning text={dataset.terms_warning} />}
             <RowLimitNotice dataset={dataset} />
             <FirstVersionNotice dataset={dataset} />
             {dataset.schema_change ? (

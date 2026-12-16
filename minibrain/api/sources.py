@@ -91,7 +91,7 @@ from minibrain.policy import PolicyError, locked_sources
 from minibrain.registry.models import AuditEvent, Source
 from minibrain.settings import Settings
 from minibrain.storage import upload_room
-from minibrain.upstream.calls import ROUTE_SOURCE
+from minibrain.upstream.calls import ROUTE_SOURCE, calls_terms_warning
 
 router = APIRouter(prefix="/api")
 
@@ -213,7 +213,7 @@ def source_summary(settings: Settings, store: ArtifactStore, source: Source) -> 
         datasets=[dataset.slug for dataset in source.datasets],
         created_at=source.created_at,
         encoding=source.encoding,
-        upstream=RouteCallsOrigin.model_validate(source.origin)
+        upstream=RouteCallsOrigin.model_validate(source.origin | {"terms_warning": calls_terms_warning(source)})
         if source.kind == ROUTE_SOURCE and source.origin
         else None,
         **fields,

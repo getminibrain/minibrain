@@ -154,6 +154,12 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Distillation data** · shipped · ml
   Turn an upstream route's logged calls into a source for any preset.
   UI: Data › Add › Upstream route calls · API: GET /api/upstream-routes/{route_id}/calls, POST /api/sources/upstream-route · Docs: build/distillation.md#add-the-calls-as-a-source · Tests: tests/test_distillation.py::test_a_routes_kept_calls_in_a_range_become_a_source, tests/test_distillation.py::test_a_range_without_kept_calls_says_how_to_get_them, tests/test_distillation.py::test_a_range_without_a_time_zone_is_read_as_utc
+- **Provider terms warning** · shipped · product, ml
+  Warn where OpenAI's, Anthropic's or Google's answers would become training data.
+  UI: Feedback › Label rows, Data › Add › Upstream route calls, Data › source, Data › dataset · API: POST /api/models/{name}/labelling/estimate, GET /api/upstream-routes, GET /api/sources, GET /api/datasets · Docs: build/distillation.md#provider-terms · Tests: tests/test_provider_terms.py::test_which_providers_terms_restrict_training_on_their_outputs, tests/test_provider_terms.py::test_the_warning_names_the_model_maker_and_open_weight_teachers, tests/test_labelling.py::test_the_estimate_warns_when_the_providers_terms_forbid_training_on_its_answers, tests/test_distillation.py::test_calls_answered_under_restrictive_terms_carry_the_warning_to_the_route_source_and_dataset, tests/test_distillation.py::test_calls_answered_by_an_open_weight_model_carry_no_warning
+- **Re-answer logged inputs** · planned · ml
+  Have an open-weight reference model answer logged inputs for review.
+  Roadmap: Later
 - **Zero-copy lakehouse versions** · planned · ml
   Pin Iceberg and Delta snapshot ids instead of copying rows.
   Roadmap: Later

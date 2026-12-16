@@ -151,7 +151,7 @@ from minibrain.tasks.contracts import FREE_TEXT, MAX_LABELS, suggested_contract
 from minibrain.tasks.examples import turns_of
 from minibrain.tasks.rewrites import BASIS as REWRITE_BASIS
 from minibrain.tasks.rewrites import rewrites_inputs
-from minibrain.upstream.calls import ROUTE_SOURCE
+from minibrain.upstream.calls import ROUTE_SOURCE, answers_terms_warning
 
 router = APIRouter(prefix="/api")
 
@@ -305,6 +305,7 @@ def dataset_summary(settings: Settings, store: ArtifactStore, dataset: Dataset) 
         steps=STEP_LIST.validate_python(dataset.steps or []),
         recognisers=[RecogniserInfo.model_validate(item) for item in dataset.recognisers or []],
         schema_change=dataset_schema_change(settings, store, dataset),
+        terms_warning=answers_terms_warning(list(dataset.sources)),
     )
 
 

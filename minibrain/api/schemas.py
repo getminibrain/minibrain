@@ -444,6 +444,9 @@ class RouteCallsOrigin(BaseModel):
     since: datetime | None
     until: datetime
     rows: int
+    terms_warning: str | None = Field(
+        default=None, description="Set when the answering provider's terms forbid training other models on its outputs."
+    )
 
 
 class SourceSummary(BaseModel):
@@ -765,6 +768,11 @@ class DatasetSummary(BaseModel):
     )
     schema_change: SchemaChangeInfo | None = Field(
         default=None, description="How the sources' columns changed since the latest version, when they did."
+    )
+    terms_warning: str | None = Field(
+        default=None,
+        description="Set when the dataset reads upstream route calls answered by a provider whose terms forbid "
+        "training other models on its outputs.",
     )
 
 

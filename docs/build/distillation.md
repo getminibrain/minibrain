@@ -1,17 +1,17 @@
 ---
 title: Distillation
-description: Train your own model on the calls your app already makes to GPT, Claude or Gemini, then compare the two.
+description: Train your own model on the calls your app already makes to a hosted model, then compare the two.
 sidebar:
   order: 14
 ---
 
-Distillation trains a model of your own on another model's answers. If your app already calls GPT, Claude or Gemini,
-send those calls through minibrain, turn the logged calls into a dataset and train on it. Once your model scores well
-enough against the one you call today, switch your app over by changing the model name.
+Distillation trains a model of your own on another model's answers. If your app already calls a hosted model, send
+those calls through minibrain, turn the logged calls into a dataset and train on it. Once your model scores well enough
+against the one you call today, switch your app over by changing the model name.
 
 :::caution
-Most providers limit training a model on their model's answers. Read your agreement with the provider before you
-train on logged calls ([Check the provider's terms](#check-the-providers-terms)).
+OpenAI's, Anthropic's and Google's terms forbid using their models' answers to train other models, and accounts can
+be suspended for it. Distil from an open-weight model whose licence allows it ([Provider terms](#provider-terms)).
 :::
 
 ## Distil a model
@@ -37,13 +37,13 @@ Needs: an Admin for step 1, the Builder role for the rest.
 
 The route can stay for other apps, or be deleted under **Settings › Reference models**.
 
-Claude on Amazon Bedrock works too, through a VPC or on-premises endpoint, so the calls never leave your network
-([Claude on Amazon Bedrock](reference-models.md#claude-on-amazon-bedrock)).
+An open-weight model on a server inside your network, added as an OpenAI-compatible reference model with **Inside your
+network** ticked, keeps the calls inside your network ([Inside your network](reference-models.md#inside-your-network)).
 
-## Check the provider's terms
+## Provider terms
 
 A provider's terms decide whether you may train on its model's answers. The terms differ by provider and change, so
-read the agreement your organisation signed. In December 2026 the public terms said:
+read the agreement your organisation signed. This is not legal advice. In December 2026 the public terms said:
 
 | Provider | Document | What it says |
 |---|---|---|
@@ -51,8 +51,33 @@ read the agreement your organisation signed. In December 2026 the public terms s
 | Anthropic | Usage Policy | Forbids using Claude's outputs to train a model without Anthropic's prior authorisation |
 | Google | Gemini API Additional Terms of Service | Forbids using the service to develop models that compete with it |
 
-Scoring a reference model on your held-out rows trains nothing ([Reference models](reference-models.md)). A model you
-run yourself is covered by its own licence ([Licences and policies](models.md#licences-and-policies)).
+Claude on Amazon Bedrock is under Anthropic's terms too.
+
+minibrain warns where these answers would become training data: in **Add upstream route calls** and on the source when
+the route goes to OpenAI, Anthropic, Google or Claude on Amazon Bedrock, on any dataset built on such a source, and in
+the **Label rows** dialog ([Labelling](labelling.md#provider-terms)). The warning does not block anything. An
+OpenAI-compatible reference model is not flagged, since it is often an open-weight model: check its licence and the
+host's terms yourself.
+
+For training data, use an open-weight teacher whose licence allows training on its outputs:
+
+| Model | Licence |
+|---|---|
+| gpt-oss (20b, 120b) | Apache 2.0 |
+| DeepSeek (V3, R1) | MIT |
+| GLM (4.5 and later) | MIT |
+| Qwen (most sizes) | Apache 2.0; a few carry Qwen's own licence |
+
+Serve it on your own machines or through a host that speaks the chat completions API, add it as an OpenAI-compatible
+reference model, and point the upstream route at it.
+
+minibrain has no way yet to keep only the inputs of logged calls and have an open-weight reference model answer them:
+a dataset needs rows with answers, so a dataset of inputs alone is refused. Until then, send the app's calls through a
+route to an open-weight model from the start.
+
+Scoring a reference model on your held-out rows trains nothing, so these terms do not stop it
+([Reference models](reference-models.md)). A model you run yourself is covered by its own licence
+([Licences and policies](models.md#licences-and-policies)).
 
 ## Add the calls as a source
 

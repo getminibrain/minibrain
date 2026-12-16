@@ -19,6 +19,7 @@ from minibrain.data.shared import (
     store_upload,
 )
 from minibrain.data.sources import SourceError
+from minibrain.providers.terms import terms_warning
 from minibrain.registry.models import RequestLog, Source, UpstreamRoute, now
 from minibrain.registry.service import NotFoundError
 
@@ -103,10 +104,23 @@ def origin_of(route: UpstreamRoute, span: CallRange, rows: int) -> dict[str, Any
         "route_id": route.id,
         "route": route.name,
         "reference": reference.name if reference is not None else None,
+        "provider": reference.provider if reference is not None else None,
+        "model": reference.model if reference is not None else None,
         "since": span.since.isoformat() if span.since else None,
         "until": (span.until or now()).isoformat(),
         "rows": rows,
     }
+
+
+def calls_terms_warning(source: Source) -> str | None:
+    origin = source.origin or {}
+    if source.kind != ROUTE_SOURCE or not origin.get("provider"):
+        return None
+    return terms_warning(str(origin["provider"]), str(origin.get("model") or ""))
+
+
+def answers_terms_warning(sources: list[Source]) -> str | None:
+    return next((found for found in map(calls_terms_warning, sources) if found is not None), None)
 
 
 def add_route_calls(session: Session, store: ArtifactStore, route_id: int, span: CallRange, name: str | None) -> Added:

@@ -24067,6 +24067,18 @@
               }
             ],
             "description": "How the sources' columns changed since the latest version, when they did."
+          },
+          "terms_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Warning",
+            "description": "Set when the dataset reads upstream route calls answered by a provider whose terms forbid training other models on its outputs."
           }
         },
         "type": "object",
@@ -33668,6 +33680,18 @@
             "type": "number",
             "title": "Total",
             "description": "The estimated cost at list price."
+          },
+          "terms_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Warning",
+            "description": "Set when the provider's terms forbid training other models on its outputs, as labelled rows are."
           }
         },
         "type": "object",
@@ -44345,6 +44369,18 @@
           "rows": {
             "type": "integer",
             "title": "Rows"
+          },
+          "terms_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Warning",
+            "description": "Set when the answering provider's terms forbid training other models on its outputs."
           }
         },
         "type": "object",
@@ -50017,6 +50053,18 @@
             ],
             "title": "Problem",
             "description": "Why calls would be refused now, if they would."
+          },
+          "terms_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Warning",
+            "description": "Set when the provider's terms forbid training other models on its outputs, as distillation does."
           },
           "calls": {
             "type": "integer",

@@ -23,6 +23,10 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - The installer takes `--extras postgres,qlora` (or `MINIBRAIN_EXTRAS`) to install optional extras.
 - On a pool with no GPU, **Deploy** suggests the base's GGUF variant for a base model or a prompt-only version:
   llama.cpp runs it faster on a CPU.
+- **Label rows**, **Add upstream route calls**, a source of route calls and any dataset built on one warn when the
+  answers come from OpenAI, Anthropic, Google or Claude on Amazon Bedrock, whose terms forbid training other models on
+  them, and suggest an open-weight teacher such as gpt-oss, DeepSeek, GLM or Qwen. The warning blocks nothing; scoring
+  a reference model never shows it.
 
 ### Changed
 

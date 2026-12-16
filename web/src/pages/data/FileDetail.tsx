@@ -22,6 +22,7 @@ import {
 import { useSourceRows, useSourceStats } from "~/api/queries";
 import { DeleteMenuItem } from "~/components/DeleteMenuItem";
 import { ErrorLine } from "~/components/Section";
+import { TermsWarning } from "~/components/TermsWarning";
 import { count, plural } from "~/lib/format";
 import { fileSize, relativeTime } from "~/lib/time";
 import { ConnectedFacts } from "./Connected";
@@ -380,6 +381,9 @@ export function FileDetail({
             <DescriptionPart text={source.description} onEdit={() => setEditing("description")} />
             <ErrorLine error={remove.error} />
             {source.error && <UnreadableNote error={source.error} />}
+            {source.upstream?.terms_warning && (
+                <TermsWarning text={source.upstream.terms_warning} />
+            )}
             <SourceStats source={source} datasets={datasets.length} />
             <ConnectedFacts source={source} />
             <LakehouseFacts source={source} />

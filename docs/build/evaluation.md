@@ -55,6 +55,9 @@ A model's **Evaluation** tab has:
 | **Test examples** | The [golden set](#the-golden-set), with **Add test examples** |
 | **Reference models** | GPT, Claude, Gemini or another API scored on the same rows ([Reference models](reference-models.md)) |
 
+Scoring a reference model, and judging its answers, trains nothing, so the provider terms that limit training on its
+answers do not affect it and no warning shows ([Provider terms](distillation.md#provider-terms)).
+
 ## The target score
 
 The target is the score that is good enough: what the main metric should reach on the held-out rows and the golden

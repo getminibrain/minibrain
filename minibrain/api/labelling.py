@@ -23,6 +23,7 @@ from minibrain.labelling.runs import (
     start_run,
 )
 from minibrain.providers.chat import provider_label
+from minibrain.providers.terms import terms_warning
 from minibrain.references.store import get_reference, refusal, require_allowed
 from minibrain.registry.models import LabellingRun, ReferenceModel
 from minibrain.registry.prices import load_prices
@@ -70,6 +71,10 @@ class LabellingEstimate(BaseModel):
     input_price: float
     output_price: float
     total: float = Field(description="The estimated cost at list price.")
+    terms_warning: str | None = Field(
+        default=None,
+        description="Set when the provider's terms forbid training other models on its outputs, as labelled rows are.",
+    )
 
 
 class LabellingCost(BaseModel):
@@ -168,6 +173,7 @@ def estimate_info(estimate: Estimate, reference: ReferenceModel) -> LabellingEst
         input_price=estimate.input_price,
         output_price=estimate.output_price,
         total=estimate.total,
+        terms_warning=terms_warning(reference.provider, reference.model),
     )
 
 
