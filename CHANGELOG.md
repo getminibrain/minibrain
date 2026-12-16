@@ -236,6 +236,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   leaves its link out of the browser's back history, the platform shows a retry page instead of opening when it
   cannot check whether you are signed in, and single sign-on returns to the page you were on with all its filters
   after a failed attempt.
+- The Jobs list stops checking every 2 seconds once the jobs it showed running have finished.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

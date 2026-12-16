@@ -90,11 +90,7 @@ export function useJobList(filter: JobFilter) {
         refetchOnWindowFocus: false,
     });
     const loaded = uniqueById(pages.data?.pages.flatMap((page) => page.items) ?? []);
-    const active = loaded.filter(isActiveJob).map((job) => job.id);
-    const watched = useRef<number[]>(active);
-    useEffect(() => {
-        watched.current = active;
-    });
+    const watched = useRef<number[]>(loaded.filter(isActiveJob).map((job) => job.id));
     const live = useQuery({
         queryKey: ["jobs", "list", query, sort, "live"] as const,
         queryFn: async () => {
@@ -131,6 +127,13 @@ export function useJobList(filter: JobFilter) {
     for (const job of [...(live.data?.current ?? []), ...(head?.items ?? [])]) {
         fresh.set(job.id, job);
     }
+    const active = loaded
+        .map((job) => fresh.get(job.id) ?? job)
+        .filter(isActiveJob)
+        .map((job) => job.id);
+    useEffect(() => {
+        watched.current = active;
+    });
     const rows = gap
         ? loaded
         : [
