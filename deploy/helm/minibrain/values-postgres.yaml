@@ -41,6 +41,8 @@ coordinator:
       - secretName: minibrain-tls
         hosts:
           - minibrain.example.com
+    trustedProxies:
+      - 10.244.0.0/16
 
 gateway:
   replicas: 3

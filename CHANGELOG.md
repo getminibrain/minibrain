@@ -259,6 +259,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   to one uv version.
 - `scripts/verify_release.sh` and the release verification page check each image by the digest its signature
   names and its provenance only from the release workflow, and match file names in `SHA256SUMS` exactly.
+- The Helm chart refuses a coordinator Ingress with TLS and no `coordinator.ingress.trustedProxies`, which
+  `values-postgres.yaml` now sets.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

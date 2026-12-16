@@ -69,13 +69,16 @@ The worker shows online in the pool `gpu`. Deploy a model there and call it thro
 | `masterKey.existingSecret` | empty: the coordinator makes its own key file | A Secret with the master key file, for several coordinators |
 | `config` | empty | `minibrain.yaml` for the coordinator and the gateways, from a ConfigMap ([Configuration](configuration.md)) |
 | `offline` | `false` | `MINIBRAIN_OFFLINE`, `HF_HUB_OFFLINE` and `HF_DATASETS_OFFLINE` on the coordinator and the workers |
-| `tokens.existingSecret` | empty: the chart makes `minibrain-tokens` | Your own Secret with the keys `gateway-token`, `worker-token` and `metrics-token` |
+| `tokens.existingSecret` | empty: the chart makes `minibrain-tokens` | Your own Secret with the keys `gateway-token`, `worker-token` and `metrics-token`. Set it when Argo CD or `helm template` renders the chart: they cannot read the Secret the chart made, so each render would make new tokens |
 | `coordinator.ingress`, `gateway.ingress` | off | Ingresses for the coordinator (path `/`) and the gateways (path `/v1`) |
 | `coordinator.ingress.trustedProxies` | empty | The addresses the ingress controller connects from, as CIDRs: `MINIBRAIN_TRUSTED_PROXIES` on the coordinator ([Ingress and TLS](#ingress-and-tls)) |
 | `metrics` | off | `/metrics`, ServiceMonitors and alert rules ([Metrics and alerts](#metrics-and-alerts)) |
 
 `coordinator`, `gateway` and each pool also take `resources`, `nodeSelector`, `tolerations`, `affinity`,
-`podAnnotations` and `extraEnv`. Every pod runs as uid 1000 without privileges, a service account token or Service
+`podAnnotations` and `extraEnv`. `resources` is empty by default, since what a pod needs depends on its models: set
+requests and limits for production, as `values-postgres.yaml` does. Traffic between the chart's pods is plain HTTP
+inside the cluster, with tokens on every call; use a service mesh with mutual TLS where the pod network is not
+trusted. Every pod runs as uid 1000 without privileges, a service account token or Service
 environment variables. The chart refuses to render a setting that cannot work, such as two coordinators on SQLite or
 a pool named `local`.
 
@@ -165,7 +168,7 @@ two. Name the TLS Secret under `tls` and your controller's settings under `annot
 - Uploads to the coordinator stream up to their own limits, and `/v1` bodies go up to 8 MiB: set the controller's
   body limit to match, and its read timeout above your longest answer.
 - The coordinator sees the controller as the client of every request. Set `coordinator.ingress.trustedProxies` to the
-  addresses the controller's pods connect from, so the sign-in limits count each person and the session cookie knows
+  addresses the controller's pods connect from (the chart refuses a `coordinator.ingress` with `tls` without them), so the sign-in limits count each person and the session cookie knows
   the page is HTTPS ([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)). The
   pod network's CIDR works when the controller's addresses change, but then any pod can name a client address too,
   never a person.

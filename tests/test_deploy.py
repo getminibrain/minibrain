@@ -142,3 +142,15 @@ def test_pool_names_must_make_valid_and_distinct_kubernetes_names() -> None:
     assert clash.returncode != 0 and "same" in clash.stderr
     names = [item["metadata"]["name"] for item in documents({"pools[0].name": "gpu_a.b"})]
     assert all(not name.endswith("-") for name in names) and "t-minibrain-worker-gpu-a-b" in names
+
+
+@needs_helm
+def test_a_tls_ingress_needs_the_controllers_addresses() -> None:
+    ingress = {
+        "coordinator.ingress.enabled": "true",
+        "coordinator.ingress.host": "minibrain.example.com",
+        "coordinator.ingress.tls[0].secretName": "minibrain-tls",
+    }
+    refused = rendered(ingress)
+    assert refused.returncode != 0 and "coordinator.ingress.trustedProxies" in refused.stderr
+    assert rendered(ingress | {"coordinator.ingress.trustedProxies[0]": "10.244.0.0/16"}).returncode == 0

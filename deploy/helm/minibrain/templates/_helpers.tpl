@@ -96,6 +96,10 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- if and (gt $replicas 1) (not .Values.masterKey.existingSecret) (not (has $encryption (list "vault" "hsm" "kms"))) -}}
 {{- fail "coordinator.replicas above 1 needs one master key for every coordinator: set masterKey.existingSecret, or config.policy.encryption to vault, hsm or kms" -}}
 {{- end -}}
+{{- $ingress := .Values.coordinator.ingress -}}
+{{- if and $ingress.enabled $ingress.tls (not $ingress.trustedProxies) -}}
+{{- fail "coordinator.ingress with tls needs coordinator.ingress.trustedProxies: the addresses the ingress controller connects from, so sign-in sees HTTPS and each client's address" -}}
+{{- end -}}
 {{- $seen := dict -}}
 {{- $resources := dict -}}
 {{- range .Values.pools -}}
