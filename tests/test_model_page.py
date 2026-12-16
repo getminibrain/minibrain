@@ -2,6 +2,12 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+import pytest
+
+from minibrain.api import views
+from minibrain.connections.spec import ConnectionProblem
+from minibrain.data.sources import SourceError
+from minibrain.policy import PolicyError
 from minibrain.registry.models import now
 from minibrain.registry.service import address_taken
 from tests.conftest import Harness, blank_dataset
@@ -149,3 +155,21 @@ def test_traffic_counts_requests_per_day_for_a_week(harness: Harness) -> None:
     assert traffic["days"][-1]["errors"] == 1
     assert (traffic["requests"], traffic["errors"], traffic["error_rate"]) == (5, 1, 0.2)
     assert traffic["p95_ms"] == 900.0
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [SourceError("the file is gone"), ConnectionProblem("the database does not answer"), PolicyError("Offline")],
+)
+def test_a_model_whose_source_cannot_be_read_still_opens(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch, problem: Exception
+) -> None:
+    create_with_dataset(harness)
+    assert harness.client.get(f"/api/models/{SLUG}").json()["source"] is not None
+
+    def unreadable(_table: object) -> None:
+        raise problem
+
+    monkeypatch.setattr(views, "describe", unreadable)
+    found = harness.client.get(f"/api/models/{SLUG}")
+    assert found.status_code == 200 and found.json()["source"] is None

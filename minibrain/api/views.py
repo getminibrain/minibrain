@@ -1,3 +1,4 @@
+import logging
 from dataclasses import asdict
 from datetime import datetime
 from typing import Any
@@ -57,6 +58,7 @@ from minibrain.api.schemas import (
     VersionOrigin,
 )
 from minibrain.auth.roles import role_of
+from minibrain.connections.spec import ConnectionProblem
 from minibrain.data.dataset_versions import Changes, Sample, changes_since, too_few_rows, version_number
 from minibrain.data.demo_data import is_demo
 from minibrain.data.mapping import legacy_template, plain_columns, read_map, shown_as_columns
@@ -69,7 +71,7 @@ from minibrain.ml.methods import label_of
 from minibrain.models.deployments import is_deployed
 from minibrain.models.registry import base_readiness
 from minibrain.models.safety import model_safety
-from minibrain.policy import bodies_choice
+from minibrain.policy import PolicyError, bodies_choice
 from minibrain.presets import answer_preset
 from minibrain.registry.files import store_for
 from minibrain.registry.models import (
@@ -134,6 +136,9 @@ REMOVING_TEXT: dict[str, str] = {
 }
 
 
+log = logging.getLogger("minibrain.api")
+
+
 def teardown_text(teardown: Teardown) -> str:
     if teardown.status == TeardownStatus.FAILED:
         return teardown.error or "It stopped without a message."
@@ -179,7 +184,11 @@ def source_info(settings: Settings, model: Model) -> SourceInfo | None:
     source = None if dataset is None else dataset.source or next(iter(dataset.sources), None)
     if source is None:
         return None
-    columns, rows = describe(table_of(settings, store_for(settings), source))
+    try:
+        columns, rows = describe(table_of(settings, store_for(settings), source))
+    except (SourceError, ConnectionProblem, PolicyError) as error:
+        log.warning("could not read the source of %s: %s", model.slug, error)
+        return None
     return SourceInfo(
         file=source.filename,
         columns=[ColumnInfo(name=column.name, type=column.type) for column in columns],
