@@ -97,6 +97,7 @@ from minibrain.body_gate import INTERNAL_PREFIX, PUBLIC_BODIES, BodyGate, coordi
 from minibrain.body_limit import limit_bodies
 from minibrain.connections.spec import ConnectionProblem
 from minibrain.connections.store import sync_declared
+from minibrain.connections.vault import VaultError
 from minibrain.data.dataset_versions import OverLimitError
 from minibrain.data.extensions import configure as configure_extensions
 from minibrain.data.feedback import FeedbackError, database_feedback
@@ -203,6 +204,7 @@ ERROR_STATUS: dict[type[Exception], int] = {
     SetupTokenError: 403,
     EncryptionError: 422,
     KeyUnavailableError: 503,
+    VaultError: 503,
     EnvelopeError: 500,
 }
 

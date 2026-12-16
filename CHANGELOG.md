@@ -41,6 +41,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - **Download diagnostics** also removes the HSM PIN, Vault credentials and the single sign-on client secret and
   `/metrics` scrape token read from files.
 - Every **Download diagnostics** is in the audit log as `diagnostics.download`, with who took it.
+- Saving a connection while Vault, the HSM or AWS KMS cannot be reached answers 503 with the reason, and stores
+  nothing, instead of a server error.
 - Coordinators sharing one Postgres database keep the GPUs they give to engines in the database, so no two give the
   same GPU to two engines, or to an engine and a job.
 
