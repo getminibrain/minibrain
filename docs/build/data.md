@@ -124,9 +124,10 @@ them by name.
 | S3-compatible bucket | **Endpoint** (empty for AWS), **Region**, **Bucket** (when set, sources and imports must be in it), **Access key**, **Secret key** and **Path-style addressing** for MinIO and Ceph |
 | PostgreSQL, MySQL | **Host**, **Port**, **Database**, **User** (one that can only read) and **Password**, with an **SSL mode** |
 
-- The secret is encrypted on the server and never shown again; typing a new one replaces it. Saving a new host or
-  endpoint asks for the secret again, so a saved secret never goes to another address. **Test connection** checks
-  the settings before saving, and **Test** checks a saved connection. Tests are audited.
+- The secret is encrypted on the server and never shown again; typing a new one replaces it. Saving or testing a new
+  host, port or endpoint scheme, or a weaker **SSL mode**, asks for the secret again, so a saved secret never goes to
+  another address or over a weaker link. **Test connection** checks the settings before saving, and **Test** checks a
+  saved connection. Tests are audited.
 - Each endpoint must be allowed by the network policy
   ([What leaves your network](../operate/network.md#what-leaves-your-network)).
 - Each row says which sources use the connection. A connection a source uses keeps its kind and cannot be deleted
@@ -163,8 +164,9 @@ them by name.
   **Offline** (or `MINIBRAIN_OFFLINE=1`) refuses it with that reason. **Settings › Network › Destinations** lists each
   HTTPS JSON source's host and whether it is allowed
   ([What leaves your network](../operate/network.md#what-leaves-your-network)).
-- The source's **…** menu has **Change URL and header**. Adding a source and every change to one are audited, without
-  the header value.
+- The source's **…** menu has **Change URL and header**. A URL on another host, port or scheme asks for the header
+  value again, so a saved value never goes to another address. Adding a source and every change to one are audited,
+  without the header value.
 
 ### Send rows from a script
 

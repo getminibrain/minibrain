@@ -34,6 +34,7 @@ from minibrain.connections.store import (
     get_connection,
     list_connections,
     locked,
+    needs_secret_again,
     reference,
     require_editable,
     resolve,
@@ -118,9 +119,6 @@ def remove_connection(connection_id: int, session: SessionDep) -> None:
     session.commit()
 
 
-ONLY_SAVED_ADDRESS = "the saved secret goes only to {saved}; give the secret again to test {draft}"
-
-
 def draft_resolved(session: Session, settings: Settings, body: ConnectionTestBody) -> Resolved:
     name, config = clean_name(body.name), clean(body_config(body))
     check_policy(session, name, config)
@@ -128,8 +126,9 @@ def draft_resolved(session: Session, settings: Settings, body: ConnectionTestBod
     if not secret and body.id is not None:
         saved = get_connection(session, body.id)
         require_editable(saved)
-        if config.address != config_of(saved).address:
-            raise ConnectionProblem(ONLY_SAVED_ADDRESS.format(saved=config_of(saved).summary, draft=config.summary))
+        problem = needs_secret_again(config_of(saved), config, "test")
+        if problem is not None:
+            raise ConnectionProblem(problem)
         secret = secret_of(settings, saved)
     if not secret:
         raise ConnectionProblem("give the secret to test with")

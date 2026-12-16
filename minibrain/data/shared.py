@@ -25,6 +25,7 @@ from minibrain.data.https_json import (
     check_json_path,
     check_url,
     https_state,
+    origin_of,
 )
 from minibrain.data.limits import load_limits
 from minibrain.data.mapping import ColumnMap, mapping_sql, missing_columns, stored
@@ -618,6 +619,9 @@ def update_https(
         raise ConflictError(f"{source.name} is not an HTTPS JSON source")
     keeps = bool(source.secret) and choice.header_name is not None
     checked = checked_https(choice, keeps_value=keeps)
+    saved = origin_of(source.path or "")
+    if checked.header_name is not None and checked.header_value is None and origin_of(checked.url) != saved:
+        raise SourceError(f"give the {checked.header_name} header value again: the saved one goes only to {saved}")
     allowed_url(session, source.name, checked.url)
     source.path = checked.url
     source.json_path = checked.json_path

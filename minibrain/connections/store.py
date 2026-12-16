@@ -7,9 +7,11 @@ from sqlalchemy.orm import Session
 
 from minibrain.connections.declared import SecretRef, declared, read_reference, ref_from
 from minibrain.connections.spec import (
+    DEFAULT_PORTS,
     KINDS,
     S3,
     SECRET_LABELS,
+    SSL_MODES,
     ConnectionConfig,
     ConnectionProblem,
     clean,
@@ -26,7 +28,10 @@ from minibrain.settings import Settings
 UI = "ui"
 CONFIG = "config"
 REMOVED = "no longer declared in minibrain.yaml"
-SAVED_HOST_ONLY = "the saved secret goes only to {saved}; give the secret again to save {draft}"
+SAVED_HOST_ONLY = "the saved secret goes only to {saved}; give the secret again to {action} {draft}"
+SAVED_SSL_ONLY = (
+    "the saved secret goes only over SSL mode {saved} or stricter; give the secret again to {action} {draft}"
+)
 
 
 @dataclass(frozen=True)
@@ -196,9 +201,24 @@ def require_editable(connection: Connection) -> None:
         raise LockedError(f"{connection.name} is set in minibrain.yaml and cannot be changed here")
 
 
-def host_of(config: ConnectionConfig) -> tuple[str, str]:
-    where = urlsplit(config.endpoint_url).hostname if config.kind == S3 else config.host
-    return config.kind, (where or "").lower()
+def destination_of(config: ConnectionConfig) -> tuple[str, str, str, int | None]:
+    if config.kind == S3:
+        parts = urlsplit(config.endpoint_url)
+        return config.kind, parts.scheme.lower(), (parts.hostname or "").lower(), parts.port
+    return config.kind, "", config.host.lower(), config.port or DEFAULT_PORTS[config.kind]
+
+
+def ssl_rank(config: ConnectionConfig) -> int:
+    modes = SSL_MODES.get(config.kind, ())
+    return modes.index(config.ssl_mode) if config.ssl_mode in modes else 0
+
+
+def needs_secret_again(saved: ConnectionConfig, config: ConnectionConfig, action: str) -> str | None:
+    if destination_of(config) != destination_of(saved):
+        return SAVED_HOST_ONLY.format(saved=saved.summary, action=action, draft=config.summary)
+    if ssl_rank(config) < ssl_rank(saved):
+        return SAVED_SSL_ONLY.format(saved=saved.ssl_mode, action=action, draft=config.ssl_mode)
+    return None
 
 
 def update_connection(
@@ -218,8 +238,9 @@ def update_connection(
     check_policy(session, name, config)
     saved = config_of(connection)
     replaced = bool((secret or "").strip())
-    if not replaced and connection.secret is not None and host_of(config) != host_of(saved):
-        raise ConnectionProblem(SAVED_HOST_ONLY.format(saved=saved.summary, draft=config.summary))
+    problem = needs_secret_again(saved, config, "save")
+    if not replaced and connection.secret is not None and problem is not None:
+        raise ConnectionProblem(problem)
     before = saved.as_dict() | {"name": connection.name}
     after = config.as_dict() | {"name": name}
     changed = sorted(key for key in after if before.get(key) != after[key])

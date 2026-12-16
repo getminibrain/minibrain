@@ -58,6 +58,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   comments only.
 - Key rotation reseals reference models' API keys and cloud credentials too, so retiring the old key no longer leaves
   them unreadable.
+- Changing an HTTPS JSON source's URL to another host, port or scheme asks for its header value again, and changing
+  a connection's port or endpoint scheme, or lowering its SSL mode, asks for its secret again.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

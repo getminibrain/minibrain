@@ -110,7 +110,7 @@ def test_secrets_are_write_only_and_replaceable(harness: Harness, caplog: pytest
     row = stored(harness, connection["id"])
     assert row.secret is not None and PASSWORD not in row.secret and PASSWORD not in json.dumps(row.config)
     assert vault.unseal(harness.settings, row.secret, context(row)) == PASSWORD
-    kept = harness.client.put(f"/api/connections/{connection['id']}", json=POSTGRES | {"secret": None, "port": 6432})
+    kept = harness.client.put(f"/api/connections/{connection['id']}", json=POSTGRES | {"secret": None, "database": "reports"})
     assert kept.status_code == 200, kept.text
     assert stored(harness, connection["id"]).secret == row.secret
     replaced = harness.client.put(f"/api/connections/{connection['id']}", json=POSTGRES | {"secret": "new-password-9"})

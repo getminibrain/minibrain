@@ -286,3 +286,20 @@ def test_sources_on_this_machine_or_a_metadata_service_are_refused_and_private_n
         assert f"resolves to {address}" in response.text
     else:
         assert response.status_code < 400, response.text
+
+
+def test_a_saved_header_never_follows_the_url_to_another_origin(harness: Harness, api: FakeApi) -> None:
+    created = add(harness, json_path="data.items", header_name="Authorization", header_value=TOKEN).json()
+    sent = len(api.seen)
+    body = {"json_path": "data.items", "header_name": "Authorization", "header_value": None}
+    for url in ("https://collector.example/x", "https://api.example.com:8443/v2/tickets"):
+        moved = harness.client.put(f"/api/sources/{created['id']}/https", json=body | {"url": url})
+        assert moved.status_code == 422 and "header value again" in moved.json()["detail"], url
+    assert len(api.seen) == sent
+    same = harness.client.put(f"/api/sources/{created['id']}/https", json=body | {"url": URL + "&page=1"})
+    assert same.status_code == 200 and api.seen[-1].headers["authorization"] == TOKEN
+    given = harness.client.put(
+        f"/api/sources/{created['id']}/https",
+        json=body | {"url": "https://collector.example/x", "header_value": "Bearer for collector"},
+    )
+    assert given.status_code == 200 and api.seen[-1].headers["authorization"] == "Bearer for collector"
