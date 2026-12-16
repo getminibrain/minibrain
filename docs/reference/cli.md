@@ -7,7 +7,7 @@ sidebar:
 
 `minibrain` is the one command: it starts every process and runs every administrative task. `minibrain` alone lists
 every command in four groups, which this page follows. `minibrain <command> --help` lists one command's options, with
-examples for `admin`, `run`, `backup`, `restore` and `upgrade`. `minibrain --version` (or `-V`) prints one line,
+examples for `admin`, `run`, `backup`, `restore`, `upgrade` and `uninstall`. `minibrain --version` (or `-V`) prints one line,
 `minibrain 0.2.0`, for scripts, and contacts nothing. Output is plain text when piped, or with `NO_COLOR` or
 `TERM=dumb`.
 
@@ -29,7 +29,7 @@ examples for `admin`, `run`, `backup`, `restore` and `upgrade`. `minibrain --ver
 <div class="docs-card" data-icon="server"><strong>Run</strong><span><a href="#minibrain-serve"><code>serve</code></a> everything on one machine<br><a href="#minibrain-coordinator"><code>coordinator</code></a> alone, with no GPU<br><a href="#minibrain-gateway"><code>gateway</code></a> answers <code>/v1</code><br><a href="#minibrain-worker"><code>worker</code></a> joins a GPU machine to a pool</span></div>
 <div class="docs-card" data-icon="clipboard-text"><strong>Set up</strong><span><a href="#minibrain-check"><code>check</code></a> whether this machine fits<br><a href="#minibrain-version"><code>version</code></a> installed, and whether a newer one is out<br><a href="#minibrain-admin"><code>admin</code></a> accounts and the setup link<br><a href="#minibrain-config"><code>config</code></a> exports the settings<br><a href="#minibrain-extensions"><code>extensions</code></a> for DuckDB sources<br><a href="#minibrain-keys"><code>keys</code></a> for encryption at rest</span></div>
 <div class="docs-card" data-icon="terminal-2"><strong>Automate</strong><span><a href="#minibrain-run"><code>run</code></a> a model.yaml from CI<br><a href="#minibrain-mcp"><code>mcp</code></a> over stdio for agents<br><a href="#minibrain-openapi"><code>openapi</code></a> prints the API schema</span></div>
-<div class="docs-card" data-icon="lifebuoy"><strong>Operate</strong><span><a href="#minibrain-backup"><code>backup</code></a> to one archive<br><a href="#minibrain-restore"><code>restore</code></a> into an empty install<br><a href="#minibrain-audit"><code>audit</code></a> checks the hash chain<br><a href="#minibrain-upgrade"><code>upgrade</code></a> to a newer release</span></div>
+<div class="docs-card" data-icon="lifebuoy"><strong>Operate</strong><span><a href="#minibrain-backup"><code>backup</code></a> to one archive<br><a href="#minibrain-restore"><code>restore</code></a> into an empty install<br><a href="#minibrain-audit"><code>audit</code></a> checks the hash chain<br><a href="#minibrain-upgrade"><code>upgrade</code></a> to a newer release<br><a href="#minibrain-uninstall"><code>uninstall</code></a> removes minibrain</span></div>
 </div>
 
 Each command below says what it does, where it runs, its synopsis, an example with what it prints, its options and
@@ -757,6 +757,45 @@ MINIBRAIN_OFFLINE=1 minibrain upgrade --from ./wheels
 |---|---|
 | `0` | Installed, already up to date, or the commands printed |
 | `1` | The installer or uv failed and the old release stays, the release or wheel was not found, or it is offline without `--from` |
+
+### minibrain uninstall
+
+Removes minibrain, and deletes its data folder only when you say so.
+
+Runs on: the machine to remove it from, with minibrain stopped.
+
+```text
+minibrain uninstall [--delete-data | --keep-data]
+```
+
+On an installer or `uv tool` install it runs `uv tool uninstall minibrain`. It refuses while `minibrain serve`, a
+worker or a gateway runs on the machine. Without an option it asks about the data folder, `MINIBRAIN_HOME` or
+`~/.minibrain`, with its size; only a typed `yes` deletes it, and with no terminal to ask in it stays:
+
+```sh
+minibrain uninstall
+```
+
+```text
+Delete the data folder /home/me/.minibrain (1.2 GB)? Type yes to delete, Enter to keep:
+Removed minibrain.
+The data folder stays: /home/me/.minibrain
+uv itself and the PATH line in your shell's startup file stay; remove them by hand if nothing else uses them: https://docs.astral.sh/uv/getting-started/installation/#uninstallation
+```
+
+A Postgres database and a bucket stay either way. In Docker, with pip or from a checkout it prints the commands
+instead and changes nothing: `docker rm -f minibrain`, with the data in the `minibrain-data` volume until
+`docker volume rm minibrain-data`; `pip uninstall minibrain`; or delete the checkout.
+
+| Option | Default | Does |
+|---|---|---|
+| `--delete-data` | off | Deletes the data folder without asking |
+| `--keep-data` | off | Keeps the data folder without asking |
+
+| Exit code | Means |
+|---|---|
+| `0` | Removed, or the commands printed |
+| `1` | minibrain is running here, uv is missing, or `uv tool uninstall` failed; nothing was deleted |
 
 ## Environment variables
 

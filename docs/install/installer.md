@@ -99,7 +99,9 @@ curl -LsSf https://github.com/getminibrain/minibrain/releases/download/v0.2.0/in
 
 Run `minibrain upgrade`: it runs this installer for the latest release, or the one `--version` names, and does
 nothing when minibrain is up to date. `minibrain upgrade --check` lists what is new first. Read the release notes and
-back up first ([Upgrades](upgrades.md)). To remove minibrain, run `uv tool uninstall minibrain`. The data stays in `~/.minibrain` ([Where data lives](data-folder.md)).
+back up first ([Upgrades](upgrades.md)). To remove minibrain, stop it and run `minibrain uninstall`. It
+runs `uv tool uninstall minibrain` and asks before it deletes the data folder, `~/.minibrain` by default
+([Where data lives](data-folder.md)); only a typed `yes` deletes it. uv and the PATH line the installer added stay.
 
 ## Troubleshooting
 

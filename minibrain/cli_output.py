@@ -60,6 +60,7 @@ GROUPS: dict[str, dict[str, str]] = {
         "restore": "Check a backup and restore it into an empty install",
         "audit": "Check the audit log's hash chain",
         "upgrade": "Install a newer release the way this one was installed",
+        "uninstall": "Remove minibrain, asking before it deletes the data",
     },
 }
 SUMMARIES = {name: summary for commands in GROUPS.values() for name, summary in commands.items()}
@@ -87,6 +88,7 @@ EXAMPLES: dict[str, tuple[str, ...]] = {
         "minibrain upgrade --version 0.3.0",
         "MINIBRAIN_OFFLINE=1 minibrain upgrade --from ./wheels",
     ),
+    "uninstall": ("minibrain uninstall", "minibrain uninstall --keep-data"),
     "restore": (
         "minibrain restore minibrain-backup-20261201-120000.tar",
         "minibrain restore /backups/minibrain.tar.gz --force",

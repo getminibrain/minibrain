@@ -1121,6 +1121,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Installed version** · shipped · admin, engineer
   Print the installed version and hear when a newer release is out.
   CLI: minibrain version · Docs: reference/cli.md#minibrain-version · Tests: tests/test_upgrade.py::test_the_version_flag_prints_one_line_and_never_touches_the_network, tests/test_upgrade.py::test_the_version_command_says_when_a_newer_release_is_out
+- **Uninstall command** · shipped · admin
+  Remove minibrain, keeping the data unless told to delete it.
+  CLI: minibrain uninstall · Docs: reference/cli.md#minibrain-uninstall · Tests: tests/test_uninstall.py::test_a_running_minibrain_is_never_uninstalled, tests/test_uninstall.py::test_delete_data_removes_the_tool_and_the_data_folder_without_asking, tests/test_uninstall.py::test_keep_data_keeps_the_folder_without_asking, tests/test_uninstall.py::test_only_a_typed_yes_deletes_the_data_folder, tests/test_uninstall.py::test_without_a_terminal_the_data_folder_stays, tests/test_uninstall.py::test_a_failed_uv_uninstall_deletes_nothing, tests/test_uninstall.py::test_other_installs_print_the_commands_and_change_nothing, tests/test_uninstall.py::test_minibrain_processes_are_told_apart_from_other_commands
 - **Install anywhere** · partial · admin
   Install with uvx, pip, Docker or one curl command.
   Docs: install/requirements.md#choose-how-to-install · Tests: tests/test_installer.py::test_without_a_terminal_it_prints_one_command_that_works_and_the_next_steps, tests/test_installer.py::test_start_runs_serve_from_the_home_folder_and_skips_the_steps, tests/test_image_build.py::test_the_image_builds_the_wheel_from_every_file_its_metadata_names, tests/test_image_build.py::test_the_cuda_image_carries_the_c_compiler_triton_builds_its_kernels_with · Roadmap: Before release

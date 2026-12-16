@@ -12,6 +12,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   installer for an installer or `uv tool` install, and prints the commands for Docker, pip and a checkout. `--check`
   lists each newer release with its highlights and installs nothing, and `--from ./wheels` upgrades an air-gapped
   install from a folder of wheels.
+- `minibrain uninstall` removes an installer or `uv tool` install once minibrain is stopped, and deletes the data
+  folder only with `--delete-data` or a typed `yes`; for Docker, pip and a checkout it prints the commands.
 - `minibrain version` prints the installed version and says when a newer release is out; `minibrain --version` (or
   `-V`) prints the version alone.
 

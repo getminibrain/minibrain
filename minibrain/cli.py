@@ -1205,6 +1205,10 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="a folder of wheels carried across, for an install with no network",
     )
+    uninstall_command = commands.add_parser("uninstall", **about("uninstall"))
+    data_choice = uninstall_command.add_mutually_exclusive_group()
+    data_choice.add_argument("--delete-data", action="store_true", help="delete the data folder without asking")
+    data_choice.add_argument("--keep-data", action="store_true", help="keep the data folder without asking")
     openapi_command = commands.add_parser("openapi", **about("openapi"))
     openapi_command.add_argument("--output", type=Path, default=None)
     mcp_command = commands.add_parser("mcp", **about("mcp"))
@@ -1251,6 +1255,10 @@ def dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
         from minibrain.upgrade import upgrade_command
 
         raise SystemExit(upgrade_command(args.version, args.source, args.check))
+    elif args.command == "uninstall":
+        from minibrain.uninstall import uninstall_command
+
+        raise SystemExit(uninstall_command(args.delete_data, args.keep_data))
     elif args.command == "extensions":
         extensions(args)
     elif args.command == "keys":
