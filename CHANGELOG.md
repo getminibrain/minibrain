@@ -42,6 +42,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- Reading a GGUF file's chat template refuses a string over 16 MiB or arrays nested more than 8 deep, instead of
+  trying to read it whole or failing the request.
 - Deleting a version deletes its adapter or trained weights, unless another version, a source, a log or a queued
   job still uses them, and stored files are deleted only once the database change that frees them is committed.
 - Coordinators sharing a Postgres database that start at the same moment take turns migrating and preparing it,
