@@ -6,6 +6,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
+from minibrain import cli
 from minibrain.app import create_app
 from minibrain.auth.config import load_auth
 from minibrain.auth.first_run import setup_open
@@ -277,3 +278,33 @@ def test_export_names_the_storage_secret_file(harness: Harness, config_file: Pat
 def test_a_signed_in_admin_sees_file_admins_flagged(harness: Harness) -> None:
     people = sign_in(harness.app, TestClient(harness.app)).get("/api/accounts").json()["people"]
     assert all(person["admin_listed"] is False for person in people)
+
+
+def test_config_check_reports_a_valid_file_its_warnings_and_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("MINIBRAIN_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("MINIBRAIN_CONFIG", raising=False)
+    path = tmp_path / "candidate.yaml"
+    write(path, {"data": {"row_limit": 1000}})
+    cli.config_check(path)
+    assert capsys.readouterr().out == f"{path} is valid\n"
+    write(path, {"data": {"row_limit": 1000, "rows": 3}})
+    cli.config_check(path)
+    assert capsys.readouterr().out == (
+        f"Warning   minibrain.yaml: unknown setting data.rows, ignored\n{path} is valid, with 1 warning\n"
+    )
+    path.write_text("data: [unclosed")
+    with pytest.raises(SystemExit, match="not valid YAML"):
+        cli.config_check(path)
+    with pytest.raises(SystemExit, match="No file at"):
+        cli.config_check(tmp_path / "missing.yaml")
+
+
+def test_config_check_without_a_file_says_when_the_install_has_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("MINIBRAIN_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("MINIBRAIN_CONFIG", raising=False)
+    cli.config_check(None)
+    assert "No minibrain.yaml at" in capsys.readouterr().out

@@ -996,7 +996,32 @@ def run_file(args: argparse.Namespace) -> None:
     raise SystemExit(code)
 
 
+def config_check(file: Path | None) -> None:
+    from minibrain.policy import config_path
+    from minibrain.provision import ConfigError, problems
+
+    if file is not None:
+        os.environ["MINIBRAIN_CONFIG"] = str(file)
+    path = config_path()
+    if not path.is_file():
+        if file is not None:
+            raise SystemExit(f"No file at {path}")
+        print(f"No minibrain.yaml at {path}: every setting comes from the UI and the environment")
+        return
+    try:
+        warnings = problems()
+    except ConfigError as error:
+        raise SystemExit(f"{path}: {error}") from error
+    for warning in warnings:
+        print(f"Warning   {warning}")
+    count = f"{len(warnings)} warning{'' if len(warnings) == 1 else 's'}"
+    print(f"{path} is valid{f', with {count}' if warnings else ''}")
+
+
 def config_command(args: argparse.Namespace) -> None:
+    if args.action == "check":
+        config_check(args.file)
+        return
     from minibrain.backup.upgrade import migrate_safely
     from minibrain.config_export import export, render
     from minibrain.registry.db import make_sessions
@@ -1164,6 +1189,12 @@ def build_parser() -> argparse.ArgumentParser:
         "export", help="print the effective settings as minibrain.yaml, with secrets named but never included"
     )
     export_command.add_argument("--output", type=Path, default=None)
+    check_config_command = config_actions.add_parser(
+        "check", help="check a minibrain.yaml the way the coordinator does at start, before you deploy it"
+    )
+    check_config_command.add_argument(
+        "file", type=Path, nargs="?", default=None, help="the file to check; defaults to the one this install reads"
+    )
     run_command = commands.add_parser("run", **about("run"))
     run_command.add_argument("file", type=Path, help="the model's file, such as models/support-triage/model.yaml")
     run_command.add_argument(

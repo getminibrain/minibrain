@@ -45,7 +45,7 @@ GROUPS: dict[str, dict[str, str]] = {
     "Set up": {
         "check": "Check whether this machine fits and how big a model it can use",
         "admin": "Create an admin account, reset a password or print a setup link",
-        "config": "Print the effective settings as minibrain.yaml",
+        "config": "Print the effective settings as minibrain.yaml, or check one",
         "extensions": "List, install or download DuckDB extensions for data sources",
         "keys": "Check and rotate encryption keys, encrypt older files",
     },

@@ -1171,6 +1171,9 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
 - **Config export** · shipped · admin
   Print the effective settings as minibrain.yaml, secrets named only.
   CLI: minibrain config export · Docs: install/configuration.md#export-the-current-settings · Tests: tests/test_config_file.py::test_config_export_round_trips_without_secrets, tests/test_config_file.py::test_export_names_the_storage_secret_file
+- **Config check** · shipped · admin, engineer
+  Check a minibrain.yaml before deploying it, as the coordinator would.
+  CLI: minibrain config check · Docs: install/configuration.md#check-a-file-before-you-deploy-it · Tests: tests/test_config_file.py::test_config_check_reports_a_valid_file_its_warnings_and_errors, tests/test_config_file.py::test_config_check_without_a_file_says_when_the_install_has_none
 - **Config reload and schema** · planned · admin
   Reload minibrain.yaml on change and check it with a JSON Schema.
   Roadmap: Later

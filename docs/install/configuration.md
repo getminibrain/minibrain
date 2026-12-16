@@ -11,6 +11,7 @@ file.
 
 :::note[At a glance]
 - `minibrain config export > minibrain.yaml` prints the install's current settings in this format.
+- `minibrain config check minibrain.yaml` checks a file before you deploy it.
 - What the file sets is locked in the UI. The file never holds a secret.
 :::
 
@@ -149,6 +150,17 @@ minibrain config export > minibrain.yaml
 
 It prints the install's settings in this format, with every secret named but never included, and a comment that lists
 what to provide on the new server. Starting on the exported file gives the same settings, locked.
+
+## Check a file before you deploy it
+
+```sh
+minibrain config check minibrain.yaml
+```
+
+It checks the file the way the coordinator does when it starts, so a mistake shows before the server refuses to
+start: invalid YAML, a secret written in plain text, a value a setting does not accept, or a secret variable or file
+missing on this machine. Unknown keys are warnings. It exits `1` on an error, so a CI step can run it
+([minibrain config](../reference/cli.md#minibrain-config)).
 
 ## Environment variables
 

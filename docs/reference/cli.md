@@ -27,7 +27,7 @@ examples for `admin`, `run`, `backup`, `restore`, `upgrade` and `uninstall`. `mi
 
 <div class="docs-cards not-content">
 <div class="docs-card" data-icon="server"><strong>Run</strong><span><a href="#minibrain-serve"><code>serve</code></a> everything on one machine<br><a href="#minibrain-coordinator"><code>coordinator</code></a> alone, with no GPU<br><a href="#minibrain-gateway"><code>gateway</code></a> answers <code>/v1</code><br><a href="#minibrain-worker"><code>worker</code></a> joins a GPU machine to a pool</span></div>
-<div class="docs-card" data-icon="clipboard-text"><strong>Set up</strong><span><a href="#minibrain-check"><code>check</code></a> whether this machine fits<br><a href="#minibrain-admin"><code>admin</code></a> accounts and the setup link<br><a href="#minibrain-config"><code>config</code></a> exports the settings<br><a href="#minibrain-extensions"><code>extensions</code></a> for DuckDB sources<br><a href="#minibrain-keys"><code>keys</code></a> for encryption at rest</span></div>
+<div class="docs-card" data-icon="clipboard-text"><strong>Set up</strong><span><a href="#minibrain-check"><code>check</code></a> whether this machine fits<br><a href="#minibrain-admin"><code>admin</code></a> accounts and the setup link<br><a href="#minibrain-config"><code>config</code></a> exports or checks the settings<br><a href="#minibrain-extensions"><code>extensions</code></a> for DuckDB sources<br><a href="#minibrain-keys"><code>keys</code></a> for encryption at rest</span></div>
 <div class="docs-card" data-icon="terminal-2"><strong>Automate</strong><span><a href="#minibrain-run"><code>run</code></a> a model.yaml from CI<br><a href="#minibrain-mcp"><code>mcp</code></a> over stdio for agents<br><a href="#minibrain-openapi"><code>openapi</code></a> prints the API schema</span></div>
 <div class="docs-card" data-icon="lifebuoy"><strong>Operate</strong><span><a href="#minibrain-backup"><code>backup</code></a> to one archive<br><a href="#minibrain-restore"><code>restore</code></a> into an empty install<br><a href="#minibrain-audit"><code>audit</code></a> checks the hash chain<br><a href="#minibrain-version"><code>version</code></a> installed, and whether a newer one is out<br><a href="#minibrain-upgrade"><code>upgrade</code></a> to a newer release<br><a href="#minibrain-uninstall"><code>uninstall</code></a> removes minibrain</span></div>
 </div>
@@ -335,12 +335,14 @@ minibrain admin setup-link --url https://minibrain.example.com
 
 ### minibrain config
 
-Prints the effective settings as `minibrain.yaml`, every secret named but never included.
+Prints the effective settings as `minibrain.yaml`, every secret named but never included, or checks a
+`minibrain.yaml` before you deploy it.
 
-Runs on: the coordinator's machine.
+Runs on: the coordinator's machine for `export`; any machine with minibrain installed for `check`.
 
 ```text
 minibrain config export [--output FILE]
+minibrain config check [FILE]
 ```
 
 ```sh
@@ -358,16 +360,30 @@ policy:
 …
 ```
 
-Format: [Configuration](../install/configuration.md).
+```sh
+minibrain config check deploy/minibrain.yaml
+```
+
+```text
+Warning   minibrain.yaml: unknown setting data.rows, ignored
+deploy/minibrain.yaml is valid, with 1 warning
+```
+
+`check` reads the file the way the coordinator does when it starts: the YAML, every section and key, secrets written
+in plain text, the values each setting accepts, and the environment variables and secret files the file names on this
+machine. Without `FILE` it checks the file this install reads (`MINIBRAIN_CONFIG`, or `minibrain.yaml` in
+`MINIBRAIN_HOME`). Unknown keys are warnings; anything that would stop the coordinator is an error. Format:
+[Configuration](../install/configuration.md).
 
 | Option | Default | Does |
 |---|---|---|
-| `--output` | standard output | Writes the file instead |
+| `--output` | standard output | `export` writes the file instead |
+| `FILE` | the file this install reads | `check` checks this file instead |
 
 | Exit code | Means |
 |---|---|
-| `0` | Printed |
-| `1` | The `minibrain.yaml` in use has an error; the message names it |
+| `0` | Exported, or the file is valid (warnings are printed) |
+| `1` | The file has an error that would stop the coordinator, or `FILE` does not exist |
 
 ### minibrain extensions
 
