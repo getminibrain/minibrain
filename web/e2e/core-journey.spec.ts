@@ -74,6 +74,10 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
             "At least 12 characters",
         ]);
         expect(sent()).toBe(0);
+        const remembered = await page.evaluate(() =>
+            window.sessionStorage.getItem("minibrain.lastAppPage"),
+        );
+        expect(remembered ?? "").not.toContain("token");
         await page.reload();
     });
 

@@ -44,7 +44,13 @@ import {
 import { ROLE_LABELS, initialOf } from "~/lib/access";
 import { appPageToReturnTo, rememberAppPage } from "~/lib/lastAppPage";
 import { API_REFERENCE_PATH } from "~/lib/modelLinks";
-import { NoAccessPage, SetPasswordPage, SetupPage, SignInPage } from "~/pages/auth/AuthPages";
+import {
+    NoAccessPage,
+    SessionUnknownPage,
+    SetPasswordPage,
+    SetupPage,
+    SignInPage,
+} from "~/pages/auth/AuthPages";
 
 const SECTION_LABEL = "pl-3.5 text-xs uppercase tracking-wide";
 
@@ -261,18 +267,21 @@ function Gate({ pathname, children }: { pathname: string; children: ReactNode })
     const session = useSession();
     const info = session.data;
     if (pathname === SET_PASSWORD_PATH) {
-        return <SetPasswordPage onDone={() => router.history.push("/")} />;
+        return <SetPasswordPage onDone={() => router.history.replace("/")} />;
     }
     if (session.isPending) {
         return null;
     }
-    if (info && !info.person) {
+    if (!info) {
+        return <SessionUnknownPage error={session.error} onRetry={() => session.refetch()} />;
+    }
+    if (!info.person) {
         return info.setup ? <SetupPage /> : <SignInPage session={info} />;
     }
-    if (info?.person && pathname === SETUP_PATH) {
+    if (info.person && pathname === SETUP_PATH) {
         return <Navigate to="/" replace />;
     }
-    if (info?.person && info.person.role == null && !openWithoutRole(pathname)) {
+    if (info.person.role == null && !openWithoutRole(pathname)) {
         return <NoAccessPage session={info} />;
     }
     return children;

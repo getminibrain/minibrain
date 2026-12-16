@@ -1,4 +1,4 @@
-import { IconUserShield } from "@tabler/icons-react";
+import { IconRefresh, IconUserShield } from "@tabler/icons-react";
 import {
     Button,
     Card,
@@ -272,13 +272,18 @@ function PasswordFields({
     );
 }
 
+function ssoNext(): string {
+    if (typeof window === "undefined" || window.location.pathname.startsWith("/reset-password")) {
+        return "/";
+    }
+    const query = new URLSearchParams(window.location.search);
+    query.delete("sign_in_error");
+    const search = query.toString();
+    return window.location.pathname + (search ? `?${search}` : "");
+}
+
 function ssoHref(): string {
-    const here =
-        typeof window === "undefined" ? "/" : window.location.pathname + window.location.search;
-    const next = here.startsWith("/reset-password")
-        ? "/"
-        : here.replace(/[?&]sign_in_error=[^&]*/, "");
-    return `/api/auth/oidc/start?next=${encodeURIComponent(next || "/")}`;
+    return `/api/auth/oidc/start?next=${encodeURIComponent(ssoNext())}`;
 }
 
 const SSO_ERRORS: Record<string, string> = {
@@ -651,6 +656,23 @@ export function NoAccessPage({ session }: { session: SessionInfo }) {
                         </Button>
                     )}
                 </div>
+            </div>
+        </AuthFrame>
+    );
+}
+
+export function SessionUnknownPage({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+    return (
+        <AuthFrame
+            title="Cannot reach minibrain"
+            description="The page could not check whether you are signed in, so it shows nothing yet."
+        >
+            <div className="flex flex-col gap-4">
+                <ErrorLine error={error} stacked />
+                <Button variant="outline" className="w-fit" onClick={onRetry}>
+                    <IconRefresh />
+                    Try again
+                </Button>
             </div>
         </AuthFrame>
     );
