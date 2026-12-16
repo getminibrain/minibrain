@@ -334,6 +334,9 @@ def connect(
     except duckdb.Error as error:
         connection.close()
         raise SourceError(readable_error(error)) from error
+    except BaseException:
+        connection.close()
+        raise
     return connection
 
 

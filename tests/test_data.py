@@ -1,9 +1,11 @@
 import json
 from pathlib import Path
+from typing import Any
 
+import duckdb
 import pytest
 
-from minibrain.data import splits
+from minibrain.data import sources, splits
 from minibrain.data.mapping import mapping_sql, pair_map, plain_columns, read_map
 from minibrain.data.sources import (
     READERS,
@@ -190,3 +192,18 @@ def test_free_text_answers_are_not_a_label_set() -> None:
 def test_split_needs_enough_rows() -> None:
     with pytest.raises(splits.DatasetVersionError):
         splits.split(splits.clean([row("a", "b")] * 50))
+
+
+def test_a_sandbox_that_fails_to_open_closes_its_connection(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened: list[duckdb.DuckDBPyConnection] = []
+    real = duckdb.connect
+
+    def recorded(*args: Any, **kwargs: Any) -> duckdb.DuckDBPyConnection:
+        opened.append(real(*args, **kwargs))
+        return opened[-1]
+
+    monkeypatch.setattr(sources.duckdb, "connect", recorded)
+    with pytest.raises(SourceError, match="has no files"):
+        sources.connect([Table(name="empty")])
+    with pytest.raises(duckdb.ConnectionException):
+        opened[0].execute("SELECT 1")

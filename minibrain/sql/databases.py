@@ -215,7 +215,13 @@ class ScannerDatabase:
 
     def timed(self, statement: str, seconds: float) -> tuple[int, list[tuple[Any, ...]]]:
         duck = self.duck()
-        timer = threading.Timer(seconds + GRACE_SECONDS, duck.interrupt)
+        fired = threading.Event()
+
+        def stop() -> None:
+            fired.set()
+            duck.interrupt()
+
+        timer = threading.Timer(seconds + GRACE_SECONDS, stop)
         timer.start()
         try:
             result = duck.execute(statement)
@@ -226,6 +232,9 @@ class ScannerDatabase:
             raise QueryFailed(plain_message(error)) from error
         finally:
             timer.cancel()
+            timer.join()
+            if fired.is_set():
+                self.close()
 
     def tables(self) -> list[TableSchema]:
         try:

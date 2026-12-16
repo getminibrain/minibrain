@@ -525,3 +525,17 @@ def test_reference_models_on_a_query_writer_are_scored_by_running_their_queries(
     run = harness.client.get(f"/api/models/{SLUG}/reference-runs").json()["runs"][0]
     assert (run["status"], run["main_metric"]) == ("ready", "execution_match")
     assert run["score"] is not None
+
+
+def test_a_stopped_query_drops_the_handle_so_the_next_one_opens_fresh(
+    warehouse: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(databases, "GRACE_SECONDS", 0)
+    config = ConnectionConfig(kind="postgres", database=str(warehouse))
+    scanner = FileScanner(Resolved(id=1, name="Warehouse", config=config, secret=""))
+    slow = "SELECT count(*) FROM range(10000000000) AS a(n) WHERE hash(n) = 0"
+    with pytest.raises(QueryFailed, match="did not finish"):
+        scanner.timed(slow, 0.2)
+    assert scanner.handle is None
+    assert scanner.fetch("SELECT name FROM customers ORDER BY id", 5, 5) == (1, [("Ada",), ("Bram",)])
+    scanner.close()

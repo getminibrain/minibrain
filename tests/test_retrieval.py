@@ -4,9 +4,11 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pytest
 
 from minibrain.auth.roles import Role
-from minibrain.registry.models import IndexChunk, IndexDocument, JobKind, ModelIndex
+from minibrain.registry.models import BaseModel, IndexChunk, IndexDocument, JobKind, ModelIndex
+from minibrain.retrieval import index as retrieval_index
 from minibrain.retrieval.chunks import CHUNK_CHARACTERS, chunk, readable
 from minibrain.retrieval.search import EVERYTHING, Access, Passage, Snapshot
 from minibrain.tasks.sources import Source, cited, fitted, rendered
@@ -370,3 +372,28 @@ def test_chunks_embedded_at_another_size_are_still_found_by_their_words(embedder
     hits = {hit.passage.title: hit for hit in snapshot.search(embedder.queries([query])[0], query, EVERYTHING, 2)}
     assert hits["Expenses"].similarity == 0 and hits["Expenses"].lexical > 0
     assert hits["Leave policy"].similarity >= 0
+
+
+def test_a_new_embedder_copy_is_built_beside_the_cached_one_and_swapped_in(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = [
+        {"path": "config.json", "size": 2, "sha256": "aa"},
+        {"path": "weights/model.bin", "size": 2, "sha256": "bb"},
+    ]
+    base = BaseModel(id="e5-small", name="e5 small", files=files, revision="r1", store="s3")
+    seen: list[bool] = []
+
+    def stored(_settings: Any, _base: Any, name: str) -> bytes:
+        cached = harness.settings.home / "cache" / "embedders" / base.id
+        seen.append((cached / "config.json").read_text() == "v1" if (cached / ".complete").is_file() else False)
+        return b"v2" if name == "config.json" else b"ww"
+
+    monkeypatch.setattr(retrieval_index, "stored_file", lambda *_: b"v1")
+    first = retrieval_index.local_copy(harness.settings, base)
+    base.files = [{**entry, "sha256": "cc"} for entry in files]
+    monkeypatch.setattr(retrieval_index, "stored_file", stored)
+    second = retrieval_index.local_copy(harness.settings, base)
+    assert first == second and seen == [True, True]
+    assert (second / "config.json").read_text() == "v2" and (second / "weights" / "model.bin").read_text() == "ww"
+    assert sorted(path.name for path in second.parent.iterdir()) == [base.id]

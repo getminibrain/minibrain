@@ -147,3 +147,31 @@ def test_a_sync_reads_around_a_bad_file_and_does_not_read_it_again_until_it_chan
     third = sync(harness)
     assert calls == ["slow.pdf"] and third["problems"] == [] and third["documents"] == 2
     reader_process.READER.stop()
+
+
+def test_stopping_the_child_closes_its_pipes(reader: Reader) -> None:
+    reader.read("warm.pdf", pdf(1, 0.001))
+    process = reader.process
+    assert process is not None and process.stdin is not None and process.stdout is not None
+    reader.stop()
+    assert process.stdin.closed and process.stdout.closed
+
+
+def test_a_child_that_never_reads_cannot_block_the_send(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(reader_process, "python_module", lambda _: [sys.executable, "-c", "import time; time.sleep(60)"])
+    stuck = Reader(seconds=1)
+    failures: list[BaseException] = []
+
+    def send() -> None:
+        try:
+            stuck.read("large.pdf", b"%PDF" + b"0" * 4_000_000)
+        except ReaderFailed as error:
+            failures.append(error)
+
+    worker = threading.Thread(target=send, daemon=True)
+    worker.start()
+    worker.join(10)
+    finished = not worker.is_alive()
+    stuck.stop()
+    worker.join(10)
+    assert finished and [str(error) for error in failures] == [TOO_SLOW]

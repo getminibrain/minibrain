@@ -1,5 +1,7 @@
+import contextlib
 import hashlib
 import shutil
+import tempfile
 import threading
 from collections import OrderedDict
 from collections.abc import Callable, Sequence
@@ -69,22 +71,44 @@ def embedder_state(session: Session, key: str) -> EmbedderState:
     return "ready" if base.status == BaseModelStatus.AVAILABLE else "missing"
 
 
+def complete(target: Path, wanted: str) -> bool:
+    marker = target / ".complete"
+    return marker.is_file() and marker.read_text() == wanted
+
+
+def swap_in(staging: Path, target: Path, wanted: str) -> None:
+    retired = staging.with_name(f"{staging.name}.old")
+    with contextlib.suppress(FileNotFoundError):
+        target.rename(retired)
+    try:
+        staging.rename(target)
+    except OSError:
+        if not complete(target, wanted):
+            raise
+    shutil.rmtree(retired, ignore_errors=True)
+
+
 def local_copy(settings: Settings, base: BaseModel) -> Path:
     target = settings.home / "cache" / "embedders" / base.id
-    marker = target / ".complete"
     wanted = content_hash(base.files) or base.revision or ""
-    if marker.is_file() and marker.read_text() == wanted:
+    if complete(target, wanted):
         return target
-    shutil.rmtree(target, ignore_errors=True)
-    for entry in base.files:
-        name = str(entry["path"])
-        found = stored_file(settings, base, name)
-        if found is None:
-            raise IndexProblem(f"{base.name} is missing {name} in storage; repair it under Models")
-        path = target / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(found)
-    marker.write_text(wanted)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=f".{base.id}.", dir=target.parent))
+    try:
+        for entry in base.files:
+            name = str(entry["path"])
+            found = stored_file(settings, base, name)
+            if found is None:
+                raise IndexProblem(f"{base.name} is missing {name} in storage; repair it under Models")
+            path = staging / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(found)
+        (staging / ".complete").write_text(wanted)
+        if not complete(target, wanted):
+            swap_in(staging, target, wanted)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
     return target
 
 

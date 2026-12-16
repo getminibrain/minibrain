@@ -1,3 +1,4 @@
+import atexit
 import contextlib
 import json
 import os
@@ -75,11 +76,35 @@ class Reader:
 
     def stop(self) -> None:
         process, self.process = self.process, None
-        if process is None or process.poll() is not None:
+        if process is None:
             return
-        with contextlib.suppress(ProcessLookupError, PermissionError):
-            os.killpg(process.pid, signal.SIGKILL)
-        process.wait()
+        if process.poll() is None:
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+        for stream in (process.stdin, process.stdout):
+            if stream is not None:
+                with contextlib.suppress(OSError):
+                    stream.close()
+
+    def send(self, process: subprocess.Popen[bytes], deadline: float, payload: bytes) -> None:
+        stream = process.stdin
+        if stream is None:
+            raise ReaderFailed(STOPPED)
+        descriptor = stream.fileno()
+        os.set_blocking(descriptor, False)
+        left = memoryview(payload)
+        while left:
+            wait = deadline - time.monotonic()
+            if wait <= 0:
+                raise ReaderFailed(TOO_SLOW)
+            _, ready, _ = select.select([], [descriptor], [], wait)
+            if not ready:
+                continue
+            try:
+                left = left[os.write(descriptor, left[:CHUNK]) :]
+            except BlockingIOError:
+                continue
 
     def receive(self, process: subprocess.Popen[bytes], deadline: float, size: int) -> bytes:
         stream = process.stdout
@@ -101,13 +126,10 @@ class Reader:
 
     def exchange(self, name: str, raw: bytes, task: str = READ) -> dict[str, Any]:
         process = self.started()
-        if process.stdin is None:
-            raise ReaderFailed(STOPPED)
         deadline = time.monotonic() + self.seconds
         try:
-            process.stdin.write(frame(json.dumps({"name": name, "task": task}).encode()) + frame(raw))
-            process.stdin.flush()
-        except (BrokenPipeError, OSError) as error:
+            self.send(process, deadline, frame(json.dumps({"name": name, "task": task}).encode()) + frame(raw))
+        except OSError as error:
             raise ReaderFailed(STOPPED) from error
         size = FRAME.unpack(self.receive(process, deadline, FRAME.size))[0]
         return json.loads(self.receive(process, deadline, size))
@@ -152,6 +174,7 @@ class Reader:
 
 
 READER = Reader()
+atexit.register(READER.stop)
 
 
 def shared_reader() -> Reader:

@@ -46,6 +46,10 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- The document reader stops a file it cannot hand over within the time limit and closes its pipes when it stops;
+  an embedding model's local copy is built beside the cached one and swapped in whole, so two syncs never read a
+  half-written copy; a query to a PostgreSQL or MySQL connection that is stopped for time opens a fresh connection
+  for the next one; and a data query that fails to open frees its DuckDB connection at once.
 - **Label rows** reads a dataset whose SQL ends in `;` or a `--` comment, and labels a nested column as the same
   JSON text the model trains on, so accepted labels match their rows.
 - An Iceberg table's metadata file is read up to 64 MiB, also once unzipped; a document in a folder or bucket is
