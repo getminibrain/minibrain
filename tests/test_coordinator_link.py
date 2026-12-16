@@ -116,8 +116,7 @@ def test_a_worker_logs_an_outage_once_and_says_when_the_coordinator_is_back(
     monkeypatch.setattr(worker_module, "RETRIES", 2)
     monkeypatch.setattr(worker_module, "MAX_BACKOFF_SECONDS", 0.2)
     monkeypatch.setenv("FAKE_JOB_SECONDS", "2")
-    outage = Outage(harness.client)
-    outage.come_back_after(3.0)
+    outage = Outage(harness.client, lasting=3.0)
     with caplog.at_level(logging.INFO, logger="minibrain.worker"):
         assert outage_worker(harness, outage).run_once()
     assert train_job(harness)["status"] == "succeeded" and outage.refused > 1
