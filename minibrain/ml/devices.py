@@ -4,11 +4,11 @@ from collections.abc import Mapping
 
 import torch
 
+from minibrain.ml.ranks import LOCAL_RANK_ENV
 from minibrain.models.gpus import COUNT_ENV, granted_budget
 from minibrain.models.hardware import cpu_has_bf16
 
 TRAIN_DEVICE_ENV = "MINIBRAIN_TRAIN_DEVICE"
-LOCAL_RANK_ENV = "LOCAL_RANK"
 
 
 def kind_of(device: str) -> str:

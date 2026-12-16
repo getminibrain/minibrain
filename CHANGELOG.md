@@ -11,6 +11,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - Models larger than one GPU: a model that does not fit one NVIDIA GPU splits across 2, 4 or 8 GPUs of one machine
   with tensor parallelism, on SGLang (`--tp-size`) or vLLM (`--tensor-parallel-size`). Discover, Add model and Deploy
   say how many GPUs it takes.
+- Training on several GPUs: a run that fits no single GPU trains on the fewest of 2, 4 or 8 GPUs of one machine,
+  sharded with FSDP, with LoRA or full fine-tuning; the Train page plans memory per GPU.
 - Several copies of a model on one machine: on NVIDIA machines a deployment's replicas are placed one per GPU, so a
   machine with 8 GPUs runs up to 8 copies of a busy model; replicas spread over the pool's machines first.
 - SFT and full fine-tuning runs mix in a general instruction set bundled with minibrain, 10% of the rows trained on

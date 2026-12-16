@@ -13,6 +13,8 @@ from minibrain.base_models import BaseModelSpec, MissingWeightsError, base_model
 from minibrain.jobs.output import stamp, utc_now
 
 FINAL_EXIT = 2
+JOB_ERROR = "job.error"
+RANK_ENV = "RANK"
 PAUSED_EXIT = 3
 ORPHANED_EXIT = 4
 PARENT_POLL_SECONDS = 2.0
@@ -49,7 +51,13 @@ def load_spec(path: Path) -> JobSpec:
     return JobSpec(raw=raw, result_path=Path(raw["result"]))
 
 
+def other_rank() -> bool:
+    return os.environ.get(RANK_ENV, "0") not in ("", "0")
+
+
 def emit(event: str, message: str = "", level: str = "info", progress: float | None = None, **fields: Any) -> None:
+    if event != JOB_ERROR and other_rank():
+        return
     entry: dict[str, Any] = {"ts": stamp(utc_now()), "level": level, "event": event, "message": message}
     if progress is not None:
         entry["progress"] = round(max(0.0, min(progress, 1.0)), 4)
@@ -57,11 +65,12 @@ def emit(event: str, message: str = "", level: str = "info", progress: float | N
 
 
 def fail_with(message: str, retryable: bool, code: str | None = None) -> None:
-    emit("job.error", message, "error", retryable=retryable, code=code)
+    emit(JOB_ERROR, message, "error", retryable=retryable, code=code)
 
 
 def write_result(spec: JobSpec, result: dict[str, Any]) -> None:
-    spec.result_path.write_text(json.dumps(result))
+    if not other_rank():
+        spec.result_path.write_text(json.dumps(result))
 
 
 def leave_when_orphaned(parent: int, poll: float = PARENT_POLL_SECONDS) -> None:

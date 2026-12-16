@@ -44,6 +44,12 @@ ALL_STRATEGIES = (LORA, QLORA, FULL)
 QUANTIZER = "bitsandbytes"
 QLORA_EXTRA = "minibrain[qlora]"
 GPU_KINDS = ("cuda", "rocm", "xpu")
+SHARDED_KINDS = ("cuda",)
+SHARDED_SIZES = (2, 4, 8)
+SHARDED_STRATEGIES = (LORA, FULL)
+SHARDED_METHODS = (SFT, FULL, DPO)
+SHARDING_BUFFERS = int(0.5 * GIB)
+SHARDED_SPEED = 0.85
 DEVICES = {"cuda": "cuda", "rocm": "cuda", "xpu": "xpu", "mps": "mps", "cpu": "cpu"}
 MEMORY_LABELS = {
     "cuda": "GPU memory",
@@ -55,6 +61,7 @@ MEMORY_LABELS = {
 
 NF4_BYTES = 0.516
 LOGIT_BYTES = 12
+SHARDED_PARTS = ("weights", "adapter", "gradients", "optimizer", "reference")
 FIXED_OVERHEAD = {"cuda": 1.0 * GIB, "xpu": 1.0 * GIB, "mps": 0.5 * GIB, "cpu": 1.0 * GIB}
 FRAGMENTATION = 1.1
 
@@ -179,6 +186,7 @@ class Machine:
     libraries: frozenset[str] = field(default_factory=frozenset)
     pool: str = ""
     host: str = ""
+    gpus: int = 1
 
     @property
     def device(self) -> str:
@@ -204,13 +212,20 @@ class Machine:
     def micro_batches(self) -> tuple[int, ...]:
         return MPS_MICRO_BATCHES if self.device == "mps" else MICRO_BATCHES
 
+    @property
+    def shard_sizes(self) -> tuple[int, ...]:
+        if self.kind not in SHARDED_KINDS:
+            return ()
+        return tuple(size for size in SHARDED_SIZES if size <= self.gpus)
+
     @staticmethod
     def from_report(report: Any, pool: str = "") -> "Machine":
         gpus = [int(gpu.memory_bytes) for gpu in report.gpus]
         memory = max(gpus) if gpus else report.usable_bytes
         name = report.accelerator_name or report.host
         libraries = frozenset(report.versions)
-        return Machine(name, report.accelerator, memory, report.ram_bytes, libraries, pool, report.host)
+        count = len(gpus) if report.accelerator in SHARDED_KINDS and gpus else 1
+        return Machine(name, report.accelerator, memory, report.ram_bytes, libraries, pool, report.host, count)
 
 
 @dataclass(frozen=True)
@@ -267,6 +282,7 @@ class Option:
     available_bytes: int | None
     supported: bool = True
     reason: str | None = None
+    devices: int = 1
 
     @property
     def usable_bytes(self) -> int | None:
@@ -286,11 +302,14 @@ class Option:
         device = DEVICE_SPEED.get(self.device, 0.05)
         batch = BATCH_SPEED.get(self.micro_batch, 1.0)
         checkpoint = CHECKPOINT_SPEED if self.checkpointing else 1.0
-        return device * STRATEGY_SPEED[self.strategy] * checkpoint * batch
+        sharded = self.devices * SHARDED_SPEED if self.devices > 1 else 1.0
+        return device * STRATEGY_SPEED[self.strategy] * checkpoint * batch * sharded
 
     @property
     def label(self) -> str:
-        return f"{strategy_name(self.strategy, self.precision)}{' with checkpointing' if self.checkpointing else ''}"
+        checkpointing = " with checkpointing" if self.checkpointing else ""
+        across = f" across {self.devices} GPUs" if self.devices > 1 else ""
+        return f"{strategy_name(self.strategy, self.precision)}{checkpointing}{across}"
 
 
 def strategy_name(strategy: str, precision: str) -> str:
@@ -318,9 +337,10 @@ class Plan:
 
     @property
     def steps(self) -> int | None:
-        if self.chosen is None:
+        chosen = self.chosen
+        if chosen is None:
             return None
-        return train_steps(self.rows, self.settings.epochs, self.chosen.micro_batch, self.chosen.grad_accum)
+        return train_steps(self.rows, self.settings.epochs, chosen.micro_batch * chosen.devices, chosen.grad_accum)
 
     @property
     def warmup_steps(self) -> int | None:
@@ -350,7 +370,8 @@ class Plan:
         chosen = self.chosen
         if chosen is None or chosen.available_bytes is None or self.machine is None:
             return "No machine that trains has reported its memory yet; the worker that takes the job plans on its own."
-        return f"{chosen.label} · fits in {gigabytes(chosen.peak_bytes)} of {gigabytes(chosen.available_bytes)}"
+        each = " on each GPU" if chosen.devices > 1 else ""
+        return f"{chosen.label} · fits in {gigabytes(chosen.peak_bytes)} of {gigabytes(chosen.available_bytes)}{each}"
 
     def recipe(self) -> dict[str, Any]:
         settings = self.settings
@@ -388,12 +409,14 @@ class Plan:
             "device": chosen.device,
             "precision": chosen.precision,
             "optimizer": chosen.optimizer,
+            "devices": chosen.devices,
             "plan": {
                 "machine": self.machine.name if self.machine else None,
                 "pool": self.machine.pool if self.machine else None,
                 "peak_bytes": chosen.peak_bytes,
                 "available_bytes": chosen.available_bytes,
                 "label": chosen.label,
+                "devices": chosen.devices,
             },
         }
 
@@ -409,6 +432,13 @@ def round_seq(tokens: int) -> int:
 
 def estimated_tokens(characters: int) -> int:
     return math.ceil(characters / CHARS_PER_TOKEN) + PROMPT_TOKENS
+
+
+def sharded(parts: dict[str, int], devices: int, layer_bytes: int) -> dict[str, int]:
+    if devices <= 1:
+        return parts
+    split = {name: -(-amount // devices) if name in SHARDED_PARTS else amount for name, amount in parts.items()}
+    return split | {"sharding": 2 * layer_bytes + SHARDING_BUFFERS}
 
 
 def grad_accum_for(micro_batch: int) -> int:
@@ -556,6 +586,7 @@ def estimate(
     seq: int,
     rank: int,
     settings: "Settings | None" = None,
+    devices: int = 1,
 ) -> Option:
     chosen = replace(settings, rank=rank) if settings is not None else Settings(rank=rank)
     precision = precision_of(machine)
@@ -570,12 +601,13 @@ def estimate(
     parts["logits"] = int(tokens * base.shape.vocab * LOGIT_BYTES * FRAGMENTATION)
     parts.update(method_parts(base, chosen, seq, element))
     parts["overhead"] = int(FIXED_OVERHEAD.get(machine.device, GIB))
+    parts = sharded(parts, devices, int(base.params / max(base.shape.layers, 1) * element))
     supported, reason = support(machine, strategy)
     return Option(
         strategy=strategy,
         checkpointing=checkpointing,
         micro_batch=micro_batch,
-        grad_accum=grad_accum_for(micro_batch),
+        grad_accum=grad_accum_for(micro_batch * devices),
         device=machine.device,
         precision=precision,
         optimizer=optimizer,
@@ -584,6 +616,7 @@ def estimate(
         available_bytes=machine.available_bytes,
         supported=supported,
         reason=reason,
+        devices=devices,
     )
 
 
@@ -629,14 +662,20 @@ def strategies_for(settings: Settings) -> list[str]:
     return [FULL] if settings.method == FULL else list(STRATEGIES)
 
 
+def shard_sizes(machine: Machine, settings: Settings) -> tuple[int, ...]:
+    return (1, *machine.shard_sizes) if settings.method in SHARDED_METHODS else (1,)
+
+
 def candidates(base: Base, machine: Machine, settings: Settings, seq: int, rows: int) -> list[Option]:
     strategies = strategies_for(settings)
     checkpoints = [settings.checkpointing] if settings.checkpointing is not None else [False, True]
     allowed = [size for size in machine.micro_batches if size <= max(rows, 1)] or [1]
     batches = [settings.micro_batch] if settings.micro_batch else allowed
     found = [
-        estimate(base, machine, strategy, checkpointing, batch, seq, settings.rank, settings)
+        estimate(base, machine, strategy, checkpointing, batch, seq, settings.rank, settings, devices)
+        for devices in shard_sizes(machine, settings)
         for strategy in strategies
+        if devices == 1 or strategy in SHARDED_STRATEGIES
         for checkpointing in checkpoints
         for batch in batches
     ]
@@ -652,13 +691,13 @@ class Need:
 
 
 def smallest_need(base: Base, machine: Machine, settings: Settings, seq: int) -> Need | None:
-    peak = smallest_peak(base, machine, settings, seq)
-    return None if peak is None else Need(1, peak)
+    found = smallest_of(candidates(base, machine, settings, seq, 1))
+    return None if found is None else Need(found.devices, found.peak_bytes)
 
 
 def smallest_peak(base: Base, machine: Machine, settings: Settings, seq: int) -> int | None:
-    options = [option for option in candidates(base, machine, settings, seq, 1) if option.supported]
-    return min((option.peak_bytes for option in options), default=None)
+    found = smallest_need(base, machine, settings, seq)
+    return None if found is None else found.peak
 
 
 def smallest_run(base: Base, machine: Machine) -> int | None:
@@ -669,22 +708,31 @@ def fastest(options: list[Option]) -> Option | None:
     return max(options, key=lambda option: (option.speed, -option.peak_bytes), default=None)
 
 
+def fewest_devices(options: list[Option]) -> list[Option]:
+    least = min((option.devices for option in options), default=1)
+    return [option for option in options if option.devices == least]
+
+
 def best(options: list[Option]) -> Option | None:
-    return fastest([option for option in options if option.fits])
+    return fastest(fewest_devices([option for option in options if option.fits]))
 
 
-def shown(options: list[Option]) -> list[Option]:
+def shown(options: list[Option], devices: int = 1) -> list[Option]:
     found: list[Option] = []
     for strategy in ALL_STRATEGIES:
         for checkpointing in (False, True):
-            group = [o for o in options if o.strategy == strategy and o.checkpointing == checkpointing]
+            group = [
+                o
+                for o in options
+                if o.strategy == strategy and o.checkpointing == checkpointing and o.devices == devices
+            ]
             if group:
                 found.append(best(group) or min(group, key=lambda option: option.peak_bytes))
     return found
 
 
 def missed(options: list[Option], chosen: Option | None) -> str | None:
-    wanted = fastest([option for option in options if option.roomy])
+    wanted = fastest(fewest_devices([option for option in options if option.roomy]))
     if wanted is None or wanted.supported or (chosen is not None and chosen.speed >= wanted.speed):
         return None
     return f"{wanted.label} would fit in {gigabytes(wanted.peak_bytes)}, but {wanted.reason}."
@@ -695,9 +743,11 @@ def refusal(base: Base, machine: Machine, options: list[Option], settings: Setti
     note = missed(options, None)
     if not supported:
         return f"{base.name} cannot train on {machine.place}: {note or 'no strategy runs there.'}"
-    smallest = min(supported, key=lambda option: option.peak_bytes)
+    smallest = min(supported, key=lambda option: (option.peak_bytes, option.devices))
     available = machine.available_bytes or 0
     rows = "1 row" if smallest.micro_batch == 1 else f"{smallest.micro_batch} rows"
+    each = f" on each of {smallest.devices} GPUs" if smallest.devices > 1 else ""
+    has = f"each of its {machine.gpus} GPUs has" if smallest.devices > 1 else "has"
     fix = "Use a smaller base, shorter examples, or a machine with more memory."
     if settings.overrides():
         fix = "Change the settings back to the defaults, or use a smaller base or a machine with more memory."
@@ -709,14 +759,16 @@ def refusal(base: Base, machine: Machine, options: list[Option], settings: Setti
     method = "" if settings.method == SFT else f" with {label_of(settings.method)}"
     return (
         f"{base.name} does not fit for training{method} on {machine.place}: the smallest plan, {smallest.label} at "
-        f"{rows} of {seq:,} tokens, needs about {gigabytes(smallest.peak_bytes)}, and {machine.name} has "
+        f"{rows} of {seq:,} tokens, needs about {gigabytes(smallest.peak_bytes)}{each}, and {machine.name} {has} "
         f"{gigabytes(available)} of {machine.memory_label} ({gigabytes(available * HEADROOM)} after "
         f"{round((1 - HEADROOM) * 100)}% headroom). {f'{note} ' if note else ''}{fix}"
     )
 
 
 def smallest_of(options: list[Option]) -> Option | None:
-    return min((option for option in options if option.supported), key=lambda option: option.peak_bytes, default=None)
+    supported = [option for option in options if option.supported]
+    workable = fewest_devices([option for option in supported if option.fits]) or supported
+    return min(workable, key=lambda option: (option.peak_bytes, option.devices), default=None)
 
 
 def plan_machine(base: Base, machine: Machine, settings: Settings, seq: int, rows: int) -> Plan:
@@ -727,7 +779,8 @@ def plan_machine(base: Base, machine: Machine, settings: Settings, seq: int, row
         reason = refusal(base, machine, options, settings, seq)
         return Plan(base, machine, settings, seq, rows, None, shown(options), reason, smallest=small)
     note = " ".join(found for found in (missed(options, chosen), full_note(base, chosen)) if found) or None
-    return Plan(base, machine, settings, seq, rows, chosen, shown(options), None, note, smallest=small)
+    listed = shown(options, chosen.devices)
+    return Plan(base, machine, settings, seq, rows, chosen, listed, None, note, smallest=small)
 
 
 def full_note(base: Base, chosen: Option) -> str | None:
@@ -784,7 +837,7 @@ def fastest_plan(plans: list[Plan]) -> Plan | None:
         return None
     fitting = [found for found in known if found.chosen is not None]
     if fitting:
-        return max(fitting, key=lambda found: found.chosen.speed if found.chosen else 0.0)
+        return max(fitting, key=lambda found: (-found.chosen.devices, found.chosen.speed) if found.chosen else (0, 0.0))
     return max(known, key=lambda found: found.machine.available_bytes or 0 if found.machine else 0)
 
 

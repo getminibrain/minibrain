@@ -21,6 +21,7 @@ from minibrain.ml.planner import (
     seq_len_for,
     settings_of,
 )
+from minibrain.ml.ranks import in_ranks
 from minibrain.ml.runtime import load_base_model
 from minibrain.models.gpus import granted_budget
 from minibrain.models.hardware import ram_bytes
@@ -53,10 +54,15 @@ def machine_kind(device: str) -> str:
     return kind
 
 
+def visible_gpus(device: str) -> int:
+    return int(torch.cuda.device_count()) if kind_of(device) == "cuda" and torch.cuda.is_available() else 1
+
+
 def machine_here(device: str) -> Machine:
-    return Machine(
-        device_name(device), machine_kind(device), device_memory(device), ram_bytes(), frozenset(installed_versions())
-    )
+    kind = machine_kind(device)
+    versions = frozenset(installed_versions())
+    gpus = visible_gpus(device)
+    return Machine(device_name(device), kind, device_memory(device), ram_bytes(), versions, "", "", gpus)
 
 
 def base_of(spec: JobSpec) -> Base:
@@ -118,6 +124,9 @@ def load_training_model(
     spec: BaseModelSpec, device: str, recipe: dict[str, Any], full: bool = False
 ) -> PreTrainedModel:
     quantized = quantization_config(recipe, device)
+    if quantized is None and in_ranks():
+        dtype = trainable_dtype(device, full) or compute_dtype(device)
+        return AutoModelForCausalLM.from_pretrained(spec.folder(), local_files_only=True, dtype=dtype)
     if quantized is None:
         return load_base_model(spec, device, trainable_dtype(device, full))
     return AutoModelForCausalLM.from_pretrained(

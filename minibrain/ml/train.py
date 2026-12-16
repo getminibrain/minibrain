@@ -33,12 +33,13 @@ from minibrain.data.splits import read_split
 from minibrain.ml.arguments import lora_config, shared_arguments
 from minibrain.ml.checkpoints import PAUSED, SAVED, resume_point, step_of
 from minibrain.ml.context import PAUSED_EXIT, FinalError, JobSpec, emit, run_child, write_result
-from minibrain.ml.devices import cap_to_grant, forced_training_device, kind_of, training_device
+from minibrain.ml.devices import cap_to_grant, forced_training_device, kind_of, rank_device, training_device
 from minibrain.ml.examples import Encoded, encode_all, encode_turn
 from minibrain.ml.metal import take_metal_turn
 from minibrain.ml.methods import DPO, FULL, GRPO, SFT, label_of, method_of
 from minibrain.ml.planner import DEFAULT_SEED, EVAL_ROWS
 from minibrain.ml.preference import dpo_config, dpo_trainer, encoded_pairs, pair_rows, stored_pairs, without_reference
+from minibrain.ml.ranks import Ranks, exit_as, in_ranks, leads, world_size
 from minibrain.ml.rewards import grpo_config, grpo_trainer, judge_verdicts, prompt_rows, rewards_of
 from minibrain.ml.runtime import load_tokenizer
 from minibrain.ml.strategies import fitted_recipe, load_training_model, peak_memory, trainer_settings
@@ -157,7 +158,7 @@ class PauseWatch(TrainerCallback):
         self.training = True
 
     def on_step_end(self, args: TrainingArguments, state: TrainerState, control: TrainerControl, **_: Any) -> None:
-        if self.asked.is_set() and state.global_step < state.max_steps:
+        if agreed(self.asked.is_set()) and state.global_step < state.max_steps:
             control.should_save = True
             control.should_training_stop = True
             self.stopped_at = state.global_step
@@ -167,6 +168,14 @@ class PauseWatch(TrainerCallback):
         emit(PAUSED, f"Paused at step {step}; its checkpoint is kept", step=step)
         sys.stdout.flush()
         sys.exit(PAUSED_EXIT)
+
+
+def agreed(asked: bool) -> bool:
+    if not in_ranks() or not torch.distributed.is_initialized():
+        return asked
+    flag = torch.tensor([int(asked)], device=torch.cuda.current_device())
+    torch.distributed.all_reduce(flag, op=torch.distributed.ReduceOp.MAX)
+    return bool(flag.item())
 
 
 class StallWatch(TrainerCallback):
@@ -382,10 +391,11 @@ def base_dtype(base: BaseModelSpec) -> torch.dtype | None:
 
 def save_trained(trainer: Any, method: str, out: Path, dtype: torch.dtype | None = None) -> None:
     if method == FULL:
-        if dtype is not None and trainer.model.dtype != dtype:
+        if dtype is not None and not in_ranks() and trainer.model.dtype != dtype:
             trainer.model.to(dtype)
         trainer.save_model(str(out))
-        trainer.processing_class.save_pretrained(str(out))
+        if leads():
+            trainer.processing_class.save_pretrained(str(out))
         return
     without_reference(trainer.model)
     trainer.save_model(str(out))
@@ -397,7 +407,26 @@ def trained_mix(recipe: dict[str, Any], rows: int) -> dict[str, Any]:
 
 
 def devices_of(trainer: Any, device: str) -> int:
+    if in_ranks():
+        return world_size()
     return int(trainer.args.n_gpu) if kind_of(device) in ("cuda", "xpu") else 1
+
+
+def join_ranks(device: str) -> str:
+    from accelerate import PartialState
+
+    local = rank_device()
+    if kind_of(device) != "cuda" or local is None:
+        return device
+    torch.cuda.set_device(local)
+    PartialState()
+    return f"cuda:{local}"
+
+
+def sharded_run(devices: int) -> NoReturn:
+    emit("train.ranks", f"Training on {devices} GPUs, sharded with FSDP", devices=devices)
+    sys.stdout.flush()
+    raise SystemExit(exit_as(Ranks("minibrain.ml.train", sys.argv[1:], devices).run()))
 
 
 def train(trainer: Trainer, resume: str | None, stall: StallWatch | None) -> Any:
@@ -420,10 +449,15 @@ def main(spec: JobSpec, pause: PauseWatch | None = None) -> None:
     checkpoints = spec.path("checkpoints")
     pause.mark = checkpoints.with_name(DEVICE_MARK)
     device = chosen_device(pause.mark, checkpoints)
+    device = join_ranks(device) if in_ranks() else device
     take_metal_turn(device)
     prompting = Prompting.from_dict(spec.raw["prompting"])
     inputs = method_inputs(spec, method, stored, prompting)
     recipe = fitted_recipe(spec, stored, planned_rows(inputs), device)
+    devices = int(recipe.get("devices") or 1)
+    if devices > 1 and not in_ranks():
+        sharded_run(devices)
+    cap_to_grant()
     stall = StallWatch() if kind_of(device) == "mps" and not forced_training_device() else None
     run = RUNS[method](inputs, recipe, device, checkpoints, callbacks_for(device, stall, pause))
     resume = resume_point(checkpoints)
@@ -470,7 +504,6 @@ def main(spec: JobSpec, pause: PauseWatch | None = None) -> None:
 
 
 if __name__ == "__main__":
-    cap_to_grant()
     pausing = PauseWatch()
     signal.signal(signal.SIGUSR1, pausing.ask)
     run_child(partial(main, pause=pausing))

@@ -16748,6 +16748,12 @@ export interface components {
             label: string | null;
             /** Basis */
             basis: string;
+            /**
+             * Gpus
+             * @description GPUs of one machine needed_bytes is spread over, each holding that much.
+             * @default 1
+             */
+            gpus?: number;
         };
         /** TrainPoint */
         TrainPoint: {
@@ -16875,6 +16881,12 @@ export interface components {
             parts: {
                 [key: string]: number;
             };
+            /**
+             * Devices
+             * @description GPUs of one machine it trains on, sharded with FSDP when more than 1; peak_bytes is per GPU.
+             * @default 1
+             */
+            devices?: number;
         };
         /** TrainingPlanInfo */
         TrainingPlanInfo: {

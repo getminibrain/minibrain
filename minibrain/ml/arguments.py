@@ -6,6 +6,7 @@ from peft import LoraConfig
 
 from minibrain.ml.devices import half_dtype, kind_of
 from minibrain.ml.planner import DEFAULT_SEED, EVAL_SHARE, scheduler_type, train_steps, warmup_steps
+from minibrain.ml.ranks import in_ranks
 from minibrain.ml.strategies import lora_settings, trainer_settings
 
 CHECKPOINT_STEPS = 50
@@ -31,9 +32,10 @@ def shared_arguments(
 ) -> dict[str, Any]:
     batch, accumulate = micro_batches(recipe, device)
     settings = trainer_settings(recipe)
-    steps = train_steps(rows, settings.epochs, settings.micro_batch, settings.grad_accum)
+    devices = int(recipe.get("devices") or 1)
+    steps = train_steps(rows, settings.epochs, settings.micro_batch * devices, settings.grad_accum)
     warmup = warmup_steps(settings.warmup, steps)
-    return {
+    found = {
         "output_dir": str(checkpoints),
         "num_train_epochs": settings.epochs,
         "per_device_train_batch_size": batch,
@@ -59,6 +61,22 @@ def shared_arguments(
         "bf16": half_dtype(device) == torch.bfloat16,
         "fp16": half_dtype(device) == torch.float16,
         "seed": int(recipe.get("seed", DEFAULT_SEED)),
+    }
+    return found | sharding(settings.checkpointing) if in_ranks() else found
+
+
+def sharding(checkpointing: bool) -> dict[str, Any]:
+    return {
+        "gradient_checkpointing": False,
+        "gradient_checkpointing_kwargs": None,
+        "fsdp": True,
+        "fsdp_config": {
+            "version": 2,
+            "auto_wrap_policy": "TRANSFORMER_BASED_WRAP",
+            "cpu_ram_efficient_loading": True,
+            "state_dict_type": "FULL_STATE_DICT",
+            "activation_checkpointing": checkpointing,
+        },
     }
 
 

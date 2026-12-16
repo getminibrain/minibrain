@@ -199,6 +199,7 @@ def option_info(option: Option) -> TrainingOptionInfo:
         supported=option.supported,
         reason=option.reason,
         parts=option.parts,
+        devices=option.devices,
     )
 
 
@@ -455,7 +456,8 @@ def train_fit(entry: CatalogModel, variant: CatalogVariant, machines: list[Machi
 
 def train_need(least: Option, where: str = "") -> str:
     return (
-        f"Needs about {gigabytes(least.peak_bytes)} to train with {least.label}{where}, "
+        f"Needs about {gigabytes(least.peak_bytes)}{' on each GPU' if least.devices > 1 else ''} to train with "
+        f"{least.label}{where}, "
         f"one {REFERENCE_SEQ}-token row at a time."
     )
 
@@ -500,6 +502,7 @@ def base_train_fit(base: Base, machines: list[Machine]) -> TrainFitInfo:
             available_bytes=least.available_bytes,
             label=None,
             basis=found.basis,
+            gpus=least.devices,
         )
     return TrainFitInfo(
         level="fits",
@@ -509,4 +512,5 @@ def base_train_fit(base: Base, machines: list[Machine]) -> TrainFitInfo:
         available_bytes=found.chosen.available_bytes,
         label=found.chosen.label,
         basis=f"{train_need(least)} {found.machine.place if found.machine else 'This pool'} trains it: {found.basis}.",
+        gpus=least.devices,
     )

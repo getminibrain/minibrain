@@ -48807,6 +48807,12 @@
           "basis": {
             "type": "string",
             "title": "Basis"
+          },
+          "gpus": {
+            "type": "integer",
+            "title": "Gpus",
+            "description": "GPUs of one machine needed_bytes is spread over, each holding that much.",
+            "default": 1
           }
         },
         "type": "object",
@@ -49269,6 +49275,12 @@
             },
             "type": "object",
             "title": "Parts"
+          },
+          "devices": {
+            "type": "integer",
+            "title": "Devices",
+            "description": "GPUs of one machine it trains on, sharded with FSDP when more than 1; peak_bytes is per GPU.",
+            "default": 1
           }
         },
         "type": "object",

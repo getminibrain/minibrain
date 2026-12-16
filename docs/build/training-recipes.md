@@ -165,6 +165,8 @@ is installed (paged on NVIDIA), AdamW otherwise.
 
 - When nothing fits, the Train page says why, names the smallest plan and its memory, and does not start the run.
   Full fine-tuning that does not fit points to LoRA.
+- On a machine with several NVIDIA GPUs, a run that fits no single GPU trains on the fewest of 2, 4 or 8 of them
+  that hold it, sharded with FSDP ([Several GPUs](#several-gpus)).
 - The worker checks the plan against its own machine before it trains: it keeps it, plans again what you did not
   override, or fails with the reason when your overrides no longer fit.
 - QLoRA needs bitsandbytes on an NVIDIA, AMD or Intel GPU: the `qlora` extra ([Python and uv](../install/python.md)),
@@ -172,6 +174,22 @@ is installed (paged on NVIDIA), AdamW otherwise.
 - On Apple GPUs and CPUs every method runs in fp32 when it fits. Full fine-tuning there needs about 16 bytes per
   weight, so even a 0.6B base does not fit a 16 GB Mac.
 - Quantized bases do not train ([Formats](models.md#formats)).
+
+### Several GPUs
+
+A run trains on several GPUs of one machine only when no plan fits one GPU; a run that fits one never takes more.
+
+- FSDP shards the base's weights, the adapter and, for full fine-tuning, the gradients and optimiser states across
+  the GPUs, so each GPU holds its share plus the activations of its own rows, two layers gathered at a time and
+  0.5 GB of buffers. The plan's memory is per GPU, and the Train page names it: "LoRA bf16 across 4 GPUs".
+- The planner tries 2, 4 and 8 GPUs, up to what the machine has, with LoRA or full fine-tuning. QLoRA and GRPO stay
+  on one GPU, and so do AMD, Intel and Apple GPUs.
+- Each step still reads 16 rows: the rows of every GPU count, so accumulation drops as GPUs are added.
+- The job takes that many idle GPUs and waits for them, saying how many it needs. The worker starts one training
+  process per GPU; only the first reports progress, saves the adapter or weights and its checkpoints, and pausing or
+  cancelling stops them all.
+- A base too large for every GPU of every machine in the pool is refused with what each GPU would need. Training
+  across machines is not supported yet.
 
 ## Devices
 
