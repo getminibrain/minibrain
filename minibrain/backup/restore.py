@@ -54,6 +54,7 @@ from minibrain.encryption.keys import KEY_DIR, KEY_ENV, KEY_FILE, OFF, Keys, key
 from minibrain.encryption.providers import LOCAL, KeyUnavailableError
 from minibrain.encryption.rekey import Plan, Tally, visit_secrets
 from minibrain.policy import config_path
+from minibrain.redaction import redact
 from minibrain.registry.audit_chain import ChainReport, verify
 from minibrain.registry.db import close_sessions, make_sessions, migrate
 from minibrain.settings import DATABASE_SIDE_FILES, PRIVATE_FILE, Settings, private_folder
@@ -99,9 +100,9 @@ def trust_lines(text: str) -> list[str]:
         return ["minibrain.yaml: not valid YAML; the coordinator will refuse it"]
     if not isinstance(loaded, dict):
         return []
-    policy = section(loaded, "policy")
+    policy = redact(section(loaded, "policy"))
     chosen = [f"policy.{key} = {shown(value)}" for key, value in policy.items() if str(key).startswith(TRUST_POLICY)]
-    return chosen + [f"auth.{key} = {shown(value)}" for key, value in section(loaded, "auth").items()]
+    return chosen + [f"auth.{key} = {shown(value)}" for key, value in redact(section(loaded, "auth")).items()]
 
 
 def described(url: str) -> str:

@@ -7,7 +7,7 @@ import pytest
 
 from minibrain.backup.archive import CHECKSUMS, MANIFEST, allowed, checksums_text
 from minibrain.backup.create import create_backup
-from minibrain.backup.restore import StepFailed, restore_backup
+from minibrain.backup.restore import StepFailed, restore_backup, trust_lines
 from minibrain.encryption.hsm import HsmConfig, Pkcs11Token
 from minibrain.encryption.providers import KeyUnavailableError
 from minibrain.settings import Settings
@@ -129,6 +129,19 @@ def test_a_restored_config_says_what_it_trusts_and_never_loads_a_library_from_th
     ]
     with pytest.raises(KeyUnavailableError, match="which minibrain writes"):
         Pkcs11Token(HsmConfig(library=str(planted), token="t"), "pin")
+
+
+def test_the_trusted_settings_a_restore_prints_never_show_a_secret() -> None:
+    config = (
+        "policy:\n  vault_token: hvs.restored-vault-token\n  network: open\n"
+        "auth:\n  oidc:\n    issuer: https://login.example.com\n    client_secret: restored-oidc-secret\n"
+    )
+    lines = trust_lines(config)
+    assert lines == [
+        "policy.vault_token = [redacted]",
+        "policy.network = open",
+        'auth.oidc = {"client_secret": "[redacted]", "issuer": "https://login.example.com"}',
+    ]
 
 
 def test_a_backup_holds_a_models_compatible_tokenizer_and_nothing_else_nested() -> None:

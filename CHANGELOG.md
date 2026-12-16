@@ -35,6 +35,10 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - When no machine has a GPU, general ability is no longer scored on its own, since it takes hours on a CPU; the
   version page offers **Score general ability (hours on CPU)** instead.
 
+### Fixed
+
+- `minibrain restore` shows any secret in the trusted settings it prints, such as a client secret, as `[redacted]`.
+
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 
 ### Highlights

@@ -98,8 +98,8 @@ backup. Everything after the backup is gone; a SIEM keeps the audit events it re
   and, under `models/`, the files a model import keeps (`.safetensors`, `.gguf`, the tokenizer and config files). Any
   other file stops the restore before it writes.
 - When it places the archive's `minibrain.yaml`, it prints the settings in it that decide who and what the install
-  trusts: the master key provider and its library, sign-in, roles and proxy settings, and the Network policy. Read
-  them before you start the coordinator.
+  trusts: the master key provider and its library, sign-in, roles and proxy settings, and the Network policy, with any
+  secret in them shown as `[redacted]`. Read them before you start the coordinator.
 - A failed step names itself and changes nothing: `minibrain restore: checking the master key failed: …; nothing was
   changed`. Fix the cause and run the same command again.
 - A broken audit chain or a secret the key cannot open exits with code 1.
