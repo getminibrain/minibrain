@@ -152,8 +152,10 @@ another page owns is listed here and links there. No message yet? See [Where to 
   and request ID; search the coordinator's log for that ID ([Logs](logs.md#fields)).
 - A process that stops prints why: read its terminal, or `docker logs minibrain`.
 - **Settings › This install** shows the software versions and where settings, database and files live. For a support
-  request, **Download diagnostics** there gives a zip of versions, settings, policies and recent warnings, without
-  secrets. Each download is in the [audit log](audit.md#download-events).
+  request, **Download diagnostics** there gives a zip of versions, settings, policies and recent warnings. Before it
+  writes the zip, minibrain replaces the keys, tokens, passwords and credentials it holds with `[redacted]`, those it
+  reads from the environment or from files included. Read the zip before you send it. Each download is in the
+  [audit log](audit.md#download-events).
 
 ## Install and start
 

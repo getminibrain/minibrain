@@ -26,4 +26,6 @@ Security fixes go into the latest release. Upgrade to get them: see
 ## More
 
 - How minibrain is secured, with links to the docs behind each control: [Security](https://getminibrain.com/security).
+- What each role, key and machine is trusted with, and how it is tested:
+  [Security overview](https://getminibrain.com/docs/operate/security).
 - Check that a release is the one we built: [Verify a release](https://getminibrain.com/docs/install/verify-release).

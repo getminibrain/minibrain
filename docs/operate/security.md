@@ -36,6 +36,7 @@ answers the questions a security review asks, each with the page that holds the 
 | What leaves the network? | Only the calls the Network policy allows: Open, Allowlist or Offline. Every destination is listed ([What leaves your network](network.md#what-leaves-your-network)) |
 | Does it send data to its developers? | Anonymous usage counts once a day, on by default, off with one setting. Never prompts, data or names ([Usage statistics](usage-statistics.md)) |
 | Does it run with no internet access? | Yes ([Air-gapped installs](../install/air-gapped.md)) |
+| Can outbound calls go through our proxy? | Yes: `MINIBRAIN_OUTBOUND_PROXY` carries reference models, upstream routes and downloads, once the policies allow each destination ([Through a proxy](network.md#through-a-proxy)) |
 | What does the browser enforce? | Every response carries a Content Security Policy: scripts, styles, fonts and requests come from minibrain itself, no other site can frame its pages or keep a handle on its window, and pages may not use the camera, microphone, location, payments or USB devices. Answers from `/api`, `/v1` and `/mcp` carry `Cache-Control: no-store`, so neither the browser nor a proxy keeps a copy. Over HTTPS, including through a [listed proxy](accounts.md#client-addresses-behind-a-proxy), responses also set Strict-Transport-Security for a year |
 
 ## Evidence
@@ -45,7 +46,39 @@ answers the questions a security review asks, each with the page that holds the 
 | What is recorded? | Sign-ins and changes to accounts, policies, models, deployments, keys, machines and encryption, in an append-only, hash-chained log you can verify and send to a SIEM ([Audit log](audit.md)) |
 | Which rules can Admins set and lock? | [Policies](policies.md), each lockable from `minibrain.yaml` or the environment |
 | What is in a release? | Software bills of materials, vulnerability and licence checks, and Sigstore signatures with build provenance ([Supply chain](supply-chain.md), [Verify a release](../install/verify-release.md)) |
-| Which algorithms does it use? | Only ones FIPS 140-3 approves, through OpenSSL or the `cryptography` library ([FIPS-approved algorithms](encryption.md#fips-approved-algorithms)) |
+| Which algorithms does it use? | minibrain's code chooses only ones FIPS 140-3 approves, run by OpenSSL or the `cryptography` library. OpenSSL agrees each TLS cipher suite with the other side ([FIPS-approved algorithms](encryption.md#fips-approved-algorithms)) |
+
+## Security model
+
+Each role, key and machine is trusted with a set part of the install, and the server checks it on every call.
+
+| Who | Trusted with | Not trusted with |
+|---|---|---|
+| Admin | The install: accounts, roles, policies, encryption, machines, storage, connections, provider keys and the addresses minibrain calls | Reading a stored secret back: no route returns one once it is set, to an Admin either |
+| Builder | Every dataset, documents open to all or to their [access groups](accounts.md#access-groups), read-only SQL over sources, training, evaluation, deployments, GPU time and API keys | A shell on any machine, files outside the folders an Admin allows ([Policies](policies.md#the-policies)), stored secrets, Admin actions |
+| Viewer | Models, scores, deployments, versions and jobs | Data rows, kept inputs and answers, changes to models, data and settings |
+| API key | The models it is scoped to, acting as the person who created it with the lower of the two roles; `/api` only with MCP access ([Roles](accounts.md#roles)) | Other models, and more than its creator may do now |
+| A joined machine | The data and weights of the jobs and engines the coordinator places in its pool ([What each credential reaches](network.md#what-each-credential-reaches)) | Other pools' data and weights, the gateway token, Admin actions |
+| An engine | Its model's weights and adapters; it answers only calls that carry its pool's call token ([Engines answer only gateways](network.md#engines-answer-only-gateways)) | Calls from anyone without that token |
+| The coordinator's machine | The database, the stored files and, with the local key file, the master key: minibrain's account there reads everything | |
+
+- What a machine reports never places a model or picks the pool it runs in. Removing an approved machine ends its
+  credential, its engines' tokens and its certificates; rotating a pool token ends the workers that joined with it
+  ([How machines join](network.md#how-machines-join)).
+- Physical access, side channels, and the inside of vLLM, SGLang, llama.cpp and MLX are outside this model. minibrain
+  chooses their versions and flags, and what reaches them.
+
+## How it is tested
+
+| Check | Runs |
+|---|---|
+| Attack tests in `tests/security`: every route on every port is called with no credential, a `/v1` key, agent keys, Viewer and Builder sessions and each machine credential, and a route no test has classified fails the build. Other tests cover the SQL sandbox, file paths, machine reach, sessions, outbound addresses and secrets | On every code change, with the rest of the test suite |
+| `tests/test_access.py` calls every `/api` route as each lower role and with keys that must not reach it | On every code change |
+| A browser opens every page, fails on any Content Security Policy violation, dialog or request to another origin, and shows hostile names and model answers as text | On every code change |
+| Ruff's security rules, the cryptography rules (`scripts/check_crypto.py`) and type checks | On every code change |
+| Known vulnerabilities and licences of the Python and web dependencies | On every code change ([Supply chain](supply-chain.md)) |
+| The wheel and the sdist hold only the files they ship on purpose | On every code change ([Package contents](supply-chain.md#package-contents)) |
+| Images scanned before they are published; every file and image signed, with SBOMs and build provenance | Each release ([Verify a release](../install/verify-release.md)) |
 
 ## What minibrain leaves to you
 
@@ -55,7 +88,8 @@ answers the questions a security review asks, each with the page that holds the 
 | Database encryption | minibrain does not encrypt SQLite or Postgres: use an encrypted volume or your database's storage encryption ([What is encrypted](encryption.md#what-is-encrypted)) |
 | Working copies on GPU machines | Workers, engines and gateways keep plain copies of what they pull: put those folders on an encrypted volume ([Workers, engines and gateways](encryption.md#workers-engines-and-gateways)) |
 | SAML | minibrain speaks OpenID Connect only; a SAML provider goes through a broker ([SAML providers](accounts.md#saml-providers)) |
-| A validated FIPS mode | The algorithms are FIPS-approved, but a mode with validated modules is not part of this release |
+| A validated FIPS mode | minibrain's algorithms are FIPS-approved, but a mode with validated modules, which would also keep TLS to approved cipher suites, is not part of this release |
+| Provider terms | OpenAI's, Anthropic's and Google's terms forbid training other models on their answers. minibrain warns where labelling or distillation would do so, and blocks nothing ([Provider terms](../build/distillation.md#provider-terms)) |
 
 Report a vulnerability in private, on
 [GitHub](https://github.com/getminibrain/minibrain/security/advisories/new).

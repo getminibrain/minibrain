@@ -29,6 +29,11 @@ cosign prints `Verified OK`, and `sha256sum` prints `minibrain-0.2.1-py3-none-an
 - `sha256sum --check` alone proves the download matches the release's checksums, not that the release came from the
   workflow.
 - The [installer](installer.md) runs the signature check itself when cosign is installed.
+- `getminibrain.com/install.sh` serves the latest release's own `install.sh`, which the signed `SHA256SUMS` lists. To
+  check the installer before it runs, add `-O "$BASE/install.sh"` to the download above.
+- `minibrain upgrade` runs the installer of the release it installs only once it matches that release's `SHA256SUMS`,
+  and with cosign installed only once the signature on `SHA256SUMS` checks out
+  ([minibrain upgrade](../reference/cli.md#minibrain-upgrade)).
 
 ## Verify images
 

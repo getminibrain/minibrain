@@ -28,6 +28,9 @@ to build the layout are in [Deploy in production](production.md); this page chec
   ([TLS](../operate/network.md#tls)).
 - [ ] The TLS proxy's address in `server.trusted_proxies`, so the sign-in limits count each person
   ([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)).
+- [ ] With sign-in through a reverse proxy, only that proxy reaches the coordinator's port, and nothing else connects
+  from the addresses in `auth.proxy.addresses` ([Sign in through a reverse
+  proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy)).
 - [ ] Only the ports each zone needs are open, and nothing else reaches the GPU machines ([Trust
   zones](../operate/network.md#trust-zones)).
 - [ ] The proxy in front of gateways and coordinators caps request bodies too: 8 MiB for `/v1`, 16 MiB for
@@ -38,6 +41,10 @@ to build the layout are in [Deploy in production](production.md); this page chec
   itself ([Engines answer only gateways](../operate/network.md#engines-answer-only-gateways)).
 - [ ] The Network policy set to Allowlist or Offline if the install must not reach the internet ([What leaves your
   network](../operate/network.md#what-leaves-your-network)).
+- [ ] Where the internet is reached only through a proxy, `MINIBRAIN_OUTBOUND_PROXY` set on the coordinator and on
+  workers ([Through a proxy](../operate/network.md#through-a-proxy)).
+- [ ] On Kubernetes, a NetworkPolicy that allows only the flows between pods that minibrain needs
+  ([Ingress and TLS](kubernetes.md#ingress-and-tls)).
 - [ ] Sign-in through your identity provider, and roles mapped from its groups ([Single sign-on with
   OIDC](../operate/accounts.md#single-sign-on-with-oidc), [Roles](../operate/accounts.md#roles)).
 - [ ] A cap on API key lifetime ([API key expiry](../operate/policies.md#api-key-expiry)).
@@ -46,13 +53,18 @@ to build the layout are in [Deploy in production](production.md); this page chec
 
 - [ ] The master key outside the data: Vault, an HSM, AWS KMS, or a key file mounted from your secret store ([Key
   providers](../operate/key-providers.md)).
-- [ ] The database on an encrypted volume or with storage encryption, and the GPU machines' working folders on encrypted
-  volumes ([What is encrypted](../operate/encryption.md#what-is-encrypted), [Workers, engines and
+- [ ] The database on an encrypted volume or with storage encryption, and the coordinator's temp folder and the GPU
+  machines' working folders on encrypted volumes or tmpfs ([What is
+  encrypted](../operate/encryption.md#what-is-encrypted), [Workers, engines and
   gateways](../operate/encryption.md#workers-engines-and-gateways)).
+- [ ] The master key file and every secret mounted as a file (`*_FILE`) readable only by minibrain's account ([Local key
+  file](../operate/key-providers.md#local-key-file)).
 - [ ] Request log retention set, and request inputs and answers kept only for the models that need them ([Request
   logs](../operate/policies.md#request-logs)).
 - [ ] Usage statistics left on or turned off, as your policy requires ([Usage
   statistics](../operate/usage-statistics.md#turn-them-off)).
+- [ ] Labelling and distillation use reference models whose terms allow training on their answers ([Provider
+  terms](../build/distillation.md#provider-terms)).
 - [ ] Database connections use minibrain's own read-only account: without `FILE` on MySQL, and without superuser,
   `pg_read_server_files`, `pg_execute_server_program`, `pg_signal_backend` or dblink rights on PostgreSQL
   ([Connections](../build/data.md#connections)).
@@ -75,6 +87,8 @@ to build the layout are in [Deploy in production](production.md); this page chec
 ## Releases
 
 - [ ] Each release's signature and provenance checked before it is installed ([Verify a release](verify-release.md)).
+  Machines that use the installer or `minibrain upgrade` have cosign, so the signature is checked there too
+  ([What it does](installer.md#what-it-does)).
 - [ ] An upgrade plan: read the release notes, upgrade the coordinator first, then the machines, and know how to roll
   back ([Upgrades](upgrades.md), [Roll back](upgrades.md#roll-back)).
 
