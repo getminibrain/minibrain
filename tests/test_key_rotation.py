@@ -1,7 +1,9 @@
+import ast
 import base64
 import hashlib
 import io
 import os
+from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
 
@@ -11,11 +13,26 @@ from sqlalchemy import delete, select
 
 from minibrain import object_store, shared_secrets
 from minibrain.artifacts import ArtifactStore
-from minibrain.encryption import envelope, keys, rekey
+from minibrain.connections import vault
+from minibrain.connections.store import context as connection_context
+from minibrain.data.shared import seal_header
+from minibrain.encryption import envelope, keys, rekey, secrets
 from minibrain.encryption.envelope import HEADER
 from minibrain.encryption.providers import LocalKeys
+from minibrain.references.store import context as reference_context
+from minibrain.references.store import key_of
+from minibrain.registry import playground_sessions
 from minibrain.registry.files import store_for
-from minibrain.registry.models import AuditEvent, Setting
+from minibrain.registry.models import (
+    AuditEvent,
+    Base,
+    Connection,
+    PlaygroundSession,
+    ReferenceModel,
+    Setting,
+    Source,
+    User,
+)
 from minibrain.registry.settings_store import read
 from tests.conftest import Harness, stored_bytes, tickets_csv
 
@@ -247,3 +264,118 @@ def test_settings_show_the_key_counts_and_queue_passes(harness: Harness) -> None
     assert len(current) == 1 and current[0]["files"] == 1 + len(shared_secrets.TOKENS)
     assert current[0]["key"] == status["key"]
     assert status["fields"][0]["name"] == "encryption"
+
+
+SEALERS = {"minibrain.encryption.secrets": "seal_text", "minibrain.connections.vault": "seal"}
+SEALING_PLACES = {
+    "minibrain.api.policies.change_policy",
+    "minibrain.connections.store.create_connection",
+    "minibrain.connections.store.update_connection",
+    "minibrain.connections.vault.seal",
+    "minibrain.data.shared.seal_header",
+    "minibrain.encryption.rekey.visit_secrets",
+    "minibrain.references.store.create_reference",
+    "minibrain.references.store.update_reference",
+    "minibrain.registry.playground_sessions.seal_state",
+    "minibrain.registry.playground_sessions.seal_title",
+    "minibrain.shared_secrets.sealed",
+}
+SEALED_COLUMNS = {
+    ("connections", "secret"),
+    ("sources", "secret"),
+    ("reference_models", "secret"),
+    ("playground_sessions", "title"),
+    ("playground_sessions", "content"),
+    ("app_settings", "value"),
+}
+
+
+def sealing_places() -> set[str]:
+    package = Path(rekey.__file__).parents[1]
+    found = set()
+    for path in package.rglob("*.py"):
+        module = ".".join(path.relative_to(package.parent).with_suffix("").parts)
+        tree = ast.parse(path.read_text())
+        names = {
+            alias.asname or alias.name
+            for node in ast.walk(tree)
+            if isinstance(node, ast.ImportFrom) and node.module in SEALERS
+            for alias in node.names
+            if alias.name == SEALERS[node.module]
+        }
+        if module in SEALERS:
+            names.add(SEALERS[module])
+        for function in ast.walk(tree):
+            if not isinstance(function, ast.FunctionDef):
+                continue
+            calls = [node for node in ast.walk(function) if isinstance(node, ast.Call)]
+            if any(isinstance(call.func, ast.Name) and call.func.id in names for call in calls):
+                found.add(f"{module}.{function.name}")
+    return found
+
+
+def sealed_tokens(value: object) -> Iterator[str]:
+    if isinstance(value, str) and value.startswith(f"{secrets.FORMAT}:"):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from sealed_tokens(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from sealed_tokens(item)
+
+
+def sealed_cells(harness: Harness) -> dict[tuple[str, str], list[str]]:
+    found: dict[tuple[str, str], list[str]] = {}
+    with harness.sessions() as session:
+        for table in Base.metadata.sorted_tables:
+            for row in session.execute(select(table)).mappings():
+                for column, value in row.items():
+                    found.setdefault((table.name, column), []).extend(sealed_tokens(value))
+    return {cell: tokens for cell, tokens in found.items() if tokens}
+
+
+def seed_every_sealed_column(harness: Harness) -> None:
+    settings, service = harness.settings, keys.keys_for(harness.settings)
+    with harness.sessions() as session:
+        connection = Connection(name="warehouse", kind="postgres")
+        source = Source(name="Feed", filename="feed", table_name="feed", kind="https", header_name="Authorization")
+        reference = ReferenceModel(name="Hosted", provider="openai", base_url="https://api.openai.com/v1", model="m")
+        chat = PlaygroundSession(user_id=session.scalars(select(User.id)).first(), model="tickets")
+        session.add_all([connection, source, reference, chat])
+        session.flush()
+        connection.secret = vault.seal(settings, "warehouse password", connection_context(connection))
+        seal_header(settings, source, "Bearer feed")
+        reference.secret = vault.seal(settings, "sk-hosted", reference_context(reference))
+        playground_sessions.seal_title(service, chat, "A chat")
+        playground_sessions.seal_state(service, chat, {"turns": []})
+        shared_secrets.store(session, settings, "smtp_password", "mail password")
+        session.commit()
+
+
+def test_every_sealed_column_is_resealed_by_rotation_so_retiring_the_old_key_loses_nothing(
+    harness: Harness,
+) -> None:
+    assert sealing_places() == SEALING_PLACES, (
+        "a new place seals text: reseal its column in rekey.visit_secrets, then list it in SEALING_PLACES"
+    )
+    seed_every_sealed_column(harness)
+    assert set(sealed_cells(harness)) == SEALED_COLUMNS
+    service = keys.keys_for(harness.settings)
+    with harness.sessions() as session:
+        old, after, _ = rekey.rotate_key(session, service, "tester")
+        session.commit()
+    tally = run(harness, rekey.Plan(rewrap=True))
+    assert tally.problems == []
+    with harness.sessions() as session:
+        assert rekey.retire_unused(session, service, tally, timedelta(0), "tester") == [f"local:{old}"]
+        session.commit()
+    stale = {
+        cell: [secrets.wrapped_of(token).key for token in tokens]
+        for cell, tokens in sealed_cells(harness).items()
+        if any(secrets.wrapped_of(token).key != after for token in tokens)
+    }
+    assert stale == {}
+    with harness.sessions() as session:
+        reference = session.scalars(select(ReferenceModel)).one()
+        assert key_of(harness.settings, reference) == "sk-hosted"

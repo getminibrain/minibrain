@@ -13,6 +13,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.artifacts import STAGED_NAME, ArtifactStore, is_artifact_id, staged_context
+from minibrain.connections.store import context as connection_context
+from minibrain.data.shared import https_context
 from minibrain.encryption.envelope import HEADER, EnvelopeError, is_sealed, read_exact
 from minibrain.encryption.keys import EncryptionError, Keys, record, records_of, retire_records
 from minibrain.encryption.providers import KeyUnavailableError
@@ -26,12 +28,14 @@ from minibrain.encryption.sealed import (
 )
 from minibrain.encryption.secrets import needs_reseal, open_text, seal_text, wrapped_of
 from minibrain.leader import Leader
+from minibrain.references.store import context as reference_context
 from minibrain.registry.models import (
     SYSTEM_ACTOR,
     Artifact,
     AuditEvent,
     Connection,
     PlaygroundSession,
+    ReferenceModel,
     Setting,
     Source,
     now,
@@ -213,45 +217,42 @@ def sealed_settings(session: Session) -> list[Setting]:
     return found
 
 
+Target = tuple[Callable[[], str], Callable[[str], None], str, str]
+
+
+def secret_column(row: Connection | Source | ReferenceModel, context: str, label: str) -> Target:
+    return (lambda: row.secret or "", lambda token: setattr(row, "secret", token), context, label)
+
+
+def chat_part(chat: PlaygroundSession, part: str) -> Target:
+    return (
+        lambda: getattr(chat, part),
+        lambda token: setattr(chat, part, token),
+        context_of(chat.id, part),
+        f"Playground chat {chat.id}",
+    )
+
+
+def sealed_setting(row: Setting) -> Target:
+    return (
+        lambda: str(row.value["sealed"]),
+        lambda token: setattr(row, "value", dict(row.value) | {"sealed": token}),
+        row.key,
+        f"setting {row.key}",
+    )
+
+
 def visit_secrets(session: Session, keys: Keys, plan: Plan, tally: Tally) -> None:
-    targets: list[tuple[Callable[[], str], Callable[[str], None], str, str]] = []
+    targets: list[Target] = []
     for connection in session.scalars(select(Connection).where(Connection.secret.is_not(None))):
-        targets.append(
-            (
-                lambda row=connection: row.secret or "",
-                lambda token, row=connection: setattr(row, "secret", token),
-                f"minibrain.connection.{connection.id}",
-                f"connection {connection.name}",
-            )
-        )
+        targets.append(secret_column(connection, connection_context(connection), f"connection {connection.name}"))
     for source in session.scalars(select(Source).where(Source.secret.is_not(None))):
-        targets.append(
-            (
-                lambda row=source: row.secret or "",
-                lambda token, row=source: setattr(row, "secret", token),
-                f"minibrain.source.{source.id}",
-                f"source {source.name}",
-            )
-        )
+        targets.append(secret_column(source, https_context(source), f"source {source.name}"))
+    for reference in session.scalars(select(ReferenceModel).where(ReferenceModel.secret.is_not(None))):
+        targets.append(secret_column(reference, reference_context(reference), f"reference model {reference.name}"))
     for chat in session.scalars(select(PlaygroundSession)):
-        for part in (TITLE, CONTENT):
-            targets.append(
-                (
-                    lambda row=chat, field=part: getattr(row, field),
-                    lambda token, row=chat, field=part: setattr(row, field, token),
-                    context_of(chat.id, part),
-                    f"Playground chat {chat.id}",
-                )
-            )
-    for row in sealed_settings(session):
-        targets.append(
-            (
-                lambda item=row: str(item.value["sealed"]),
-                lambda token, item=row: setattr(item, "value", dict(item.value) | {"sealed": token}),
-                row.key,
-                f"setting {row.key}",
-            )
-        )
+        targets += [chat_part(chat, part) for part in (TITLE, CONTENT)]
+    targets += [sealed_setting(row) for row in sealed_settings(session)]
     for getter, setter, context, label in targets:
         token = getter()
         if not token:

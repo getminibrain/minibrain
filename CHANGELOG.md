@@ -54,6 +54,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - Dataset SQL checks every function inside the arguments of `range`, `generate_series`, `unnest`, `json_each` and
   `json_tree` against the allowed list, refuses a file name or path in `FROM`, and counts nesting outside strings and
   comments only.
+- Key rotation reseals reference models' API keys and cloud credentials too, so retiring the old key no longer leaves
+  them unreadable.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

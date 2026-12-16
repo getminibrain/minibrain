@@ -128,8 +128,9 @@ Needs: the Admin role, or a shell on the coordinator.
 | Rotate | `minibrain keys rotate` | **Rotate master key** | Makes a new master key version, then re-wraps every data key under it |
 | Encrypt older files | `minibrain keys encrypt-existing` | **Encrypt existing files** | Encrypts files written before encryption at rest, in place |
 
-- Re-wrapping rewrites only each file's header, never its contents. Connection secrets are re-sealed in the same pass.
-  A bucket object is rewritten inside the bucket: only its first 5 MiB leave the coordinator.
+- Re-wrapping rewrites only each file's header, never its contents. Every stored secret is re-sealed in the same pass:
+  connection secrets, source headers, reference model keys, Playground chats and secret settings. A bucket object is
+  rewritten inside the bucket: only its first 5 MiB leave the coordinator.
 - Older local key versions stay until a pass finds nothing uses them and the new key is at least 1 hour old; the
   leader then drops them from the file. `--retire-now` skips the wait when no server runs. Vault, HSM and KMS keep
   their versions: retire them there.
