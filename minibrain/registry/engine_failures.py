@@ -7,10 +7,9 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from minibrain.artifacts import ArtifactStore, Packing
-from minibrain.jobs.removal import referenced
 from minibrain.models.health import CANT_RUN, NO_MEMORY
 from minibrain.registry.compute import ENGINE_FRESH, record_node
-from minibrain.registry.files import ArtifactKind, register
+from minibrain.registry.files import ArtifactKind, delete_after_commit, referenced, register
 from minibrain.registry.models import Artifact, EngineReplica, now
 from minibrain.serve.engine_output import (
     CRASHED,
@@ -100,7 +99,7 @@ def drop_log(session: Session, store: ArtifactStore, artifact_id: str | None) ->
     artifact = session.get(Artifact, artifact_id)
     if artifact is not None:
         session.delete(artifact)
-    store.delete(artifact_id)
+    delete_after_commit(session, store, artifact_id)
 
 
 def keep_log(session: Session, store: ArtifactStore, replica: EngineReplica, text: str) -> None:

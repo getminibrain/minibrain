@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 
 from minibrain.artifacts import ArtifactStore
 from minibrain.jobs.output import TEXT
-from minibrain.jobs.removal import referenced
 from minibrain.models.machine_metrics import folder_bytes
+from minibrain.registry.files import referenced
 from minibrain.registry.models import FINAL_JOB_STATUSES, Artifact, AuditEvent, Job, JobAttempt, JobEvent, now
 from minibrain.registry.settings_store import read, write
 from minibrain.settings import Settings

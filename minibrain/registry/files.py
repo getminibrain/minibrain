@@ -1,16 +1,44 @@
 import hashlib
+import logging
 import tarfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import IO, Any
 
-from sqlalchemy.orm import Session
+from sqlalchemy import event, select
+from sqlalchemy.orm import Session, SessionTransaction
 
 from minibrain.artifacts import CHUNK, ArtifactError, ArtifactStore, Packing, plain_name
 from minibrain.encryption.keys import keys_for
-from minibrain.registry.models import Artifact, DatasetVersion
+from minibrain.registry.models import (
+    ACTIVE_JOB_STATUSES,
+    Artifact,
+    DatasetVersion,
+    EngineReplica,
+    GoldenSet,
+    Job,
+    JobAttempt,
+    Source,
+    Version,
+    VersionExport,
+)
 from minibrain.settings import Settings
+
+REFERENCES = (
+    JobAttempt.log_artifact_id,
+    Source.artifact_id,
+    DatasetVersion.artifact_id,
+    GoldenSet.artifact_id,
+    Version.adapter_artifact_id,
+    VersionExport.artifact_id,
+    EngineReplica.log_artifact_id,
+)
+LISTENING = "minibrain.files.listening"
+PENDING = "minibrain.files.pending"
+
+log = logging.getLogger("minibrain.files")
 
 
 class MissingArtifactError(Exception):
@@ -118,3 +146,60 @@ def packed_files(store: ArtifactStore, artifact: Artifact) -> list[PackedFile]:
     if artifact.id not in PACKED:
         PACKED[artifact.id] = read_packed(store, artifact)
     return PACKED[artifact.id]
+
+
+def strings(value: Any) -> Iterator[str]:
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from strings(item)
+
+
+def wanted_by_jobs(session: Session, artifact_id: str) -> bool:
+    active = session.scalars(select(Job.params).where(Job.status.in_(ACTIVE_JOB_STATUSES)))
+    return any(artifact_id in set(strings(params)) for params in active)
+
+
+def referenced(session: Session, artifact_id: str) -> bool:
+    return wanted_by_jobs(session, artifact_id) or any(
+        session.scalar(select(column).where(column == artifact_id).limit(1)) is not None for column in REFERENCES
+    )
+
+
+def delete_pending(session: Session) -> None:
+    for store, artifact_id in session.info.pop(PENDING, []):
+        try:
+            store.delete(artifact_id)
+        except Exception:
+            log.exception("could not delete the stored file %s", artifact_id)
+
+
+def forget_pending(session: Session, transaction: SessionTransaction) -> None:
+    if transaction.parent is None:
+        session.info.pop(PENDING, None)
+
+
+def delete_after_commit(session: Session, store: ArtifactStore, artifact_id: str) -> None:
+    if LISTENING not in session.info:
+        session.info[LISTENING] = True
+        event.listen(session, "after_commit", delete_pending)
+        event.listen(session, "after_transaction_end", forget_pending)
+    session.info.setdefault(PENDING, []).append((store, artifact_id))
+
+
+def drop_unreferenced(session: Session, store: ArtifactStore, candidates: set[str]) -> int:
+    session.flush()
+    dropped = 0
+    for artifact_id in sorted(candidates):
+        if referenced(session, artifact_id):
+            continue
+        found = session.get(Artifact, artifact_id)
+        if found is not None:
+            session.delete(found)
+        delete_after_commit(session, store, artifact_id)
+        dropped += 1
+    return dropped

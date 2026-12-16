@@ -9,6 +9,7 @@ from minibrain.encryption.envelope import is_sealed, parse_header
 from minibrain.encryption.sealed import artifact_context, unwrap_any
 from minibrain.models.copies import file_entry
 from minibrain.models.health import CORRUPT, MISSING, WRONG_SIZE, content_hash
+from minibrain.registry.files import delete_after_commit
 from minibrain.registry.models import ACTIVE_JOB_STATUSES, Artifact, BaseModel, BaseModelStatus, Job, JobKind
 
 WEIGHTS = "weights"
@@ -102,7 +103,7 @@ def drop_objects(session: Session, store: ArtifactStore, ids: set[str]) -> int:
         if found is None or found.kind != WEIGHTS:
             continue
         session.delete(found)
-        store.delete(artifact_id)
+        delete_after_commit(session, store, artifact_id)
         dropped += 1
     return dropped
 

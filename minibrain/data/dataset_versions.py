@@ -67,6 +67,7 @@ from minibrain.registry.files import (
     ArtifactKind,
     MissingArtifactError,
     dataset_version_location,
+    drop_unreferenced,
     store_file,
     store_for,
 )
@@ -555,11 +556,5 @@ def cleanup(session: Session, settings: Settings) -> int:
     for dataset_version in doomed:
         session.delete(dataset_version)
     session.flush()
-    store = store_for(settings)
-    for artifact_id in artifacts:
-        if session.scalar(select(DatasetVersion.id).where(DatasetVersion.artifact_id == artifact_id).limit(1)) is None:
-            found = session.get(Artifact, artifact_id)
-            if found is not None:
-                session.delete(found)
-            store.delete(artifact_id)
+    drop_unreferenced(session, store_for(settings), artifacts)
     return len(doomed)

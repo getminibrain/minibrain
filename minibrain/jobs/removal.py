@@ -8,33 +8,20 @@ from sqlalchemy.orm import Session, object_session
 
 from minibrain.artifacts import ArtifactStore
 from minibrain.jobs.queue import JobStateError
+from minibrain.registry.files import referenced
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
     Artifact,
-    DatasetVersion,
-    EngineReplica,
     Job,
-    JobAttempt,
     JobEvent,
     JobKind,
     JobStatus,
-    Source,
     Version,
-    VersionExport,
     VersionStatus,
 )
 
 BUILDS = (JobKind.TRAIN, JobKind.EVAL, JobKind.JUDGE, JobKind.SQL)
 ENDED_BADLY = (JobStatus.FAILED, JobStatus.CANCELLED)
-REFERENCES = (
-    JobAttempt.log_artifact_id,
-    Source.artifact_id,
-    DatasetVersion.artifact_id,
-    Version.adapter_artifact_id,
-    VersionExport.artifact_id,
-    EngineReplica.log_artifact_id,
-)
-
 Refusal = Literal["not_found", "in_use", "active", "state"]
 
 
@@ -84,12 +71,6 @@ def kept_by(job: Job) -> str | None:
 
 def active_refusal(job: Job) -> str:
     return f"Job #{job.id} is {job.status}; cancel it first"
-
-
-def referenced(session: Session, artifact_id: str) -> bool:
-    return any(
-        session.scalar(select(column).where(column == artifact_id).limit(1)) is not None for column in REFERENCES
-    )
 
 
 def remove_job(session: Session, work: Path, job: Job) -> Leftovers:

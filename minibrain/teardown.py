@@ -22,13 +22,11 @@ from minibrain.models.deployments import engine_key, is_deployed, live_version, 
 from minibrain.models.registry import model_dir
 from minibrain.policy import load as load_policy
 from minibrain.registry.compute import live_engines, live_gateways
-from minibrain.registry.files import store_for
+from minibrain.registry.files import drop_unreferenced, store_for
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
-    Artifact,
     AuditEvent,
     BaseModel,
-    DatasetVersion,
     GoldenSet,
     Job,
     JobKind,
@@ -41,7 +39,6 @@ from minibrain.registry.models import (
     TeardownStatus,
     TeardownStep,
     Version,
-    VersionExport,
     VersionKind,
     VersionStatus,
     now,
@@ -224,7 +221,7 @@ def version_ids_with_jobs(session: Session) -> list[int]:
 
 
 def remove_version(session: Session, settings: Settings, version: Version) -> int:
-    exports = export_artifacts([version])
+    exports = export_artifacts([version]) | ({version.adapter_artifact_id} if version.adapter_artifact_id else set())
     session.delete(version)
     session.flush()
     removed = cleanup(session, settings)
@@ -506,27 +503,7 @@ def remove_folder(folder: Path) -> None:
 
 
 def drop_artifacts(session: Session, settings: Settings, candidates: set[str]) -> int:
-    session.flush()
-    store = store_for(settings)
-    dropped = 0
-    for artifact_id in sorted(candidates):
-        if session.scalar(select(Version.id).where(Version.adapter_artifact_id == artifact_id).limit(1)) is not None:
-            continue
-        if session.scalar(select(VersionExport.id).where(VersionExport.artifact_id == artifact_id).limit(1)):
-            continue
-        if (
-            session.scalar(select(DatasetVersion.id).where(DatasetVersion.artifact_id == artifact_id).limit(1))
-            is not None
-        ):
-            continue
-        if session.scalar(select(GoldenSet.id).where(GoldenSet.artifact_id == artifact_id).limit(1)) is not None:
-            continue
-        found = session.get(Artifact, artifact_id)
-        if found is not None:
-            session.delete(found)
-        store.delete(artifact_id)
-        dropped += 1
-    return dropped
+    return drop_unreferenced(session, store_for(settings), candidates)
 
 
 def changed(result: object) -> int:

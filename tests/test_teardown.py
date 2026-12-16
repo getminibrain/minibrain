@@ -14,15 +14,21 @@ from minibrain.auth.engine_calls import call_token
 from minibrain.auth.roles import Role
 from minibrain.base_models import base_model
 from minibrain.gateway.standalone import create_gateway_app
+from minibrain.jobs.queue import enqueue
 from minibrain.ml.completion import Completion
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.registry.files import store_for
 from minibrain.registry.models import (
+    ACTIVE_JOB_STATUSES,
     ApiKey,
+    Artifact,
     AuditEvent,
     BaseModel,
     BaseModelStatus,
     Gateway,
+    Job,
+    JobKind,
+    JobStatus,
     Teardown,
     Version,
     now,
@@ -30,6 +36,7 @@ from minibrain.registry.models import (
 from minibrain.registry.service import create_model
 from minibrain.serve.backend import CompletionRequest
 from minibrain.serve.engine import create_engine_app
+from minibrain.teardown import remove_version
 from tests.conftest import (
     ADMIN_EMAIL,
     ENGINE_CALL_TOKEN,
@@ -561,3 +568,51 @@ def test_a_base_being_deleted_takes_no_new_models_and_a_failed_delete_restarts_w
     assert again.status_code == 202 and again.json()["teardown"]["models"] == ["Late"]
     harness.settle()
     assert row(harness, BASE, "base") is None and row(harness, "late") is None and not folder.exists()
+
+
+def trained_version(harness: Harness) -> str:
+    create_with_dataset(harness)
+    add_version(harness, "lora")
+    finish(harness, "train")
+    finish(harness, "eval", accuracy=0.9)
+    [adapter] = adapter_ids(harness)
+    return adapter
+
+
+def test_deleting_a_trained_version_deletes_its_adapter(harness: Harness) -> None:
+    adapter = trained_version(harness)
+    assert harness.client.delete(f"/api/models/{SLUG}/versions/1?undeploy=true").status_code in (202, 204)
+    harness.settle()
+    with harness.sessions() as session:
+        assert session.get(Artifact, adapter) is None
+    assert not store_for(harness.settings).has(adapter)
+
+
+def test_an_adapter_a_queued_job_trains_from_is_kept(harness: Harness) -> None:
+    adapter = trained_version(harness)
+    with harness.sessions() as session:
+        enqueue(session, JobKind.TRAIN, {"start_adapter": adapter})
+        session.commit()
+    assert harness.client.delete(f"/api/models/{SLUG}/versions/1?undeploy=true").status_code in (202, 204)
+    harness.settle()
+    with harness.sessions() as session:
+        assert session.get(Artifact, adapter) is not None
+    assert store_for(harness.settings).has(adapter)
+
+
+def test_files_are_deleted_only_once_their_rows_are_gone_for_good(harness: Harness) -> None:
+    adapter = trained_version(harness)
+    store = store_for(harness.settings)
+    with harness.sessions() as session:
+        session.execute(update(Job).where(Job.status.in_(ACTIVE_JOB_STATUSES)).values(status=JobStatus.CANCELLED))
+        session.commit()
+        version = session.scalars(select(Version).where(Version.adapter_artifact_id == adapter)).one()
+        remove_version(session, harness.settings, version)
+        assert store.has(adapter)
+        session.rollback()
+    assert store.has(adapter)
+    with harness.sessions() as session:
+        version = session.scalars(select(Version).where(Version.adapter_artifact_id == adapter)).one()
+        remove_version(session, harness.settings, version)
+        session.commit()
+    assert not store.has(adapter)
