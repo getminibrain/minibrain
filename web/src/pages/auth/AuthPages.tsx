@@ -382,7 +382,7 @@ export function SignInPage({ session }: { session?: SessionInfo }) {
     const [reason] = useState(signOutReason);
     const sso = session?.methods.oidc;
     return (
-        <AuthFrame title="Sign in" contours>
+        <AuthFrame title="Welcome" description="Sign in to continue." contours>
             {sso && session?.methods.local === false ? (
                 <FieldGroup>
                     <SignInNotices reason={reason} />
