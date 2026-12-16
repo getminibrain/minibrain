@@ -113,8 +113,8 @@ class Telemetry:
         with self.lock:
             if target == self.target:
                 return False
-            previous, self.target = self.exporting, target
-            self.exporting = Exporting.create(target, self.gauges) if target is not None else None
+            exporting = Exporting.create(target, self.gauges) if target is not None else None
+            previous, self.target, self.exporting = self.exporting, target, exporting
         if previous is not None:
             previous.shutdown()
         if target is None:

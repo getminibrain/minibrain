@@ -22,7 +22,9 @@ from minibrain.telemetry.prometheus import (
     metric_name,
     networks_of,
 )
+from minibrain.telemetry.runtime import Exporting, Telemetry
 from minibrain.telemetry.setup import coordinator_telemetry
+from minibrain.telemetry.target import OtlpTarget
 from tests.conftest import Harness
 from tests.test_flow import SLUG, add_version
 from tests.test_gateway import CHAT, servable
@@ -276,3 +278,20 @@ def test_text_logs_still_reach_the_console_once_captured(
     monkeypatch.setattr(logging.getLogger(), "handlers", [logging.NullHandler()])
     logging.getLogger("minibrain").error("handled by root")
     assert capsys.readouterr().err == ""
+
+
+def test_an_export_that_fails_to_start_is_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    target = OtlpTarget("http://collector:4318/v1/traces", None, (), "minibrain", "")
+    telemetry = Telemetry(lambda: target)
+    attempts: list[OtlpTarget] = []
+
+    def failing(found: OtlpTarget, _gauges: object) -> Exporting:
+        attempts.append(found)
+        if len(attempts) == 1:
+            raise ValueError("bad certificate file")
+        return Exporting(found, None, None, None, None)
+
+    monkeypatch.setattr(Exporting, "create", staticmethod(failing))
+    with pytest.raises(ValueError):
+        telemetry.refresh()
+    assert telemetry.refresh() and telemetry.exporting is not None and len(attempts) == 2
