@@ -1,3 +1,5 @@
+import json
+import math
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -53,10 +55,27 @@ def sqlite_pragmas(foreign_keys: bool) -> Callable[[Any, Any], None]:
     return configure
 
 
+def finite(value: Any) -> Any:
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {key: finite(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [finite(item) for item in value]
+    return value
+
+
+def finite_json(value: Any) -> str:
+    try:
+        return json.dumps(value, allow_nan=False)
+    except ValueError:
+        return json.dumps(finite(value), allow_nan=False)
+
+
 def make_engine(url: str, foreign_keys: bool = True) -> Engine:
     if not is_sqlite(url):
-        return create_engine(url, pool_pre_ping=True)
-    engine = create_engine(url, connect_args={"check_same_thread": False, "timeout": 30})
+        return create_engine(url, pool_pre_ping=True, json_serializer=finite_json)
+    engine = create_engine(url, connect_args={"check_same_thread": False, "timeout": 30}, json_serializer=finite_json)
     event.listen(engine, "connect", sqlite_pragmas(foreign_keys))
     return engine
 

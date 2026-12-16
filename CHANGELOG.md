@@ -42,6 +42,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- A training example whose prompt fills the whole sequence length is left out, since it has no answer left to
+  learn, and a run of only such examples stops with that reason; a loss or score that is not a number is stored as
+  empty, so it no longer breaks Postgres, the API or model cards.
 - A version rebuilt by a rebase is scored on the test examples of the version it rebuilds, as the docs say, so
   examples added since, which may be in its training data, do not inflate its score.
 - Deleting a base model waits for, or with **Cancel jobs** cancels, every job that uses it, including jobs that use

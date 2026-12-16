@@ -10,7 +10,7 @@ from minibrain.base_models import BaseModelSpec, trained_spec
 from minibrain.data.preferences import Pair
 from minibrain.ml import train
 from minibrain.ml.checkpoints import PAUSED, SAVED, resume_point
-from minibrain.ml.context import PAUSED_EXIT, JobSpec
+from minibrain.ml.context import PAUSED_EXIT, FinalError, JobSpec
 from minibrain.ml.devices import TRAIN_DEVICE_ENV
 from minibrain.ml.methods import DPO, FULL, GRPO, MIN_PAIRS, SFT
 from minibrain.ml.planner import Base
@@ -82,6 +82,25 @@ def test_sft_trains_a_lora_adapter(tmp_path: Path, base: BaseModelSpec, monkeypa
     out = spec.path("adapter_out")
     assert (out / "adapter_config.json").is_file() and (out / "adapter_model.safetensors").is_file()
     assert summary(spec)["method"] == SFT and summary(spec)["strategy"] == "lora"
+
+
+def test_examples_whose_prompt_fills_the_sequence_are_left_out_and_a_run_of_only_those_stops(
+    tmp_path: Path, base: BaseModelSpec, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    long = [single("word " * 600, "billing")]
+    monkeypatch.setattr(
+        train, "read_split", lambda _path, name: {"train": long + examples(4), "eval": long}.get(name, [])
+    )
+    spec = job(tmp_path, base, SFT)
+    train.main(spec)
+    assert summary(spec)["examples"] == 4
+    monkeypatch.setattr(train, "read_split", lambda _path, name: long if name == "train" else [])
+    with pytest.raises(FinalError, match="token sequence length"):
+        train.main(job(tmp_path / "only", base, SFT))
+
+
+def test_metrics_that_are_not_numbers_are_dropped() -> None:
+    assert train.rounded(float("nan")) is None and train.rounded(float("inf")) is None and train.rounded(0.5) == 0.5
 
 
 def test_a_full_fine_tune_is_saved_in_its_bases_half_precision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

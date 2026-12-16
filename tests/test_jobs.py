@@ -510,3 +510,14 @@ def test_an_open_event_stream_holds_no_database_connection(harness: Harness) -> 
         job = enqueue(session, JobKind.VERIFY, {})
         session.commit()
     assert anyio.run(fewest_held_while, harness, f"/api/jobs/{job.id}/events", None) == 0
+
+
+def test_a_result_that_is_not_a_number_is_kept_as_null(harness: Harness) -> None:
+    with harness.sessions() as session:
+        job = enqueue(session, JobKind.VERIFY, {})
+        job.result = {"summary": {"train_loss": float("nan"), "losses": [1.5, float("inf"), -float("inf")]}}
+        session.commit()
+    with harness.sessions() as session:
+        stored = session.get(Job, job.id)
+        assert stored is not None and stored.result == {"summary": {"train_loss": None, "losses": [1.5, None, None]}}
+    assert harness.client.get(f"/api/jobs/{job.id}").status_code == 200

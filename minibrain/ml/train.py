@@ -1,3 +1,4 @@
+import math
 import os
 import shutil
 import signal
@@ -31,7 +32,7 @@ from minibrain.data.preferences import Pair
 from minibrain.data.splits import read_split
 from minibrain.ml.arguments import lora_config, shared_arguments
 from minibrain.ml.checkpoints import PAUSED, SAVED, resume_point, step_of
-from minibrain.ml.context import PAUSED_EXIT, JobSpec, emit, run_child, write_result
+from minibrain.ml.context import PAUSED_EXIT, FinalError, JobSpec, emit, run_child, write_result
 from minibrain.ml.devices import cap_to_grant, forced_training_device, kind_of, training_device
 from minibrain.ml.examples import Encoded, encode_all
 from minibrain.ml.metal import take_metal_turn
@@ -60,7 +61,7 @@ class Trainer(Protocol):
 
 
 def rounded(value: Any, digits: int = 6) -> float | None:
-    return round(float(value), digits) if isinstance(value, int | float) else None
+    return round(float(value), digits) if isinstance(value, int | float) and math.isfinite(value) else None
 
 
 class MetricsCallback(TrainerCallback):
@@ -245,14 +246,16 @@ def training_examples(spec: JobSpec, max_rows: int | None) -> list[Example]:
     return read_split(spec.path("dataset_version"), "train")[:max_rows]
 
 
-def training_rows(inputs: Inputs, examples: list[Example]) -> Dataset:
+def training_rows(inputs: Inputs, examples: list[Example], limit: int | None = None) -> Dataset:
     encoded = encode_all(inputs.tokenizer, inputs.prompting, examples, inputs.spec.base.template_kwargs)
-    return Dataset.from_list([item.row() for item in encoded])
+    kept = [item for item in encoded if limit is None or item.offset < limit]
+    return Dataset.from_list([item.row() for item in kept])
 
 
-def held_out_rows(inputs: Inputs) -> Dataset | None:
+def held_out_rows(inputs: Inputs, limit: int | None = None) -> Dataset | None:
     examples = read_split(inputs.spec.path("dataset_version"), "eval")[:EVAL_ROWS]
-    return training_rows(inputs, examples) if examples else None
+    rows = training_rows(inputs, examples, limit) if examples else None
+    return rows if rows is not None and len(rows) else None
 
 
 def sft_config(checkpoints: Path, recipe: dict[str, Any], device: str, rows: int, evaluate: bool = False) -> SFTConfig:
@@ -280,8 +283,13 @@ def callbacks_for(device: str, stall: "StallWatch | None", pause: PauseWatch) ->
 def supervised_run(
     inputs: Inputs, recipe: dict[str, Any], device: str, checkpoints: Path, callbacks: list[TrainerCallback]
 ) -> Run:
-    rows = training_rows(inputs, inputs.examples)
-    held_out = held_out_rows(inputs)
+    limit = trainer_settings(recipe).max_length
+    rows = training_rows(inputs, inputs.examples, limit)
+    if not len(rows):
+        raise FinalError(
+            f"Every example's prompt fills the {limit}-token sequence length, so none has an answer to learn."
+        )
+    held_out = held_out_rows(inputs, limit)
     model = load_training_model(inputs.spec.base, device, recipe)
     trainer = SFTTrainer(
         model=model,
