@@ -53,7 +53,7 @@ To use a model folder under `./models` as a base:
 Put overrides in `.env` next to `compose.yaml`:
 
 ```sh title=".env"
-MINIBRAIN_IMAGE=ghcr.io/getminibrain/minibrain:0.2.0-cuda
+MINIBRAIN_IMAGE=ghcr.io/getminibrain/minibrain:0.2.1-cuda
 MINIBRAIN_MODELS_DIR=/srv/models
 MINIBRAIN_DATABASE_URL=postgresql+psycopg://minibrain:password@db.internal/minibrain
 ```
@@ -120,7 +120,7 @@ restarts and asks again with a new code.
 
 | Variable | Default | Does |
 |---|---|---|
-| `MINIBRAIN_IMAGE` | The release in `.env.example` | The image of every service, such as `ghcr.io/getminibrain/minibrain:0.2.0-cuda` |
+| `MINIBRAIN_IMAGE` | The release in `.env.example` | The image of every service, such as `ghcr.io/getminibrain/minibrain:0.2.1-cuda` |
 | `MINIBRAIN_GATEWAY_TOKEN` | none: required | The token the gateway presents to the coordinator, given to both |
 | `MINIBRAIN_POOL` | `gpu` | The pool the worker joins |
 | `MINIBRAIN_WORKER_NAME` | `gpu-01` | The worker's machine name. Keep it across restarts: an approval is bound to it |

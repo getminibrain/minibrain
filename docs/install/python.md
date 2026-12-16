@@ -15,7 +15,7 @@ uv tool install --python 3.12 minibrain
 minibrain serve
 ```
 
-The first line reads `minibrain v0.2.0 · serve on http://127.0.0.1:8000 · home /home/me/.minibrain`. On the first
+The first line reads `minibrain v0.2.1 · serve on http://127.0.0.1:8000 · home /home/me/.minibrain`. On the first
 start a one-time setup link follows: open it to create the admin account ([First admin](first-admin.md)).
 
 `minibrain: command not found` means uv's tool folder is not on `PATH`: run `uv tool update-shell` and open a new
@@ -95,15 +95,15 @@ Each [GitHub Release](https://github.com/getminibrain/minibrain/releases) carrie
 `SHA256SUMS`. Download and check the wheel, then install the local file:
 
 ```sh
-BASE=https://github.com/getminibrain/minibrain/releases/download/v0.2.0
-curl -fsSLO "$BASE/minibrain-0.2.0-py3-none-any.whl" -O "$BASE/SHA256SUMS"
+BASE=https://github.com/getminibrain/minibrain/releases/download/v0.2.1
+curl -fsSLO "$BASE/minibrain-0.2.1-py3-none-any.whl" -O "$BASE/SHA256SUMS"
 sha256sum --check --ignore-missing SHA256SUMS
-uv tool install --python 3.12 ./minibrain-0.2.0-py3-none-any.whl
+uv tool install --python 3.12 ./minibrain-0.2.1-py3-none-any.whl
 ```
 
 - On macOS, check with `shasum -a 256 --check --ignore-missing SHA256SUMS`.
 - `pip install`, `pipx install` and `uvx --from` take the same file. With extras, name the package first:
-  `"minibrain[postgres] @ file://$PWD/minibrain-0.2.0-py3-none-any.whl"`.
+  `"minibrain[postgres] @ file://$PWD/minibrain-0.2.1-py3-none-any.whl"`.
 - To check that the release came from minibrain's release workflow: [Verify a release](verify-release.md).
 
 ## Start options

@@ -8,7 +8,7 @@ sidebar:
 `minibrain` is the one command: it starts every process and runs every administrative task. `minibrain` alone lists
 every command in four groups, which this page follows. `minibrain <command> --help` lists one command's options, with
 examples for `admin`, `run`, `backup`, `restore`, `upgrade` and `uninstall`. `minibrain --version` (or `-V`) prints one line,
-`minibrain 0.2.0`, for scripts, and contacts nothing. Output is plain text when piped, or with `NO_COLOR` or
+`minibrain 0.2.1`, for scripts, and contacts nothing. Output is plain text when piped, or with `NO_COLOR` or
 `TERM=dumb`.
 
 ## Common tasks
@@ -64,7 +64,7 @@ minibrain serve
 ```
 
 ```text
-minibrain v0.2.0 · serve on http://127.0.0.1:8000 · home /home/me/.minibrain
+minibrain v0.2.1 · serve on http://127.0.0.1:8000 · home /home/me/.minibrain
 
 ------------------------------------------------------------------------------
   minibrain has no admin account yet. Create it with this one-time setup link:
@@ -110,7 +110,7 @@ minibrain coordinator --host 0.0.0.0
 ```
 
 ```text
-minibrain v0.2.0 · coordinator on http://127.0.0.1:8000 · home /home/me/.minibrain
+minibrain v0.2.1 · coordinator on http://127.0.0.1:8000 · home /home/me/.minibrain
 ```
 
 | Option | Default | Does |
@@ -142,7 +142,7 @@ MINIBRAIN_GATEWAY_TOKEN=… minibrain gateway --coordinator-url http://minibrain
 ```
 
 ```text
-minibrain v0.2.0 · gateway on http://127.0.0.1:8100 · coordinator http://minibrain.internal:8000 · home /home/me/.minibrain
+minibrain v0.2.1 · gateway on http://127.0.0.1:8100 · coordinator http://minibrain.internal:8000 · home /home/me/.minibrain
 ```
 
 It then prints one access log line per request.
@@ -179,7 +179,7 @@ MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.ex
 ```
 
 ```text
-minibrain v0.2.0 · worker · home /home/me/.minibrain
+minibrain v0.2.1 · worker · home /home/me/.minibrain
 Connecting to the coordinator at https://minibrain.example.com…
 Joined pool gpu-a10 as host gpu-01
 GPU: Apple GPU (arm64), 12 GB of unified memory
@@ -571,7 +571,7 @@ minibrain openapi --output openapi.json
   "openapi": "3.1.0",
   "info": {
     "title": "minibrain",
-    "version": "0.2.0"
+    "version": "0.2.1"
   },
   "paths": {
     "/api/auth/session": {
@@ -606,8 +606,8 @@ minibrain backup --output /backups/minibrain.tar.gz
 ```
 
 ```text
-minibrain v0.2.0 · backup · home /home/me/.minibrain
-Backed up minibrain 0.2.0 (schema 0071, SQLite): 1 file, 1.1 MB, to /backups/minibrain.tar.gz
+minibrain v0.2.1 · backup · home /home/me/.minibrain
+Backed up minibrain 0.2.1 (schema 0071, SQLite): 1 file, 1.1 MB, to /backups/minibrain.tar.gz
 The master key is not in the archive: it is /home/me/.minibrain/keys/master.key, and a restore needs it.
 ```
 
@@ -647,8 +647,8 @@ minibrain restore /backups/minibrain.tar.gz
 ```
 
 ```text
-minibrain v0.2.0 · restore · home /home/me/.minibrain
-Restored the backup of minibrain 0.2.0 from 2026-12-10T16:33:29+00:00 (schema 0071, SQLite): 1 file into /home/me/.minibrain
+minibrain v0.2.1 · restore · home /home/me/.minibrain
+Restored the backup of minibrain 0.2.1 from 2026-12-10T16:33:29+00:00 (schema 0071, SQLite): 1 file into /home/me/.minibrain
 Audit chain verified: no sealed events. 3 newer events are not sealed yet.
 Secrets: 3 stored, 3 open with the master key
 Start the coordinator with minibrain serve; minibrain keys status checks every file.
@@ -705,7 +705,7 @@ minibrain version
 ```
 
 ```text
-minibrain 0.2.0
+minibrain 0.2.1
 0.2.1 is out: run minibrain upgrade --check to see what's new
 ```
 
@@ -735,7 +735,7 @@ minibrain upgrade --check
 ```
 
 ```text
-Installed: 0.2.0
+Installed: 0.2.1
 Latest:    0.2.1
 
 0.2.1 · 2026-12-20

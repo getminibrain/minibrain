@@ -55,7 +55,7 @@ class Release:
     revision: str
 
 
-PREVIOUS = Release("0.1.2", "0037")
+PREVIOUS = Release("0.2.0", "0071")
 MOMENT = datetime(2026, 11, 20, 12, 0)
 ADMIN = "admin@example.com"
 PASSWORD = "an upgrade keeps this"
@@ -205,11 +205,12 @@ def model_rows(rows: OldRows, adapter: str) -> None:
     contract = label_set(LABELS).as_dict()
     task = {"preset": "classify", "base_model": BASE, "contract": contract, "instructions": "Sort the ticket."}
     scoring = {"graders": GRADERS, "promotion": {"thresholds": [], "beats_live": True}, "dataset_id": 1}
-    live = {"current_version": 2, "deployed": True, "deployed_base": BASE, "pool": "local", "first_live_at": MOMENT}
+    live = {"current_version": 2, "first_live_at": MOMENT}
     rows.add(
         "models",
         {"id": 1, "slug": SLUG, "name": "Support Triage", "last_version": 2, "tags": []} | task | scoring | live,
     )
+    rows.add("deployments", {"id": 1, "model_id": 1, "base": BASE, "pool": "local", "replicas": 1})
     shared = {"model_id": 1, "contract": contract, "contract_number": 1, "shots": [], "graders": GRADERS}
     shared |= {"instructions": "Sort the ticket.", "base_model": BASE, "status": "ready", "dataset_version_id": 1}
     prompt = {"id": 1, "number": 1, "kind": "prompt", "recipe": {}, "metrics": metrics(0.5), "score": 0.5}
@@ -378,9 +379,11 @@ def test_rolling_back_puts_the_database_back_at_the_previous_releases_schema(
     assert [count(previous, table) for table in tables] == [2, 3, 1, 2]
     engine = sa.create_engine(previous.database_url)
     with engine.connect() as connection:
-        live = connection.execute(sa.text("SELECT deployed, current_version FROM models")).one()
+        live = connection.execute(
+            sa.text("SELECT d.pool, m.current_version FROM models m JOIN deployments d ON d.model_id = m.id")
+        ).one()
     engine.dispose()
-    assert tuple(live) == (1, 2)
+    assert tuple(live) == ("local", 2)
     assert sorted(path.name for path in (previous.home / "artifacts").rglob("*") if path.is_file()) == artifacts
 
 

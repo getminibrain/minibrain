@@ -7,24 +7,24 @@ sidebar:
 
 Every release is signed by minibrain's release workflow. Verify it before you install a release by hand, mirror it, or
 carry it into a closed network. The commands use [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
-3, as the release workflow does, and release 0.2.0.
+3, as the release workflow does, and release 0.2.1.
 
 ## Verify release files
 
 ```sh
-BASE=https://github.com/getminibrain/minibrain/releases/download/v0.2.0
-curl -fsSL -O "$BASE/SHA256SUMS" -O "$BASE/SHA256SUMS.sigstore.json" -O "$BASE/minibrain-0.2.0-py3-none-any.whl"
+BASE=https://github.com/getminibrain/minibrain/releases/download/v0.2.1
+curl -fsSL -O "$BASE/SHA256SUMS" -O "$BASE/SHA256SUMS.sigstore.json" -O "$BASE/minibrain-0.2.1-py3-none-any.whl"
 cosign verify-blob --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.0 \
+  --certificate-identity https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.1 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
 ```
 
-cosign prints `Verified OK`, and `sha256sum` prints `minibrain-0.2.0-py3-none-any.whl: OK`.
+cosign prints `Verified OK`, and `sha256sum` prints `minibrain-0.2.1-py3-none-any.whl: OK`.
 
 - The signed `SHA256SUMS` covers every file of the release. On macOS, use
   `shasum -a 256 --check --ignore-missing SHA256SUMS`.
-- Each file has its own bundle too: `cosign verify-blob --bundle minibrain-0.2.0-py3-none-any.whl.sigstore.json`
+- Each file has its own bundle too: `cosign verify-blob --bundle minibrain-0.2.1-py3-none-any.whl.sigstore.json`
   with the same flags and the file.
 - `sha256sum --check` alone proves the download matches the release's checksums, not that the release came from the
   workflow.
@@ -34,14 +34,14 @@ cosign prints `Verified OK`, and `sha256sum` prints `minibrain-0.2.0-py3-none-an
 
 ```sh
 cosign verify \
-  --certificate-identity https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.0 \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com ghcr.io/getminibrain/minibrain:0.2.0
+  --certificate-identity https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.1 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com ghcr.io/getminibrain/minibrain:0.2.1
 cosign verify-attestation --type cyclonedx \
-  --certificate-identity https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.0 \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com ghcr.io/getminibrain/minibrain:0.2.0 > /dev/null
+  --certificate-identity https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.1 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com ghcr.io/getminibrain/minibrain:0.2.1 > /dev/null
 ```
 
-- Each index (`0.2.0`, `0.2.0-cuda`) and each per-architecture image is signed, so a digest verifies too:
+- Each index (`0.2.1`, `0.2.1-cuda`) and each per-architecture image is signed, so a digest verifies too:
   `ghcr.io/getminibrain/minibrain@sha256:…`.
 - `latest` and `cuda` move between releases. To accept any release tag, replace `--certificate-identity` with:
 
@@ -60,12 +60,12 @@ attestation and checks that minibrain's repository published it:
 
 ```sh
 uvx pypi-attestations verify pypi --repository https://github.com/getminibrain/minibrain \
-  pypi:minibrain-0.2.0-py3-none-any.whl
+  pypi:minibrain-0.2.1-py3-none-any.whl
 uvx pypi-attestations verify pypi --repository https://github.com/getminibrain/minibrain \
-  pypi:minibrain-0.2.0.tar.gz
+  pypi:minibrain-0.2.1.tar.gz
 ```
 
-They are the same files as on GitHub Releases, so a wheel from PyPI (`pip download --no-deps minibrain==0.2.0`) also
+They are the same files as on GitHub Releases, so a wheel from PyPI (`pip download --no-deps minibrain==0.2.1`) also
 matches its line in the signed `SHA256SUMS`.
 
 ## Check build provenance
@@ -73,7 +73,7 @@ matches its line in the signed `SHA256SUMS`.
 GitHub's attestations record the commit and the workflow run that built each file and image (SLSA build provenance):
 
 ```sh
-gh attestation verify minibrain-0.2.0-py3-none-any.whl --repo getminibrain/minibrain \
+gh attestation verify minibrain-0.2.1-py3-none-any.whl --repo getminibrain/minibrain \
   --signer-workflow getminibrain/minibrain/.github/workflows/release.yml
 gh attestation verify oci://ghcr.io/getminibrain/minibrain@sha256:<digest> --repo getminibrain/minibrain \
   --signer-workflow getminibrain/minibrain/.github/workflows/release.yml
@@ -95,7 +95,7 @@ Sigstore's public transparency log. A valid signature names:
 
 | Flag | Value |
 |---|---|
-| `--certificate-identity` | `https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.0`, with the release's tag |
+| `--certificate-identity` | `https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.1`, with the release's tag |
 | `--certificate-oidc-issuer` | `https://token.actions.githubusercontent.com` |
 
 ## Verify without network access

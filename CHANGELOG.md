@@ -4,7 +4,19 @@ What changed in each minibrain release, newest first. Each version links to its
 [GitHub release](https://github.com/getminibrain/minibrain/releases), with its files and signatures. To move to a
 new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
-## Unreleased
+## [0.2.1](https://github.com/getminibrain/minibrain/releases/tag/v0.2.1) - 2026-12-16
+
+### Highlights
+
+- **Runs within the machine's memory.** Engines and jobs count their memory before they start: on a machine with no
+  GPU or on a Mac, a job that does not fit waits for room or is refused with what it needs, instead of being killed.
+  CPUs with bf16 load models at half the memory, and `minibrain check` names a GPU it cannot use and says why.
+- **Upgrade, check and remove from the command line.** `minibrain upgrade` installs a newer release the way this one
+  was installed, `--check` shows what is new first, and `--from` upgrades an air-gapped machine from a folder of
+  wheels. `minibrain version`, `minibrain uninstall` and `minibrain config check` join them.
+- **Safer by default.** Fixes across sign-in and roles, the SQL sandbox, key rotation, outbound connections, the
+  gateway and the Helm chart, an outbound proxy setting for networks that need one, and a warning wherever a hosted
+  provider's answers would become training data.
 
 ### Added
 
