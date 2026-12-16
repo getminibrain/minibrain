@@ -4,6 +4,7 @@ import os
 import secrets
 import ssl
 import tempfile
+import threading
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -330,25 +331,28 @@ class EngineTransport(httpx.HTTPTransport):
 class TrustedClient:
     def __init__(self, timeout: httpx.Timeout) -> None:
         self.timeout = timeout
+        self.lock = threading.RLock()
         self.trust = EngineTrust()
         self.client = httpx.Client(timeout=timeout, verify=self.trust.context())
         self.remote: dict[str, httpx.Client] = {}
 
     def follow(self, trust: EngineTrust) -> httpx.Client:
-        if trust != self.trust:
-            self.trust = trust
-            self.client = httpx.Client(timeout=self.timeout, verify=trust.context())
-            self.remote = {}
-        return self.client
+        with self.lock:
+            if trust != self.trust:
+                self.client = httpx.Client(timeout=self.timeout, verify=trust.context())
+                self.remote = {}
+                self.trust = trust
+            return self.client
 
     def for_pool(self, trust: EngineTrust, pool: str, local: bool, identities: Identities) -> httpx.Client:
-        found = self.follow(trust)
-        if local:
-            return found
-        if pool not in self.remote:
-            transport = EngineTransport(trust.context(), IdentityBackend(pool, identities))
-            self.remote[pool] = httpx.Client(timeout=self.timeout, transport=transport, trust_env=False)
-        return self.remote[pool]
+        with self.lock:
+            found = self.follow(trust)
+            if local:
+                return found
+            if pool not in self.remote:
+                transport = EngineTransport(trust.context(), IdentityBackend(pool, identities))
+                self.remote[pool] = httpx.Client(timeout=self.timeout, transport=transport, trust_env=False)
+            return self.remote[pool]
 
 
 def untrusted_reason(error: BaseException) -> str | None:

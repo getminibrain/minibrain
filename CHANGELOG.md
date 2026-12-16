@@ -42,6 +42,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- When the engine certificate authority or revocation list changes twice at once, gateways use the newest, instead
+  of possibly keeping the older one.
 - A database error while reading the encryption settings is reported, instead of being read for a second as no
   encryption policy.
 - A worker's check-in, while it waits for a job, an open job log and an artifact upload no longer hold a database

@@ -193,14 +193,14 @@ class EngineBackend:
         self.calls = TrustedClient(GENERATE_TIMEOUT)
         self.streams = TrustedClient(httpx.Timeout(STALL_SECONDS, connect=5.0))
         self.checks = TrustedClient(PROBE_TIMEOUT)
-        self.http: HttpClient = http or self.calls.client
-        self.streaming: HttpClient = http or self.streams.client
-        self.probe: HttpClient = self.checks.client
+        self.http: HttpClient | None = http
+        self.streaming: HttpClient | None = http
+        self.probe: HttpClient | None = None
         self.balancer = balancer or Balancer(zone=zone)
 
-    def client(self, kind: TrustedClient, current: HttpClient, pool: str) -> HttpClient:
-        if current is not kind.client:
-            return current
+    def client(self, kind: TrustedClient, fixed: HttpClient | None, pool: str) -> HttpClient:
+        if fixed is not None:
+            return fixed
         return kind.for_pool(self.trust, pool, pool == LOCAL_POOL, self.identities(pool))
 
     def identities(self, pool: str) -> Identities:
@@ -213,12 +213,6 @@ class EngineBackend:
 
     def refresh(self) -> EngineTrust:
         trust = EngineTrust.from_dict(self.trust_source())
-        if self.http is self.calls.client:
-            self.http = self.calls.follow(trust)
-        if self.streaming is self.streams.client:
-            self.streaming = self.streams.follow(trust)
-        if self.probe is self.checks.client:
-            self.probe = self.checks.follow(trust)
         self.trust = trust
         return trust
 

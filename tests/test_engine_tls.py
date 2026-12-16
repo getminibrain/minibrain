@@ -23,6 +23,7 @@ from minibrain.auth.engine_calls import call_token
 from minibrain.auth.engine_certificates import KEY_NAME, leaf, new_authority
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.registry.models import AuditEvent, EngineCertificate, Setting, now
+from minibrain.serve import tls
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
 from minibrain.serve.engine import create_engine_app, engine_tls
 from minibrain.serve.engines import EngineBackend, free_port
@@ -31,6 +32,7 @@ from minibrain.serve.tls import (
     Ask,
     EngineTrust,
     ServingCertificate,
+    TrustedClient,
     asker,
     engine_server,
     fingerprint,
@@ -501,3 +503,33 @@ def test_an_engine_waits_for_coordinator_before_it_serves_tls(harness: Harness) 
     serving = ServingCertificate(flaky)
     assert obtain(serving, slept.append) and serving.current is not None
     assert slept == [1.0, 2.0]
+
+
+def test_two_trust_changes_at_once_leave_the_gateway_on_the_newest(monkeypatch: pytest.MonkeyPatch) -> None:
+    older = EngineTrust(required=True, authority="older")
+    newer = EngineTrust(required=True, authority="newer")
+    built: dict[int, EngineTrust] = {}
+    building_older = threading.Event()
+
+    def context(trust: EngineTrust) -> ssl.SSLContext:
+        if trust == older:
+            building_older.set()
+            time.sleep(0.3)
+        made = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        built[id(made)] = trust
+        return made
+
+    class Recorded(httpx.Client):
+        def __init__(self, **kwargs: Any) -> None:
+            super().__init__(**kwargs)
+            self.trust = built.get(id(kwargs.get("verify")))
+
+    monkeypatch.setattr(EngineTrust, "context", context)
+    monkeypatch.setattr(tls.httpx, "Client", Recorded)
+    trusted = TrustedClient(httpx.Timeout(1.0))
+    first = threading.Thread(target=trusted.follow, args=(older,))
+    first.start()
+    building_older.wait(5)
+    trusted.follow(newer)
+    first.join()
+    assert cast(Recorded, trusted.follow(newer)).trust == newer
