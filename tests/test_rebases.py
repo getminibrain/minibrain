@@ -6,8 +6,9 @@ import pytest
 from sqlalchemy import select
 
 from minibrain.auth.roles import Role
+from minibrain.jobs.queue import enqueue
 from minibrain.models.hardware import GIB
-from minibrain.registry.models import BaseModel, Job, Model, Version
+from minibrain.registry.models import BaseModel, Job, JobKind, JobStatus, Model, Version, VersionStatus
 from minibrain.tasks.rebasing import carried_settings, continued_refusal
 from tests.conftest import LABELS, Harness, blank_dataset, fake_adapter, give_data, scored_answers
 from tests.test_flow import TIMING
@@ -391,3 +392,24 @@ def test_a_rebuilt_version_is_scored_on_the_test_examples_of_the_version_it_rebu
         rebuilt = session.scalar(select(Version).join(Model).where(Model.slug == triage, Version.number == 2))
         assert source is not None and rebuilt is not None
         assert rebuilt.golden_set_id == source.golden_set_id
+
+
+def test_a_rebuild_scoring_its_sql_can_be_cancelled(harness: Harness) -> None:
+    triage = live_trained(harness, "Support Triage", 0.6)
+    add_chat_base(harness)
+    rebase = start(harness).json()
+    with harness.sessions() as session:
+        [job] = session.scalars(select(Job).where(Job.kind == JobKind.TRAIN, Job.status == JobStatus.QUEUED)).all()
+        version = session.get(Version, job.version_id)
+        assert version is not None
+        job.status = JobStatus.SUCCEEDED
+        version.status = VersionStatus.EVALUATING
+        sql = enqueue(session, JobKind.SQL, {}, version.model_id, version.id)
+        session.commit()
+        sql_id = sql.id
+    assert read(harness, rebase["id"])[triage]["job_id"] == sql_id
+    cancelled = harness.client.post(f"/api/rebases/{rebase['id']}/cancel", json={"models": [triage]})
+    assert cancelled.status_code == 200, cancelled.text
+    with harness.sessions() as session:
+        stopped = session.get(Job, sql_id)
+        assert stopped is not None and (stopped.status == JobStatus.CANCELLED or stopped.cancel_requested)

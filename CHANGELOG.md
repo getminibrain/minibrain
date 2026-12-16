@@ -213,6 +213,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   end token its generation config lists, and refuse a prompt longer than the model's context with that reason.
 - A version whose base model is being deleted can no longer be made live, and making a version live and deleting it
   at the same moment take turns on the version's row.
+- A rebase of a Text-to-SQL model shows and cancels the job that runs its queries, not only its training and
+  scoring jobs.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

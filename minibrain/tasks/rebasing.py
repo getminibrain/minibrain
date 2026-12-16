@@ -35,7 +35,7 @@ LEARNING_FIELDS = (
     "seed",
     "generations",
 )
-VERSION_JOBS = (JobKind.TRAIN, JobKind.EVAL, JobKind.JUDGE)
+VERSION_JOBS = (JobKind.TRAIN, JobKind.EVAL, JobKind.JUDGE, JobKind.SQL)
 REBUILDING = (VersionStatus.TRAINING, VersionStatus.EVALUATING)
 
 State = Literal[
