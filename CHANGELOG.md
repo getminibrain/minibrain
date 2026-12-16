@@ -105,6 +105,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   row dropped, and an IBAN written with dashes gets a fake instead of failing the step.
 - Model cards and AI bills of materials list rows per label only for models that pick labels, never another model's
   expected answers.
+- A model's page shows a Viewer, or anyone who does not read every document in its index, the data checks without
+  their example rows and tables.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

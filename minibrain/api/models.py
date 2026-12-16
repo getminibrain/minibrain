@@ -4,10 +4,11 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from minibrain.api.access import builder, sees_rows, viewer
+from minibrain.api.access import builder, viewer
 from minibrain.api.catalog import ensure_reachable, require_acceptance
 from minibrain.api.data import OVER_LIMIT, apply_mapping, dataset_answers, dataset_preview_of, query_rows
 from minibrain.api.deps import QueueDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.document_access import reads_kept
 from minibrain.api.jobs import cancel
 from minibrain.api.placing import audit_deploy, place_custom
 from minibrain.api.reserved_names import reserved_info
@@ -402,11 +403,12 @@ def change_avatar(name: str, body: ModelAvatar, session: SessionDep, settings: S
     return detail(settings, model)
 
 
-def read_custom(settings: Settings, model: Model) -> ModelDetail:
+def read_custom(session: Session, settings: Settings, model: Model) -> ModelDetail:
     found = detail(settings, model)
-    if sees_rows() or found.dataset_version is None:
+    if found.dataset_version is None or reads_kept(session, model.id):
         return found
-    checks = [check.model_copy(update={"examples": []}) for check in found.dataset_version.checks]
+    hidden = {"examples": [], "table": [], "columns": [], "highlights": []}
+    checks = [check.model_copy(update=hidden) for check in found.dataset_version.checks]
     return found.model_copy(update={"dataset_version": found.dataset_version.model_copy(update={"checks": checks})})
 
 

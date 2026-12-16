@@ -69,7 +69,7 @@ def require_admin() -> None:
 
 def detail_for(session: Session, settings: Settings, request: Request, model: Model | BaseModel) -> AnyModelDetail:
     if isinstance(model, Model):
-        return read_custom(settings, model)
+        return read_custom(session, settings, model)
     return detail_of(session, settings, request, model)
 
 

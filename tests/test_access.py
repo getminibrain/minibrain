@@ -1,3 +1,4 @@
+import json
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -14,9 +15,9 @@ from minibrain.auth.accounts import CSRF_HEADER, SESSION_COOKIE, find_local
 from minibrain.auth.roles import Role
 from minibrain.registry.models import ApiKey, now
 from minibrain.registry.service import KEY_PREFIX
-from tests.conftest import Harness, blank_dataset, sign_in
+from tests.conftest import Harness, blank_dataset, give_data, sign_in, tickets_csv
 from tests.test_accounts import csrf
-from tests.test_flow import SLUG, add_version, create_with_dataset, finish
+from tests.test_flow import SLUG, add_version, build_dataset, create_model, create_with_dataset, finish
 from tests.test_teardown import BASE, add_base
 
 ROUTE_ROLES = {
@@ -711,3 +712,16 @@ def test_non_ascii_tokens_are_refused_not_crashed(harness: Harness) -> None:
     signed_in = TestClient(harness.app, raise_server_exceptions=False, cookies=harness.client.cookies)
     refused = signed_in.post("/api/auth/logout", headers={b"x-csrf-token": "é".encode("latin-1")})
     assert refused.status_code == 403
+
+
+def test_viewers_never_see_training_rows_in_a_checks_table(harness: Harness) -> None:
+    create_model(harness)
+    clashing = tickets_csv().decode() + "same words,billing\nsame words,bug\nsame words,billing\n"
+    give_data(harness, SLUG, clashing.encode())
+    build_dataset(harness)
+    people = team_of(harness)
+    shown = people.admin.get(f"/api/models/{SLUG}").json()["dataset_version"]["checks"]
+    assert [check for check in shown if "same words" in json.dumps(check["table"])]
+    seen = people.viewer.get(f"/api/models/{SLUG}").json()["dataset_version"]["checks"]
+    assert "same words" not in json.dumps(seen)
+    assert all((check["table"], check["columns"], check["examples"]) == ([], [], []) for check in seen)
