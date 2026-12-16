@@ -4,7 +4,7 @@ import logging
 import threading
 import time
 import uuid
-from collections.abc import Callable, Container
+from collections.abc import Callable, Collection, Container
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -17,9 +17,10 @@ from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.artifacts import ArtifactStore
-from minibrain.auth.accounts import roles_for
+from minibrain.auth.accounts import access_groups_of, roles_for
 from minibrain.auth.config import AuthConfig
 from minibrain.auth.engine_certificates import engine_trust
+from minibrain.auth.roles import Role
 from minibrain.connections.vault import unseal
 from minibrain.coordinator_link import GATEWAY_KEY_ENV, CoordinatorLink, token_refused
 from minibrain.gateway.capacity import DEFAULT_STREAM_MINUTES
@@ -135,15 +136,20 @@ def scope_owner(scope: KeyScope) -> str:
     return owner_of(scope.model_id, scope.base_model_id)
 
 
-def grant_of(key: ApiKey) -> Grant:
+def grant_of(key: ApiKey, held: Collection[str] | None = None) -> Grant:
+    groups = tuple(key.access_groups or ())
     return Grant(
         key_id=key.id,
         owners=tuple(scope_owner(scope) for scope in key.scopes),
         expires_at=key.expires_at.isoformat() if key.expires_at else None,
         all_models=key.all_models,
-        all_documents=key.all_documents,
-        access_groups=tuple(key.access_groups or ()),
+        all_documents=key.all_documents and held is None,
+        access_groups=groups if held is None else tuple(group for group in groups if group in held),
     )
+
+
+def groups_held(user: User, role: Role | None) -> set[str] | None:
+    return None if role == Role.ADMIN else set(access_groups_of(user))
 
 
 @dataclass(frozen=True)
@@ -400,9 +406,14 @@ def live_keys() -> Select[ApiKey]:
 def grants_of_people_with_a_role(session: Session, auth: AuthConfig) -> dict[str, Grant]:
     keys = list(session.scalars(live_keys()))
     creators = {key.created_by_id for key in keys if key.created_by_id is not None}
-    people = list(session.scalars(select(User).where(User.id.in_(creators)))) if creators else []
-    held = {user_id for user_id, role in roles_for(session, people, auth).items() if role is not None}
-    return {key.digest: grant_of(key) for key in keys if key.created_by_id is None or key.created_by_id in held}
+    people = {user.id: user for user in session.scalars(select(User).where(User.id.in_(creators)))} if creators else {}
+    roles = {user_id: role for user_id, role in roles_for(session, people.values(), auth).items() if role is not None}
+    held = {user_id: groups_held(people[user_id], role) for user_id, role in roles.items()}
+    return {
+        key.digest: grant_of(key, held.get(key.created_by_id) if key.created_by_id is not None else None)
+        for key in keys
+        if key.created_by_id is None or key.created_by_id in roles
+    }
 
 
 def worker_zones(session: Session) -> dict[str, str]:

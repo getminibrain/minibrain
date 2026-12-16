@@ -8,6 +8,7 @@ class Role(StrEnum):
     ADMIN = "admin"
 
 
+WITHHELD = "none"
 RANK = {Role.VIEWER: 1, Role.BUILDER: 2, Role.ADMIN: 3}
 LABELS = {Role.VIEWER: "Viewer", Role.BUILDER: "Builder", Role.ADMIN: "Admin"}
 

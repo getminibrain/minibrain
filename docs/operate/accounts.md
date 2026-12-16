@@ -88,9 +88,9 @@ A person's role is the first of these that applies:
    claim for single sign-on.
 2. `auth.roles`: identity provider groups mapped to roles. Several matching groups give the highest; names match
    regardless of case.
-3. The role an Admin gives in **Settings › Accounts**.
-4. For single sign-on and proxy people only: **Role for new people** under **Settings › Sign-in**, or
-   `auth.default_role`. No role by default.
+3. The role an Admin gives in **Settings › Accounts**, **No role** included: a person set to No role keeps it.
+4. For single sign-on and proxy people an Admin has given no role yet: **Role for new people** under
+   **Settings › Sign-in**, or `auth.default_role`. No role by default.
 
 Roles from `auth.admins` and `auth.roles` cannot be changed in the UI. The last Admin keeps the Admin role, counting
 the role each account holds now, groups and `auth.admins` included.

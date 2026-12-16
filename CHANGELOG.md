@@ -76,6 +76,10 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   machine's engine in its pool.
 - A call to `/internal` or `/mcp` with a revoked or expired credential, or a pending join request's key outside the
   join routes, reads at most 64 KiB of its body and never one of the four large-body slots.
+- When an Admin stops being one, their API keys lose **All documents** and every access group they are not in, and a
+  key never reads more documents than its creator may.
+- Setting a single sign-on or proxy person to **No role** keeps them without a role, instead of giving them the role
+  for new people.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

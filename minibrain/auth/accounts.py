@@ -17,7 +17,7 @@ from minibrain.auth.config import AuthConfig
 from minibrain.auth.identity import Person, handle_of
 from minibrain.auth.key_groups import trim_keys_of
 from minibrain.auth.passwords import PasswordError, check_strength, hash_password, needs_rehash, verify_password
-from minibrain.auth.roles import Role, role_of
+from minibrain.auth.roles import WITHHELD, Role, role_of
 from minibrain.registry.models import AuditEvent, LoginSession, Setting, User, now
 from minibrain.registry.service import ConflictError, NotFoundError, token_digest
 from minibrain.registry.settings_store import read, write
@@ -381,7 +381,7 @@ def role_given(user: User, config: AuthConfig, default: Callable[[], Role | None
     if mapped is not None:
         return mapped, True
     own = role_of(user.role)
-    if own is not None or user.source == LOCAL:
+    if own is not None or user.source == LOCAL or user.role == WITHHELD:
         return own, False
     return default(), False
 
@@ -471,7 +471,7 @@ def refresh_external(session: Session, config: AuthConfig, user: User, address: 
     after, _ = role_for(session, user, config)
     if after != before:
         session.add(provider_role_event(user, before, after))
-    if new_groups and after != Role.ADMIN:
+    if (new_groups or before == Role.ADMIN) and after != Role.ADMIN:
         trim_keys_of(session, user.id, set(access_groups_of(user)), person_of(user).actor)
 
 

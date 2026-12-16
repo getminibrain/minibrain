@@ -323,3 +323,24 @@ def test_a_role_change_in_the_proxy_groups_is_audited(proxied: Proxied) -> None:
     )
     [signed] = proxied.events("auth.sign_in")
     assert signed.detail == {"sign_in": "proxy", "role": "builder"}
+
+
+def test_no_role_for_a_proxy_person_never_falls_back_to_the_default_role(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for proxied in proxied_install(settings, monkeypatch, AUTH):
+        client = proxied.client()
+        nobody = as_person("nia", "nia@example.com", "sales")
+        admin = as_person("ada", groups="minibrain-admins")
+        headers = admin | csrf_for(client, admin)
+        assert client.put("/api/policies/default_role", json={"value": "builder"}, headers=headers).status_code == 200
+        assert client.get("/api/sources", headers=nobody).status_code == 200
+        nia = next(user.id for user in proxied.users() if user.email == "nia@example.com")
+        for role in ("viewer", "none"):
+            changed = client.patch(f"/api/accounts/{nia}", json={"role": role}, headers=headers)
+            assert changed.status_code == 200, changed.text
+        assert client.get("/api/models", headers=nobody).status_code == 403
+        person = client.get("/api/auth/session", headers=nobody).json()["person"]
+        assert person["role"] is None
+        assert client.patch(f"/api/accounts/{nia}", json={"role": "viewer"}, headers=headers).status_code == 200
+        assert client.get("/api/models", headers=nobody).status_code == 200

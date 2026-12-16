@@ -32,7 +32,7 @@ from minibrain.auth.config import AuthConfig
 from minibrain.auth.email_trust import email_trusted
 from minibrain.auth.identity import current_actor, current_person
 from minibrain.auth.key_groups import trim_keys_of
-from minibrain.auth.roles import Role, role_of
+from minibrain.auth.roles import WITHHELD, Role, role_of
 from minibrain.registry.models import ApiKey, AuditEvent, User, now
 
 router = APIRouter(prefix="/api/accounts")
@@ -324,10 +324,11 @@ def add_account(body: AccountCreate, session: SessionDep, config: AuthDep) -> Pa
 
 def change_role(session: Session, config: AuthConfig, user: User, choice: RoleChoice) -> tuple[Any, Any] | None:
     wanted = role_of(choice)
-    value = wanted.value if wanted else None
+    value = wanted.value if wanted else None if user.source == LOCAL else WITHHELD
     if config.lists_admin(user.email, user.subject):
         raise AccountError(ADMIN_LISTED)
-    if person_for(session, user, config).role_locked:
+    person = person_for(session, user, config)
+    if person.role_locked:
         raise AccountError(ROLE_LOCKED)
     if value == user.role:
         return None
@@ -335,6 +336,8 @@ def change_role(session: Session, config: AuthConfig, user: User, choice: RoleCh
         raise AccountError(LAST_ADMIN)
     before = user.role
     user.role = value
+    if person.role == Role.ADMIN and wanted != Role.ADMIN:
+        trim_keys_of(session, user.id, set(access_groups_of(user)), current_actor())
     return before, value
 
 

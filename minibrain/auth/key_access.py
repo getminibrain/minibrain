@@ -10,7 +10,7 @@ from minibrain.auth.clients import client_of
 from minibrain.auth.config import AuthConfig
 from minibrain.auth.identity import Person
 from minibrain.auth.roles import RANK, Role, role_of
-from minibrain.gateway.config import Grant, grant_of
+from minibrain.gateway.config import Grant, grant_of, groups_held
 from minibrain.registry.models import ApiKey, User, now
 from minibrain.registry.service import KEY_PREFIX, token_digest
 
@@ -89,5 +89,6 @@ def check_key(session: Session, config: AuthConfig, token: str, client: str | No
         return KeyCheck(unknown=NO_OWNER)
     person = person_for(session, owner, config)
     touch(key)
-    used = KeyUse(id=key.id, prefix=key.prefix, name=key.name, via=client_of(client), grant=grant_of(key))
+    grant = grant_of(key, groups_held(owner, person.role))
+    used = KeyUse(id=key.id, prefix=key.prefix, name=key.name, via=client_of(client), grant=grant)
     return KeyCheck(person=replace(person, role=lower_role(key_role, person.role)), key=used)

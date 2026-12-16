@@ -155,7 +155,7 @@ column, separated by commas.
 | Caller | Access groups |
 |---|---|
 | Account | **Access groups** on the person, set by an Admin under **Settings › Accounts**, plus the groups the identity provider sends with single sign-on or a proxy |
-| API key | **Documents** on the key: **Open documents**, or **Access groups**. A Builder gives a key only groups they are in; a key loses a group its creator leaves |
+| API key | **Documents** on the key: **Open documents**, or **Access groups**. A Builder gives a key only groups they are in; a key loses a group its creator leaves, and **All documents** when its creator stops being an Admin |
 | App answering for a person | The request's `retrieval.groups` narrows the key's groups to that person's; it never widens them |
 | Playground and **Try a search** | The signed-in person's groups; Admins read every document |
 | Scoring | Every document, so scores do not depend on who runs them. The answers and chunks it kept show only to people and keys that read every document in the index |
