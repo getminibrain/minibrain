@@ -25,6 +25,7 @@ import { keys, useKeyExpiry, useKeys } from "~/api/queries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
+import { useResetWhenOpened } from "~/lib/resetWhenOpened";
 import { AllModelsLabel, type Choice, ModelPicker, idOf, refOf, useChoices } from "./scope";
 
 export type KeyEditing = { mode: "create"; models: ModelRef[] } | { mode: "edit"; key: KeyInfo };
@@ -338,6 +339,7 @@ export function KeyDialog({
             onOpenChange(false);
         },
     });
+    useResetWhenOpened(editing, save);
     const toggle = (id: string, on: boolean) =>
         setPicked((current) => {
             const next = new Set(current);

@@ -17,6 +17,7 @@ import { isUnfinishedJob } from "~/api/queries";
 import type { components } from "~/api/schema";
 import { plural } from "~/lib/format";
 
+import { useResetWhenOpened } from "~/lib/resetWhenOpened";
 import { JobList, jobName } from "~/pages/models/DeleteModelsDialog";
 import { ErrorLine } from "./Section";
 
@@ -110,6 +111,7 @@ export function DeleteJobsDialog({
         mutationFn: async () => onDeleted(await sendDelete(sent, cancelJobs && running.length > 0)),
         onSuccess: () => onOpenChange(false),
     });
+    useResetWhenOpened(chosen, start);
     const title =
         picked.length === 1
             ? `Delete job #${picked[0]?.id}?`

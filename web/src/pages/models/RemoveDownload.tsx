@@ -21,6 +21,7 @@ import { SkeletonBar } from "~/components/Skeletons";
 import { count, plural } from "~/lib/format";
 import { kindNoun } from "~/lib/jobs";
 import { jobHref, modelPageHref } from "~/lib/modelLinks";
+import { useResetWhenOpened } from "~/lib/resetWhenOpened";
 import { bytes } from "~/lib/time";
 
 export type RemovalTarget = { key: string; name: string };
@@ -135,6 +136,7 @@ export function RemoveDownloadDialog({
             onOpenChange(false);
         },
     });
+    useResetWhenOpened(target, remove);
     const found = removal.data;
     const blocked = Boolean(found?.refusal);
     const stops = (found?.indexes.length ?? 0) > 0;

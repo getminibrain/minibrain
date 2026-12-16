@@ -23,6 +23,7 @@ import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine, Stat } from "~/components/Section";
 import { StatusText } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
+import { useResetWhenOpened } from "~/lib/resetWhenOpened";
 import { SETTINGS_PATHS } from "~/lib/settingsPaths";
 import { bytes } from "~/lib/time";
 import { usesSource } from "./catalogue";
@@ -177,6 +178,7 @@ export function HttpsDialog({
             }
         },
     });
+    useResetWhenOpened(open, save);
     const problem = urlProblem(draft.url);
     const needsValue = headerName !== "" && !saved && !draft.headerValue;
     const ready = draft.url.trim() !== "" && !problem && !nameProblem && !needsValue;

@@ -19,6 +19,7 @@ import { keys } from "~/api/queries";
 import { FormControl, FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { MAX_TAGS, TAGS_HINT, editableTags, useModelTags } from "~/components/Tags";
+import { useResetWhenOpened } from "~/lib/resetWhenOpened";
 
 export function useModelsRefresh() {
     const queryClient = useQueryClient();
@@ -79,6 +80,7 @@ export function EditModelDialog({
             onOpenChange(false);
         },
     });
+    useResetWhenOpened(row, save);
     return (
         <Dialog open={row !== null} onOpenChange={onOpenChange}>
             <DialogContent>
@@ -162,6 +164,7 @@ export function ConfirmAction({
         mutationFn: async () => confirmation?.run(),
         onSuccess: () => onOpenChange(false),
     });
+    useResetWhenOpened(confirmation, action);
     const blocked = Boolean(confirmation?.acknowledge) && !acknowledged;
     return (
         <Dialog open={confirmation !== null} onOpenChange={onOpenChange}>

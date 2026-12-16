@@ -33,6 +33,7 @@ import { ErrorLine } from "~/components/Section";
 import { ConnectDialog } from "~/components/keys/ConnectDialog";
 import { useCan } from "~/lib/access";
 import { modelPageHref, playgroundHref, trainHref } from "~/lib/modelLinks";
+import { useResetWhenOpened } from "~/lib/resetWhenOpened";
 import { busyTearingDown, setDeployed } from "~/lib/teardown";
 import { RebaseButton } from "../../rebases/RebaseButton";
 import { ConfirmAction, type Confirmation, useModelsRefresh } from "../dialogs";
@@ -126,6 +127,7 @@ export function DeployBaseDialog({
                 title: `${row.name}: deploy started${target ? ` on ${target}` : ""}`,
                 tone: "success",
             });
+            useResetWhenOpened(open, deploy);
         },
     });
     return (

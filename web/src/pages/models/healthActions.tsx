@@ -19,6 +19,7 @@ import { SkeletonText } from "~/components/Skeletons";
 import type { HealthAction } from "~/components/models/HealthStatus";
 import { modelPageHref, trainHref } from "~/lib/modelLinks";
 import { discoverModelHref } from "~/lib/modelsSearch";
+import { useResetWhenOpened } from "~/lib/resetWhenOpened";
 import { bytes } from "~/lib/time";
 import type { Confirmation } from "./dialogs";
 import { AccessSteps } from "./discoverActions";
@@ -189,6 +190,7 @@ function LocationDialog({
             onClose();
         },
     });
+    useResetWhenOpened(open, submit);
     const name = opened?.row.name ?? "";
     return (
         <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
@@ -271,6 +273,7 @@ function AccessDialog({
             onClose();
         },
     });
+    useResetWhenOpened(row, again);
     let steps: ReactNode = <SkeletonText label="Loading the steps" lines={4} />;
     if (catalog.data) {
         steps = <AccessSteps entry={entry} catalog={catalog.data} />;

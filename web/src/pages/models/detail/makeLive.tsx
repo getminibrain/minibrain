@@ -21,6 +21,7 @@ import { StatusText } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { deployReady } from "~/lib/deployReady";
 import { percent, points } from "~/lib/format";
+import { useResetWhenOpened } from "~/lib/resetWhenOpened";
 import { ModelAvatar, baseNameOf, isDeployed } from "./header";
 import {
     PoolRow,
@@ -210,6 +211,7 @@ export function DeployVersionDialog({
                         : undefined,
                 tone: "success",
             });
+            useResetWhenOpened(open, promote);
         },
     });
     const blocked = version && !already ? liveBlock(row, version) : null;

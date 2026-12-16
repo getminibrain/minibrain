@@ -35,6 +35,7 @@ import { useDeletePreset, usePresets, useSavePreset } from "~/api/playgroundQuer
 import { FormRow, FormRows } from "~/components/FormRows";
 import { ErrorLine } from "~/components/Section";
 import { type SavedPreset, type Settings, sameSettings, settingsOf } from "~/lib/playground";
+import { useResetWhenOpened } from "~/lib/resetWhenOpened";
 
 const NO_PRESET = "none";
 
@@ -128,6 +129,7 @@ export function Presets({
     const save = useSavePreset();
     const remove = useDeletePreset();
     const [naming, setNaming] = useState<Naming>(null);
+    useResetWhenOpened(naming, save);
     const items: SavedPreset[] = presets.data ?? [];
     const current = items.find((item) => item.id === chosen) ?? null;
     const pick = (value: string) => {
@@ -143,6 +145,7 @@ export function Presets({
     };
     const stored = settings as unknown as Record<string, unknown>;
     const [deleting, setDeleting] = useState(false);
+    useResetWhenOpened(deleting, remove);
     const saved = current ? settingsOf(current.settings) : null;
     const dirty = saved !== null && !sameSettings(settings, saved);
     const named = (name: string, isDefault: boolean) => {

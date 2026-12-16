@@ -70,6 +70,7 @@ import { ROLE_LABELS, SOURCE_LABELS } from "~/lib/access";
 import { emailProblem, useFormCheck } from "~/lib/formCheck";
 import { count, plural } from "~/lib/format";
 import { sortFrom, sortSearch, sortingOf } from "~/lib/listSort";
+import { useResetWhenOpened } from "~/lib/resetWhenOpened";
 import { relativeTime } from "~/lib/time";
 import { ACCOUNTS } from "~/pages/settings/settingsIndex";
 
@@ -193,6 +194,7 @@ function AddPersonDialog({
             onOpenChange(false);
         },
     });
+    useResetWhenOpened(open, add);
     const submit = (event: FormEvent) => {
         event.preventDefault();
         if (check.passes()) {
@@ -327,6 +329,7 @@ function EditPersonDialog({
             onOpenChange(false);
         },
     });
+    useResetWhenOpened(person, save);
     const submit = (event: FormEvent) => {
         event.preventDefault();
         save.mutate();
