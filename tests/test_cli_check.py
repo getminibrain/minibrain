@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from minibrain import check
+from minibrain.models.graphics import GraphicsChip
 from minibrain.models.hardware import GIB, Gpu, NodeReport
 
 JSON_KEYS = {"system", "device", "torch", "disk", "access", "serving", "training", "ready", "blockers", "warnings"}
@@ -28,6 +29,7 @@ class Machine:
         self.disk(200 * GIB)
         self.python((3, 12, 4))
         self.network(True)
+        self.graphics([])
         monkeypatch.setattr(check.sys, "platform", "linux")
         monkeypatch.setattr(check.platform, "machine", lambda: "x86_64")
         monkeypatch.setenv("MINIBRAIN_HOME", str(tmp_path / "home"))
@@ -35,6 +37,9 @@ class Machine:
 
     def hardware(self, found: NodeReport) -> None:
         self.monkeypatch.setattr(check, "hardware_report", lambda: found)
+
+    def graphics(self, chips: list[GraphicsChip]) -> None:
+        self.monkeypatch.setattr(check, "unused_graphics", lambda: chips)
 
     def build(self, build: str) -> None:
         self.monkeypatch.setattr(check, "torch_info", lambda: check.TorchInfo("2.9.0", build))
@@ -101,6 +106,21 @@ def test_a_cpu_only_machine_is_ready_with_a_warning_and_its_ram(machine: Machine
     assert "16.0 GB RAM" in text
     assert "No GPU found" in text
     assert result.serving["largest_billions"] == 1.7
+
+
+def test_a_gpu_pytorch_cannot_use_is_named_with_the_reason_instead_of_no_gpu_found(machine: Machine) -> None:
+    machine.hardware(CPU_ONLY)
+    machine.build("CPU")
+    machine.graphics(
+        [GraphicsChip("AMD", "AMD Phoenix1", True), GraphicsChip("NVIDIA", "NVIDIA GeForce RTX 4090", False)]
+    )
+    result = check.run_check()
+    text = check.render(result, styled=False)
+    assert "No GPU found" not in text
+    assert "AMD Phoenix1 (integrated), not used" in text
+    assert "AMD Phoenix1 is an integrated GPU: minibrain runs models on the CPU here" in text
+    assert "NVIDIA GeForce RTX 4090 found, but PyTorch cannot use it: install the NVIDIA driver" in text
+    assert [gpu["integrated"] for gpu in result.device["unused_gpus"]] == [True, False]
 
 
 def test_offline_skips_the_network_and_says_why(machine: Machine, monkeypatch: pytest.MonkeyPatch) -> None:

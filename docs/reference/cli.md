@@ -240,7 +240,7 @@ Ready
 | Line | Shows |
 |---|---|
 | System | Operating system, architecture and Python version (3.12 or 3.13) |
-| Device | The accelerator minibrain would use (cuda, rocm, xpu, mps or cpu), each GPU's name and memory, unified memory on Apple silicon, or RAM |
+| Device | The accelerator minibrain would use (cuda, rocm, xpu, mps or cpu), each GPU's name and memory, unified memory on Apple silicon, or RAM, and on Linux any GPU PyTorch cannot use, marked `not used` |
 | PyTorch | Its version and build: CUDA, ROCm, XPU, MPS or CPU |
 | Disk | Free space where `MINIBRAIN_HOME` (or `~/.minibrain`) lives |
 | Access | Whether Hugging Face and PyPI answer; `off (MINIBRAIN_OFFLINE=1)` when offline, with nothing contacted |
@@ -251,6 +251,19 @@ Sixteen-bit weights count twice on the Apple GPU and on a CPU without bf16 suppo
 with bf16 (AVX512-BF16, AMX or Arm BF16) loads them in bf16 and says `16-bit weights load in bf16 here`. One NVIDIA
 GPU counts 90% of its memory as usable. The last line is `Ready`, or `Blocked:` with the reasons. Under 20 GB free, or a service that
 does not answer, is a warning.
+
+On Linux, a machine that runs on the CPU names each graphics chip it has instead of saying `No GPU found`, and why it
+is not used:
+
+```text
+Device    cpu: CPU only, x86_64, 16 cores
+          30.2 GB RAM
+          AMD Phoenix1 (integrated), not used
+Warning   AMD Phoenix1 is an integrated GPU: minibrain runs models on the CPU here
+```
+
+An NVIDIA, AMD or Intel graphics card PyTorch cannot use says what to install: the NVIDIA driver, ROCm, or the `xpu`
+build ([Choose another build](../install/gpus.md#choose-another-build)), then run the installer again.
 
 | Option | Default | Does |
 |---|---|---|

@@ -11,6 +11,7 @@ import httpx
 
 from minibrain.cli_output import BOLD, DIM, coloured, paint
 from minibrain.models import gpus
+from minibrain.models.graphics import GraphicsChip, graphics_chips
 from minibrain.models.hardware import DISCRETE_GPUS, GIB, NodeReport, loaded_bytes, needed_bytes, report
 
 SUPPORTED_PYTHON = ((3, 12), (3, 13))
@@ -65,6 +66,10 @@ class Check:
 
 def hardware_report() -> NodeReport:
     return report()
+
+
+def unused_graphics() -> list[GraphicsChip]:
+    return graphics_chips()
 
 
 def torch_info() -> TorchInfo:
@@ -165,9 +170,17 @@ def device_section(check: Check, node: NodeReport) -> None:
         "unified_memory": node.accelerator == "mps",
         "memory_bytes": node.usable_bytes,
         "ram_bytes": node.ram_bytes,
+        "unused_gpus": [],
     }
-    if node.accelerator == "cpu":
+    if node.accelerator != "cpu":
+        return
+    chips = unused_graphics()
+    check.device["unused_gpus"] = [
+        {"name": chip.name, "vendor": chip.vendor, "integrated": chip.integrated, "label": chip.label} for chip in chips
+    ]
+    if not chips:
         check.warnings.append("No GPU found: only the smallest models run, and slowly")
+    check.warnings += [chip.reason for chip in chips]
 
 
 def disk_section(check: Check) -> None:
@@ -216,7 +229,8 @@ def run_check() -> Check:
 
 def device_lines(device: dict[str, Any]) -> list[str]:
     if device["kind"] == "cpu":
-        return [f"CPU only, {device['name']}", f"{memory_text(device['ram_bytes'])} RAM"]
+        unused = [f"{gpu['label']}, not used" for gpu in device["unused_gpus"]]
+        return [f"CPU only, {device['name']}", f"{memory_text(device['ram_bytes'])} RAM", *unused]
     if device["unified_memory"]:
         return [device["name"], f"{memory_text(device['memory_bytes'])} unified memory usable by the GPU"]
     return [f"{gpu['name']}, {memory_text(gpu['memory_bytes'])}" for gpu in device["gpus"]]

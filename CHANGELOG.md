@@ -10,6 +10,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 - On a CPU with bf16 support (AVX512-BF16, AMX or Arm BF16), models load in bf16 for scoring and serving, half the
   RAM of 32-bit; `minibrain check` says which the machine does.
+- On Linux, `minibrain check` names a GPU PyTorch cannot use, such as an integrated AMD Radeon, and says why or what
+  to install, instead of `No GPU found`.
 - On a machine with no GPU, engines and scoring, judging, general ability, export and training jobs count their RAM
   against 85% of the machine's: a job that does not fit beside what runs waits in the queue and says what holds the
   RAM, and one too large for every machine in its pool is refused with what it needs, instead of being killed by the
