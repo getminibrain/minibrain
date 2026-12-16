@@ -47,8 +47,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - The Helm chart refuses more than one coordinator without a shared master key (`masterKey.existingSecret`, or
   Vault, an HSM or KMS), refuses pool names Kubernetes cannot use or that give two pools the same name, scrapes
   coordinator and gateway pods that are not Ready, and alerts when no gateway is scraped at all.
-- A failed delete of a Playground preset, a breaking contract change or a breaking version in a confirm dialog
-  shows its error and frees the button, instead of leaving it spinning.
+- A confirm dialog whose action fails frees its button and stays open, instead of leaving the button spinning; a
+  failed delete of a Playground preset, a breaking contract change or a breaking version shows its error there.
 - The idle sign-out warning also appears when the idle limit is longer than an hour.
 - **Add machine** waits for the pool's join tokens to load before **Continue**, so it never issues a new token
   for a pool that already has one.
