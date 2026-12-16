@@ -44,8 +44,10 @@ full path the installer printed.
 2. Downloads `SHA256SUMS` and the wheel of the latest release. With
    [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) installed, it checks the signature on
    `SHA256SUMS` first; it always checks the wheel's SHA-256.
-3. Runs `uv tool install --python 3.12` on the wheel. On Linux it sets `UV_TORCH_BACKEND=auto` unless you set it: the
-   CUDA build of PyTorch with an NVIDIA driver, otherwise the CPU build. macOS gets the Metal build.
+3. Runs `uv tool install --python 3.12` on the wheel, with the optional extras of the minibrain it replaces (such as
+   `postgres` or `qlora`, read from `uv tool list --show-extras`) or the ones `--extras` names. On Linux it sets
+   `UV_TORCH_BACKEND=auto` unless you set it: the CUDA build of PyTorch with an NVIDIA driver, otherwise the CPU build.
+   macOS gets the Metal build.
 4. When uv's tool folder (`~/.local/bin`) is not on `PATH`, runs `uv tool update-shell`, so new terminals find
    `minibrain`, and prints the full path for this one.
 
@@ -64,6 +66,7 @@ curl -LsSf https://getminibrain.com/install.sh | MINIBRAIN_VERSION=0.2.0 sh
 | Option | Default | Does |
 |---|---|---|
 | `--version V`, `MINIBRAIN_VERSION=V` | the latest release | Installs release V |
+| `--extras A,B`, `MINIBRAIN_EXTRAS=A,B` | the extras of the minibrain it replaces | Installs these optional extras ([Add extras](python.md#add-extras)); an empty value installs none |
 | `--docker` | off | Pulls the Docker image instead ([Pull the Docker image](#pull-the-docker-image)) |
 | `--cpu`, `--cuda` | `cuda` when `nvidia-smi` sees a GPU, else `cpu` | The image `--docker` pulls |
 | `--no-install-uv` | off | Stops with instructions when uv is missing |

@@ -15,8 +15,15 @@ WHEEL = f"minibrain-{VERSION}-py3-none-any.whl"
 FAKE_UV = """#!/bin/sh
 case "$1 $2" in
     "tool dir") printf '%s\\n' "$FAKE_BIN" ;;
+    "tool list")
+        if [ -n "${FAKE_EXTRAS:-}" ]; then
+            printf 'minibrain v0.2.0 [extras: %s]\\n- minibrain\\n' "$FAKE_EXTRAS"
+        fi
+        ;;
     "tool install")
         mkdir -p "$FAKE_BIN"
+        for spec in "$@"; do :; done
+        printf '%s\\n' "$spec" >"$FAKE_BIN/installed-from"
         cat >"$FAKE_BIN/minibrain" <<'EOF'
 #!/bin/sh
 printf '%s\\n' "$PWD" >"$FAKE_BIN/started-in"
@@ -38,7 +45,9 @@ def release(folder: Path) -> str:
     return folder.as_uri()
 
 
-def install(tmp_path: Path, *args: str, bin_on_path: bool = False) -> tuple[subprocess.CompletedProcess[str], Path]:
+def install(
+    tmp_path: Path, *args: str, bin_on_path: bool = False, extra_env: dict[str, str] | None = None
+) -> tuple[subprocess.CompletedProcess[str], Path]:
     tools = tmp_path / "tools"
     tools.mkdir()
     uv = tools / "uv"
@@ -56,6 +65,7 @@ def install(tmp_path: Path, *args: str, bin_on_path: bool = False) -> tuple[subp
         "FAKE_BIN": str(bin_dir),
         "MINIBRAIN_RELEASE_BASE": release(tmp_path / "release"),
         "MINIBRAIN_TELEMETRY": "0",
+        **(extra_env or {}),
     }
     run = subprocess.run(
         [SHELL, str(INSTALLER), *args],
@@ -107,3 +117,56 @@ def test_no_start_never_starts_it(tmp_path: Path) -> None:
     assert run.returncode == 0, run.stderr
     assert "  Start:    " in run.stdout
     assert not (bin_dir / "started-with").exists()
+
+
+def installed_from(tmp_path: Path, bin_dir: Path) -> str:
+    return (bin_dir / "installed-from").read_text().strip().replace(str(tmp_path), "<tmp>")
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the installer is a POSIX shell script")
+def test_a_reinstall_keeps_the_extras_of_the_install_it_replaces(tmp_path: Path) -> None:
+    run, bin_dir = install(tmp_path, "--no-start", extra_env={"FAKE_EXTRAS": "postgres, qlora"})
+    assert run.returncode == 0, run.stderr
+    assert ", extras postgres,qlora)" in run.stdout
+    from_ = installed_from(tmp_path, bin_dir)
+    assert from_.startswith("minibrain[postgres,qlora] @ file://")
+    assert from_.endswith(f"/{WHEEL}")
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the installer is a POSIX shell script")
+def test_without_extras_it_installs_the_wheel_alone(tmp_path: Path) -> None:
+    run, bin_dir = install(tmp_path, "--no-start")
+    assert run.returncode == 0, run.stderr
+    installing = next(line for line in run.stdout.splitlines() if line.startswith("Installing minibrain"))
+    assert "extras" not in installing
+    assert installed_from(tmp_path, bin_dir).endswith(f"/{WHEEL}")
+    assert not installed_from(tmp_path, bin_dir).startswith("minibrain[")
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the installer is a POSIX shell script")
+def test_extras_option_replaces_the_installed_extras(tmp_path: Path) -> None:
+    run, bin_dir = install(tmp_path, "--no-start", "--extras", "hsm", extra_env={"FAKE_EXTRAS": "postgres"})
+    assert run.returncode == 0, run.stderr
+    assert installed_from(tmp_path, bin_dir).startswith("minibrain[hsm] @ file://")
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the installer is a POSIX shell script")
+def test_extras_env_names_them_and_empty_drops_them(tmp_path: Path) -> None:
+    (tmp_path / "named").mkdir()
+    (tmp_path / "none").mkdir()
+    run, bin_dir = install(tmp_path / "named", "--no-start", extra_env={"MINIBRAIN_EXTRAS": "postgres,qlora"})
+    assert run.returncode == 0, run.stderr
+    assert installed_from(tmp_path, bin_dir).startswith("minibrain[postgres,qlora] @ file://")
+    run, bin_dir = install(
+        tmp_path / "none", "--no-start", extra_env={"MINIBRAIN_EXTRAS": "", "FAKE_EXTRAS": "postgres"}
+    )
+    assert run.returncode == 0, run.stderr
+    assert not installed_from(tmp_path, bin_dir).startswith("minibrain[")
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the installer is a POSIX shell script")
+def test_extras_that_are_not_names_are_refused(tmp_path: Path) -> None:
+    run, bin_dir = install(tmp_path, "--no-start", "--extras", "postgres;rm")
+    assert run.returncode == 1
+    assert "not a list of extras: postgres;rm" in run.stderr
+    assert not (bin_dir / "installed-from").exists()

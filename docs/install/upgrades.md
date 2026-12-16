@@ -39,7 +39,7 @@ database.
 
 | Installed with | Upgrade |
 |---|---|
-| The installer | `minibrain upgrade`, with `--version <version>` to pin one. It runs the installer, which checks the wheel's SHA-256 and reinstalls ([minibrain upgrade](../reference/cli.md#minibrain-upgrade)) |
+| The installer | `minibrain upgrade`, with `--version <version>` to pin one. It runs the installer, which checks the wheel's SHA-256 and reinstalls with the same extras ([minibrain upgrade](../reference/cli.md#minibrain-upgrade)) |
 | `uv tool` | `minibrain upgrade`, or `uv tool upgrade minibrain` |
 | `uvx` | `uvx --refresh --python 3.12 minibrain serve`, or `uvx --python 3.12 minibrain@<version> serve` |
 | pip | `pip install --upgrade minibrain` in the virtual environment, naming extras again: `'minibrain[postgres]'`. `minibrain upgrade` prints the command with this install's extras |

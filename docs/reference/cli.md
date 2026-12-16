@@ -730,7 +730,7 @@ What `minibrain upgrade` does depends on how minibrain was installed:
 
 | Installed with | Does |
 |---|---|
-| [The installer](../install/installer.md) or `uv tool` | Runs the installer for the latest release, or the release `--version` names, which checks the wheel and reinstalls; it never starts minibrain |
+| [The installer](../install/installer.md) or `uv tool` | Runs the installer for the latest release, or the release `--version` names, which checks the wheel and reinstalls with the extras this install has; it never starts minibrain |
 | Docker or Compose | Prints the `docker pull` and restart commands for the new tag, and runs nothing |
 | pip or a virtual environment | Prints the `pip install` command, with the extras this install has |
 | A checkout | Prints `git pull && uv sync` |

@@ -16,10 +16,13 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   folder only with `--delete-data` or a typed `yes`; for Docker, pip and a checkout it prints the commands.
 - `minibrain version` prints the installed version and says when a newer release is out; `minibrain --version` (or
   `-V`) prints the version alone.
+- The installer takes `--extras postgres,qlora` (or `MINIBRAIN_EXTRAS`) to install optional extras.
 
 ### Changed
 
 - The installer's last lines name `minibrain upgrade` as the way to upgrade.
+- The installer, and so `minibrain upgrade`, keeps the optional extras of the minibrain it replaces, such as
+  `postgres` or `qlora`, instead of reinstalling without them.
 
 - On a CPU with bf16 support (AVX512-BF16, AMX or Arm BF16), models load in bf16 for scoring and serving, half the
   RAM of 32-bit; `minibrain check` says which the machine does.

@@ -17,6 +17,11 @@ if [ -n "${MINIBRAIN_NO_MODIFY_PATH:-}" ]; then
     modify_path=no
 fi
 version="${MINIBRAIN_VERSION:-}"
+extras="${MINIBRAIN_EXTRAS-}"
+extras_given=no
+if [ -n "${MINIBRAIN_EXTRAS+set}" ]; then
+    extras_given=yes
+fi
 image="${MINIBRAIN_IMAGE:-ghcr.io/${repo}}"
 workdir=""
 started_at=$(date +%s)
@@ -34,6 +39,8 @@ Options:
   --docker          Pull the Docker image instead and print the command that runs it
   --cpu, --cuda     The image --docker pulls (default: cuda when nvidia-smi sees a GPU, else cpu)
   --version V       Install release V instead of the latest (same as MINIBRAIN_VERSION=V)
+  --extras A,B      Install these optional extras, such as postgres,qlora; empty installs none
+                    (default: the extras of the minibrain this replaces)
   --no-install-uv   Stop and explain instead of installing uv when it is missing
   --no-modify-path  Leave shell startup files alone instead of putting minibrain on PATH
   --start           Start minibrain when installed, without asking
@@ -42,6 +49,7 @@ Options:
 
 Environment:
   MINIBRAIN_VERSION       Release to install, such as 0.1.0 (default: the latest)
+  MINIBRAIN_EXTRAS        Same as --extras
   MINIBRAIN_RELEASE_BASE  URL of a folder holding one release's files, such as a mirror (default: GitHub Releases)
   MINIBRAIN_IMAGE         Image repository for --docker (default: ghcr.io/${repo})
   MINIBRAIN_NO_MODIFY_PATH=1  Same as --no-modify-path
@@ -139,6 +147,16 @@ parse_args() {
                 shift
                 ;;
             (--version=*) version=${1#--version=} ;;
+            (--extras)
+                [ "$#" -ge 2 ] || fail "--extras needs a value, such as postgres,qlora"
+                extras=$2
+                extras_given=yes
+                shift
+                ;;
+            (--extras=*)
+                extras=${1#--extras=}
+                extras_given=yes
+                ;;
             (--no-install-uv) install_uv=no ;;
             (--no-modify-path) modify_path=no ;;
             (--start) start=yes ;;
@@ -153,6 +171,32 @@ parse_args() {
     done
     version=${version#v}
     check_version "$version"
+    extras=$(printf '%s' "$extras" | tr -d ' ')
+    check_extras "$extras"
+}
+
+check_extras() {
+    case "$1" in
+        (*[!0-9A-Za-z._,-]*) fail "not a list of extras: $1 (such as postgres,qlora)" ;;
+    esac
+}
+
+installed_extras() {
+    "$uv" tool list --show-extras </dev/null 2>/dev/null | awk '
+        $1 == "minibrain" && match($0, /\[extras: [^]]*\]/) {
+            found = substr($0, RSTART + 9, RLENGTH - 10)
+            gsub(/ /, "", found)
+            print found
+            exit
+        }'
+}
+
+install_spec() {
+    if [ -n "$extras" ]; then
+        printf 'minibrain[%s] @ file://%s' "$extras" "$workdir/$wheel"
+    else
+        printf '%s' "$workdir/$wheel"
+    fi
 }
 
 check_version() {
@@ -336,6 +380,10 @@ install_native() {
     check_native_platform
     has curl || fail "needs curl"
     uv=$(find_uv) || uv=$(install_uv_tool)
+    if [ "$extras_given" = no ]; then
+        extras=$(installed_extras)
+        check_extras "$extras"
+    fi
     base=$(release_base)
     say "Downloading minibrain${version:+ $version} from ${base}"
     fetch "$base/SHA256SUMS" "$workdir/SHA256SUMS" || fail "cannot download ${base}/SHA256SUMS"
@@ -351,9 +399,9 @@ install_native() {
     fetch "$base/$wheel" "$workdir/$wheel" || fail "cannot download ${base}/${wheel}"
     verify_wheel "$wheel"
     default_torch_backend
-    say "Installing minibrain $release with uv (Python ${python_version}${UV_TORCH_BACKEND:+, PyTorch backend $UV_TORCH_BACKEND})"
+    say "Installing minibrain $release with uv (Python ${python_version}${UV_TORCH_BACKEND:+, PyTorch backend $UV_TORCH_BACKEND}${extras:+, extras $extras})"
     bin_dir=$("$uv" tool dir --bin)
-    PATH="$bin_dir:$PATH" "$uv" tool install --force --python "$python_version" "$workdir/$wheel" </dev/null
+    PATH="$bin_dir:$PATH" "$uv" tool install --force --python "$python_version" "$(install_spec)" </dev/null
     print_native_next_steps
 }
 

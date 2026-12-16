@@ -62,6 +62,7 @@ Intel, CPU only or another CUDA version, set `UV_TORCH_BACKEND` or install torch
 uv tool install --python 3.12 'minibrain[postgres,llamacpp]'
 uvx --python 3.12 --from 'minibrain[postgres]' minibrain serve
 pip install 'minibrain[postgres]'
+curl -LsSf https://getminibrain.com/install.sh | sh -s -- --extras postgres,llamacpp
 ```
 
 | Extra | Adds |
@@ -71,6 +72,8 @@ pip install 'minibrain[postgres]'
 | `llamacpp` | The llama.cpp engine, for GGUF models |
 | `qlora` | bitsandbytes, for QLoRA (training on a 4-bit copy of the base) and 8-bit optimisers on NVIDIA, AMD and Intel GPUs (Linux and Windows) |
 | `hsm` | The PKCS#11 client, for a master key in an HSM ([Key providers](../operate/key-providers.md)) |
+
+The installer and `minibrain upgrade` keep the extras of the install they replace.
 
 ## Install the DuckDB extensions
 
