@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type PointerEvent, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 
 const STEP = 16;
 
@@ -52,6 +52,8 @@ const SHRINK_KEYS = { right: "ArrowLeft", left: "ArrowRight", bottom: "ArrowUp" 
 
 export function useResizableWidth(options: WidthOptions) {
     const [width, setWidth] = useState(() => read(options));
+    const dragging = useRef<(() => void) | null>(null);
+    useEffect(() => () => dragging.current?.(), []);
     const commit = (next: number | null) => {
         const value = next === null ? null : clamp(next, options);
         setWidth(value);
@@ -65,13 +67,26 @@ export function useResizableWidth(options: WidthOptions) {
         const sign = options.edge === "left" ? -1 : 1;
         const move = (moved: globalThis.PointerEvent) =>
             setWidth(clamp(startWidth + sign * (along(moved, options) - start), options));
-        const stop = (ended: globalThis.PointerEvent) => {
+        const before = width;
+        const detach = () => {
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", stop);
+            window.removeEventListener("pointercancel", cancel);
+            dragging.current = null;
+        };
+        const stop = (ended: globalThis.PointerEvent) => {
+            detach();
             commit(startWidth + sign * (along(ended, options) - start));
         };
+        const cancel = () => {
+            detach();
+            setWidth(before);
+        };
+        dragging.current?.();
+        dragging.current = detach;
         window.addEventListener("pointermove", move);
         window.addEventListener("pointerup", stop);
+        window.addEventListener("pointercancel", cancel);
     };
     const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
         const edge = options.edge ?? "right";

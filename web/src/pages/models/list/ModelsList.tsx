@@ -8,6 +8,7 @@ import {
     SortButton,
     cn,
     useColumnSizing,
+    useToast,
 } from "obp-ui";
 import {
     type KeyboardEvent,
@@ -280,6 +281,18 @@ export function ModelsList() {
     const router = useRouter();
     const can = useCan();
     const refresh = useModelsRefresh();
+    const toast = useToast();
+    const retried = (title: string, started: Promise<unknown>) => {
+        started
+            .catch((error: unknown) =>
+                toast({
+                    title,
+                    description: error instanceof Error ? error.message : String(error),
+                    tone: "destructive",
+                }),
+            )
+            .finally(refresh);
+    };
     const all = useAllModels();
     const { search, update } = useModelsSearch("/models");
     const rows = all.data ?? [];
@@ -389,12 +402,8 @@ export function ModelsList() {
             }),
         remove: setDeleting,
         health: (row, action) => healthRun.current?.(row, action),
-        retryTeardown: (row) => {
-            retryTeardown(row).then(refresh);
-        },
-        retryDownload: (row) => {
-            retryDownload(row).then(refresh);
-        },
+        retryTeardown: (row) => retried("Retry failed", retryTeardown(row)),
+        retryDownload: (row) => retried("Download retry failed", retryDownload(row)),
         cancelTransfer: (row) =>
             confirm({
                 title: `Cancel ${row.activity.label.toLowerCase()}?`,
