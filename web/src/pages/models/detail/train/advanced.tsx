@@ -29,6 +29,7 @@ import {
     SCHEDULERS,
     type Scheduler,
     type Strategy,
+    rateText,
     strategyName,
 } from "./recipe";
 
@@ -166,10 +167,6 @@ function ChoiceSelect<T extends string | number | boolean>({
             </SelectContent>
         </Select>
     );
-}
-
-function rate(value: number): string {
-    return value.toExponential(0).replace("e-", "e-");
 }
 
 export function Advanced({
@@ -318,7 +315,7 @@ export function Advanced({
                                 value={recipe.learningRate}
                                 choices={LEARNING_RATES.map((value) => ({
                                     value,
-                                    label: rate(value),
+                                    label: rateText(value),
                                 }))}
                                 onChange={(value) =>
                                     onChange({ learningRate: value === "auto" ? 2e-4 : value })

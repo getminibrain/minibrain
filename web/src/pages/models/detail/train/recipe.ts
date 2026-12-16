@@ -264,8 +264,8 @@ export function gigabytes(bytes: number | null | undefined): string {
     return amount >= 10 ? `${Math.round(amount)} GB` : `${amount.toFixed(1)} GB`;
 }
 
-function rateText(value: number): string {
-    return value.toExponential(0).replace("e-", "e-");
+export function rateText(value: number): string {
+    return value.toExponential(0);
 }
 
 export function strategyName(strategy: string | null | undefined): string {
