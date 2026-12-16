@@ -11,7 +11,7 @@ from minibrain import worker as worker_module
 from minibrain.auth.roles import Role
 from minibrain.jobs.checkpoints import CHECKPOINT_WAIT
 from minibrain.jobs.output import EVENT, STATE
-from minibrain.jobs.queue import enqueue
+from minibrain.jobs.queue import JobStateError, enqueue
 from minibrain.ml import train
 from minibrain.ml.checkpoints import SAVED, STATE_FILE, resume_point
 from minibrain.registry.compute import REMOVED, node_id
@@ -262,3 +262,17 @@ def test_a_slow_run_saves_a_checkpoint_at_least_every_ten_minutes(tmp_path: Path
     assert not control.should_save
     clock.on_step_end(args, state, control)
     assert control.should_save
+
+
+def test_a_paused_run_cancelled_while_it_is_resumed_stays_cancelled(harness: Harness) -> None:
+    queued_training(harness)
+    job_id = train_job(harness)["id"]
+    assert harness.client.post(f"/api/jobs/{job_id}/pause").json()["status"] == "paused"
+    with harness.sessions() as resuming:
+        stale = resuming.get(Job, job_id)
+        assert stale is not None and stale.status == "paused"
+        assert harness.client.post(f"/api/jobs/{job_id}/cancel").status_code == 200
+        with pytest.raises(JobStateError, match="only a paused run can be resumed"):
+            harness.queue.resume(resuming, stale)
+        resuming.commit()
+    assert train_job(harness)["status"] == "cancelled"

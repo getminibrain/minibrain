@@ -641,7 +641,7 @@ class SqlJobQueue:
                 if not (lost or over_time):
                     continue
                 error = "ran past its time limit" if over_time else "the worker stopped responding"
-                self.close_attempt(job, AttemptOutcome.LOST, error, True, None)
+                self.close_attempt(job, AttemptOutcome.LOST, error, not over_time, None)
                 self.settle_failure(session, job, error, retryable=not over_time)
                 expired += 1
             session.commit()
@@ -697,7 +697,16 @@ class SqlJobQueue:
         gone = machine_gone(session, job.pinned_node)
         if gone is not None:
             raise JobStateError(gone)
-        job.status = JobStatus.QUEUED
+        resumed = session.execute(
+            update(Job)
+            .where(Job.id == job.id, Job.status == JobStatus.PAUSED)
+            .values(status=JobStatus.QUEUED)
+            .returning(Job.id)
+            .execution_options(synchronize_session=False)
+        ).scalar()
+        session.refresh(job)
+        if resumed is None:
+            raise JobStateError(f"job {job.id} is {job.status}; only a paused run can be resumed")
         job.run_after = self.clock()
         job.error = None
         job.error_code = None

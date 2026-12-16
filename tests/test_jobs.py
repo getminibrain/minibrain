@@ -221,6 +221,7 @@ def test_time_limit_fails_without_retry(harness: Harness) -> None:
     harness.queue.expire()
     detail = job(harness, claim["job_id"])
     assert (detail["status"], detail["error"]) == ("failed", "ran past its time limit")
+    assert [attempt["retryable"] for attempt in detail["attempts"]] == [False]
 
 
 def test_time_limit_counts_from_the_current_attempt(harness: Harness) -> None:
