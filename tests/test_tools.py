@@ -168,6 +168,28 @@ def test_gguf_metadata_gives_the_chat_template() -> None:
     assert gguf_template(io.BytesIO(gguf(QWEN_TEMPLATE)[:40])) is None
 
 
+class SizesAsked(io.BytesIO):
+    def __init__(self, data: bytes) -> None:
+        super().__init__(data)
+        self.largest = 0
+
+    def read(self, size: int | None = -1, /) -> bytes:
+        self.largest = max(self.largest, size or 0)
+        return super().read(size)
+
+
+def gguf_header(pairs: int) -> bytes:
+    return b"GGUF" + struct.pack("<I", 3) + struct.pack("<Q", 0) + struct.pack("<Q", pairs)
+
+
+def test_a_gguf_with_a_huge_length_or_deep_arrays_gives_no_template() -> None:
+    huge = SizesAsked(gguf_header(1) + struct.pack("<Q", 1 << 62) + b"key")
+    assert gguf_template(huge) is None and huge.largest <= 1 << 24
+    nested = struct.pack("<I", 9) + struct.pack("<Q", 1)
+    deep = gguf_header(1) + gguf_text("deep") + struct.pack("<I", 9) + nested * 100_000
+    assert gguf_template(io.BytesIO(deep)) is None
+
+
 def test_messages_reach_templates_with_arguments_as_objects() -> None:
     call = {"id": "c1", "type": "function", "function": {"name": "get_weather", "arguments": '{"city": "Paris"}'}}
     messages = [*ASK, {"role": "assistant", "content": None, "tool_calls": [call]}]

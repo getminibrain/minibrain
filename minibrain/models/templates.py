@@ -8,6 +8,8 @@ from minibrain.serve.rendering import SPECIAL_TOKENS
 GGUF_MAGIC = b"GGUF"
 TEMPLATE_KEY = "tokenizer.chat_template"
 MAX_KEYS = 100_000
+MAX_TEXT = 1 << 24
+MAX_DEPTH = 8
 FIXED = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
 STRING = 8
 ARRAY = 9
@@ -75,22 +77,27 @@ def read_u64(stream: BinaryIO) -> int:
 
 
 def read_text(stream: BinaryIO) -> str:
-    return read_exact(stream, read_u64(stream)).decode(errors="replace")
+    size = read_u64(stream)
+    if size > MAX_TEXT:
+        raise ValueError(f"a GGUF string of {size} bytes is longer than {MAX_TEXT}")
+    return read_exact(stream, size).decode(errors="replace")
 
 
-def skip_value(stream: BinaryIO, kind: int) -> None:
+def skip_value(stream: BinaryIO, kind: int, depth: int = 0) -> None:
     if kind in FIXED:
         read_exact(stream, FIXED[kind])
     elif kind == STRING:
         stream.seek(read_u64(stream), 1)
     elif kind == ARRAY:
+        if depth >= MAX_DEPTH:
+            raise ValueError(f"GGUF arrays nest deeper than {MAX_DEPTH}")
         inner = struct.unpack("<I", read_exact(stream, 4))[0]
         count = read_u64(stream)
         if inner in FIXED:
             stream.seek(FIXED[inner] * count, 1)
         else:
             for _ in range(count):
-                skip_value(stream, inner)
+                skip_value(stream, inner, depth + 1)
     else:
         raise ValueError(f"unknown GGUF value type {kind}")
 
