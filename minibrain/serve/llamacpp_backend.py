@@ -59,7 +59,7 @@ def cpu_tensors(spec: BaseModelSpec, node: NodeReport | None, environ: Mapping[s
     if layout is None or node is None or node.accelerator not in DISCRETE_GPUS or not node.gpus:
         return ()
     plan = engine_offload(layout, sum(gpu.memory_bytes for gpu in node.gpus), granted_share(environ))
-    experts = tuple(EXPERT_TENSORS.format(layer=layer) for layer in range(plan.layers))
+    experts = tuple(EXPERT_TENSORS.format(layer=layer) for layer in range(layout.first, layout.first + plan.layers))
     return experts + ((LOOKUP_TABLE,) if layout.in_ram else ())
 
 

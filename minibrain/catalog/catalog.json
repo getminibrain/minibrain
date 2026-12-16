@@ -1,5 +1,5 @@
 {
- "snapshot": "2026-12-16T14:30",
+ "snapshot": "2026-12-16T15:34",
  "source": "https://huggingface.co",
  "entries": [
   {
@@ -1903,6 +1903,91 @@
       "vllm"
      ],
      "requires": {}
+    },
+    {
+     "id": "qwen3-235b-a22b:ud-q4_k_xl:gguf",
+     "label": "GGUF UD-Q4_K_XL",
+     "format": "gguf",
+     "precision": "ud-q4_k_xl",
+     "repo": "unsloth/Qwen3-235B-A22B-GGUF",
+     "revision": "09e11417ffdc30c1c63d0296a40fd8fde0abb180",
+     "files": [
+      {
+       "path": "UD-Q4_K_XL/Qwen3-235B-A22B-UD-Q4_K_XL-00001-of-00003.gguf",
+       "size": 49875808704,
+       "sha256": "2f2717c62998244f2564a8dd5e7beb637671bbd3ccfafcac0658fd437c382737",
+       "experts": {
+        "bytes": 129151008768,
+        "layers": 94
+       }
+      },
+      {
+       "path": "UD-Q4_K_XL/Qwen3-235B-A22B-UD-Q4_K_XL-00002-of-00003.gguf",
+       "size": 49586813408,
+       "sha256": "efe5581659d860840dffa7f7931b8dd8aae7a133d696f429788eb4b33d6f4ebd"
+      },
+      {
+       "path": "UD-Q4_K_XL/Qwen3-235B-A22B-UD-Q4_K_XL-00003-of-00003.gguf",
+       "size": 34661229024,
+       "sha256": "461244de85149f4ec38540096043592176c1bca91297faf0c4b57814a42b1a54"
+      }
+     ],
+     "size_bytes": 134123851136,
+     "weights_bytes": 134123851136,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "qwen3-235b-a22b:q8_0:gguf",
+     "label": "GGUF Q8_0",
+     "format": "gguf",
+     "precision": "q8_0",
+     "repo": "unsloth/Qwen3-235B-A22B-GGUF",
+     "revision": "09e11417ffdc30c1c63d0296a40fd8fde0abb180",
+     "files": [
+      {
+       "path": "Q8_0/Qwen3-235B-A22B-Q8_0-00001-of-00006.gguf",
+       "size": 49866314176,
+       "sha256": "8cbe0259c2836e0460724c26648b869187824094b546056852ecfb3cdc901dac",
+       "experts": {
+        "bytes": 241289920512,
+        "layers": 94
+       }
+      },
+      {
+       "path": "Q8_0/Qwen3-235B-A22B-Q8_0-00002-of-00006.gguf",
+       "size": 49395663968,
+       "sha256": "296a0132c565dd03b6c51b1b2c82ac0f98285488709d6caefa18917114fdb9c7"
+      },
+      {
+       "path": "Q8_0/Qwen3-235B-A22B-Q8_0-00003-of-00006.gguf",
+       "size": 49319886528,
+       "sha256": "58829ff719be38bb3ac87dfcb1a84eb60593bf5462acde94f1bee1cba6d02d94"
+      },
+      {
+       "path": "Q8_0/Qwen3-235B-A22B-Q8_0-00004-of-00006.gguf",
+       "size": 49393550304,
+       "sha256": "37b328634196dd8454afccb884fc219fb8575dd2cc39ea09fdcb7544eb282e7a"
+      },
+      {
+       "path": "Q8_0/Qwen3-235B-A22B-Q8_0-00005-of-00006.gguf",
+       "size": 49395663968,
+       "sha256": "56614cab9cf2a97b43983787d9d1fc47cd09c43fb9212771f9d12aaef369361b"
+      },
+      {
+       "path": "Q8_0/Qwen3-235B-A22B-Q8_0-00006-of-00006.gguf",
+       "size": 2569028064,
+       "sha256": "2a1034cb04dce212fff0273fa439529f2fde532d45ea86d9fe03fad262565983"
+      }
+     ],
+     "size_bytes": 249940107008,
+     "weights_bytes": 249940107008,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -2406,6 +2491,56 @@
       "sglang",
       "vllm",
       "mlx"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "qwen3-coder-30b-a3b-instruct:ud-q4_k_xl:gguf",
+     "label": "GGUF UD-Q4_K_XL",
+     "format": "gguf",
+     "precision": "ud-q4_k_xl",
+     "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+     "revision": "b17cb02dd882d5b6ab62fc777ad2995f19668350",
+     "files": [
+      {
+       "path": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf",
+       "size": 17665334432,
+       "sha256": "2841aa314d916434860cfb8990347528dcdfe5c350dbcb9d1461dbee88ff2533",
+       "experts": {
+        "bytes": 16634609664,
+        "layers": 48
+       }
+      }
+     ],
+     "size_bytes": 17665334432,
+     "weights_bytes": 17665334432,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "qwen3-coder-30b-a3b-instruct:q8_0:gguf",
+     "label": "GGUF Q8_0",
+     "format": "gguf",
+     "precision": "q8_0",
+     "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+     "revision": "b17cb02dd882d5b6ab62fc777ad2995f19668350",
+     "files": [
+      {
+       "path": "Qwen3-Coder-30B-A3B-Instruct-Q8_0.gguf",
+       "size": 32483935392,
+       "sha256": "4ff1cff607804037bf6d2168249c570baa4e1621292b159c0e06591e0d7c3066",
+       "experts": {
+        "bytes": 30802968576,
+        "layers": 48
+       }
+      }
+     ],
+     "size_bytes": 32483935392,
+     "weights_bytes": 32483935392,
+     "runtimes": [
+      "llama.cpp"
      ],
      "requires": {}
     }
@@ -4016,6 +4151,56 @@
       "accelerator": "cuda",
       "note": "FP8 weights need an NVIDIA GPU (CUDA)."
      }
+    },
+    {
+     "id": "qwen3.6-35b-a3b:ud-q4_k_xl:gguf",
+     "label": "GGUF UD-Q4_K_XL",
+     "format": "gguf",
+     "precision": "ud-q4_k_xl",
+     "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+     "revision": "a483e9e6cbd595906af30beda3187c2663a1118c",
+     "files": [
+      {
+       "path": "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf",
+       "size": 22360456160,
+       "sha256": "707a55a8a4397ecde44de0c499d3e68c1ad1d240d1da65826b4949d1043f4450",
+       "experts": {
+        "bytes": 19671285760,
+        "layers": 40
+       }
+      }
+     ],
+     "size_bytes": 22360456160,
+     "weights_bytes": 22360456160,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "qwen3.6-35b-a3b:q8_0:gguf",
+     "label": "GGUF Q8_0",
+     "format": "gguf",
+     "precision": "q8_0",
+     "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+     "revision": "a483e9e6cbd595906af30beda3187c2663a1118c",
+     "files": [
+      {
+       "path": "Qwen3.6-35B-A3B-Q8_0.gguf",
+       "size": 36903140320,
+       "sha256": "d1a395809f65a43a13ad119eb4e7acdef1ac6d68120f39902c8ab96e72794a59",
+       "experts": {
+        "bytes": 34225520640,
+        "layers": 40
+       }
+      }
+     ],
+     "size_bytes": 36903140320,
+     "weights_bytes": 36903140320,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
     }
    ],
    "superseded_by": "qwen4-35b-a3b",
@@ -5175,6 +5360,81 @@
       "accelerator": "cuda",
       "note": "FP8 weights need an NVIDIA GPU (CUDA)."
      }
+    },
+    {
+     "id": "qwen3.5-122b-a10b:ud-q4_k_xl:gguf",
+     "label": "GGUF UD-Q4_K_XL",
+     "format": "gguf",
+     "precision": "ud-q4_k_xl",
+     "repo": "unsloth/Qwen3.5-122B-A10B-GGUF",
+     "revision": "51eab4d59d53f573fb9206cb3ce613f1d0aa392b",
+     "files": [
+      {
+       "path": "UD-Q4_K_XL/Qwen3.5-122B-A10B-UD-Q4_K_XL-00001-of-00003.gguf",
+       "size": 10943552,
+       "sha256": "467c9bd92ea518539cf75bf5a5fbfbd35e9a0b40d766ccaa67bf120e12041df3"
+      },
+      {
+       "path": "UD-Q4_K_XL/Qwen3.5-122B-A10B-UD-Q4_K_XL-00002-of-00003.gguf",
+       "size": 49640779424,
+       "sha256": "ecdbd42d43b0df9fa0ef9a584e09e95a43966ef03a122aba0b87a99d44d9ad98",
+       "experts": {
+        "bytes": 70369935360,
+        "layers": 48
+       }
+      },
+      {
+       "path": "UD-Q4_K_XL/Qwen3.5-122B-A10B-UD-Q4_K_XL-00003-of-00003.gguf",
+       "size": 27378273056,
+       "sha256": "13300e0f059e6fa21aa0fabde2a554f9deea366c0e54f268045769b214b28c97"
+      }
+     ],
+     "size_bytes": 77029996032,
+     "weights_bytes": 77029996032,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "qwen3.5-122b-a10b:q8_0:gguf",
+     "label": "GGUF Q8_0",
+     "format": "gguf",
+     "precision": "q8_0",
+     "repo": "unsloth/Qwen3.5-122B-A10B-GGUF",
+     "revision": "51eab4d59d53f573fb9206cb3ce613f1d0aa392b",
+     "files": [
+      {
+       "path": "Q8_0/Qwen3.5-122B-A10B-Q8_0-00001-of-00004.gguf",
+       "size": 10943552,
+       "sha256": "a6cc4bf06d44a96739a200841d2335fc437fa2d790d0975baba9da8af9e228e1"
+      },
+      {
+       "path": "Q8_0/Qwen3.5-122B-A10B-Q8_0-00002-of-00004.gguf",
+       "size": 49783204544,
+       "sha256": "81d470090559e5d87459fce8943ccdc9723b7f1b0c643f8289b7d0541ac62a1c",
+       "experts": {
+        "bytes": 123211874304,
+        "layers": 48
+       }
+      },
+      {
+       "path": "Q8_0/Qwen3.5-122B-A10B-Q8_0-00003-of-00004.gguf",
+       "size": 49805778720,
+       "sha256": "824422fa8fe3208b6de2c04d96e1240661b07b74f71ee69f0df1dd48360f66b9"
+      },
+      {
+       "path": "Q8_0/Qwen3.5-122B-A10B-Q8_0-00004-of-00004.gguf",
+       "size": 30272008288,
+       "sha256": "be1ed51c1248c7accc053dca8e7f24d1b831fe1e87747c0104da4006123d68ae"
+      }
+     ],
+     "size_bytes": 129871935104,
+     "weights_bytes": 129871935104,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -6295,6 +6555,56 @@
       "accelerator": "cuda",
       "note": "FP8 weights need an NVIDIA GPU (CUDA)."
      }
+    },
+    {
+     "id": "qwen3.5-397b-a17b:ud-q4_k_xl:gguf",
+     "label": "GGUF UD-Q4_K_XL",
+     "format": "gguf",
+     "precision": "ud-q4_k_xl",
+     "repo": "unsloth/Qwen3.5-397B-A17B-GGUF",
+     "revision": "da33c16fa4440f831149fcf53b98a22bc07785e5",
+     "files": [
+      {
+       "path": "UD-Q4_K_XL/Qwen3.5-397B-A17B-UD-Q4_K_XL-00001-of-00006.gguf",
+       "size": 10943552,
+       "sha256": "63c290c9be83e1b4dd41833d81bd933afd535d65657579b9f92f5c3f76e0218d"
+      },
+      {
+       "path": "UD-Q4_K_XL/Qwen3.5-397B-A17B-UD-Q4_K_XL-00002-of-00006.gguf",
+       "size": 49382486496,
+       "sha256": "bb5c4cf617ece5726008fcd07f4b12e5e44297d7279f031d31bb8e1f8c9f8e87",
+       "experts": {
+        "bytes": 234360930304,
+        "layers": 60
+       }
+      },
+      {
+       "path": "UD-Q4_K_XL/Qwen3.5-397B-A17B-UD-Q4_K_XL-00003-of-00006.gguf",
+       "size": 49735103552,
+       "sha256": "2952dadb60137f413d5f70f6ca3c06007e24198e712c882a094432f58f76c230"
+      },
+      {
+       "path": "UD-Q4_K_XL/Qwen3.5-397B-A17B-UD-Q4_K_XL-00004-of-00006.gguf",
+       "size": 49365709504,
+       "sha256": "5146f7db59fc6ba3eedf55e1f30259d4ed38b4caffdb1b694fe4de1ef272505f"
+      },
+      {
+       "path": "UD-Q4_K_XL/Qwen3.5-397B-A17B-UD-Q4_K_XL-00005-of-00006.gguf",
+       "size": 49914377024,
+       "sha256": "1401908545cd15bc68aae2bce8757b944bebdb14b13e5e3a721f09ba7f428205"
+      },
+      {
+       "path": "UD-Q4_K_XL/Qwen3.5-397B-A17B-UD-Q4_K_XL-00006-of-00006.gguf",
+       "size": 46863528320,
+       "sha256": "dde51f1fa49600ad9168a99fa6d72fcc3537a60df09972af07ffae94b0328edf"
+      }
+     ],
+     "size_bytes": 245272148448,
+     "weights_bytes": 245272148448,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -6863,6 +7173,66 @@
       "accelerator": "cuda",
       "note": "FP8 weights need an NVIDIA GPU (CUDA)."
      }
+    },
+    {
+     "id": "qwen3-coder-next:ud-q4_k_xl:gguf",
+     "label": "GGUF UD-Q4_K_XL",
+     "format": "gguf",
+     "precision": "ud-q4_k_xl",
+     "repo": "unsloth/Qwen3-Coder-Next-GGUF",
+     "revision": "ce09c67b53bc8739eef83fe67b2f5d293c270632",
+     "files": [
+      {
+       "path": "Qwen3-Coder-Next-UD-Q4_K_XL.gguf",
+       "size": 49608478720,
+       "sha256": "4bb93f0a0221ef4ff963ca9094df629c8dfdfabc3b4fdd85c1a2e4c0624fce36",
+       "experts": {
+        "bytes": 46913290240,
+        "layers": 48
+       }
+      }
+     ],
+     "size_bytes": 49608478720,
+     "weights_bytes": 49608478720,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "qwen3-coder-next:q8_0:gguf",
+     "label": "GGUF Q8_0",
+     "format": "gguf",
+     "precision": "q8_0",
+     "repo": "unsloth/Qwen3-Coder-Next-GGUF",
+     "revision": "ce09c67b53bc8739eef83fe67b2f5d293c270632",
+     "files": [
+      {
+       "path": "Q8_0/Qwen3-Coder-Next-Q8_0-00001-of-00003.gguf",
+       "size": 5936288,
+       "sha256": "8fceb6409e609f9d4d92658fc926c7fb1dc045d229cf509ef5bbae352867ba41"
+      },
+      {
+       "path": "Q8_0/Qwen3-Coder-Next-Q8_0-00002-of-00003.gguf",
+       "size": 49772613984,
+       "sha256": "491753e1ed8f20a5b898ae2f47ca58bed2707b56c00a3ec7c0b681b46d953ff8",
+       "experts": {
+        "bytes": 82141249536,
+        "layers": 48
+       }
+      },
+      {
+       "path": "Q8_0/Qwen3-Coder-Next-Q8_0-00003-of-00003.gguf",
+       "size": 35033705312,
+       "sha256": "4dced2b07a817f1e0c085fcc332b76c6e32bbab5e0c43311e0224f6249e03366"
+      }
+     ],
+     "size_bytes": 84812255584,
+     "weights_bytes": 84812255584,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -8270,6 +8640,56 @@
       "sglang",
       "vllm",
       "mlx"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "gemma-4-26b-a4b-it:ud-q4_k_xl:gguf",
+     "label": "GGUF UD-Q4_K_XL",
+     "format": "gguf",
+     "precision": "ud-q4_k_xl",
+     "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+     "revision": "c099eb48e663fd284577b04978a94ffccb261841",
+     "files": [
+      {
+       "path": "gemma-4-26B-A4B-it-UD-Q4_K_XL.gguf",
+       "size": 17010980576,
+       "sha256": "ef728c8e0c337fd1067b947af006e38a9ef2419e56feced4fd29b4bf0636e30c",
+       "experts": {
+        "bytes": 14416493568,
+        "layers": 30
+       }
+      }
+     ],
+     "size_bytes": 17010980576,
+     "weights_bytes": 17010980576,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "gemma-4-26b-a4b-it:q8_0:gguf",
+     "label": "GGUF Q8_0",
+     "format": "gguf",
+     "precision": "q8_0",
+     "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+     "revision": "c099eb48e663fd284577b04978a94ffccb261841",
+     "files": [
+      {
+       "path": "gemma-4-26B-A4B-it-Q8_0.gguf",
+       "size": 26859861728,
+       "sha256": "5f7cbd0f4564e84342fc34321a09acb54b1a3da9215124e5bf444baa6dda152c",
+       "experts": {
+        "bytes": 24265374720,
+        "layers": 30
+       }
+      }
+     ],
+     "size_bytes": 26859861728,
+     "weights_bytes": 26859861728,
+     "runtimes": [
+      "llama.cpp"
      ],
      "requires": {}
     }
@@ -13079,6 +13499,31 @@
       "mlx"
      ],
      "requires": {}
+    },
+    {
+     "id": "gpt-oss-20b:q8_0:gguf",
+     "label": "GGUF Q8_0",
+     "format": "gguf",
+     "precision": "q8_0",
+     "repo": "unsloth/gpt-oss-20b-GGUF",
+     "revision": "d449b42d93e1c2c7bda5312f5c25c8fb91dfa9b4",
+     "files": [
+      {
+       "path": "gpt-oss-20b-Q8_0.gguf",
+       "size": 12109567168,
+       "sha256": "bcd455d4034ec02f71a875b46cb17df44a97911d7258291973be4d21f98329f3",
+       "experts": {
+        "bytes": 10178887680,
+        "layers": 24
+       }
+      }
+     ],
+     "size_bytes": 12109567168,
+     "weights_bytes": 12109567168,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -13256,6 +13701,36 @@
      "runtimes": [
       "sglang",
       "vllm"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "gpt-oss-120b:q8_0:gguf",
+     "label": "GGUF Q8_0",
+     "format": "gguf",
+     "precision": "q8_0",
+     "repo": "unsloth/gpt-oss-120b-GGUF",
+     "revision": "ff1a82da6ad466e32284fa3d2b86694db3204789",
+     "files": [
+      {
+       "path": "Q8_0/gpt-oss-120b-Q8_0-00001-of-00002.gguf",
+       "size": 49607357152,
+       "sha256": "2df55ef7d0ee02bd941f8b1190cf537bf5bc7d161ed4b7a369f58a022c77d6f3",
+       "experts": {
+        "bytes": 61073326080,
+        "layers": 36
+       }
+      },
+      {
+       "path": "Q8_0/gpt-oss-120b-Q8_0-00002-of-00002.gguf",
+       "size": 13779990368,
+       "sha256": "0f6f066d1686419c28d771ef593f26e8b515e077c7b96542c13980f743c00eb3"
+      }
+     ],
+     "size_bytes": 63387347520,
+     "weights_bytes": 63387347520,
+     "runtimes": [
+      "llama.cpp"
      ],
      "requires": {}
     }
@@ -15199,6 +15674,73 @@
       "vllm"
      ],
      "requires": {}
+    },
+    {
+     "id": "glm-4.5-air:ud-q4_k_xl:gguf",
+     "label": "GGUF UD-Q4_K_XL",
+     "format": "gguf",
+     "precision": "ud-q4_k_xl",
+     "repo": "unsloth/GLM-4.5-Air-GGUF",
+     "revision": "506d64aa8c5cfe9dbbf00bc7a15739438f83204d",
+     "files": [
+      {
+       "path": "UD-Q4_K_XL/GLM-4.5-Air-UD-Q4_K_XL-00001-of-00002.gguf",
+       "size": 49580287296,
+       "sha256": "1acd6d4acdb4f463c9a61696cb7e830e1a34134e610b573e87a4397adcd90bd7",
+       "experts": {
+        "bytes": 60947431424,
+        "layers": 45,
+        "first": 1
+       }
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-4.5-Air-UD-Q4_K_XL-00002-of-00002.gguf",
+       "size": 18140784576,
+       "sha256": "8e220a3cdf4e19763cc7a5fd0a6215f1da1b3fda1306e64e88456d045c2007f8"
+      }
+     ],
+     "size_bytes": 67721071872,
+     "weights_bytes": 67721071872,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "glm-4.5-air:q8_0:gguf",
+     "label": "GGUF Q8_0",
+     "format": "gguf",
+     "precision": "q8_0",
+     "repo": "unsloth/GLM-4.5-Air-GGUF",
+     "revision": "506d64aa8c5cfe9dbbf00bc7a15739438f83204d",
+     "files": [
+      {
+       "path": "Q8_0/GLM-4.5-Air-Q8_0-00001-of-00003.gguf",
+       "size": 49793116576,
+       "sha256": "8a58096ec777113d5ee396af4198b6b0aeb91d9d02d933f44b310c1645a4a973",
+       "experts": {
+        "bytes": 105885204480,
+        "layers": 45,
+        "first": 1
+       }
+      },
+      {
+       "path": "Q8_0/GLM-4.5-Air-Q8_0-00002-of-00003.gguf",
+       "size": 49788877664,
+       "sha256": "dd9da13844bd2d9148515618228e654727d7438db062163ffb55d0ac4a2ba8d8"
+      },
+      {
+       "path": "Q8_0/GLM-4.5-Air-Q8_0-00003-of-00003.gguf",
+       "size": 17874512000,
+       "sha256": "f9674c7541e7641f6de6c41fcc62f5bcf2e312aff1c4e6d8d2e8927a8cef77c6"
+      }
+     ],
+     "size_bytes": 117456506240,
+     "weights_bytes": 117456506240,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -16106,6 +16648,58 @@
       "mlx"
      ],
      "requires": {}
+    },
+    {
+     "id": "glm-4.7-flash:ud-q4_k_xl:gguf",
+     "label": "GGUF UD-Q4_K_XL",
+     "format": "gguf",
+     "precision": "ud-q4_k_xl",
+     "repo": "unsloth/GLM-4.7-Flash-GGUF",
+     "revision": "0d32489ecb9db6d2a4fc93bd27ef01519f95474d",
+     "files": [
+      {
+       "path": "GLM-4.7-Flash-UD-Q4_K_XL.gguf",
+       "size": 17520169312,
+       "sha256": "b0d4fbc1211f891b4cfbf2a497160bfe06a49412420068904d426b7a13f4ba7f",
+       "experts": {
+        "bytes": 15904800768,
+        "layers": 46,
+        "first": 1
+       }
+      }
+     ],
+     "size_bytes": 17520169312,
+     "weights_bytes": 17520169312,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "glm-4.7-flash:q8_0:gguf",
+     "label": "GGUF Q8_0",
+     "format": "gguf",
+     "precision": "q8_0",
+     "repo": "unsloth/GLM-4.7-Flash-GGUF",
+     "revision": "0d32489ecb9db6d2a4fc93bd27ef01519f95474d",
+     "files": [
+      {
+       "path": "GLM-4.7-Flash-Q8_0.gguf",
+       "size": 31842799968,
+       "sha256": "8c0922b03326932a40315ce92bbee01cc836ad18664268019143c898bdd7dd0b",
+       "experts": {
+        "bytes": 29519511552,
+        "layers": 46,
+        "first": 1
+       }
+      }
+     ],
+     "size_bytes": 31842799968,
+     "weights_bytes": 31842799968,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
     }
    ],
    "superseded_by": null,
@@ -16669,6 +17263,113 @@
      "runtimes": [
       "sglang",
       "vllm"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "glm-4.7:ud-q4_k_xl:gguf",
+     "label": "GGUF UD-Q4_K_XL",
+     "format": "gguf",
+     "precision": "ud-q4_k_xl",
+     "repo": "unsloth/GLM-4.7-GGUF",
+     "revision": "70deda3fcbe622671ff2111d7c0c7392f618e3b0",
+     "files": [
+      {
+       "path": "UD-Q4_K_XL/GLM-4.7-UD-Q4_K_XL-00001-of-00005.gguf",
+       "size": 49550517600,
+       "sha256": "66b3fad46b1357bd5ccda99718df47abb96598052d62c987e1e25a53072014bd",
+       "experts": {
+        "bytes": 191024332800,
+        "layers": 89,
+        "first": 3
+       }
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-4.7-UD-Q4_K_XL-00002-of-00005.gguf",
+       "size": 49652380800,
+       "sha256": "fd27c12bd1fdf1dbb362283c85b2d106b46e5fd7303b5269ea2c22daebfc92e8"
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-4.7-UD-Q4_K_XL-00003-of-00005.gguf",
+       "size": 49800062272,
+       "sha256": "11c67491bc763b44d0adce0c047dc557d5c036ed027770406d76d74de219daf4"
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-4.7-UD-Q4_K_XL-00004-of-00005.gguf",
+       "size": 49492370560,
+       "sha256": "150db3a3f8c7a1dd33a09ed2e1dd20ebeb40d70f8789e690a5be05a4b3daf187"
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-4.7-UD-Q4_K_XL-00005-of-00005.gguf",
+       "size": 6069205248,
+       "sha256": "c8428033cb0bd26b3f169017c61c6bf107cd7c3bbba8187d7466059e88d56550"
+      }
+     ],
+     "size_bytes": 204564536480,
+     "weights_bytes": 204564536480,
+     "runtimes": [
+      "llama.cpp"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "glm-4.7:q8_0:gguf",
+     "label": "GGUF Q8_0",
+     "format": "gguf",
+     "precision": "q8_0",
+     "repo": "unsloth/GLM-4.7-GGUF",
+     "revision": "70deda3fcbe622671ff2111d7c0c7392f618e3b0",
+     "files": [
+      {
+       "path": "Q8_0/GLM-4.7-Q8_0-00001-of-00008.gguf",
+       "size": 48864470528,
+       "sha256": "52d392b7da218013adfb880e0d7e8e6967447172d8e208477ef31bfc15c57d13",
+       "experts": {
+        "bytes": 356961484800,
+        "layers": 89,
+        "first": 3
+       }
+      },
+      {
+       "path": "Q8_0/GLM-4.7-Q8_0-00002-of-00008.gguf",
+       "size": 48718773216,
+       "sha256": "cd139e7613a6ac2039b9478a63ec0c453c471add01e50543c4c0f5f1ba6f4474"
+      },
+      {
+       "path": "Q8_0/GLM-4.7-Q8_0-00003-of-00008.gguf",
+       "size": 48860431552,
+       "sha256": "8afb79932643ad6852e5a440d9ff72d29f4792ea487d5790cad10cf1d1a42c82"
+      },
+      {
+       "path": "Q8_0/GLM-4.7-Q8_0-00004-of-00008.gguf",
+       "size": 48863708416,
+       "sha256": "831f6638acbf292942dd6a758d200f3538b9f47465e6d31461ffe18dfac8afda"
+      },
+      {
+       "path": "Q8_0/GLM-4.7-Q8_0-00005-of-00008.gguf",
+       "size": 48718773216,
+       "sha256": "6170cb68fc94732dbbad56aeb21def16824a0d97da0413e7b80ebebaf4f8190e"
+      },
+      {
+       "path": "Q8_0/GLM-4.7-Q8_0-00006-of-00008.gguf",
+       "size": 48860431552,
+       "sha256": "1f8952b1ed4c7b84ad523814ce5ac770f61128b4eb05defbcb266c59c1bca2af"
+      },
+      {
+       "path": "Q8_0/GLM-4.7-Q8_0-00007-of-00008.gguf",
+       "size": 48863708416,
+       "sha256": "b778d60a972bcb047a8df73a26004d4fbe37d5eec366ec95af3ef8f6c0340555"
+      },
+      {
+       "path": "Q8_0/GLM-4.7-Q8_0-00008-of-00008.gguf",
+       "size": 39216487648,
+       "sha256": "97d9bd1549c4c49d61d3a23ce6c2c07ace65c45e41d447c13b2e625b04b8db6d"
+      }
+     ],
+     "size_bytes": 380966784544,
+     "weights_bytes": 380966784544,
+     "runtimes": [
+      "llama.cpp"
      ],
      "requires": {}
     }
@@ -18184,6 +18885,82 @@
      "runtimes": [
       "sglang",
       "vllm"
+     ],
+     "requires": {}
+    },
+    {
+     "id": "glm-5.2:ud-q4_k_xl:gguf",
+     "label": "GGUF UD-Q4_K_XL",
+     "format": "gguf",
+     "precision": "ud-q4_k_xl",
+     "repo": "unsloth/GLM-5.2-GGUF",
+     "revision": "abc55e72527792c6e77069c99b4cb7de16fa9f23",
+     "files": [
+      {
+       "path": "UD-Q4_K_XL/GLM-5.2-UD-Q4_K_XL-00001-of-00011.gguf",
+       "size": 9423744,
+       "sha256": "3256ac8c290273f0965ff39e93a8bcd07dc99bcd23e923bd4b7306ef39061038"
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-5.2-UD-Q4_K_XL-00002-of-00011.gguf",
+       "size": 49433942336,
+       "sha256": "aaedfb89d314d6967a80005b93a9c460a494babc6c3e4f0138e21891e21572e1",
+       "experts": {
+        "bytes": 440401920000,
+        "layers": 75,
+        "first": 3
+       }
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-5.2-UD-Q4_K_XL-00003-of-00011.gguf",
+       "size": 48566415136,
+       "sha256": "a2b45b63075b2e1bc8a73c9ce531ccea54c03001286a80f77454871aa93fdca8"
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-5.2-UD-Q4_K_XL-00004-of-00011.gguf",
+       "size": 48566415136,
+       "sha256": "b5404d8d17b63e127aa34c1f98cef64d3722050d8ef1a0792dba816477f4c606"
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-5.2-UD-Q4_K_XL-00005-of-00011.gguf",
+       "size": 48566415136,
+       "sha256": "9ab79e1947115be35da815c1be2812a1451d3ec11f9f5d60dd3ba152e1ed5be2"
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-5.2-UD-Q4_K_XL-00006-of-00011.gguf",
+       "size": 48566415136,
+       "sha256": "43a2631ee392492f8857bae6c88660e0f1cac0fd6bc40d832538ac5421b3167b"
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-5.2-UD-Q4_K_XL-00007-of-00011.gguf",
+       "size": 48566415136,
+       "sha256": "1efd96717a956a160a1717999c7dedbe601b5787ea6220d8185d232e95eff893"
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-5.2-UD-Q4_K_XL-00008-of-00011.gguf",
+       "size": 48566415136,
+       "sha256": "3460334e8148d12402c8f5adf684b132918504bbea4d3aecd74801121e8c8a99"
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-5.2-UD-Q4_K_XL-00009-of-00011.gguf",
+       "size": 48566415136,
+       "sha256": "7f6be8ce1c9dcb973ede026b7341657f8add8617f386f77cc165ff697cf9620d"
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-5.2-UD-Q4_K_XL-00010-of-00011.gguf",
+       "size": 48566415136,
+       "sha256": "6a26bf391e6f1de947e63016d11ada565f7476a06cb90b444f6db334baa949f9"
+      },
+      {
+       "path": "UD-Q4_K_XL/GLM-5.2-UD-Q4_K_XL-00011-of-00011.gguf",
+       "size": 29314424736,
+       "sha256": "27032b927daa606872d887c56631c5278a788b39d219784b262e1df3d4cb851e"
+      }
+     ],
+     "size_bytes": 467289111904,
+     "weights_bytes": 467289111904,
+     "runtimes": [
+      "llama.cpp"
      ],
      "requires": {}
     }

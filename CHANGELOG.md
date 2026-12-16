@@ -23,6 +23,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   many rows the run trained on.
 - Qwen4 35B A3B comes as two GGUF variants from Unsloth, UD-Q4_K_XL (36 GB) and Q8_0 (60 GB), which llama.cpp serves
   on a 16 to 24 GB GPU or on a CPU with enough RAM.
+- GGUF variants from Unsloth for 13 more mixtures of experts: Qwen3.6 35B A3B, Qwen3.5 122B A10B and 397B A17B, Qwen3
+  Coder Next and 30B A3B, Qwen3 235B A22B, Gemma 4 26B A4B, GLM 4.5 Air, 4.7 Flash, 4.7 and 5.2, and gpt-oss 20b and
+  120b.
 - A GGUF mixture of experts larger than its GPU runs there: llama.cpp keeps the shared layers and as many experts as
   fit on the GPU and the rest in RAM. Deploy reads "Runs · experts partly in RAM" and says how many layers keep their
   experts in RAM, and refuses when RAM cannot hold them.

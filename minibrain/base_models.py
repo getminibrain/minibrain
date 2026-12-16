@@ -29,6 +29,7 @@ class ExpertLayout:
     experts: int
     layers: int
     in_ram: int = 0
+    first: int = 0
 
     def offloaded(self, layers: int) -> int:
         return -(-self.experts * layers // self.layers)
@@ -40,11 +41,12 @@ class ExpertLayout:
         if marked is None:
             return None
         experts, layers = positive(marked.get("bytes")), positive(marked.get("layers"))
+        first = positive(marked["first"]) if "first" in marked else 0
         sizes = [positive(entry.get("size")) or 0 for entry in listed]
-        if experts is None or layers is None:
+        if experts is None or layers is None or first is None:
             return None
         in_ram = sum(size for entry, size in zip(listed, sizes, strict=True) if entry.get("in_ram") is True)
-        return ExpertLayout(sum(sizes), experts, layers, in_ram)
+        return ExpertLayout(sum(sizes), experts, layers, in_ram, first)
 
 
 @dataclass(frozen=True)

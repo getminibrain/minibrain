@@ -1,5 +1,6 @@
 import re
 import struct
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, BinaryIO
 
@@ -21,6 +22,8 @@ class Header:
 
     def sizes(self, file_size: int) -> dict[str, int]:
         ordered = sorted(self.offsets.items(), key=lambda item: item[1])
+        if not ordered:
+            return {}
         ends = [offset for _, offset in ordered[1:]] + [file_size - self.data_start]
         return {name: end - offset for (name, offset), end in zip(ordered, ends, strict=True)}
 
@@ -69,11 +72,26 @@ def expert_bytes(sizes: dict[str, int], layers: int) -> dict[int, int]:
     return found
 
 
-def file_facts(header: Header, file_size: int, layers: int | None) -> dict[str, Any]:
-    sizes = header.sizes(file_size)
-    if sizes and all(name.startswith(LOOKUP_TABLE) for name in sizes):
-        return {"in_ram": True}
-    experts = expert_bytes(sizes, layers or 0)
-    if not experts:
-        return {}
-    return {"experts": {"bytes": sum(experts.values()), "layers": len(experts)}}
+def expert_facts(found: dict[int, int]) -> dict[str, int]:
+    first = min(found)
+    if sorted(found) != list(range(first, first + len(found))):
+        raise ValueError("the GGUF's expert layers are not one run of layers")
+    return {"bytes": sum(found.values()), "layers": len(found)} | ({"first": first} if first else {})
+
+
+def variant_facts(headers: Mapping[str, tuple[Header, int]]) -> dict[str, dict[str, Any]]:
+    layers = next((found for header, _ in headers.values() if (found := header.loaded_layers())), 0)
+    facts: dict[str, dict[str, Any]] = {}
+    experts: dict[int, int] = {}
+    holder = None
+    for path, (header, file_size) in headers.items():
+        sizes = header.sizes(file_size)
+        if sizes and all(name.startswith(LOOKUP_TABLE) for name in sizes):
+            facts[path] = {"in_ram": True}
+            continue
+        for layer, size in expert_bytes(sizes, layers).items():
+            holder = holder or path
+            experts[layer] = experts.get(layer, 0) + size
+    if holder is not None:
+        facts[holder] = {"experts": expert_facts(experts)}
+    return facts

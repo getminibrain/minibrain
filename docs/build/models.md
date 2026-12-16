@@ -53,6 +53,28 @@ RAM. On a GPU too small for the whole model, llama.cpp keeps the shared layers a
 and the rest in RAM ([Experts in RAM](deployments.md#experts-in-ram)). On a pool whose GPUs are too small for the
 other formats, or with no GPU, the side sheet marks the variant that runs there **Suggested**.
 
+These other mixtures of experts also come as GGUF variants from Unsloth, pinned and hashed like every catalogue file,
+and run the same way, with the experts that do not fit the GPU in RAM:
+
+| Model | GGUF variants |
+|---|---|
+| Qwen3.6 35B A3B | UD-Q4_K_XL (22 GB), Q8_0 (37 GB) |
+| Qwen3.5 122B A10B | UD-Q4_K_XL (77 GB), Q8_0 (130 GB) |
+| Qwen3.5 397B A17B | UD-Q4_K_XL (245 GB) |
+| Qwen3 Coder Next | UD-Q4_K_XL (50 GB), Q8_0 (85 GB) |
+| Qwen3 Coder 30B A3B Instruct | UD-Q4_K_XL (18 GB), Q8_0 (32 GB) |
+| Qwen3 235B A22B | UD-Q4_K_XL (134 GB), Q8_0 (250 GB) |
+| Gemma 4 26B A4B | UD-Q4_K_XL (17 GB), Q8_0 (27 GB) |
+| GLM 4.5 Air | UD-Q4_K_XL (68 GB), Q8_0 (117 GB) |
+| GLM 4.7 Flash | UD-Q4_K_XL (18 GB), Q8_0 (32 GB) |
+| GLM 4.7 | UD-Q4_K_XL (205 GB), Q8_0 (381 GB) |
+| GLM 5.2 | UD-Q4_K_XL (467 GB) |
+| gpt-oss-20b | Q8_0 (12 GB) |
+| gpt-oss-120b | Q8_0 (63 GB) |
+
+gpt-oss keeps its experts in 4-bit MXFP4 in every GGUF, so its Q8_0 is barely larger than a 4-bit one and is the only
+variant listed.
+
 The catalogue ships with each release. An Admin checks for a newer one under **Settings › Models › Model catalogue**
 (**Check for updates**, or **Check every day**). The check reads `https://getminibrain.com/catalog.json`
 (`MINIBRAIN_CATALOG_URL` names another), never Hugging Face, and follows the Network policy. Entries that need a newer

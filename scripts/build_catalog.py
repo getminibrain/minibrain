@@ -9,7 +9,7 @@ from typing import Any
 
 import httpx
 
-from minibrain.models.gguf import Header, file_facts, read_header
+from minibrain.models.gguf import Header, read_header, variant_facts
 from minibrain.models.rules import (
     EMBEDDING_ARCHITECTURES,
     LICENCE_OVERRIDES,
@@ -35,6 +35,11 @@ GLM_TOKENS = {"stop_tokens": GLM_STOPS, "template_kwargs": {}}
 GLM_HYBRID_TOKENS = {"stop_tokens": GLM_STOPS, "template_kwargs": {"enable_thinking": False}}
 GRANITE_HYBRID_TOKENS = {"stop_tokens": ["<|im_end|>"], "template_kwargs": {"enable_thinking": False}}
 GEMMA4_TOKENS = {"stop_tokens": ["<turn|>", "<eos>"], "template_kwargs": {}}
+UNSLOTH_QUANTS = ("UD-Q4_K_XL", "Q8_0")
+
+
+def unsloth(repo: str, quants: tuple[str, ...] = UNSLOTH_QUANTS) -> dict[str, Any]:
+    return {"gguf": f"unsloth/{repo.split('/', 1)[1]}-GGUF", "gguf_quants": quants}
 
 
 def gemma4(repo: str, size: str, encoders: str) -> dict[str, Any]:
@@ -82,7 +87,13 @@ CANDIDATES: list[dict[str, Any]] = [
     {"repo": "Qwen/Qwen3-14B", "family": "qwen", "generation": "3", "tokens": QWEN3_TOKENS},
     {"repo": "Qwen/Qwen3-32B", "family": "qwen", "generation": "3", "tokens": QWEN3_TOKENS},
     {"repo": "Qwen/Qwen3-30B-A3B", "family": "qwen", "generation": "3", "tokens": QWEN3_TOKENS},
-    {"repo": "Qwen/Qwen3-235B-A22B", "family": "qwen", "generation": "3", "tokens": QWEN3_TOKENS},
+    {
+        "repo": "Qwen/Qwen3-235B-A22B",
+        "family": "qwen",
+        "generation": "3",
+        "tokens": QWEN3_TOKENS,
+        **unsloth("Qwen/Qwen3-235B-A22B"),
+    },
     {"repo": "Qwen/Qwen3-4B-Instruct-2507", "family": "qwen", "generation": "3.2507", "tokens": CHATML_TOKENS},
     {"repo": "Qwen/Qwen3-30B-A3B-Instruct-2507", "family": "qwen", "generation": "3.2507", "tokens": CHATML_TOKENS},
     {
@@ -91,6 +102,7 @@ CANDIDATES: list[dict[str, Any]] = [
         "generation": "3",
         "tokens": CHATML_TOKENS,
         "extra": ["Code"],
+        **unsloth("Qwen/Qwen3-Coder-30B-A3B-Instruct"),
     },
     {"repo": "Qwen/Qwen3.5-0.8B", "family": "qwen", "generation": "3.5", "tokens": QWEN3_TOKENS},
     {"repo": "Qwen/Qwen3.5-2B", "family": "qwen", "generation": "3.5", "tokens": QWEN3_TOKENS},
@@ -122,6 +134,7 @@ CANDIDATES: list[dict[str, Any]] = [
         "generation": "3.6",
         "tokens": QWEN3_TOKENS,
         "fp8": "Qwen/Qwen3.6-35B-A3B-FP8",
+        **unsloth("Qwen/Qwen3.6-35B-A3B"),
     },
     {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -129,8 +142,7 @@ CANDIDATES: list[dict[str, Any]] = [
         "generation": "4",
         "tokens": QWEN3_TOKENS,
         "fp8": "Qwen/Qwen4-35B-A3B-FP8",
-        "gguf": "unsloth/Qwen4-35B-A3B-GGUF",
-        "gguf_quants": ("UD-Q4_K_XL", "Q8_0"),
+        **unsloth("Qwen/Qwen4-35B-A3B"),
         "params_b": 35.0,
         "tier": "L",
         "runtimes": ["transformers"],
@@ -145,6 +157,7 @@ CANDIDATES: list[dict[str, Any]] = [
         "generation": "3.5",
         "tokens": QWEN3_TOKENS,
         "fp8": "Qwen/Qwen3.5-122B-A10B-FP8",
+        **unsloth("Qwen/Qwen3.5-122B-A10B"),
     },
     {
         "repo": "Qwen/Qwen3.5-397B-A17B",
@@ -152,6 +165,7 @@ CANDIDATES: list[dict[str, Any]] = [
         "generation": "3.5",
         "tokens": QWEN3_TOKENS,
         "fp8": "Qwen/Qwen3.5-397B-A17B-FP8",
+        **unsloth("Qwen/Qwen3.5-397B-A17B", ("UD-Q4_K_XL",)),
     },
     {
         "repo": "Qwen/Qwen3-Coder-Next",
@@ -160,6 +174,7 @@ CANDIDATES: list[dict[str, Any]] = [
         "tokens": CHATML_TOKENS,
         "fp8": "Qwen/Qwen3-Coder-Next-FP8",
         "extra": ["Code"],
+        **unsloth("Qwen/Qwen3-Coder-Next"),
     },
     {"repo": "Qwen/Qwen2.5-0.5B-Instruct", "family": "qwen", "generation": "2.5", "tokens": CHATML_TOKENS},
     {"repo": "Qwen/Qwen2.5-1.5B-Instruct", "family": "qwen", "generation": "2.5", "tokens": CHATML_TOKENS},
@@ -177,7 +192,8 @@ CANDIDATES: list[dict[str, Any]] = [
     },
     gemma4("google/gemma-4-E2B-it", "2B effective parameters", "image and audio encoders"),
     gemma4("google/gemma-4-E4B-it", "4B effective parameters", "image and audio encoders"),
-    gemma4("google/gemma-4-26B-A4B-it", "a mixture of experts with 4B active parameters", "image encoder"),
+    gemma4("google/gemma-4-26B-A4B-it", "a mixture of experts with 4B active parameters", "image encoder")
+    | unsloth("google/gemma-4-26B-A4B-it"),
     gemma4("google/gemma-4-31B-it", "31B parameters", "image encoder"),
     {"repo": "google/gemma-3-1b-it", "family": "gemma", "generation": "3"},
     {"repo": "google/gemma-2-2b-it", "family": "gemma", "generation": "2"},
@@ -239,8 +255,10 @@ CANDIDATES: list[dict[str, Any]] = [
         "extra": ["Reasoning"],
     },
     {"repo": "deepseek-ai/DeepSeek-V3", "family": "deepseek-v3", "generation": "3"},
-    {"repo": "openai/gpt-oss-20b", "family": "gpt-oss", "generation": "1", "extra": ["Reasoning"]},
-    {"repo": "openai/gpt-oss-120b", "family": "gpt-oss", "generation": "1", "extra": ["Reasoning"]},
+    *[
+        {"repo": repo, "family": "gpt-oss", "generation": "1", "extra": ["Reasoning"], **unsloth(repo, ("Q8_0",))}
+        for repo in ("openai/gpt-oss-20b", "openai/gpt-oss-120b")
+    ],
     {"repo": "allenai/OLMo-2-0425-1B-Instruct", "family": "olmo", "generation": "2.2504"},
     {"repo": "allenai/OLMo-2-1124-7B-Instruct", "family": "olmo", "generation": "2.2411"},
     {"repo": "allenai/OLMo-2-1124-13B-Instruct", "family": "olmo", "generation": "2.2411"},
@@ -271,6 +289,7 @@ CANDIDATES: list[dict[str, Any]] = [
         "generation": "4.5",
         "tokens": GLM_HYBRID_TOKENS,
         "extra": ["Reasoning"],
+        **unsloth("zai-org/GLM-4.5-Air"),
     },
     {
         "repo": "zai-org/GLM-4.6",
@@ -280,10 +299,23 @@ CANDIDATES: list[dict[str, Any]] = [
         "extra": ["Reasoning"],
     },
     *[
-        {"repo": repo, "family": "glm", "generation": "4.7", "tokens": GLM_HYBRID_TOKENS, "extra": ["Reasoning"]}
+        {
+            "repo": repo,
+            "family": "glm",
+            "generation": "4.7",
+            "tokens": GLM_HYBRID_TOKENS,
+            "extra": ["Reasoning"],
+            **unsloth(repo),
+        }
         for repo in ("zai-org/GLM-4.7-Flash", "zai-org/GLM-4.7")
     ],
-    {"repo": "zai-org/GLM-5.2", "family": "glm", "generation": "5.2", "tokens": GLM_HYBRID_TOKENS},
+    {
+        "repo": "zai-org/GLM-5.2",
+        "family": "glm",
+        "generation": "5.2",
+        "tokens": GLM_HYBRID_TOKENS,
+        **unsloth("zai-org/GLM-5.2", ("UD-Q4_K_XL",)),
+    },
     *[
         {
             "repo": repo,
@@ -410,8 +442,10 @@ def files_of(info: dict[str, Any], keep: Any) -> list[dict[str, Any]]:
     return sorted(found, key=lambda item: item["path"])
 
 
-def quant_file(path: str, quant: str) -> bool:
+def quant_file(path: str, quant: str, stem: str) -> bool:
     folder, _, name = path.rpartition("/")
+    if not folder:
+        return name == f"{stem}-{quant}.gguf"
     return folder == quant and name.endswith(".gguf") and f"-{quant}-" in name
 
 
@@ -472,13 +506,12 @@ class Builder:
         return None
 
     def with_facts(self, repo: str, revision: str, files: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        ggufs = [item["path"] for item in files if item["path"].endswith(".gguf")]
-        headers = {path: self.gguf_header(repo, revision, path) for path in ggufs}
-        layers = next((found.loaded_layers() for found in headers.values() if found and found.loaded_layers()), None)
-        return [
-            item | (file_facts(found, item["size"], layers) if (found := headers.get(item["path"])) else {})
-            for item in files
-        ]
+        headers: dict[str, tuple[Header, int]] = {}
+        for item in files:
+            if item["path"].endswith(".gguf") and (found := self.gguf_header(repo, revision, item["path"])):
+                headers[item["path"]] = (found, item["size"])
+        facts = variant_facts(headers)
+        return [item | facts.get(item["path"], {}) for item in files]
 
     def gguf_file_variant(
         self, entry_id: str, repo: str, info: dict[str, Any], quant: str, files: list[dict[str, Any]]
@@ -514,8 +547,9 @@ class Builder:
         if info is None:
             return []
         found = []
+        stem = repo.split("/", 1)[1].removesuffix("-GGUF")
         for quant in quants:
-            files = files_of(info, lambda path, quant=quant: path == "LICENSE" or quant_file(path, quant))
+            files = files_of(info, lambda path, quant=quant: path == "LICENSE" or quant_file(path, quant, stem))
             if any(item["path"].endswith(".gguf") for item in files):
                 files = self.with_facts(repo, info["sha"], files)
                 found.append(self.gguf_file_variant(entry_id, repo, info, quant, files))

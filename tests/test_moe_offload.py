@@ -1,5 +1,6 @@
 import ctypes
 import io
+import re
 import struct
 import sys
 from dataclasses import replace
@@ -11,7 +12,7 @@ import pytest
 
 from minibrain.base_models import BaseModelSpec, ExpertLayout
 from minibrain.models.catalog import bundled
-from minibrain.models.gguf import file_facts, read_header
+from minibrain.models.gguf import read_header, variant_facts
 from minibrain.models.gpus import FRACTION_ENV
 from minibrain.models.hardware import GIB, Gpu, Hardware, NodeReport
 from minibrain.models.offload import experts_pool_fit
@@ -66,6 +67,48 @@ def test_qwen4_gguf_variants_come_from_unsloth_split_in_two_with_their_expert_si
         assert weights[0]["experts"]["layers"] == 40 and weights[1]["in_ram"] is True
         assert found["weights_bytes"] == sum(item["size"] for item in weights)
     assert layout(Q4).weights < 37 * GIB < layout(Q8).weights
+
+
+BOTH = ("ud-q4_k_xl", "q8_0")
+UNSLOTH_MOE = {
+    "qwen3.6-35b-a3b": (BOTH, 0),
+    "qwen3.5-122b-a10b": (BOTH, 0),
+    "qwen3.5-397b-a17b": (("ud-q4_k_xl",), 0),
+    "qwen3-coder-next": (BOTH, 0),
+    "qwen3-coder-30b-a3b-instruct": (BOTH, 0),
+    "qwen3-235b-a22b": (BOTH, 0),
+    "gemma-4-26b-a4b-it": (BOTH, 0),
+    "glm-4.5-air": (BOTH, 1),
+    "glm-4.7-flash": (BOTH, 1),
+    "glm-4.7": (BOTH, 3),
+    "glm-5.2": (("ud-q4_k_xl",), 3),
+    "gpt-oss-20b": (("q8_0",), 0),
+    "gpt-oss-120b": (("q8_0",), 0),
+}
+SHARDS = re.compile(r"-(\d{5})-of-(\d{5})\.gguf$")
+
+
+@pytest.mark.parametrize(("entry_id", "expected"), sorted(UNSLOTH_MOE.items()))
+def test_moe_entries_carry_pinned_unsloth_ggufs_whose_experts_can_stay_in_ram(
+    entry_id: str, expected: tuple[tuple[str, ...], int]
+) -> None:
+    entry = next(item for item in bundled()["entries"] if item["id"] == entry_id)
+    ggufs = [item for item in entry["variants"] if item["format"] == "gguf"]
+    quants, first = expected
+    assert [item["precision"] for item in ggufs] == list(quants)
+    for found in ggufs:
+        assert found["repo"].startswith("unsloth/") and re.fullmatch(r"[0-9a-f]{40}", found["revision"])
+        assert found["runtimes"] == ["llama.cpp"] and found["weights_bytes"] < 500e9
+        weights = [item for item in found["files"] if item["path"].endswith(".gguf")]
+        assert all(re.fullmatch(r"[0-9a-f]{64}", item["sha256"]) for item in weights)
+        parts = [SHARDS.search(item["path"]) for item in weights]
+        if parts[0] is not None:
+            assert [(part.group(1), part.group(2)) for part in parts if part] == [
+                (f"{number:05d}", f"{len(weights):05d}") for number in range(1, len(weights) + 1)
+            ]
+        found_layout = ExpertLayout.of(found["files"])
+        assert found_layout is not None and found_layout.first == first
+        assert 0.8 * found_layout.weights < found_layout.experts < found_layout.weights
 
 
 def test_a_synced_catalogue_may_name_one_quant_folder_for_gguf_files_only() -> None:
@@ -162,6 +205,13 @@ def test_the_engine_puts_the_first_layers_experts_and_the_table_on_the_cpu(tmp_p
     assert cpu_tensors(replace(spec_q4(tmp_path), experts=None), gpu_node(24), {}) == ()
 
 
+def test_the_engine_starts_at_the_first_layer_with_experts(tmp_path: Path) -> None:
+    spec = replace(spec_q4(tmp_path), experts=replace(layout(Q4), first=3))
+    patterns = cpu_tensors(spec, gpu_node(24), {})
+    assert patterns[0] == r"blk\.3\.ffn_(up|down|gate|gate_up)_(ch|)exps"
+    assert patterns[14] == r"blk\.17\.ffn_(up|down|gate|gate_up)_(ch|)exps" and patterns[15] == LOOKUP_TABLE
+
+
 def fake_llama_cpp(loaded: list[list[str]]) -> tuple[ModuleType, ModuleType]:
     package = ModuleType("llama_cpp")
     library = ModuleType("llama_cpp.llama_cpp")
@@ -229,14 +279,26 @@ def test_the_catalogue_builder_reads_expert_sizes_from_the_gguf_header() -> None
     numbers = {"qwen4exp.block_count": 3, "qwen4exp.nextn_predict_layers": 1}
     tensors = [("token_embd.weight", 0), ("blk.0.ffn_up_exps.weight", 100), ("blk.0.ffn_down_exps.weight", 300)]
     tensors += [("blk.1.attn_q.weight", 500), ("blk.1.ffn_gate_exps.weight", 600), ("blk.2.ffn_up_exps.weight", 900)]
-    raw = gguf_bytes(numbers, tensors)
-    header = read_header(io.BytesIO(raw))
+    header = read_header(io.BytesIO(gguf_bytes(numbers, tensors)))
     assert header.loaded_layers() == 2
-    assert file_facts(header, header.data_start + 1000, 2) == {"experts": {"bytes": 700, "layers": 2}}
     table = read_header(io.BytesIO(gguf_bytes({}, [("per_layer_token_embd.weight", 0)])))
-    assert file_facts(table, table.data_start + 64, 2) == {"in_ram": True}
+    files = {"a.gguf": (header, header.data_start + 1000), "b.gguf": (table, table.data_start + 64)}
+    assert variant_facts(files) == {"a.gguf": {"experts": {"bytes": 700, "layers": 2}}, "b.gguf": {"in_ram": True}}
     with pytest.raises(ValueError, match="not a GGUF file"):
         read_header(io.BytesIO(b"PK\x03\x04"))
+
+
+def test_experts_after_leading_dense_layers_and_across_shards_add_up_from_their_first_layer() -> None:
+    meta = read_header(io.BytesIO(gguf_bytes({"glm4moe.block_count": 4, "glm4moe.nextn_predict_layers": 1}, [])))
+    first = [("blk.0.ffn_up.weight", 0), ("blk.1.ffn_gate_exps.weight", 100), ("blk.2.ffn_up_exps.weight", 300)]
+    second = [("blk.2.ffn_down_exps.weight", 0), ("blk.3.ffn_down_exps.weight", 50)]
+    shards = [read_header(io.BytesIO(gguf_bytes({}, tensors))) for tensors in (first, second)]
+    files = {"m-1.gguf": (meta, meta.data_start), "m-2.gguf": (shards[0], shards[0].data_start + 500)}
+    files["m-3.gguf"] = (shards[1], shards[1].data_start + 120)
+    assert variant_facts(files) == {"m-2.gguf": {"experts": {"bytes": 450, "layers": 2, "first": 1}}}
+    gap = read_header(io.BytesIO(gguf_bytes({"x.block_count": 4}, first[1:2] + second[1:])))
+    with pytest.raises(ValueError, match="not one run of layers"):
+        variant_facts({"gap.gguf": (gap, gap.data_start + 200)})
 
 
 def installed_q4() -> BaseModel:
