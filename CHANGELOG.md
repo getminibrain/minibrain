@@ -228,6 +228,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - **Settings › Storage** no longer suggests freeing an embedding model an index uses, counts a file shared by
   duplicated models or datasets once, and leaves out of a dataset's spare versions the rows a deleted dataset's
   version still serves to a model.
+- A link in a model's answer in the Playground opens only http, https, mailto and relative targets; any other
+  link shows as text.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 
