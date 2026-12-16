@@ -7,7 +7,7 @@ const MARKUP = `<img src=x onerror="${RUN}"><svg onload="${RUN}"></svg><script>$
 const LINKS = `[plain](javascript:${RUN}) [page](data:text/html,<script>${RUN}</script>) [file](file:///etc/passwd) [vb](vbscript:msgbox)`;
 const SAFE_HREF = /^(https?:|mailto:|\/|#)/;
 
-test("names, descriptions and model answers render as text, never as markup or script", async ({
+test("names, descriptions and model answers render as text, never as markup or script, and no secret lands in browser storage", async ({
     page,
     baseURL,
 }) => {
@@ -31,6 +31,7 @@ test("names, descriptions and model answers render as text, never as markup or s
         data: { name: `Key ${MARKUP}`.slice(0, 60), models: [{ kind: "custom", key: slug }] },
     });
     expect(key.ok(), await key.text()).toBeTruthy();
+    const secret: string = (await key.json()).secret;
     const person = await page.request.post("/api/accounts", {
         headers,
         data: { email: "hostile-name@example.com", name: MARKUP.slice(0, 60), role: "viewer" },
@@ -75,5 +76,13 @@ test("names, descriptions and model answers render as text, never as markup or s
         );
         problems.push(...(await guarded()));
     });
+
+    const stored = await page.evaluate(() =>
+        JSON.stringify([{ ...window.localStorage }, { ...window.sessionStorage }]),
+    );
+    expect([stored.includes(secret), stored.includes(headers["x-csrf-token"])]).toEqual([
+        false,
+        false,
+    ]);
     expect(problems).toEqual([]);
 });
