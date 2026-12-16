@@ -1,3 +1,4 @@
+import contextlib
 import json
 import logging
 import threading
@@ -382,6 +383,10 @@ def load_backend(
         if requested not in (None, "auto") or engine == "transformers" or spec.format == "gguf":
             raise
         log.exception("%s could not load %s; falling back to transformers", engine, spec.key)
+        closing = getattr(backend, "close", None)
+        if closing is not None:
+            with contextlib.suppress(Exception):
+                closing()
         engine, backend = "transformers", TransformersBackend(materialize)
         backend.load(spec)
     return engine, backend

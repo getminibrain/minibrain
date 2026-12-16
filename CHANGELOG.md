@@ -42,6 +42,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- Stopping an engine stops every process it started, a frozen engine is stopped with the vLLM or SGLang server it
+  ran, and a vLLM or SGLang server that never becomes healthy is stopped before minibrain falls back to
+  transformers, so none is left holding GPU memory.
 - When the engine certificate authority or revocation list changes twice at once, gateways use the newest, instead
   of possibly keeping the older one.
 - A database error while reading the encryption settings is reported, instead of being read for a second as no

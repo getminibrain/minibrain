@@ -17,6 +17,7 @@ from minibrain.base_models import QWEN3_0_6B, BaseModelSpec
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.registry.models import AuditEvent, EngineReplica
 from minibrain.serve import engine as engine_module
+from minibrain.serve.backend import EngineUnavailableError
 from minibrain.serve.engine import create_engine_app
 from minibrain.serve.engine_output import (
     SILENT_SECONDS,
@@ -34,6 +35,7 @@ from minibrain.serve.engine_output import (
     read_tail,
 )
 from minibrain.serve.engine_output import FailureReport as Report
+from minibrain.serve.vllm_backend import VllmBackend
 from minibrain.storage import GIB, Space
 from minibrain.supervise import Supervisor
 from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, FrozenClock, Harness
@@ -372,3 +374,96 @@ def test_an_engine_log_keeps_its_newest_lines_within_its_cap(tmp_path: Path) -> 
     assert text.splitlines()[-1].endswith("line 19")
     assert read_tail(path, 2) == ["line 18", "line 19"]
     assert len((read_log(path, 100) or "").encode()) <= 100
+
+
+def spawns_a_child(own_session: bool = False) -> str:
+    return textwrap.dedent(
+        f"""
+        import subprocess, sys, time
+        waits = [sys.executable, "-c", "import time; time.sleep(120)"]
+        child = subprocess.Popen(waits, start_new_session={own_session})
+        open(sys.argv[1], "w").write(str(child.pid))
+        time.sleep(120)
+        """
+    )
+
+
+def gone(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    return False
+
+
+def spawned_child(tmp_path: Path) -> tuple[Supervisor, Path]:
+    written = tmp_path / "child.pid"
+    command = [sys.executable, "-c", spawns_a_child(), str(written)]
+    return Supervisor("engine test", command, dict(os.environ)), written
+
+
+def test_stopping_a_supervised_engine_stops_the_processes_it_started(tmp_path: Path) -> None:
+    supervisor, written = spawned_child(tmp_path)
+    supervisor.start()
+    assert soon(lambda: written.is_file() and written.read_text() != "")
+    child = int(written.read_text())
+    try:
+        supervisor.shutdown()
+        assert soon(lambda: gone(child))
+    finally:
+        if not gone(child):
+            os.kill(child, signal.SIGKILL)
+
+
+def test_a_supervisor_stopped_while_preparing_starts_nothing(tmp_path: Path) -> None:
+    preparing = threading.Event()
+    release = threading.Event()
+
+    def prepare() -> None:
+        preparing.set()
+        release.wait(5)
+
+    supervisor = Supervisor("engine test", [sys.executable, "-c", "import time; time.sleep(120)"], {}, prepare=prepare)
+    supervisor.start()
+    assert preparing.wait(5)
+    threading.Timer(0.2, release.set).start()
+    supervisor.shutdown()
+    supervisor.thread.join(5)
+    started = supervisor.process
+    if started is not None:
+        started.kill()
+    assert started is None and not supervisor.thread.is_alive()
+
+
+def test_an_engine_server_that_never_becomes_healthy_is_stopped(tmp_path: Path) -> None:
+    written = tmp_path / "child.pid"
+
+    def command(_spec: object, _socket: Path) -> list[str]:
+        return [sys.executable, "-c", spawns_a_child(), str(written)]
+
+    backend = VllmBackend(lambda _artifact: tmp_path, command=command, startup_seconds=3)
+    with pytest.raises(EngineUnavailableError):
+        backend.load(QWEN3_0_6B)
+    child = int(written.read_text())
+    try:
+        assert backend.servers == {} and soon(lambda: gone(child))
+    finally:
+        if not gone(child):
+            os.kill(child, signal.SIGKILL)
+
+
+def test_an_unresponsive_engine_is_stopped_with_the_servers_it_started(tmp_path: Path) -> None:
+    written = tmp_path / "child.pid"
+    command = [sys.executable, "-c", spawns_a_child(own_session=True), str(written)]
+    process = Supervisor("engine test", command, dict(os.environ)).spawn(None)
+    assert soon(lambda: written.is_file() and written.read_text() != "")
+    child = int(written.read_text())
+    ticks = iter([0.0])
+    run = EngineRun(tmp_path, lambda _ended: None, silence=1.0, clock=lambda: next(ticks, 10.0))
+    try:
+        run.watch(process)
+        process.wait(10)
+        assert soon(lambda: gone(child))
+    finally:
+        if not gone(child):
+            os.kill(child, signal.SIGKILL)

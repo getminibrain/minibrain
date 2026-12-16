@@ -158,8 +158,19 @@ class OpenAIServerBackend[L]:
             supervisor.start()
             self.servers[spec.key] = (url, supervisor)
             self.adapters[spec.key] = set()
-        self.wait_healthy(url)
+        try:
+            self.wait_healthy(url)
+        except BaseException:
+            self.stop_server(spec.key, supervisor)
+            raise
         return url
+
+    def stop_server(self, key: str, supervisor: Supervisor) -> None:
+        with self.lock:
+            if self.servers.get(key, (None, None))[1] is supervisor:
+                del self.servers[key]
+                self.adapters.pop(key, None)
+        supervisor.shutdown()
 
     def launched(self, spec: BaseModelSpec, where: L) -> list[str]:
         return self.command(spec, where)

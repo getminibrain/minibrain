@@ -17,6 +17,7 @@ from typing import IO
 
 from minibrain.jobs.output import guess_level
 from minibrain.models.health import CANT_RUN, NO_MEMORY
+from minibrain.supervise import kill_tree
 
 LOG_FOLDER = "engine-logs"
 LOG_LIMIT = 1024 * 1024
@@ -325,7 +326,7 @@ class EngineRun:
             if pulse.silent():
                 log.error("the engine %s did not respond for %.0f s; stopping it", self.identity, self.silence)
                 self.silent = True
-                process.kill()
+                kill_tree(process)
                 return
             time.sleep(min(BEAT_SECONDS, self.silence / 4))
 
