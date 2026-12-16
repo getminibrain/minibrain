@@ -24,8 +24,8 @@ def register(harness: Harness, token: str, pool: str, host: str = "gpu-a10-3") -
     return harness.client.post("/internal/worker/register", json=worker(pool, host), headers=bearer(token))
 
 
-def announce(harness: Harness, token: str, pool: str) -> Any:
-    body = {"id": "e1", "host": "gpu-a10-4", "url": "http://gpu-a10-4:8200", "base_model": BASE}
+def announce(harness: Harness, token: str, pool: str, host: str = "gpu-a10-4", engine: str = "e1") -> Any:
+    body = {"id": engine, "host": host, "url": f"http://{host}:8200", "base_model": BASE}
     body |= {"engine": "sglang", "state": "loading", "pool": pool}
     return harness.client.post("/internal/gateway/engines", json=body, headers=bearer(token))
 

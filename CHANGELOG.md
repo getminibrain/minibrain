@@ -65,6 +65,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   them unreadable.
 - Changing an HTTPS JSON source's URL to another host, port or scheme asks for its header value again, and changing
   a connection's port or endpoint scheme, or lowering its SSL mode, asks for its secret again.
+- An engine certificate always names its engine, and gateways refuse one that names none. An approved machine's
+  engines announce themselves and ask for certificates only for that machine, and no machine re-registers another
+  machine's engine in its pool.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

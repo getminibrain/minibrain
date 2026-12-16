@@ -74,10 +74,12 @@ The coordinator is a small certificate authority for engines. There are no certi
    unencrypted. The engine sends a signing request through its worker, with its `--advertise` address.
 3. The coordinator checks the engine's token, as for every engine call, and issues a certificate for that one address,
    naming the engine's pool and the engine, valid for 90 days, signed with SHA-256. An engine asks only under its own
-   ID: the ID of another pool's engine answers 403. The engine serves HTTPS on it.
+   ID: the ID of another pool's engine, or of an engine on another machine of its pool, answers 403, and an approved
+   machine's engines ask only for that machine. The engine serves HTTPS on it.
 4. Gateways get the CA certificate and the revocation list with their configuration. They check that the engine's
    certificate chains to the CA, names the address they connect to, has not expired and is not revoked, over TLS 1.2
-   or later, and, before they send anything, that it was issued to the pool and the engine they mean to reach. A
+   or later, and, before they send anything, that it was issued to the pool and the engine they mean to reach; a
+   certificate that names no engine is refused. A
    gateway that cannot check an engine sends it nothing and logs why: "the engine for qwen3-8b in pool gpu-a10 failed
    this gateway's TLS check (https://gpu-01:8300: its certificate was issued to pool lab, not gpu-a10)".
 5. An engine renews its certificate 30 days before it expires, while it serves.

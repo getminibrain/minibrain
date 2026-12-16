@@ -111,7 +111,7 @@ def rogue(name: str) -> Ask:
 
     def ask(request: str) -> str:
         key = cast(ec.EllipticCurvePublicKey, x509.load_pem_x509_csr(request.encode()).public_key())
-        return leaf(authority, key, name, POOL, now()).public_bytes(serialization.Encoding.PEM).decode()
+        return leaf(authority, key, name, POOL, now(), "e-rogue").public_bytes(serialization.Encoding.PEM).decode()
 
     return ask
 

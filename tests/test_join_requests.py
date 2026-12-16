@@ -89,8 +89,11 @@ def test_an_approved_machine_joins_the_pool_the_admin_picked(harness: Harness) -
     assert other_host.status_code == 403 and f"for {HOST} only" in other_host.json()["detail"]
     place_trial(harness, BASE, "rack")
     engine = engine_token_for(harness, found.credential, "rack", HOST)
-    assert engine.startswith("engine.m") and announce(harness, engine, "rack").status_code == 200
-    assert announce(harness, found.credential, "rack").status_code == 200
+    assert engine.startswith("engine.m") and announce(harness, engine, "rack", HOST).status_code == 200
+    assert announce(harness, found.credential, "rack", HOST).status_code == 200
+    for token in (engine, found.credential):
+        elsewhere = announce(harness, token, "rack", "gpu-a10-4", "e2")
+        assert elsewhere.status_code == 403 and f"for {HOST} only" in elsewhere.json()["detail"]
     assert actions(harness, request.code)[:2] == ["join_request.create", "join_request.approve"]
     with harness.sessions() as session:
         row = session.scalars(select(JoinRequest)).one()

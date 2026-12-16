@@ -1,14 +1,32 @@
 import socket
+from datetime import timedelta
 
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 
 from minibrain.base_models import QWEN3_0_6B
+from minibrain.registry.models import now
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
 from minibrain.serve.engines import EngineBackend
-from minibrain.serve.tls import ServingCertificate, asker
+from minibrain.serve.tls import ServingCertificate, asker, identity_problem
 from tests.conftest import FakeBackend, Harness
 from tests.placed import place_trial
-from tests.test_engine_tls import NAME, POOL, RACK_WORKER, engine_app, engine_token, names, running, trust
+from tests.test_engine_tls import (
+    CERTIFICATES,
+    NAME,
+    POOL,
+    RACK_WORKER,
+    engine_app,
+    engine_token,
+    names,
+    running,
+    trust,
+)
+from tests.test_join_tokens import announce, engine_token_for, issue
+from tests.test_teardown import BASE
 
 CHAT = [{"role": "user", "content": "secret"}]
 LAB_WORKER = RACK_WORKER | {"id": "w-lab", "host": "gpu-02", "pool": "lab"}
@@ -75,3 +93,34 @@ def test_a_gateway_reaches_the_engine_its_certificate_names(harness: Harness) ->
     with running(engine_app(harness, backend), certified(harness, rack, POOL, "e-rack", port), port):
         answer = gateway_to(harness, port, "e-rack").complete(CompletionRequest(QWEN3_0_6B, CHAT, None, 8))
     assert answer.text == "answered by the right engine"
+
+
+def test_a_certificate_always_names_its_engine(harness: Harness) -> None:
+    rack = engine_token(harness)
+    body = {"id": "", "host": RACK_WORKER["host"], "pool": POOL, "url": f"https://{NAME}:1", "csr": "x"}
+    refused = harness.client.post(CERTIFICATES, json=body, headers={"Authorization": f"Bearer {rack}"})
+    assert refused.status_code == 422
+    key = ec.generate_private_key(ec.SECP256R1())
+    unnamed = (
+        x509.CertificateBuilder()
+        .subject_name(x509.Name([x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, POOL)]))
+        .issuer_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "authority")]))
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now() - timedelta(minutes=1))
+        .not_valid_after(now() + timedelta(days=1))
+        .sign(key, hashes.SHA256())
+    )
+    problem = identity_problem(unnamed.public_bytes(serialization.Encoding.DER), POOL, frozenset({"e-rack"}))
+    assert problem == "its certificate was issued to another engine of this pool"
+
+
+def test_a_machine_never_takes_over_another_machines_engine_in_its_pool(harness: Harness) -> None:
+    place_trial(harness, BASE, "gpu")
+    shared = issue(harness)["secret"]
+    first = engine_token_for(harness, shared, "gpu", "host-a")
+    second = engine_token_for(harness, shared, "gpu", "host-b")
+    assert announce(harness, first, "gpu", "host-a", "e-a").status_code == 200
+    taken = announce(harness, second, "gpu", "host-b", "e-a")
+    assert taken.status_code == 403 and "another machine in its pool" in taken.json()["detail"]
+    assert announce(harness, second, "gpu", "host-b", "e-b").status_code == 200

@@ -506,7 +506,7 @@ def engine_failed(
     failure = body.failure
     if (failure.pool, failure.host) != (body.worker.pool, body.worker.host):
         raise HTTPException(status_code=403, detail="a worker reports only the engines on its own machine")
-    own_engine(session, caller, failure.id, address_of(request))
+    own_engine(session, caller, failure.id, node_id(caller.pool, failure.host), address_of(request))
     if caller.remote:
         placed_here(request, session, caller, failure.base_model)
         reached_from_elsewhere(caller, failure.url)

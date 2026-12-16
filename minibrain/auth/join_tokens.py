@@ -27,6 +27,7 @@ INVALID_GATEWAY = "invalid gateway token"
 QUIET = timedelta(minutes=10)
 NOTE_EVERY = timedelta(minutes=1)
 OTHER_POOL_ENGINE = "a machine reports only the engines of its own pool"
+OTHER_HOST_ENGINE = "a machine reports only its own engines, not those of another machine in its pool"
 LOCAL_ONLY = (
     "the local worker token joins the local pool only; run minibrain worker without it to ask an admin to approve "
     "this machine for pool {pool}, or set the pool's join token in MINIBRAIN_JOIN_TOKEN"
@@ -167,7 +168,7 @@ def admit(session: Session, caller: Caller, pool: str, host: str, role: str, add
             raise HTTPException(status_code=403, detail=LOCAL_ONLY.format(pool=pool))
         raise HTTPException(status_code=403, detail=f"this {caller.noun} joins pool {caller.pool} only, not {pool}")
     machine = caller.machine
-    if machine is not None and role == WORKER and host != machine.host:
+    if machine is not None and host != machine.host:
         detail = {"pool": caller.pool, "host": host, "approved": machine.host, "address": address}
         refuse(session, caller.target, detail)
         raise HTTPException(status_code=403, detail=f"this approval is for {machine.host} only, not {host}")
@@ -177,10 +178,11 @@ def admit(session: Session, caller: Caller, pool: str, host: str, role: str, add
         note_machine(machine)
 
 
-def own_engine(session: Session, caller: Caller, engine_id: str, address: str | None) -> None:
+def own_engine(session: Session, caller: Caller, engine_id: str, node: str, address: str | None) -> None:
     found = session.get(EngineReplica, engine_id)
-    if found is None or found.pool == caller.pool:
+    if found is None or (found.pool, found.node_id) == (caller.pool, node):
         return
-    detail = {"pool": caller.pool, "reason": OTHER_POOL_ENGINE, "address": address}
+    reason = OTHER_POOL_ENGINE if found.pool != caller.pool else OTHER_HOST_ENGINE
+    detail = {"pool": caller.pool, "reason": reason, "address": address}
     refuse(session, caller.target, detail, {"engine": engine_id})
-    raise HTTPException(status_code=403, detail=OTHER_POOL_ENGINE)
+    raise HTTPException(status_code=403, detail=reason)

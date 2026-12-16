@@ -262,7 +262,7 @@ def identity_problem(peer: bytes | None, pool: str, engines: frozenset[str]) -> 
     if pools != {pool}:
         return f"its certificate was issued to pool {', '.join(sorted(pools)) or 'none'}, not {pool}"
     named = subject_values(certificate, NameOID.USER_ID)
-    if named and engines and not named & engines:
+    if engines and not named & engines:
         return "its certificate was issued to another engine of this pool"
     return None
 

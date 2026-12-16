@@ -147,7 +147,7 @@ EngineAddress = Annotated[str, StringConstraints(max_length=300), AfterValidator
 
 
 class EngineBody(BaseModel):
-    id: str
+    id: str = Field(min_length=1, max_length=64)
     host: str
     url: EngineAddress
     base_model: str
@@ -170,7 +170,7 @@ class EngineRegistered(BaseModel):
 
 
 class CertificateBody(BaseModel):
-    id: str = Field(max_length=64)
+    id: str = Field(min_length=1, max_length=64)
     host: str = Field(max_length=253)
     pool: str = LOCAL_POOL
     url: EngineAddress
@@ -203,7 +203,7 @@ def register_engine(
 ) -> EngineRegistered:
     if caller is not None:
         admit(session, caller, body.pool, body.host, ENGINE, address_of(request))
-        own_engine(session, caller, body.id, address_of(request))
+        own_engine(session, caller, body.id, node_id(caller.pool, body.host), address_of(request))
         placed_here(request, session, caller, body.base_model)
         reached_from_elsewhere(caller, body.url)
     replica = record_engine(session, EngineReport(**body.model_dump(exclude=ENGINE_EXTRAS)))
@@ -230,7 +230,7 @@ def engine_certificate(
     address = address_of(request)
     if caller is not None:
         admit(session, caller, body.pool, body.host, ENGINE, address)
-        own_engine(session, caller, body.id, address)
+        own_engine(session, caller, body.id, node_id(caller.pool, body.host), address)
     if not load_policy(session)["engine_tls"]:
         session.commit()
         return CertificateIssued(certificate=None)

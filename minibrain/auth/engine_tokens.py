@@ -70,4 +70,5 @@ def engine_caller(session: Session, settings: Settings, token: str, address: str
         problem = f"the {SOURCES[kind]} behind this engine token {state}"
         refuse(session, target, {"pool": pool, "reason": problem, "address": address})
         raise HTTPException(status_code=401, detail=problem)
-    return Caller(pool, name=NAME, issuer=target)
+    machine = session.get(JoinRequest, number) if kind == FROM_APPROVAL else None
+    return Caller(pool, machine=machine, name=NAME, issuer=target)

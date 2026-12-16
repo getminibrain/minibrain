@@ -178,16 +178,16 @@ def leaf(
     name: str,
     pool: str,
     moment: datetime,
-    engine_id: str | None = None,
+    engine_id: str,
 ) -> x509.Certificate:
-    attributes = [
-        x509.NameAttribute(NameOID.ORGANIZATION_NAME, ORGANISATION),
-        x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, pool[:NAME_LIMIT]),
-        x509.NameAttribute(NameOID.COMMON_NAME, name[:NAME_LIMIT]),
-    ]
-    if engine_id:
-        attributes.append(x509.NameAttribute(NameOID.USER_ID, engine_id[:NAME_LIMIT]))
-    subject = x509.Name(attributes)
+    subject = x509.Name(
+        [
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, ORGANISATION),
+            x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, pool[:NAME_LIMIT]),
+            x509.NameAttribute(NameOID.COMMON_NAME, name[:NAME_LIMIT]),
+            x509.NameAttribute(NameOID.USER_ID, engine_id[:NAME_LIMIT]),
+        ]
+    )
     expires = min(moment + LIFETIME, authority.certificate.not_valid_after_utc)
     return (
         x509.CertificateBuilder()
