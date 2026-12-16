@@ -98,6 +98,8 @@ curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
 
 - **Presets**: Balanced is rank 16, learning rate 2e-4 and 2 epochs; Fast and Best change only those
   ([Presets](training-recipes.md#presets)).
+- **General mix**: 10% of the rows trained on are everyday chats bundled with minibrain, so the model keeps its plain
+  answers; never scored, 0% turns it off ([General instruction mix](training-recipes.md#general-instruction-mix)).
 - **Memory and time**: the base in 16-bit on GPUs, 32-bit on Apple GPUs and CPUs. The planner picks LoRA or
   [QLoRA](#qlora), checkpointing and batch to fit the machine ([Memory planning](training-recipes.md#memory-planning)).
 - **Serving**: the adapter loads on the base's engine, and every LoRA version of every model on that base shares the
@@ -189,6 +191,8 @@ curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
 
 - **Presets**: Balanced is learning rate 1e-5 and 2 epochs, far lower than SFT's
   ([Presets](training-recipes.md#presets)).
+- **General mix**: the same 10% share of bundled general chats as SFT
+  ([General instruction mix](training-recipes.md#general-instruction-mix)).
 - **Storage**: each version keeps a full copy of the weights. **Export…** downloads them
   ([What a version keeps](training.md#what-a-version-keeps)).
 - **Serving**: the version runs as its own engine, named after it (`support-triage@3`), placed and given a GPU like a
@@ -255,6 +259,8 @@ curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
 ```
 
 - **Strength**: a beta of 0.1, which sets how far the version may move from its reference. It has no setting.
+- **No general mix**: a pair needs a rejected answer, which general chats lack, and the reference keeps the version
+  close to where it started ([General instruction mix](training-recipes.md#general-instruction-mix)).
 - **Memory and time**: two answers per row, and a copy of the adapter as the reference. The time estimate counts
   about 3 times SFT's work per row.
 - **Serving**: a LoRA adapter on the base, as SFT. Continuing a version still makes one adapter.
@@ -309,6 +315,8 @@ curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
 - **Memory and time**: the cache for generating answers, and the judge's weights when it is a reward. A run takes
   about 3 times SFT per answer sampled: 12 times at 4 answers, 48 times at 16.
 - **Serving**: a LoRA adapter on the base, as SFT.
+- **No general mix**: the graders cannot reward an answer to a general question
+  ([General instruction mix](training-recipes.md#general-instruction-mix)).
 - **Scoring**: the same held-out rows and test set as every other version, by the same graders that rewarded it.
   Read its **Mistakes** too: a version can learn what a grader rewards without giving better answers.
 - The version records its rewards and the version it continued. A rebase does not rebuild a version that continued

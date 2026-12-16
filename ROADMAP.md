@@ -41,7 +41,6 @@ own servers, in your VPC or in the cloud.
 
 ### Models and training
 
-- General instruction data mixed into training, so a tuned model keeps its general abilities.
 - Models larger than one GPU on one machine, for serving and training.
 - Several copies of a busy model on one machine.
 

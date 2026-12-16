@@ -96,6 +96,7 @@ def planner_settings(body: TrainingSettings, inputs: MethodInputs | None = None)
         grad_accum=body.grad_accum,
         eval_every=body.eval_every,
         seed=defaults.seed if body.seed is None else body.seed,
+        general_share=defaults.general_share if body.general_share is None else body.general_share,
     )
 
 
@@ -227,6 +228,7 @@ def defaults_of(found: Plan) -> TrainingDefaults:
         grad_accum=chosen.grad_accum if chosen else None,
         eval_every=settings.eval_every,
         seed=settings.seed,
+        general_share=settings.general_share,
     )
 
 
@@ -376,6 +378,7 @@ def plan_info(
         chosen=option_info(found.chosen) if found.chosen else None,
         options=[option_info(option) for option in found.options],
         rows=found.rows,
+        general_rows=found.general,
         seq_len=found.seq_len,
         longest_tokens=longest,
         context=found.base.context,

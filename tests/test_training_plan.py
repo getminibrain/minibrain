@@ -207,7 +207,7 @@ def test_training_plan_reads_the_data_and_the_worker(harness: Harness) -> None:
     assert (unknown["level"], unknown["chosen"], unknown["machine"]) == ("unknown", None, None)
     register(harness, worker_hardware(24 * GIB, libraries=("bitsandbytes",)))
     found = harness.client.get(f"/api/models/{SLUG}/training-plan").json()
-    assert (found["level"], found["machine"], found["rows"]) == ("fits", "Test GPU", 146)
+    assert (found["level"], found["machine"], found["rows"], found["general_rows"]) == ("fits", "Test GPU", 162, 16)
     assert found["chosen"]["label"] == "LoRA bf16"
     assert found["basis"].startswith("LoRA bf16 · fits in ")
     assert [option["label"] for option in found["options"]] == [
@@ -427,7 +427,7 @@ def test_every_trainer_machine_is_planned_and_one_can_be_pinned() -> None:
     assert mac.smallest is not None
     assert mac.smallest.peak_bytes > (M1_PRO.available_bytes or 0) * HEADROOM
     assert a100.chosen is not None
-    assert a100.steps == train_steps(3000, 1, a100.chosen.micro_batch, a100.chosen.grad_accum)
+    assert a100.steps == train_steps(3333, 1, a100.chosen.micro_batch, a100.chosen.grad_accum)
     assert (a100.minutes(100) or 0) > 2
     assert (unknown.chosen, unknown.refusal, unknown.minutes(100)) == (None, None, None)
     pinned = plan(eight, [M1_PRO, A100, silent], Settings(), 160, 3000, "Apple GPU (arm64)")
@@ -574,7 +574,7 @@ def test_warmup_steps_are_a_rounded_share_of_the_steps_and_zero_turns_it_off() -
 
 
 def test_warmup_defaults_to_five_percent_and_reaches_the_recipe() -> None:
-    plain = plan(base("qwen3-0.6b"), [RTX_4090], Settings(), 160, 3000)
+    plain = plan(base("qwen3-0.6b"), [RTX_4090], Settings(general_share=0), 160, 3000)
     assert plain.recipe()["warmup"] == 0.05
     assert plain.steps == 188
     assert plain.warmup_steps == 9

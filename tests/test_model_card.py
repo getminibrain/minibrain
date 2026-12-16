@@ -117,6 +117,7 @@ def test_card_is_built_from_the_stored_version_its_data_and_scores(harness: Harn
         "scheduler": "cosine",
         "dropout": 0.05,
         "weight_decay": 0.0,
+        "general_share": 0.1,
     }
     assert (training["examples"], training["train_loss"]) == (120, 0.4322)
     assert (training["run"]["machine"], training["run"]["device"]) == ("test", "cpu")

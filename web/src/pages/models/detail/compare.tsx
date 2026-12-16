@@ -144,6 +144,7 @@ function settingRows(a: VersionInfo, b: VersionInfo, base: (key: string) => stri
         { label: "Schedule", values: pair("scheduler", scheduleName) },
         { label: "LoRA dropout", values: pair("dropout") },
         { label: "Weight decay", values: pair("weight_decay") },
+        { label: "General mix", values: pair("general_share", (value) => percent(Number(value))) },
         { label: "Rows at most", values: pair("max_rows", (value) => count(Number(value))) },
         { label: "Batch", values: pair("micro_batch") },
         { label: "Sequence length", values: pair("seq_len", (value) => count(Number(value))) },

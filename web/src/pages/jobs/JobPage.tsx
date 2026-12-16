@@ -91,6 +91,7 @@ const SETTING_NAMES: Record<string, string> = {
     scheduler: "schedule",
     dropout: "dropout",
     weight_decay: "weight decay",
+    general_share: "general mix",
     epochs: "epochs",
     max_rows: "row limit",
     seq_len: "sequence length",
@@ -548,8 +549,12 @@ function trainingRows(training: Training): Fact[] {
         training.held_out === null || training.held_out === undefined
             ? ""
             : ` · ${count(training.held_out)} held out`;
+    const general = training.general_rows ? ` (${count(training.general_rows)} general)` : "";
     return [
-        ["Training rows", <Figure key="rows">{`${count(training.examples)} train${held}`}</Figure>],
+        [
+            "Training rows",
+            <Figure key="rows">{`${count(training.examples)} train${general}${held}`}</Figure>,
+        ],
     ];
 }
 

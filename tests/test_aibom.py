@@ -10,6 +10,7 @@ from referencing import Registry, Resource
 from sqlalchemy import select
 
 from minibrain.registry.models import Version
+from minibrain.tasks.general_mix import MIX
 from tests.conftest import LABELS, Harness, fake_adapter, tickets_csv
 from tests.test_flow import SLUG
 from tests.test_full_weights import full_version_ready
@@ -83,8 +84,15 @@ def test_trained_version_is_a_valid_cyclonedx_ml_bom(harness: Harness) -> None:
     assert facts["minibrain:training:train_loss"] == "0.4322"
     assert model["externalReferences"][0]["type"] == "model-card"
     parameters = model["modelCard"]["modelParameters"]
-    dataset_version = by_type(bom, "data")[0]
-    assert parameters["datasets"] == [{"ref": dataset_version["bom-ref"]}]
+    dataset_version, *_, mix = by_type(bom, "data")
+    assert parameters["datasets"] == [{"ref": dataset_version["bom-ref"]}, {"ref": mix["bom-ref"]}]
+    assert (mix["name"], mix["version"], mix["hashes"]) == (
+        "general-chat",
+        "1",
+        [{"alg": "SHA-256", "content": MIX.sha256}],
+    )
+    assert mix["licenses"][0]["license"]["id"] == "Apache-2.0"
+    assert props(mix)["minibrain:general_mix:source"] == "OpenAssistant/oasst2"
     assert parameters["approach"] == {"type": "supervised"}
     assert parameters["modelArchitecture"] == "LoRA adapter on Qwen/Qwen3-0.6B (Supervised fine-tuning (SFT))"
     assert sorted(entry["value"] for entry in model["modelCard"]["properties"]) == sorted(LABELS)
@@ -121,8 +129,14 @@ def test_trained_version_is_a_valid_cyclonedx_ml_bom(harness: Harness) -> None:
     assert props(source)["minibrain:source:kind"] == "upload"
 
     graph = {entry["ref"]: entry["dependsOn"] for entry in bom["dependencies"]}
-    assert graph[model["bom-ref"]] == [base["bom-ref"], adapter["bom-ref"], dataset_version["bom-ref"]]
+    assert graph[model["bom-ref"]] == [
+        base["bom-ref"],
+        adapter["bom-ref"],
+        dataset_version["bom-ref"],
+        mix["bom-ref"],
+    ]
     assert graph[dataset_version["bom-ref"]] == [source["bom-ref"]]
+    assert graph[mix["bom-ref"]] == []
     refs = [model["bom-ref"]] + [component["bom-ref"] for component in bom["components"]]
     assert sorted(graph) == sorted(refs)
 

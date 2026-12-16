@@ -5946,6 +5946,29 @@ export interface components {
             /** Suites */
             suites: components["schemas"]["CardGeneralSuite"][];
         };
+        /** CardGeneralMix */
+        CardGeneralMix: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+            /** Sha256 */
+            sha256: string;
+            /** Source */
+            source?: string | null;
+            /** Licence */
+            licence?: string | null;
+            /**
+             * Share
+             * @description The share of the rows trained on the recipe asked for.
+             */
+            share?: number | null;
+            /**
+             * Rows
+             * @description General instruction rows the run trained on, beside the dataset's.
+             */
+            rows: number;
+        };
         /** CardGeneralSuite */
         CardGeneralSuite: {
             /** Key */
@@ -6099,6 +6122,8 @@ export interface components {
             dropout?: number | null;
             /** Weight Decay */
             weight_decay?: number | null;
+            /** General Share */
+            general_share?: number | null;
         };
         /** CardRun */
         CardRun: {
@@ -6221,6 +6246,8 @@ export interface components {
             recipe: components["schemas"]["CardRecipe"] | null;
             /** Examples */
             examples: number | null;
+            /** @description SFT and full fine-tuning: the bundled general instruction rows mixed in. */
+            general_mix?: components["schemas"]["CardGeneralMix"] | null;
             /** Few Shot Examples */
             few_shot_examples: number | null;
             /** Train Loss */
@@ -14320,6 +14347,11 @@ export interface components {
             /** Seed */
             seed?: number | null;
             /**
+             * General Share
+             * @description SFT and full fine-tuning: the share of the rows trained on that come from the bundled general instruction mix, so the model keeps its general chat; 0 turns it off. DPO and GRPO ignore it.
+             */
+            general_share?: number | null;
+            /**
              * Machine
              * @description Plan for this training machine, by name.
              */
@@ -16787,6 +16819,8 @@ export interface components {
             eval_every: number | null;
             /** Seed */
             seed: number;
+            /** General Share */
+            general_share: number;
         };
         /** TrainingMetrics */
         TrainingMetrics: {
@@ -16862,6 +16896,12 @@ export interface components {
             options: components["schemas"]["TrainingOptionInfo"][];
             /** Rows */
             rows: number;
+            /**
+             * General Rows
+             * @description Of rows, those sampled from the general instruction mix; the rest are the dataset's.
+             * @default 0
+             */
+            general_rows?: number;
             /** Seq Len */
             seq_len: number;
             /** Longest Tokens */
@@ -16960,6 +17000,11 @@ export interface components {
              * @description Training rows the run's dataset version offered, feedback rows included.
              */
             available_rows?: number | null;
+            /**
+             * General Rows
+             * @description Of examples, the rows from the bundled general instruction mix.
+             */
+            general_rows?: number | null;
         };
         /** TranscriptInfo */
         TranscriptInfo: {
@@ -17368,6 +17413,11 @@ export interface components {
             eval_every?: number | null;
             /** Seed */
             seed?: number | null;
+            /**
+             * General Share
+             * @description SFT and full fine-tuning: the share of the rows trained on that come from the bundled general instruction mix, so the model keeps its general chat; 0 turns it off. DPO and GRPO ignore it.
+             */
+            general_share?: number | null;
             /**
              * Machine
              * @description Plan for this training machine, by name.
@@ -24833,6 +24883,8 @@ export interface operations {
                 /** @description Score the held-out rows every this many optimiser steps. */
                 eval_every?: number | null;
                 seed?: number | null;
+                /** @description SFT and full fine-tuning: the share of the rows trained on that come from the bundled general instruction mix, so the model keeps its general chat; 0 turns it off. DPO and GRPO ignore it. */
+                general_share?: number | null;
                 /** @description Plan for this training machine, by name. */
                 machine?: string | null;
                 /** @description Plan within this pool; the job runs only on its workers. */

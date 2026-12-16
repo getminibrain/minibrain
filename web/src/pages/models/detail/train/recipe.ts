@@ -20,6 +20,7 @@ export type Recipe = {
     scheduler: Scheduler;
     dropout: number;
     weightDecay: number;
+    generalShare: number;
     epochs: number;
     maxRows: number | "all";
     microBatch: Auto<number>;
@@ -48,6 +49,8 @@ export const MAX_WARMUP = 0.5;
 const DROPOUT = 0.05;
 export const MAX_DROPOUT = 0.3;
 export const MAX_WEIGHT_DECAY = 0.2;
+const GENERAL_SHARE = 0.1;
+export const MAX_GENERAL_SHARE = 0.5;
 export const SCHEDULERS: { value: Scheduler; label: string }[] = [
     { value: "cosine", label: "Cosine" },
     { value: "linear", label: "Linear" },
@@ -72,6 +75,7 @@ const SHARED: Omit<Recipe, "rank" | "learningRate" | "epochs"> = {
     scheduler: "cosine",
     dropout: DROPOUT,
     weightDecay: 0,
+    generalShare: GENERAL_SHARE,
     seed: 7,
     machine: "auto",
 };
@@ -151,6 +155,7 @@ export type PlanQuery = {
     scheduler: Scheduler;
     dropout: number;
     weight_decay: number;
+    general_share?: number;
     epochs: number;
     max_rows: number;
     micro_batch?: number;
@@ -177,6 +182,10 @@ const SFT_CHOICE: MethodChoice = {
     generations: DEFAULT_GENERATIONS,
 };
 
+export function mixesGeneral(method: TrainingMethod): boolean {
+    return method === "sft" || method === "full";
+}
+
 export function planQuery(
     recipe: Recipe,
     available: number,
@@ -195,6 +204,7 @@ export function planQuery(
         scheduler: recipe.scheduler,
         dropout: recipe.dropout,
         weight_decay: recipe.weightDecay,
+        general_share: mixesGeneral(choice.method) ? recipe.generalShare : undefined,
         epochs: recipe.epochs,
         max_rows: Math.max(10, recipe.maxRows === "all" ? available : recipe.maxRows),
         micro_batch: auto(recipe.microBatch),
@@ -321,6 +331,7 @@ export function startFrom(
         scheduler: storedScheduler(stored?.scheduler),
         dropout: storedShare(stored?.dropout, MAX_DROPOUT, DROPOUT),
         weightDecay: storedShare(stored?.weight_decay, MAX_WEIGHT_DECAY, 0),
+        generalShare: storedShare(stored?.general_share, MAX_GENERAL_SHARE, GENERAL_SHARE),
     };
     const matched = qualityOf(recipe, method);
     return matched

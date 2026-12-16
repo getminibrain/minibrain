@@ -4,6 +4,7 @@ DPO = "dpo"
 GRPO = "grpo"
 METHODS = (SFT, FULL, DPO, GRPO)
 STARTS_FROM_VERSION = (DPO, GRPO)
+SUPERVISED = (SFT, FULL)
 
 LABELS = {
     SFT: "Supervised fine-tuning (SFT)",

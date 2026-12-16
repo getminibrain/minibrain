@@ -123,6 +123,17 @@ class CardRecipe(BaseModel):
     scheduler: str | None = None
     dropout: float | None = None
     weight_decay: float | None = None
+    general_share: float | None = None
+
+
+class CardGeneralMix(BaseModel):
+    name: str
+    version: int
+    sha256: str
+    source: str | None = None
+    licence: str | None = None
+    share: float | None = Field(default=None, description="The share of the rows trained on the recipe asked for.")
+    rows: int = Field(description="General instruction rows the run trained on, beside the dataset's.")
 
 
 class CardOrigin(BaseModel):
@@ -141,6 +152,9 @@ class CardTraining(BaseModel):
     continued_from: int | None = Field(default=None, description="The version whose adapter this run continued.")
     recipe: CardRecipe | None
     examples: int | None
+    general_mix: CardGeneralMix | None = Field(
+        default=None, description="SFT and full fine-tuning: the bundled general instruction rows mixed in."
+    )
     few_shot_examples: int | None
     train_loss: float | None
     run: CardRun | None

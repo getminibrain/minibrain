@@ -34,6 +34,7 @@ LEARNING_FIELDS = (
     "eval_every",
     "seed",
     "generations",
+    "general_share",
 )
 VERSION_JOBS = (JobKind.TRAIN, JobKind.EVAL, JobKind.JUDGE, JobKind.SQL)
 REBUILDING = (VersionStatus.TRAINING, VersionStatus.EVALUATING)

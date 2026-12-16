@@ -13,6 +13,12 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   say how many GPUs it takes.
 - Several copies of a model on one machine: on NVIDIA machines a deployment's replicas are placed one per GPU, so a
   machine with 8 GPUs runs up to 8 copies of a busy model; replicas spread over the pool's machines first.
+- SFT and full fine-tuning runs mix in a general instruction set bundled with minibrain, 10% of the rows trained on
+  by default, so a tuned model keeps answering everyday questions: `general-chat` v1, 2,798 English chats from
+  OpenAssistant (Apache-2.0), pinned by SHA-256 and working air-gapped. **General mix** under the Train page's
+  parameters and `general_share` in the training API set the share; 0 turns it off. The general rows are never
+  scored, and the version's recipe, the job page, the model card and the AI bill of materials name the set and how
+  many rows the run trained on.
 
 ### Security
 

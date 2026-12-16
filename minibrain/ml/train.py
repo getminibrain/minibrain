@@ -34,10 +34,10 @@ from minibrain.ml.arguments import lora_config, shared_arguments
 from minibrain.ml.checkpoints import PAUSED, SAVED, resume_point, step_of
 from minibrain.ml.context import PAUSED_EXIT, FinalError, JobSpec, emit, run_child, write_result
 from minibrain.ml.devices import cap_to_grant, forced_training_device, kind_of, training_device
-from minibrain.ml.examples import Encoded, encode_all
+from minibrain.ml.examples import Encoded, encode_all, encode_turn
 from minibrain.ml.metal import take_metal_turn
 from minibrain.ml.methods import DPO, FULL, GRPO, SFT, label_of, method_of
-from minibrain.ml.planner import EVAL_ROWS
+from minibrain.ml.planner import DEFAULT_SEED, EVAL_ROWS
 from minibrain.ml.preference import dpo_config, dpo_trainer, encoded_pairs, pair_rows, stored_pairs, without_reference
 from minibrain.ml.rewards import grpo_config, grpo_trainer, judge_verdicts, prompt_rows, rewards_of
 from minibrain.ml.runtime import load_tokenizer
@@ -45,6 +45,7 @@ from minibrain.ml.strategies import fitted_recipe, load_training_model, peak_mem
 from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.supervise import python_module
 from minibrain.tasks.examples import Example
+from minibrain.tasks.general_mix import MixMismatchError, chat_of, recorded_mix, shuffled_rows
 from minibrain.tasks.prompting import Prompting
 
 HALF_DTYPES = frozenset({torch.bfloat16, torch.float16})
@@ -230,6 +231,7 @@ class Run:
     trainer: Any
     rows: int
     held_out: int
+    general: int = 0
 
 
 @dataclass(frozen=True)
@@ -250,6 +252,31 @@ def training_rows(inputs: Inputs, examples: list[Example], limit: int | None = N
     encoded = encode_all(inputs.tokenizer, inputs.prompting, examples, inputs.spec.base.template_kwargs)
     kept = [item for item in encoded if limit is None or item.offset < limit]
     return Dataset.from_list([item.row() for item in kept])
+
+
+def general_encoded(inputs: Inputs, recipe: dict[str, Any], limit: int) -> list[Encoded]:
+    try:
+        mix = recorded_mix(recipe)
+    except MixMismatchError as error:
+        raise FinalError(str(error)) from error
+    if mix is None:
+        return []
+    wanted = int(mix["rows"])
+    found: list[Encoded] = []
+    for row in shuffled_rows(int(recipe.get("seed", DEFAULT_SEED))):
+        prompt, answer = chat_of(row)
+        encoded = encode_turn(inputs.tokenizer, prompt, answer, inputs.spec.base.template_kwargs)
+        if len(encoded.tokens) <= limit:
+            found.append(encoded)
+        if len(found) == wanted:
+            break
+    return found
+
+
+def mixed_rows(task: Dataset, general: list[Encoded]) -> Dataset:
+    if not general:
+        return task
+    return Dataset.from_list([*task.to_list(), *(item.row() for item in general)])
 
 
 def held_out_rows(inputs: Inputs, limit: int | None = None) -> Dataset | None:
@@ -289,6 +316,8 @@ def supervised_run(
         raise FinalError(
             f"Every example's prompt fills the {limit}-token sequence length, so none has an answer to learn."
         )
+    general = general_encoded(inputs, recipe, limit)
+    rows = mixed_rows(rows, general)
     held_out = held_out_rows(inputs, limit)
     model = load_training_model(inputs.spec.base, device, recipe, full=inputs.method == FULL)
     trainer = SFTTrainer(
@@ -300,7 +329,7 @@ def supervised_run(
         peft_config=None if inputs.method == FULL else lora_config(recipe, model),
         callbacks=callbacks,
     )
-    return Run(trainer, len(rows), len(held_out) if held_out is not None else 0)
+    return Run(trainer, len(rows), len(held_out) if held_out is not None else 0, len(general))
 
 
 def preference_run(
@@ -362,6 +391,11 @@ def save_trained(trainer: Any, method: str, out: Path, dtype: torch.dtype | None
     trainer.save_model(str(out))
 
 
+def trained_mix(recipe: dict[str, Any], rows: int) -> dict[str, Any]:
+    mix = recipe.get("general_mix")
+    return {"general_mix": dict(mix) | {"rows": rows}} if isinstance(mix, dict) else {}
+
+
 def devices_of(trainer: Any, device: str) -> int:
     return int(trainer.args.n_gpu) if kind_of(device) in ("cuda", "xpu") else 1
 
@@ -395,9 +429,10 @@ def main(spec: JobSpec, pause: PauseWatch | None = None) -> None:
     resume = resume_point(checkpoints)
     resumed_from = step_of(resume) if resume is not None else None
     start = f"Resuming training from step {resumed_from}" if resume is not None else "Training"
+    mixed = f" ({run.general} from the general instruction mix)" if run.general else ""
     emit(
         "train.start",
-        f"{start} on {run.rows} rows on {device} with {label_of(method)}",
+        f"{start} on {run.rows} rows{mixed} on {device} with {label_of(method)}",
         device=device,
         examples=run.rows,
         held_out=run.held_out,
@@ -406,6 +441,7 @@ def main(spec: JobSpec, pause: PauseWatch | None = None) -> None:
         resumed_from=resumed_from,
         method=method,
         devices=devices_of(run.trainer, device),
+        general_rows=run.general,
     )
     trainer = run.trainer
     trainer.remove_callback(PrinterCallback)
@@ -413,15 +449,19 @@ def main(spec: JobSpec, pause: PauseWatch | None = None) -> None:
     if pause.stopped_at is not None:
         pause.stop(pause.stopped_at)
     save_trained(trainer, method, spec.path("adapter_out"), base_dtype(spec.base) if method == FULL else None)
-    summary = recipe | {
-        "method": method,
-        "device": device,
-        "devices": devices_of(trainer, device),
-        "examples": run.rows,
-        "train_seconds": output.metrics.get("train_runtime"),
-        "train_loss": output.metrics.get("train_loss"),
-        "peak_bytes": peak_memory(device),
-    }
+    summary = (
+        recipe
+        | {
+            "method": method,
+            "device": device,
+            "devices": devices_of(trainer, device),
+            "examples": run.rows,
+            "train_seconds": output.metrics.get("train_runtime"),
+            "train_loss": output.metrics.get("train_loss"),
+            "peak_bytes": peak_memory(device),
+        }
+        | trained_mix(recipe, run.general)
+    )
     write_result(spec, {"summary": summary})
     loss = summary["train_loss"]
     took = f" in {summary['train_seconds']:.0f} s" if isinstance(summary["train_seconds"], int | float) else ""

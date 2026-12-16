@@ -9,6 +9,7 @@ from minibrain.data.checks import CHARS_PER_TOKEN, LONG_TOKENS
 from minibrain.data.diff import ChangeKind
 from minibrain.ml.planner import MAX_RANK
 from minibrain.models.rules import LicenceUse
+from minibrain.tasks.general_mix import MOST_SHARE
 
 TrainingMethod = Literal["sft", "full", "dpo", "grpo"]
 
@@ -1094,6 +1095,9 @@ class TrainingSetup(BaseModel):
     available_rows: int | None = Field(
         default=None, description="Training rows the run's dataset version offered, feedback rows included."
     )
+    general_rows: int | None = Field(
+        default=None, description="Of examples, the rows from the bundled general instruction mix."
+    )
 
 
 class JobSetup(BaseModel):
@@ -1779,6 +1783,15 @@ class TrainingSettings(BaseModel):
         default=None, ge=1, le=100_000, description="Score the held-out rows every this many optimiser steps."
     )
     seed: int | None = Field(default=None, ge=0, le=2_147_483_647)
+    general_share: float | None = Field(
+        default=None,
+        ge=0,
+        le=MOST_SHARE,
+        description=(
+            "SFT and full fine-tuning: the share of the rows trained on that come from the bundled general "
+            "instruction mix, so the model keeps its general chat; 0 turns it off. DPO and GRPO ignore it."
+        ),
+    )
     machine: str | None = Field(default=None, description="Plan for this training machine, by name.")
     pool: str | None = Field(default=None, description="Plan within this pool; the job runs only on its workers.")
 
@@ -1835,6 +1848,7 @@ class TrainingDefaults(BaseModel):
     grad_accum: int | None
     eval_every: int | None
     seed: int
+    general_share: float
 
 
 class ServedModel(BaseModel):
@@ -1917,6 +1931,9 @@ class TrainingPlanInfo(BaseModel):
     chosen: TrainingOptionInfo | None
     options: list[TrainingOptionInfo]
     rows: int
+    general_rows: int = Field(
+        default=0, description="Of rows, those sampled from the general instruction mix; the rest are the dataset's."
+    )
     seq_len: int
     longest_tokens: int
     context: int | None

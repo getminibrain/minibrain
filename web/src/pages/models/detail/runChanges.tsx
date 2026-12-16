@@ -37,6 +37,7 @@ const SETTINGS: Record<string, [string, (value: unknown) => string]> = {
     scheduler: ["Schedule", String],
     dropout: ["Dropout", String],
     weight_decay: ["Weight decay", String],
+    general_share: ["General mix", (value) => percent(Number(value))],
     micro_batch: ["Batch", String],
     grad_accum: ["Accumulation", String],
     seed: ["Seed", String],

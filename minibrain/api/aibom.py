@@ -14,6 +14,7 @@ from minibrain.api.card_schemas import (
     CardBaseModel,
     CardData,
     CardEvaluation,
+    CardGeneralMix,
     CardRun,
     CardScore,
     CardSource,
@@ -66,6 +67,7 @@ class Refs:
     base: str
     dataset_version: str | None
     adapter: str | None
+    general_mix: str | None = None
 
 
 def adapter_of(session: Session, version: Version) -> Adapter | None:
@@ -132,12 +134,14 @@ def serial(sha256: str) -> str:
 
 def refs_of(card: ModelCard, adapter: Adapter | None) -> Refs:
     data = card.training_data
+    mix = card.training.general_mix
     return Refs(
         version=f"minibrain:{card.version.id}",
         card=f"model-card:{card.version.id}",
         base=f"base-model:{card.base_model.key}",
         dataset_version=f"dataset-version:{data.dataset_version_hash}" if data is not None else None,
         adapter=f"adapter:{adapter.sha256}" if adapter is not None else None,
+        general_mix=f"general-mix:{mix.sha256}" if mix is not None and mix.rows else None,
     )
 
 
@@ -285,6 +289,29 @@ def dataset_version_component(data: CardData, ref: str) -> dict[str, Any]:
     )
 
 
+def general_mix_component(mix: CardGeneralMix, ref: str) -> dict[str, Any]:
+    values: Values = [("rows", mix.rows), ("share", mix.share), ("source", mix.source)]
+    licence = [{"license": {"id": mix.licence, "acknowledgement": "declared"}}] if mix.licence else []
+    return kept(
+        {
+            "type": "data",
+            "bom-ref": ref,
+            "name": mix.name,
+            "version": str(mix.version),
+            "hashes": sha256_hashes(mix.sha256),
+            "licenses": licence,
+            "data": [
+                {
+                    "type": "dataset",
+                    "name": mix.name,
+                    "description": f"{mix.rows} general instruction rows bundled with minibrain, from {mix.source}",
+                }
+            ],
+            "properties": props("general_mix:", values),
+        }
+    )
+
+
 def source_component(source: CardSource) -> dict[str, Any]:
     values: Values = [("table", source.table), ("kind", source.kind), ("fingerprint", source.fingerprint)]
     return kept(
@@ -369,7 +396,7 @@ def model_card(card: ModelCard, refs: Refs) -> dict[str, Any]:
             "approach": {"type": approach} if trained else None,
             "task": TASKS.get(card.purpose.task, card.purpose.task),
             "modelArchitecture": architecture(card),
-            "datasets": [{"ref": refs.dataset_version}] if refs.dataset_version else [],
+            "datasets": [{"ref": ref} for ref in (refs.dataset_version, refs.general_mix) if ref],
             "inputs": [{"format": "text"}],
             "outputs": [{"format": "label" if card.purpose.labels else "text"}],
         }
@@ -469,10 +496,12 @@ def dependencies(card: ModelCard, refs: Refs, exports: list[Export]) -> list[dic
     sources = [source_ref(source) for source in data.sources] if data is not None else []
     adapter = [refs.adapter] if refs.adapter else []
     dataset = [refs.dataset_version] if refs.dataset_version else []
+    mix = [refs.general_mix] if refs.general_mix else []
     found = [
-        {"ref": refs.version, "dependsOn": [refs.base, *adapter, *dataset]},
+        {"ref": refs.version, "dependsOn": [refs.base, *adapter, *dataset, *mix]},
         {"ref": refs.base, "dependsOn": []},
     ]
+    found += [{"ref": ref, "dependsOn": []} for ref in mix]
     found += [{"ref": ref, "dependsOn": [refs.base]} for ref in adapter]
     found += [{"ref": export_ref(export), "dependsOn": [refs.base, *adapter]} for export in exports]
     found += [{"ref": ref, "dependsOn": sources} for ref in dataset]
@@ -485,10 +514,13 @@ def components(card: ModelCard, adapter: Adapter | None, refs: Refs, exports: li
         found.append(adapter_component(card, adapter, refs))
         found += [export_component(card, export) for export in exports]
     data = card.training_data
-    if data is None or refs.dataset_version is None:
-        return found
-    found.append(dataset_version_component(data, refs.dataset_version))
-    return found + [source_component(source) for source in data.sources]
+    if data is not None and refs.dataset_version is not None:
+        found.append(dataset_version_component(data, refs.dataset_version))
+        found += [source_component(source) for source in data.sources]
+    mix = card.training.general_mix
+    if mix is not None and refs.general_mix is not None:
+        found.append(general_mix_component(mix, refs.general_mix))
+    return found
 
 
 def build_aibom(

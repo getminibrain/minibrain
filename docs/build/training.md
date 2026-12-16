@@ -84,7 +84,8 @@ How to run each, end to end: [Instructions only](training-methods.md#instruction
 1. **Train vN** creates version N and a training job. The dataset cannot change or be deleted while the run lasts.
 2. A worker takes the job, fetches the dataset version and the base, and plans how the run fits its memory.
 3. It trains with Hugging Face's TRL and PEFT libraries. The loss is on the answer only; the prompt is built exactly
-   as serving builds it. DPO's reference is the base, or the version it started from. GRPO answers each prompt at
+   as serving builds it. SFT and full fine-tuning also train on a 10% share of bundled general chats
+   ([General instruction mix](training-recipes.md#general-instruction-mix)). DPO's reference is the base, or the version it started from. GRPO answers each prompt at
    temperature 1 and turns each grader's score into a reward.
 4. The result is stored with the version, each file hashed with SHA-256: a LoRA adapter on every linear layer, or
    full weights in the base's precision.
@@ -185,7 +186,7 @@ from step 1.
 | Part | Contents |
 |---|---|
 | Method | SFT, full fine-tuning, DPO or GRPO, with the pairs (DPO), the rewards (GRPO) and the version it continued |
-| Recipe | Every setting, your overrides, and the planned peak memory against the machine's ([Recipes and memory](training-recipes.md)) |
+| Recipe | Every setting, your overrides, the planned peak memory against the machine's, and the general instruction mix's name, version, SHA-256, share and rows ([Recipes and memory](training-recipes.md)) |
 | Run | Rows trained on, time, final loss, measured peak memory, and rows longer than the sequence length |
 | Lineage | Dataset version, base and its content hash, and the version the settings started from |
 | Weights | The adapter or full weights, each file with its SHA-256 |

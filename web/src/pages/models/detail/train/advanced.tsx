@@ -19,6 +19,7 @@ import {
     type Issue,
     LEARNING_RATES,
     MAX_DROPOUT,
+    MAX_GENERAL_SHARE,
     MAX_RANK,
     MAX_WARMUP,
     MAX_WEIGHT_DECAY,
@@ -29,6 +30,7 @@ import {
     SCHEDULERS,
     type Scheduler,
     type Strategy,
+    mixesGeneral,
     rateText,
     strategyName,
 } from "./recipe";
@@ -46,6 +48,16 @@ const DROPOUT_TIP =
     "Randomly drops part of the adapter's input during training so it can't lean on single features; higher helps against overfitting on small datasets.";
 const WEIGHT_DECAY_TIP =
     "Pulls the adapter's weights slightly toward zero each step; a small value such as 0.01 can reduce overfitting.";
+
+const GENERAL_TIP =
+    "Share of the rows trained on that come from minibrain's bundled general instruction set (general-chat v1, everyday questions and answers from OpenAssistant), so the model keeps answering in plain chat. It is never scored. 0% turns it off.";
+
+function generalDetail(share: number, plan: PlanInfo | undefined): string | undefined {
+    if (share === 0) {
+        return "Off";
+    }
+    return plan ? `≈ ${count(plan.general_rows ?? 0)} general rows` : undefined;
+}
 
 function warmupDetail(warmup: number, plan: PlanInfo | undefined): string | undefined {
     if (warmup === 0) {
@@ -446,6 +458,29 @@ export function Advanced({
                                 format={WHOLE}
                             />
                         </Field>
+                        {mixesGeneral(method) && (
+                            <Field
+                                id="train-general"
+                                label={<Tipped label="General mix" tip={GENERAL_TIP} />}
+                                detail={generalDetail(recipe.generalShare, plan)}
+                            >
+                                <NumberField
+                                    disabled={disabled}
+                                    className="w-full"
+                                    groupClassName="w-full"
+                                    id="train-general"
+                                    value={recipe.generalShare}
+                                    onValueChange={(value) =>
+                                        onChange({ generalShare: value ?? recipe.generalShare })
+                                    }
+                                    min={0}
+                                    max={MAX_GENERAL_SHARE}
+                                    step={0.05}
+                                    largeStep={0.1}
+                                    format={PERCENT}
+                                />
+                            </Field>
+                        )}
                         <Field
                             id="train-micro"
                             label={

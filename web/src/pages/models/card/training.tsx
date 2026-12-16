@@ -3,7 +3,7 @@ import { Link } from "obp-ui";
 import type { ReactNode } from "react";
 import { Facts } from "~/components/Facts";
 import { PanelSection } from "~/components/Section";
-import { percent } from "~/lib/format";
+import { count, percent } from "~/lib/format";
 import { modelPageHref } from "~/lib/modelLinks";
 import { SCHEDULERS } from "../detail/train/recipe";
 import { type ModelCard, NONE, Numeric, runFacts } from "./parts";
@@ -13,6 +13,27 @@ function warmupText(value: number | null | undefined): string {
         return NONE;
     }
     return value === 0 ? "Off" : `${percent(value)} of steps`;
+}
+
+type GeneralMix = NonNullable<ModelCard["training"]["general_mix"]>;
+
+function mixFact(mix: GeneralMix | null | undefined): [string, ReactNode][] {
+    if (!mix) {
+        return [];
+    }
+    const share =
+        mix.share === null || mix.share === undefined ? "" : ` · ${percent(mix.share)} share`;
+    return [
+        [
+            "General mix",
+            <span
+                key="mix"
+                title={`SHA-256 ${mix.sha256} · ${mix.source ?? ""} · ${mix.licence ?? ""}`}
+            >
+                <Numeric value={`${count(mix.rows)} rows of ${mix.name} v${mix.version}${share}`} />
+            </span>,
+        ],
+    ];
 }
 
 function scheduleText(value: string | null | undefined): string {
@@ -82,6 +103,7 @@ export function TrainingSection({ card }: { card: ModelCard }) {
                         : []),
                     ["Strategy", recipe.strategy ?? NONE],
                     ["Rows trained on", value(training.examples)],
+                    ...mixFact(training.general_mix),
                     ["Epochs", value(recipe.epochs)],
                     [
                         "LoRA rank and alpha",

@@ -10,6 +10,7 @@ from minibrain.api.card_schemas import (
     CardCost,
     CardData,
     CardEvent,
+    CardGeneralMix,
     CardGoldenSet,
     CardOrigin,
     CardRun,
@@ -293,6 +294,13 @@ def origin_text(origin: CardOrigin | None) -> str | None:
     return f"{origin.name} v{origin.number}" if origin is not None else None
 
 
+def mix_text(mix: CardGeneralMix | None) -> str | None:
+    if mix is None:
+        return None
+    share = f", {mix.share:.0%} share" if mix.share is not None else ""
+    return f"{mix.rows:,} rows of {mix.name} v{mix.version}{share} (SHA-256 {mix.sha256}, {mix.source}, {mix.licence})"
+
+
 def training_section(card: ModelCard) -> list[str]:
     training = card.training
     recipe = training.recipe
@@ -315,6 +323,7 @@ def training_section(card: ModelCard) -> list[str]:
         ("Rewards", ", ".join(training.rewards) if training.rewards else None),
         ("Strategy", recipe.strategy),
         ("Rows trained on", training.examples),
+        ("General instruction mix", mix_text(training.general_mix)),
         ("Row limit", recipe.max_rows),
         ("Epochs", recipe.epochs),
         ("LoRA rank and alpha", f"{recipe.rank} and {recipe.alpha}" if recipe.rank is not None else None),

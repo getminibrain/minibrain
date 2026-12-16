@@ -97,7 +97,7 @@ before its download starts ([Licences and policies](../build/models.md#licences-
 
 `THIRD_PARTY_NOTICES.md` lists every Python and web dependency with its version and licence, then each licence text
 with its copyright lines as the package ships it. It also covers the CUDA image's kernels, the DuckDB extensions in
-the image and the benchmark rows the general ability set is built from. `scripts/third_party_notices.py` writes it
+the image, the benchmark rows the general ability set is built from and the general instruction mix. `scripts/third_party_notices.py` writes it
 from the lockfiles at release; it is not kept in the repository.
 
 | Where | Path |
@@ -137,6 +137,7 @@ built from the model card's data without the deployment history, so deploying a 
 | Merged exports | A `file` component per export | Format, size, files, SHA-256 and the base's content hash |
 | Training dataset version | A `data` component | Hash, rows per split, when it was taken, the SQL, every data check and result, personal data findings |
 | Sources | A `data` component per table | Table, source kind and fingerprint; uploads also the file's SHA-256 |
+| General instruction mix | A `data` component, SFT and full fine-tuning runs that used it | Name and version, SHA-256, licence, source, rows trained on and share ([General instruction mix](../build/training-recipes.md#general-instruction-mix)) |
 | Dependencies | `dependencies` | The version on the base, adapter and dataset version; adapter and exports on the base; the dataset version on its sources |
 
 Prompt-only and trained versions are tested against the CycloneDX 1.6 JSON schema.

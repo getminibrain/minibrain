@@ -16,6 +16,7 @@ from minibrain.api.card_schemas import (
     CardEvaluation,
     CardEvent,
     CardGeneral,
+    CardGeneralMix,
     CardGeneralSuite,
     CardGoldenSet,
     CardHeadline,
@@ -313,6 +314,23 @@ def recipe_card(recipe: dict[str, Any]) -> CardRecipe:
         scheduler=str(recipe["scheduler"]) if recipe.get("scheduler") else None,
         dropout=None if recipe.get("dropout") is None else float(recipe["dropout"]),
         weight_decay=None if recipe.get("weight_decay") is None else float(recipe["weight_decay"]),
+        general_share=None if recipe.get("general_share") is None else float(recipe["general_share"]),
+    )
+
+
+def general_mix_card(recipe: dict[str, Any]) -> CardGeneralMix | None:
+    found = recipe.get("general_mix")
+    if not isinstance(found, dict):
+        return None
+    share = found.get("share")
+    return CardGeneralMix(
+        name=str(found["name"]),
+        version=int(found["version"]),
+        sha256=str(found["sha256"]),
+        source=str(found["source"]) if found.get("source") else None,
+        licence=str(found["licence"]) if found.get("licence") else None,
+        share=None if share is None else float(share),
+        rows=int(found.get("rows") or 0),
     )
 
 
@@ -358,6 +376,7 @@ def training_card(session: Session, model: Model, version: Version) -> CardTrain
         continued_from=whole(recipe.get("start_version")),
         recipe=recipe_card(recipe),
         examples=whole(recipe.get("examples")),
+        general_mix=general_mix_card(recipe),
         few_shot_examples=None,
         train_loss=rounded(recipe.get("train_loss")),
         run=run_card(session, job, recipe.get("device")),

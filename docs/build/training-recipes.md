@@ -70,6 +70,7 @@ The optimiser updates the weights a little at each step: one step reads Batch ×
 | Weight decay | 0 | 0 to 0.2 | Pulls the adapter's weights slightly toward zero at each step | A small value, such as 0.01, when the run overfits |
 | Epochs | 2 | 1 to 10 | Passes over the training rows. More fits your data closer | Raise when the loss is still falling at the end. Past 4 the model starts to memorise its rows |
 | Max rows | All training rows | 10 to all | How many training rows the run reads | Lower for a quick trial. Under 200 rows is fine for a smoke test, weak for a release |
+| General mix | 10% | 0% to 50% | The share of the rows trained on that come from the bundled general instruction set, so the model keeps answering in plain chat ([General instruction mix](#general-instruction-mix)). SFT and full fine-tuning only | Lower, or 0% to turn it off, when the model must only ever answer the task. Raise when a chat model loses its everyday answers after training |
 | Batch | Automatic: the largest that fits; 1 on Apple GPUs | Automatic, 1, 2, 4, 8 | Rows the GPU reads at once | Lower when the run runs out of memory. It changes speed and memory; with Accumulation raised to match, the model learns about the same |
 | Accumulation | Automatic: 16 rows per step | Automatic, 1, 2, 4, 8, 16, 32 | Batches added up before each update | Raise for steadier, fewer steps; lower for more steps on a small dataset |
 
@@ -100,6 +101,43 @@ These fields change how the run fits the machine, not what the model learns ([Me
 | Field | Default | Range | What it does | When to change it |
 |---|---|---|---|---|
 | Seed | 7 | 0 to 2,147,483,647 | Fixes the run's random choices. The same seed, data and settings train the same weights | Change it to check that a better score is not luck: train twice with two seeds and compare |
+
+## General instruction mix
+
+A model trained only on one task can lose some of what its base knew: asked anything else, it answers in the task's
+format or worse. SFT and full fine-tuning runs therefore add a small share of everyday questions and answers to the
+dataset's rows. DPO and GRPO do not: DPO learns from a chosen and a rejected answer to the same input, and the mix has
+no rejected answers; GRPO rewards answers with the model's graders, which cannot score a general question. Both start
+from the base or an SFT version at a far lower learning rate, and DPO stays close to its reference, so they forget
+little.
+
+| | |
+|---|---|
+| Set | `general-chat` version 1: 2,798 single-turn English chats, each the best-rated answer to a person's question |
+| Source | [OpenAssistant/oasst2](https://huggingface.co/datasets/OpenAssistant/oasst2) at commit `179dd21`, human-written and reviewed |
+| Licence | Apache-2.0 ([Third-party notices](../operate/supply-chain.md#third-party-notices)) |
+| SHA-256 | `e3fa561232b1017e55a17d44b99c7d78dcfb5fa30769cbb334e2accfcb001984` |
+| Where | Bundled with minibrain (`minibrain/tasks/general_mix/general-chat-1.jsonl`, 3.3 MB, about 1.2 MB in the wheel), so it works air-gapped |
+
+The rows were kept when reviewers passed them in English with no spam, personal data or hateful or sexual content
+flags, and the answer was the top-ranked one, rated at least 0.5 for quality; answers that name another assistant or
+link to a website, and any question that the [general ability](evaluation.md#general-ability) set asks, were left out
+(`scripts/build_general_mix.py`).
+
+- **Share**: General mix is the share of all rows trained on, so at 10% a run on 900 dataset rows adds 100 general
+  rows (1,000 in all), at most the whole set. 0% turns it off.
+- **Sampling**: the run's seed shuffles the set, and the run takes rows in that order. A row whose whole chat is
+  longer than the run's sequence length is skipped, so a run on short rows mixes in short chats and may take fewer
+  than the share; the job and the version record how many it trained on. The same seed, data and settings take the
+  same rows.
+- **Prompt**: a general row is the question and the answer in the base's chat template, without the model's
+  instructions, so it never teaches the task's answer format.
+- **Never scored**: general rows join the training rows only. The held-out rows, the test examples and the held-out
+  loss come from your dataset alone.
+- **Recorded**: the version's recipe keeps `general_share` and `general_mix` (name, version, SHA-256, source, licence,
+  share and rows). The job page shows "N train (M general)", and the model card and the
+  [AI bill of materials](../operate/supply-chain.md#ai-bill-of-materials) name the set. A worker on a release with
+  another set refuses the run rather than train on different rows.
 
 ## Memory planning
 
@@ -162,7 +200,7 @@ memory and the defaults. That route needs a signed-in session; a key gets 403.
 The body takes `method` (`sft`, the default, `full`, `dpo` or `grpo`) and the fields above: `strategy` (`lora` or
 `qlora`), `checkpointing`, `micro_batch`, `grad_accum`, `seq_len`, `rank` (1 to 64), `alpha`, `learning_rate`,
 `warmup` (0 to 0.5 of the steps), `scheduler`, `dropout`, `weight_decay`, `epochs`, `max_rows`, `eval_every`, `seed`,
-`machine` and `pool`; DPO and GRPO also take `start_version`, and GRPO `generations`. It also takes
+`general_share` (0 to 0.5, SFT and full fine-tuning; 0.1 when left out), `machine` and `pool`; DPO and GRPO also take `start_version`, and GRPO `generations`. It also takes
 `dataset_version_id` and `instructions`. [Training methods](training-methods.md) has a call for each method.
 
 :::caution

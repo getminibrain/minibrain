@@ -125,6 +125,7 @@ def training_setup(session: Session, job: Job) -> TrainingSetup:
         loss_rows=scored_rows(job),
         changed=[str(name) for name in changed] if isinstance(changed, list) else [],
         available_rows=available_rows(job),
+        general_rows=whole(mapping(recipe.get("general_mix")), "rows"),
     )
 
 

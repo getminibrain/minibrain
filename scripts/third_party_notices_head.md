@@ -2,8 +2,8 @@
 
 minibrain is licensed under the Apache License 2.0. This file names the third-party software and data that the wheel,
 the Docker image and the web UI carry or install, with their licences: the DuckDB extensions the Docker image carries
-and the general ability set the wheel carries, then every Python and web dependency with its licence text. Each build
-writes it from the lockfiles of the commit it builds. The wheel carries it as `minibrain/THIRD_PARTY_NOTICES.md`, the
+and the general ability set and general instruction mix the wheel carries, then every Python and web dependency with
+its licence text. Each build writes it from the lockfiles of the commit it builds. The wheel carries it as `minibrain/THIRD_PARTY_NOTICES.md`, the
 Docker image has it inside the installed wheel, and each GitHub release has it attached. CI checks the dependency
 licences against the project's policy ([supply chain](https://getminibrain.com/docs/operate/supply-chain)).
 
@@ -92,3 +92,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## General instruction mix
+
+`minibrain/tasks/general_mix/general-chat-1.jsonl` holds 2,798 single-turn English chats from
+[OpenAssistant/oasst2](https://huggingface.co/datasets/OpenAssistant/oasst2) at commit
+`179dd21fc55192153d94adb0e0ce8f69e222bf75` (`2023-11-05_oasst2_ready.trees.jsonl.gz`): each a reviewed question and
+its top-ranked answer, unchanged apart from the selection (`scripts/build_general_mix.py`). SFT and full fine-tuning
+runs mix a share of them into their training rows. The file's SHA-256 is
+`e3fa561232b1017e55a17d44b99c7d78dcfb5fa30769cbb334e2accfcb001984`.
+
+The OpenAssistant Conversations dataset is by the OpenAssistant contributors and LAION, released under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (Köpf et al., "OpenAssistant Conversations:
+Democratizing Large Language Model Alignment", 2023).

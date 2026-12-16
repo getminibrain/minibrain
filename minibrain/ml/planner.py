@@ -11,8 +11,10 @@ from minibrain.ml.methods import (
     LEARNING_RATES,
     METHODS,
     SFT,
+    SUPERVISED,
     label_of,
 )
+from minibrain.tasks.general_mix import DEFAULT_SHARE, MIX, general_rows
 
 GIB = 1024**3
 HEADROOM = 0.85
@@ -229,6 +231,7 @@ class Settings:
     grad_accum: int | None = None
     eval_every: int | None = None
     seed: int = DEFAULT_SEED
+    general_share: float = DEFAULT_SHARE
     method: str = SFT
     generations: int = GRPO_GENERATIONS
     judge_params: float = 0.0
@@ -311,6 +314,7 @@ class Plan:
     note: str | None = None
     smallest: Option | None = None
     machines: list["Plan"] = field(default_factory=list)
+    general: int = 0
 
     @property
     def steps(self) -> int | None:
@@ -370,6 +374,10 @@ class Plan:
             found["eval_every"] = settings.eval_every
         if settings.method == GRPO:
             found["generations"] = settings.generations
+        if settings.method in SUPERVISED:
+            found["general_share"] = settings.general_share
+        if self.general:
+            found["general_mix"] = MIX.record(self.general, settings.general_share)
         if chosen is None:
             return found
         return found | {
@@ -608,6 +616,7 @@ def settings_of(recipe: dict[str, Any], keep: tuple[str, ...]) -> Settings:
         grad_accum=int(recipe["grad_accum"]) if "grad_accum" in overrides else None,
         eval_every=int(recipe["eval_every"]) if recipe.get("eval_every") else None,
         seed=int(recipe.get("seed", DEFAULT_SEED)),
+        general_share=float(recipe.get("general_share") or 0.0),
         method=str(recipe.get("method") or SFT),
         generations=int(recipe.get("generations") or GRPO_GENERATIONS),
         judge_params=float(recipe.get("judge_params") or 0.0),
@@ -759,6 +768,10 @@ def validate(base: Base, settings: Settings) -> None:
         raise PlanError(f"Reinforcement fine-tuning samples {choices} answers per prompt, not {settings.generations}")
 
 
+def mix_rows_for(settings: Settings, task_rows: int) -> int:
+    return general_rows(task_rows, settings.general_share) if settings.method in SUPERVISED else 0
+
+
 def plan_of(base: Base, machine: Machine, settings: Settings, seq: int, rows: int) -> Plan:
     if not machine.available_bytes:
         return Plan(base, machine, settings, seq, rows, None, [])
@@ -786,8 +799,10 @@ def plan(
 ) -> Plan:
     validate(base, settings)
     seq = seq_len_for(base, settings, longest_tokens)
-    count = min(rows if rows is not None else settings.max_rows, settings.max_rows)
-    plans = [plan_of(base, item, settings, seq, count) for item in machines]
+    task = min(rows if rows is not None else settings.max_rows, settings.max_rows)
+    general = mix_rows_for(settings, task)
+    count = task + general
+    plans = [replace(plan_of(base, item, settings, seq, count), general=general) for item in machines]
     allowed = [found for found in plans if pool is None or (found.machine is not None and found.machine.pool == pool)]
     if pool is not None and not allowed:
         raise PlanError(f"No training machine in the {pool} pool")
@@ -798,7 +813,7 @@ def plan(
         return replace(pinned, machines=plans)
     found = fastest_plan(allowed)
     if found is None:
-        return Plan(base, None, settings, seq, count, None, [], machines=plans)
+        return Plan(base, None, settings, seq, count, None, [], machines=plans, general=general)
     return replace(found, machines=plans)
 
 

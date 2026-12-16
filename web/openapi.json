@@ -10880,6 +10880,26 @@
             }
           },
           {
+            "name": "general_share",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 0.5,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "SFT and full fine-tuning: the share of the rows trained on that come from the bundled general instruction mix, so the model keeps its general chat; 0 turns it off. DPO and GRPO ignore it.",
+              "title": "General Share"
+            },
+            "description": "SFT and full fine-tuning: the share of the rows trained on that come from the bundled general instruction mix, so the model keeps its general chat; 0 turns it off. DPO and GRPO ignore it."
+          },
+          {
             "name": "machine",
             "in": "query",
             "required": false,
@@ -19282,6 +19302,69 @@
         ],
         "title": "CardGeneral"
       },
+      "CardGeneralMix": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "licence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share",
+            "description": "The share of the rows trained on the recipe asked for."
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows",
+            "description": "General instruction rows the run trained on, beside the dataset's."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "sha256",
+          "rows"
+        ],
+        "title": "CardGeneralMix"
+      },
       "CardGeneralSuite": {
         "properties": {
           "key": {
@@ -19829,6 +19912,17 @@
               }
             ],
             "title": "Weight Decay"
+          },
+          "general_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "General Share"
           }
         },
         "type": "object",
@@ -20185,6 +20279,17 @@
               }
             ],
             "title": "Examples"
+          },
+          "general_mix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardGeneralMix"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SFT and full fine-tuning: the bundled general instruction rows mixed in."
           },
           "few_shot_examples": {
             "anyOf": [
@@ -42223,6 +42328,20 @@
             ],
             "title": "Seed"
           },
+          "general_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.5,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "General Share",
+            "description": "SFT and full fine-tuning: the share of the rows trained on that come from the bundled general instruction mix, so the model keeps its general chat; 0 turns it off. DPO and GRPO ignore it."
+          },
           "machine": {
             "anyOf": [
               {
@@ -48940,6 +49059,10 @@
           "seed": {
             "type": "integer",
             "title": "Seed"
+          },
+          "general_share": {
+            "type": "number",
+            "title": "General Share"
           }
         },
         "type": "object",
@@ -48959,7 +49082,8 @@
           "alpha",
           "grad_accum",
           "eval_every",
-          "seed"
+          "seed",
+          "general_share"
         ],
         "title": "TrainingDefaults"
       },
@@ -49234,6 +49358,12 @@
           "rows": {
             "type": "integer",
             "title": "Rows"
+          },
+          "general_rows": {
+            "type": "integer",
+            "title": "General Rows",
+            "description": "Of rows, those sampled from the general instruction mix; the rest are the dataset's.",
+            "default": 0
           },
           "seq_len": {
             "type": "integer",
@@ -49579,6 +49709,18 @@
             ],
             "title": "Available Rows",
             "description": "Training rows the run's dataset version offered, feedback rows included."
+          },
+          "general_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "General Rows",
+            "description": "Of examples, the rows from the bundled general instruction mix."
           }
         },
         "type": "object",
@@ -50729,6 +50871,20 @@
               }
             ],
             "title": "Seed"
+          },
+          "general_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.5,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "General Share",
+            "description": "SFT and full fine-tuning: the share of the rows trained on that come from the bundled general instruction mix, so the model keeps its general chat; 0 turns it off. DPO and GRPO ignore it."
           },
           "machine": {
             "anyOf": [
