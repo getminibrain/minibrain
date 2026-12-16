@@ -227,11 +227,12 @@ export function PlaygroundPage() {
         [openChat.mutate, router.history],
     );
     useEffect(() => {
-        const wanted = Number(startChat.current);
-        if (Number.isInteger(wanted) && wanted > 0) {
+        const wanted = Number(requestedChat);
+        if (Number.isInteger(wanted) && wanted > 0 && wanted !== chatId) {
             open(wanted);
         }
-    }, [open]);
+    }, [requestedChat, chatId, open]);
+    useEffect(() => () => aborter.current?.abort(), []);
     const newChat = () => {
         aborter.current?.abort();
         conversation.current += 1;
@@ -342,8 +343,10 @@ export function PlaygroundPage() {
                       : String(error),
             });
         } finally {
-            aborter.current = null;
-            setBusy(false);
+            if (aborter.current === controller) {
+                aborter.current = null;
+                setBusy(false);
+            }
             refreshModels();
         }
     };

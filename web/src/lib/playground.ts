@@ -493,14 +493,11 @@ export async function streamChat(
     let buffer = "";
     for (;;) {
         const { value, done } = await reader.read();
-        if (done) {
-            return progress;
-        }
-        buffer += value;
+        buffer = (buffer + (value ?? "")).replace(/\r\n?/g, "\n");
         const events = buffer.split("\n\n");
-        buffer = events.pop() ?? "";
+        buffer = done ? "" : (events.pop() ?? "");
         for (const event of events) {
-            const data = event.replace(/^data:\s*/, "").trim();
+            const data = eventData(event);
             if (!data || data === "[DONE]") {
                 continue;
             }
@@ -511,7 +508,19 @@ export async function streamChat(
             progress = applied(progress, chunk);
             onProgress(progress);
         }
+        if (done) {
+            return progress;
+        }
     }
+}
+
+export function eventData(event: string): string {
+    return event
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).replace(/^ /, ""))
+        .join("\n")
+        .trim();
 }
 
 export function prettyJson(text: string): string | null {

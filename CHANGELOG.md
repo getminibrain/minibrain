@@ -243,6 +243,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - The Jobs list stops checking every 2 seconds once the jobs it showed running have finished.
 - A failed retry of a model's delete, undeploy or download on the Models list shows why in a toast, and a resize
   drag the browser cancels puts the width back and stops listening for the pointer.
+- The Playground reads streamed answers whose server sends comments or Windows line endings and keeps the last
+  piece when the stream ends without a blank line, stops a running answer when you leave the page, and opens a
+  conversation when its address changes, as after Back.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 
