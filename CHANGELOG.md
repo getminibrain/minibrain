@@ -193,6 +193,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   cannot hand out the same GPU memory to two jobs at once.
 - Two requests that store the same file at once, or mark, clear or mute the same notifications at once, both
   succeed instead of one failing with a server error.
+- Undeploying or deleting a model no longer holds the SQLite database's write lock while it asks engines to drain,
+  and the notifier checks storage and machines before it writes, so other writes do not wait on those calls.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

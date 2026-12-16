@@ -1,4 +1,5 @@
 import hashlib
+import sqlite3
 import threading
 from datetime import timedelta
 from pathlib import Path
@@ -12,6 +13,7 @@ from sqlalchemy import select, update
 from minibrain.app import create_app
 from minibrain.auth.engine_calls import call_token
 from minibrain.auth.roles import Role
+from minibrain.backup.databases import sqlite_path
 from minibrain.base_models import base_model
 from minibrain.gateway.standalone import create_gateway_app
 from minibrain.jobs.queue import enqueue
@@ -632,3 +634,34 @@ def test_a_base_a_job_names_in_its_parameters_waits_for_that_job(harness: Harnes
     harness.app.state.teardowns.run_once()
     assert row(harness, BASE, "base") is not None
     assert shown(harness, BASE, "base")["teardown"]["waiting"] == [f"job #{judging.id} (Judge) to stop"]
+
+
+def writable(harness: Harness) -> bool:
+    connection = sqlite3.connect(sqlite_path(harness.settings.database_url), timeout=0, isolation_level=None)
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        connection.execute("ROLLBACK")
+        return True
+    except sqlite3.OperationalError:
+        return False
+    finally:
+        connection.close()
+
+
+def test_asking_engines_to_drain_holds_no_database_write_lock(harness: Harness) -> None:
+    trained_and_live(harness)
+    register_engine(harness, "qwen3-0.6b")
+    seen: list[bool] = []
+
+    def drain(*_args: Any) -> dict[str, Any]:
+        seen.append(writable(harness))
+        return drained(loaded=[f"{SLUG}-v1"])
+
+    harness.app.state.teardowns.drain = drain
+    assert harness.client.delete(f"/api/models/{SLUG}", params={"undeploy": True}).status_code == 202
+    with harness.sessions() as session:
+        found = session.scalars(select(Teardown)).one()
+        found.detail = {**found.detail, "jobs": [999]}
+        session.commit()
+    harness.app.state.teardowns.run_once()
+    assert seen and all(seen)

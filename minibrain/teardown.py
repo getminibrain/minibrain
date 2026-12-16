@@ -704,6 +704,10 @@ class Teardowns:
         return [f"{'job' if len(jobs) == 1 else 'jobs'} {stopping} to stop"]
 
     def pending(self, session: Session, teardown: Teardown) -> list[str]:
+        with session.no_autoflush:
+            return self.waiting_for(session, teardown)
+
+    def waiting_for(self, session: Session, teardown: Teardown) -> list[str]:
         waiting = self.job_waits(session, teardown)
         if waiting:
             return waiting

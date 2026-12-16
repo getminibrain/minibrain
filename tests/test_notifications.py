@@ -12,6 +12,7 @@ from minibrain.models.deployments import served_base
 from minibrain.models.hardware import GIB, LOCAL_POOL
 from minibrain.models.machine_metrics import MachineSample
 from minibrain.notifications import needs, store
+from minibrain.notifications import notifier as notifier_module
 from minibrain.notifications.needs import problem_raises
 from minibrain.notifications.outcomes import MINUS
 from minibrain.notifications.pressure import ApiTimes, CoordinatorPressure, Limits
@@ -31,6 +32,7 @@ from minibrain.registry.models import (
 from tests.conftest import ADMIN_EMAIL, QUIET_DISK, Harness
 from tests.test_flow import SLUG, add_version, create_with_dataset, deploy, finish
 from tests.test_jobs import fail
+from tests.test_teardown import writable
 
 SPACING = timedelta(seconds=15)
 
@@ -606,3 +608,17 @@ def test_marking_read_twice_at_once_keeps_one_row(harness: Harness, monkeypatch:
     assert harness.client.post("/api/notifications/read", json={}).status_code == 200
     with harness.sessions() as session:
         assert session.scalar(select(func.count()).select_from(NotificationRead)) == 1
+
+
+def test_the_platform_checks_run_before_the_notifier_writes(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[bool] = []
+    real = notifier_module.collect
+
+    def spied(*args: Any, **kwargs: Any) -> Any:
+        seen.append(writable(harness))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(notifier_module, "collect", spied)
+    monkeypatch.setattr(notifier_module, "release_raise", lambda *_args: model_problem("release:new"))
+    sync(harness)
+    assert seen == [True]

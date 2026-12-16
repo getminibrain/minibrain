@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session, sessionmaker
 
-from minibrain.api.problems import collect
+from minibrain.api.problems import Problem, collect
 from minibrain.api.system import coordinator_stores
 from minibrain.artifacts import ArtifactStore
 from minibrain.leader import Leader
@@ -60,10 +60,12 @@ class Notifier:
         for item in items:
             raise_one(session, item, at)
 
-    def platform(self, session: Session, shortage: Shortage | None, at: datetime) -> None:
-        self.release(session, at)
+    def problems(self, session: Session) -> list[Problem]:
         stores = coordinator_stores(session, self.settings, self.store)
-        problems = collect(session, self.local(), self.metrics, stores, True, waits=self.waits)
+        return collect(session, self.local(), self.metrics, stores, True, waits=self.waits)
+
+    def platform(self, session: Session, problems: list[Problem], shortage: Shortage | None, at: datetime) -> None:
+        self.release(session, at)
         needed = platform_raises(session, self.settings, problems, shortage, at)
         self.raise_all(session, needed, at)
         resolve_missing(session, LEADER_KINDS, {item.key for item in needed}, at)
@@ -80,9 +82,10 @@ class Notifier:
         moment = at or now()
         with self.sessions() as session:
             shortage = self.pressure.check(limits_of(load_policy(session).values), moment)
+            problems = self.problems(session) if self.leader.held() else None
             self.own_machine(session, shortage, moment)
-            if self.leader.held():
-                self.platform(session, shortage, moment)
+            if problems is not None:
+                self.platform(session, problems, shortage, moment)
             session.commit()
 
     def forever(self, stop: threading.Event) -> None:
