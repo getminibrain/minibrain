@@ -117,3 +117,7 @@ def test_a_general_run_makes_way_once_for_an_engine_waiting_for_its_gpu(harness:
         session.execute(update(Job).where(Job.id == claim["job_id"]).values(pause_requested=False))
         session.commit()
     assert not beat(harness, claim)
+    assert claim["job_id"] in harness.queue.made_way_for_engines
+    body = {"token": claim["token"], "error": "stopped", "retryable": False}
+    assert harness.internal(f"/jobs/{claim['job_id']}/fail", body).status_code == 204
+    assert claim["job_id"] not in harness.queue.made_way_for_engines

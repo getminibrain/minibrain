@@ -46,6 +46,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- The coordinator remembers at most 4,096 file sizes and 256 file lists of stored files, forgets a file's size
+  when the file is deleted, and forgets which engines a job made way for once the job ends.
 - Searching dataset rows to add as test examples reads `%` and `_` as plain text, and a SQL answer ending in `;`
   followed by a comment runs as written.
 - An answer ended by the **Longest call** policy is logged with status 504 instead of 499. A streamed answer closes

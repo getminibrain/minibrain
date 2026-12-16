@@ -1,4 +1,5 @@
 import hashlib
+import io
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -7,7 +8,8 @@ import pytest
 
 from minibrain import body_limit, storage
 from minibrain.api import uploads
-from minibrain.artifacts import INCOMING
+from minibrain.artifacts import INCOMING, SIZES_KEPT, Recent
+from minibrain.registry.files import PACKED, PACKED_KEPT, store_for
 from minibrain.registry.models import Artifact
 from minibrain.worker import LEASE_HEADER
 from tests.conftest import Harness
@@ -107,3 +109,18 @@ def test_an_artifact_upload_stops_when_the_disk_fills(harness: Harness, monkeypa
 
 def test_a_worker_states_the_size_of_what_it_uploads(harness: Harness) -> None:
     assert harness.upload(b"a log of a job", "log", "file", "log.txt")
+
+
+def test_remembered_artifact_sizes_and_file_lists_stay_bounded(harness: Harness) -> None:
+    recent: Recent[str, int] = Recent(2)
+    for key in ("a", "b", "a", "c"):
+        recent.get(key, lambda key=key: len(key))
+    assert list(recent.found) == ["a", "c"]
+    recent.forget("a")
+    assert list(recent.found) == ["c"]
+    store = store_for(harness.settings)
+    stored = store.put_stream(io.BytesIO(b"twelve bytes")).id
+    assert store.plain_size(stored) == 12 and stored in store.sizes.found
+    store.delete(stored)
+    assert stored not in store.sizes.found
+    assert PACKED.size == PACKED_KEPT and store.sizes.size == SIZES_KEPT

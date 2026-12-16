@@ -523,6 +523,7 @@ class SqlJobQueue:
         job.finished_at = self.clock()
         self.release(job)
         self.made_way.pop(job.id, None)
+        self.made_way_for_engines.pop(job.id, None)
         if error is None:
             add_state(session, job, status, "warning" if status == JobStatus.CANCELLED else "info")
         else:

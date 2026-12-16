@@ -5,10 +5,12 @@ import shutil
 import tarfile
 import tempfile
 import threading
-from collections.abc import Callable, Iterator
+from collections import OrderedDict
+from collections.abc import Callable, Hashable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
+from functools import partial
 from pathlib import Path
 from typing import Any, BinaryIO, Protocol, cast
 
@@ -20,6 +22,7 @@ CHUNK = 1 << 20
 STAGED_NAME = "staging.duckdb"
 INCOMING = ".incoming"
 MAX_NAME_BYTES = 255
+SIZES_KEPT = 4096
 
 
 class Packing(StrEnum):
@@ -156,6 +159,33 @@ def settle(staging: Path, target: Path) -> None:
     os.replace(staging, target)
 
 
+class Recent[K: Hashable, V]:
+    def __init__(self, size: int) -> None:
+        self.size = size
+        self.found: OrderedDict[K, V] = OrderedDict()
+        self.lock = threading.Lock()
+
+    def get(self, key: K, make: Callable[[], V]) -> V:
+        with self.lock:
+            if key in self.found:
+                self.found.move_to_end(key)
+                return self.found[key]
+        value = make()
+        with self.lock:
+            self.found[key] = value
+            self.found.move_to_end(key)
+            while len(self.found) > self.size:
+                self.found.popitem(last=False)
+        return value
+
+    def forget(self, key: K) -> None:
+        with self.lock:
+            self.found.pop(key, None)
+
+    def __len__(self) -> int:
+        return len(self.found)
+
+
 class ArtifactStore:
     def __init__(self, root: Path, cache: Path, keys: KeySource | None = None, staging: Path | None = None) -> None:
         self.root = root
@@ -164,7 +194,7 @@ class ArtifactStore:
         self.staging = staging or root.parent / "staging"
         self.remote: RemoteBlobs | None = None
         self.writes_remote = False
-        self.sizes: dict[str, int] = {}
+        self.sizes: Recent[str, int] = Recent(SIZES_KEPT)
 
     def sealing(self) -> bool:
         return self.keys is not None and self.keys.sealing()
@@ -253,10 +283,11 @@ class ArtifactStore:
         return open_reader(self.raw(artifact_id), self.keys, artifact_context(artifact_id))
 
     def plain_size(self, artifact_id: str) -> int:
-        if artifact_id not in self.sizes:
-            with self.open(artifact_id) as stream:
-                self.sizes[artifact_id] = stream.seek(0, io.SEEK_END)
-        return self.sizes[artifact_id]
+        return self.sizes.get(artifact_id, partial(self.measured, artifact_id))
+
+    def measured(self, artifact_id: str) -> int:
+        with self.open(artifact_id) as stream:
+            return stream.seek(0, io.SEEK_END)
 
     def url(self, artifact_id: str, name: str) -> str:
         if not is_artifact_id(artifact_id):
@@ -317,6 +348,7 @@ class ArtifactStore:
                 yield chunk
 
     def delete(self, artifact_id: str) -> None:
+        self.sizes.forget(artifact_id)
         self.path(artifact_id).unlink(missing_ok=True)
         if self.remote is not None:
             self.remote.delete(artifact_id)

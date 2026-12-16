@@ -4,6 +4,7 @@ import tarfile
 from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import partial
 from pathlib import Path
 from typing import IO, Any
 
@@ -11,7 +12,7 @@ from sqlalchemy import event, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, SessionTransaction
 
-from minibrain.artifacts import CHUNK, ArtifactError, ArtifactStore, Packing, plain_name
+from minibrain.artifacts import CHUNK, ArtifactError, ArtifactStore, Packing, Recent, plain_name
 from minibrain.encryption.keys import keys_for
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
@@ -122,7 +123,8 @@ class PackedFile:
     sha256: str
 
 
-PACKED: dict[str, list[PackedFile]] = {}
+PACKED_KEPT = 256
+PACKED: Recent[str, list[PackedFile]] = Recent(PACKED_KEPT)
 
 
 def digest(stream: IO[bytes]) -> tuple[int, str]:
@@ -150,9 +152,7 @@ def read_packed(store: ArtifactStore, artifact: Artifact) -> list[PackedFile]:
 
 
 def packed_files(store: ArtifactStore, artifact: Artifact) -> list[PackedFile]:
-    if artifact.id not in PACKED:
-        PACKED[artifact.id] = read_packed(store, artifact)
-    return PACKED[artifact.id]
+    return PACKED.get(artifact.id, partial(read_packed, store, artifact))
 
 
 def strings(value: Any) -> Iterator[str]:
