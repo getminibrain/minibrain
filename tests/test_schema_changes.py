@@ -211,6 +211,7 @@ def test_the_name_at_the_end_of_a_reference_is_found_in_one_pass() -> None:
     assert trailing_name(b"t.Body_2") == (2, "Body_2")
     assert trailing_name(b"t.2x") == (3, "x")
     assert trailing_name(b"A" * 200_000 + b"!") is None
+    assert trailing_name(b"$" * 200_000) is None
     assert trailing_name(b'"' + b'""' * 100_000 + b"!") is None
 
 
