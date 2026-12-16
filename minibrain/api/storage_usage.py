@@ -21,6 +21,7 @@ from minibrain.registry.models import (
     Job,
     JobAttempt,
     Model,
+    ModelIndex,
     Source,
     Version,
     VersionExport,
@@ -29,6 +30,12 @@ from minibrain.settings import Settings
 from minibrain.tasks.judges import install_judge
 
 SHOWN = 8
+
+
+def claim(sizes: dict[str, int], counted: set[str], artifact: str, size: int) -> None:
+    if artifact not in counted:
+        counted.add(artifact)
+        sizes[artifact] = size
 
 
 def group(kind: UsageKind, items: Iterable[UsageItem]) -> UsageGroup:
@@ -83,13 +90,15 @@ def adapter_items(session: Session) -> list[UsageItem]:
         select(Model.slug, Model.name, Version.adapter_artifact_id, Artifact.size)
         .join(Version, Version.model_id == Model.id)
         .join(Artifact, Artifact.id == Version.adapter_artifact_id)
+        .order_by(Version.id)
     )
     sizes: dict[str, dict[str, int]] = defaultdict(dict)
     versions: dict[str, int] = defaultdict(int)
     exports: dict[str, int] = defaultdict(int)
     names: dict[str, str] = {}
+    counted: set[str] = set()
     for slug, name, artifact, size in found:
-        sizes[slug][str(artifact)] = int(size or 0)
+        claim(sizes[slug], counted, str(artifact), int(size or 0))
         versions[slug] += 1
         names[slug] = name
     merged = session.execute(
@@ -97,9 +106,10 @@ def adapter_items(session: Session) -> list[UsageItem]:
         .join(Version, Version.model_id == Model.id)
         .join(VersionExport, VersionExport.version_id == Version.id)
         .join(Artifact, Artifact.id == VersionExport.artifact_id)
+        .order_by(VersionExport.id)
     )
     for slug, name, artifact, size in merged:
-        sizes[slug][str(artifact)] = int(size or 0)
+        claim(sizes[slug], counted, str(artifact), int(size or 0))
         exports[slug] += 1
         names[slug] = name
     return [
@@ -117,8 +127,10 @@ def adapter_items(session: Session) -> list[UsageItem]:
 def dataset_items(session: Session) -> list[UsageItem]:
     sizes: dict[int, dict[str, int]] = defaultdict(dict)
     versions: dict[int, int] = defaultdict(int)
-    for version in session.scalars(select(DatasetVersion).where(DatasetVersion.dataset_id.is_not(None))):
-        sizes[version.dataset_id or 0][version.artifact_id] = version.size
+    counted: set[str] = set()
+    query = select(DatasetVersion).where(DatasetVersion.dataset_id.is_not(None)).order_by(DatasetVersion.id)
+    for version in session.scalars(query):
+        claim(sizes[version.dataset_id or 0], counted, version.artifact_id, version.size)
         versions[version.dataset_id or 0] += 1
     named = session.scalars(select(Dataset).where(Dataset.id.in_(sizes)))
     return [
@@ -183,7 +195,7 @@ def usage_groups(session: Session, settings: Settings, database: StoreInfo) -> l
 
 def unused_bases(session: Session) -> list[FreeUpItem]:
     needed = set(session.scalars(select(Model.base_model))) | set(session.scalars(select(Version.base_model)))
-    needed |= checking_bases(session)
+    needed |= checking_bases(session) | set(session.scalars(select(ModelIndex.embedder)))
     return [
         FreeUpItem(kind="base", key=base.id, name=base.name, size_bytes=base.size_bytes)
         for base in stored_bases(session)
@@ -197,13 +209,13 @@ def used_dataset_versions(session: Session, versions: list[DatasetVersion]) -> s
 
 
 def unused_dataset_versions(session: Session) -> list[FreeUpItem]:
-    versions = list(session.scalars(select(DatasetVersion).where(DatasetVersion.dataset_id.is_not(None))))
+    versions = list(session.scalars(select(DatasetVersion)))
     kept_ids = used_dataset_versions(session, versions) | latest_ids(session)
-    kept = {version.artifact_id for version in versions if version.id in kept_ids}
+    kept = {version.artifact_id for version in versions if version.id in kept_ids or version.dataset_id is None}
     spare: dict[int, list[DatasetVersion]] = defaultdict(list)
     for version in versions:
-        if version.id not in kept_ids:
-            spare[version.dataset_id or 0].append(version)
+        if version.id not in kept_ids and version.dataset_id is not None:
+            spare[version.dataset_id].append(version)
     named = {dataset.id: dataset for dataset in session.scalars(select(Dataset).where(Dataset.id.in_(spare)))}
     found = []
     for dataset_id, items in spare.items():

@@ -22,6 +22,7 @@ from minibrain.registry.models import (
     JobKind,
     JobStatus,
     Model,
+    ModelIndex,
     Source,
     Version,
     now,
@@ -242,3 +243,39 @@ def test_an_admin_deletes_old_job_logs_from_the_storage_page(harness: Harness) -
         event = session.scalars(select(AuditEvent).where(AuditEvent.action == "job_logs.purge")).one()
         assert event.actor != "system" and event.detail["days"] == 7
     assert [item["kind"] for item in infrastructure(harness)["free_up"]] == []
+
+
+def test_embedders_shared_files_and_deleted_datasets_are_counted_once_and_kept(harness: Harness) -> None:
+    add_base(harness, "qwen3-0.6b", 5000)
+    add_base(harness, "e5-small", 400)
+    add_model(harness, "triage", "qwen3-0.6b", [100])
+    add_dataset(harness, "tickets", [300, 200, 100], trained=3)
+    with harness.sessions() as session:
+        triage = session.scalars(select(Model).where(Model.slug == "triage")).one()
+        session.add(ModelIndex(model_id=triage.id, embedder="e5-small"))
+        copy = Model(slug="triage-copy", name="Triage copy", preset="classify", base_model="qwen3-0.6b")
+        session.add(copy)
+        session.flush()
+        orphan = DatasetVersion(
+            dataset_id=None, number=1, hash="gone-1", artifact_id="tickets-rows-1", counts={}, labels=[], size=300
+        )
+        session.add(orphan)
+        session.flush()
+        for number, kept in ((1, None), (2, orphan.id)):
+            session.add(
+                Version(
+                    model_id=copy.id,
+                    number=number,
+                    kind="sft",
+                    status="ready",
+                    base_model="qwen3-0.6b",
+                    adapter_artifact_id="triage-adapter-1",
+                    dataset_version_id=kept,
+                )
+            )
+        session.commit()
+    info = infrastructure(harness)
+    assert groups(info)["adapters"]["size_bytes"] == 100
+    found = {(item["kind"], item["key"]): item for item in info["free_up"]}
+    assert ("base", "e5-small") not in found
+    assert (found["dataset", "tickets"]["count"], found["dataset", "tickets"]["size_bytes"]) == (2, 200)

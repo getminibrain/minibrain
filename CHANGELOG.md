@@ -221,6 +221,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   time limit no longer lists its attempt as one that will be retried.
 - The Markdown model card of a cancelled version downloads instead of failing.
 - **Duplicate** copies a Text-to-SQL model's database, so duplicating one works.
+- **Settings › Storage** no longer suggests freeing an embedding model an index uses, counts a file shared by
+  duplicated models or datasets once, and leaves out of a dataset's spare versions the rows a deleted dataset's
+  version still serves to a model.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 
