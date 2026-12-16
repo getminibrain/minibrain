@@ -1,3 +1,4 @@
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -8,6 +9,8 @@ from tests.conftest import Harness
 from tests.security.test_dataset_sql_attacks import ATTACKS, LEAKS
 from tests.test_flow import SLUG, create_on_data
 
+ESCAPE = Path(tempfile.gettempdir()) / "minibrain-sql-escape.csv"
+EXPORT = Path(tempfile.gettempdir()) / "minibrain-sql-export"
 MORE = (
     "SELECT * FROM read_text('/etc/passwd')",
     "SELECT * FROM read_parquet('s3://bucket/x.parquet')",
@@ -15,17 +18,17 @@ MORE = (
     "SELECT getenv('HOME')",
     "SELECT * FROM tickets UNION ALL SELECT * FROM duckdb_secrets()",
     "ATTACH '/tmp/x.db' AS x",
-    "COPY (SELECT 1) TO '/tmp/minibrain-sql-escape.csv'",
+    f"COPY (SELECT 1) TO '{ESCAPE}'",
     "INSTALL httpfs",
     "LOAD httpfs",
     "SET enable_external_access = true",
     "CREATE MACRO f() AS 1",
     "SELECT * FROM tickets WHERE text = $$x$$; DROP TABLE tickets",
-    "EXPORT DATABASE '/tmp/minibrain-sql-export'",
+    f"EXPORT DATABASE '{EXPORT}'",
     "CALL pragma_version()",
 )
 QUERIES = (*ATTACKS, *MORE)
-WRITTEN = ("/tmp/minibrain-sql-escape.csv", "/tmp/minibrain-sql-export")
+WRITTEN = (ESCAPE, EXPORT)
 
 
 def refused(route: str, answer: Any) -> bool:
@@ -72,4 +75,4 @@ def test_every_route_that_takes_sql_refuses_what_the_sandbox_forbids(
         assert refused(route, answer), f"{route}: {answer.status_code} {answer.text}"
         assert not [leak for leak in LEAKS if leak in answer.text], f"{route}: {answer.text}"
     assert harness.client.get("/api/datasets/probe").status_code == 404
-    assert not [path for path in WRITTEN if Path(path).exists()]
+    assert not [path for path in WRITTEN if path.exists()]
