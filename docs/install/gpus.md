@@ -86,7 +86,7 @@ One engine uses one GPU. Apple silicon, CPUs, and AMD and Intel GPUs do not spli
 ### RAM on a machine with no GPU
 
 On a machine with no GPU, models load into RAM, so minibrain budgets RAM instead: 85% of it, keeping 15% for the
-system and minibrain itself.
+system and minibrain itself. A Mac budgets its unified memory the same way ([Apple silicon](#apple-silicon)).
 
 - Each engine, and each scoring, judging, general ability, export or training job, counts its model's RAM: the
   weights at the precision they load in (bf16 on a CPU that supports it, 32-bit otherwise) × 1.2, plus 1 GB. Training
@@ -119,6 +119,12 @@ A native install on a Mac gets the Metal build: use it for development and small
 
 - Training on the Apple GPU runs one example at a time with gradient accumulation. A run that fails there or stops
   making steps starts again on the CPU, and its job page says why.
+- Engines and jobs share the unified memory macOS lets the GPU use, about two thirds to three quarters of the Mac's
+  memory (`minibrain check` shows it). Each engine, and each scoring, judging, general ability, export or training
+  job, counts its model there: 16-bit weights load in 32-bit, × 1.2, plus 1 GB, or the training plan's peak.
+- A job that fits the Mac but not beside what already runs stays queued, and its page says how much it needs, how
+  much is free and what holds the rest; an engine waits the same way. One that needs more than that share, on every
+  machine in its pool, is refused with what it needs ([MB-MACH-27](../operate/troubleshooting.md#mb-mach-27)).
 - GPU jobs on one Mac take turns, across pools too: the next one reads "Waiting for another job to finish on the Metal
   GPU".
 - `PYTORCH_ENABLE_MPS_FALLBACK=1` is set, so an operation MPS lacks runs on the CPU.

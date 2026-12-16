@@ -23,6 +23,7 @@ JOB_NOUNS: dict[str, str] = {
 }
 HEADROOM_PERCENT = round((1 - HEADROOM) * 100)
 HALF_SUFFIXES = (".safetensors", ".bin")
+GPU_SHARE_FALLBACK = 2 / 3
 
 
 @dataclass(frozen=True)
@@ -39,8 +40,24 @@ def job_holder(job_id: int, kind: str) -> str:
     return f"{JOB_NOUNS.get(kind, kind)} job {job_id}"
 
 
+def unified(report: NodeReport) -> bool:
+    return report.accelerator == "mps"
+
+
 def ram_budget(report: NodeReport) -> int:
+    if unified(report):
+        return int(report.usable_bytes or (report.ram_bytes or 0) * GPU_SHARE_FALLBACK)
     return int((report.ram_bytes or 0) * HEADROOM)
+
+
+def memory_noun(report: NodeReport) -> str:
+    return "unified memory" if unified(report) else "RAM"
+
+
+def budget_text(report: NodeReport) -> str:
+    if unified(report):
+        return f"of the {gigabytes(ram_budget(report))} macOS lets the GPU use"
+    return f"after {HEADROOM_PERCENT}% headroom"
 
 
 def half_weights(session: Session, key: str) -> bool:
@@ -125,10 +142,17 @@ def job_ram(session: Session, job: Job, report: NodeReport) -> int | None:
 
 
 def too_large_text(what: str, need: int, report: NodeReport) -> str:
-    total = report.ram_bytes or 0
+    total = gigabytes(report.ram_bytes or 0)
+    budget = gigabytes(ram_budget(report))
+    if unified(report):
+        return (
+            f"{what} does not fit on {report.host}: it needs about {gigabytes(need)} of unified memory, and macOS "
+            f"lets the GPU on {report.host} use {budget} of its {total}. "
+            "Use a smaller base, or a machine with more memory."
+        )
     return (
         f"{what} does not fit on {report.host}: it needs about {gigabytes(need)} of RAM, and {report.host} has "
-        f"{gigabytes(total)} of RAM ({gigabytes(ram_budget(report))} after {HEADROOM_PERCENT}% headroom). "
+        f"{total} of RAM ({budget} after {HEADROOM_PERCENT}% headroom). "
         "Use a smaller base, or a machine with more RAM or a GPU."
     )
 
@@ -161,8 +185,8 @@ def holders_text(holds: list[RamHold]) -> str:
 def ram_wait_text(what: str, need: int, report: NodeReport, holds: list[RamHold]) -> str:
     free = max(0, ram_free(report, holds))
     return (
-        f"Waiting for {gigabytes(need)} of RAM on {report.host} for {what}: {gigabytes(free)} free after "
-        f"{HEADROOM_PERCENT}% headroom{holders_text(holds)}."
+        f"Waiting for {gigabytes(need)} of {memory_noun(report)} on {report.host} for {what}: {gigabytes(free)} free "
+        f"{budget_text(report)}{holders_text(holds)}."
     )
 
 

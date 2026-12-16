@@ -36,6 +36,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   system for running out of memory.
 - When no machine has a GPU, general ability is no longer scored on its own, since it takes hours on a CPU; the
   version page offers **Score general ability (hours on CPU)** instead.
+- On a Mac with Apple silicon, engines and scoring, judging, general ability, export and training jobs count their
+  memory against the unified memory macOS lets the GPU use: a job that does not fit beside what runs waits and says
+  what holds the memory, and one too large for every machine in its pool is refused with what it needs.
 
 ### Fixed
 

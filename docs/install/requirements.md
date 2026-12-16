@@ -61,7 +61,9 @@ such as AWS Graviton 3) loads them in bf16 and counts as a GPU does; `minibrain 
 | 32B | About 77 GB, or 39 GB in FP8 | Too large |
 
 - One GPU counts 90% of its memory as usable, and each engine takes a whole GPU unless GPU sharing is on.
-- A Mac's GPU can use about two thirds to three quarters of its memory, the share macOS allows.
+- A Mac's GPU can use about two thirds to three quarters of its memory, the share macOS allows. Each engine, and
+  each scoring, judging, general ability, export or training job, counts its model against that share, so they never
+  load more than fits ([Apple silicon](gpus.md#apple-silicon)).
 - On a machine with no GPU, the model shares RAM with minibrain itself and the system: allow about 2 GB more than
   the table. The demo's Qwen3 0.6B wants a machine with 8 GB of RAM.
 - On a machine with no GPU, minibrain keeps 15% of RAM free. Each engine, and each scoring, judging, general ability,

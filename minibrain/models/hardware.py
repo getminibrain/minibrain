@@ -16,6 +16,7 @@ LOCAL_LABEL = "This machine"
 FIT_RANK = {"fits": 0, "limited": 1, "unknown": 2, "insufficient": 3}
 MEMORY_LABELS = {"cuda": "GPU memory", "rocm": "GPU memory", "xpu": "GPU memory", "mps": "GPU-usable unified memory"}
 DISCRETE_GPUS = ("cuda", "rocm", "xpu")
+MEMORY_BUDGETED = ("cpu", "mps")
 CPU_BF16_FLAGS = frozenset({"avx512_bf16", "amx_bf16", "bf16"})
 CPUINFO = Path("/proc/cpuinfo")
 HALF_PRECISIONS = ("bf16", "fp16")
@@ -154,7 +155,7 @@ def runs_in_32_bit(kind: str, cpu_bf16: bool) -> bool:
 
 
 def models_in_ram(report: NodeReport) -> bool:
-    return report.accelerator == "cpu" and bool(report.ram_bytes)
+    return report.accelerator in MEMORY_BUDGETED and bool(report.ram_bytes)
 
 
 def ram_bytes() -> int | None:

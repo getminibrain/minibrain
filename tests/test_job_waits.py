@@ -79,11 +79,11 @@ def test_jobs_ahead_in_a_pool_are_counted_and_the_first_would_start_next(harness
     first, second = train_jobs(harness)
     ahead = wait_of(harness, first)
     assert line_of(ahead) == "Starts next in pool local"
-    assert ahead["pools"][0] == {
+    local = ahead["pools"][0]
+    assert local["free_bytes"] == MAC.usable_bytes and 0 < local["needs_bytes"] < local["free_bytes"]
+    assert {key: value for key, value in local.items() if key not in ("free_bytes", "needs_bytes")} == {
         "pool": "local",
         "machines": 1,
-        "free_bytes": None,
-        "needs_bytes": None,
         "ahead": 0,
         "state": "next",
         "reason": "Would start here next",
