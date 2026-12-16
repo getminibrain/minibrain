@@ -1,0 +1,6 @@
+misconfigurations:
+  - id: KSV-0014
+    paths:
+      - "helm/minibrain/templates/*"
+    expired_at: 2027-03-31
+    statement: The chart's pods keep a writable root file system until it mounts an emptyDir for every path they write

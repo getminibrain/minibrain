@@ -29,6 +29,10 @@ env:
   SYFT_SHA256: "c069905b391cc4c20a5ba65ad5c10be2a7ba074f8ea6ad203e24d14e303dad47"
   ACTIONLINT_VERSION: "1.7.12"
   ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+  ZIZMOR_VERSION: "1.33.1"
+  ZIZMOR_SHA256: "49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151"
+  TRIVY_VERSION: "0.77.0"
+  TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
 
 jobs:
   changes:
@@ -346,6 +350,41 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - name: Python packages from uv.lock and web packages from pnpm-lock.yaml
         run: uv run --no-project python scripts/audit_dependencies.py python web
+
+  security:
+    name: Security scans
+    if: inputs.part != 'package'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.12"
+      - name: Install zizmor and trivy, each checked against its pinned SHA-256
+        run: |
+          printf '%s\n' "zizmor==${ZIZMOR_VERSION} --hash=sha256:${ZIZMOR_SHA256}" > "${RUNNER_TEMP}/zizmor.txt"
+          uv venv --quiet "${RUNNER_TEMP}/zizmor"
+          uv pip install --quiet --no-config --python "${RUNNER_TEMP}/zizmor" --require-hashes -r "${RUNNER_TEMP}/zizmor.txt"
+          curl -fsSL -o "${RUNNER_TEMP}/trivy.tar.gz" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  ${RUNNER_TEMP}/trivy.tar.gz" | sha256sum --check --strict
+          tar -xzf "${RUNNER_TEMP}/trivy.tar.gz" -C "${RUNNER_TEMP}" trivy
+      - name: zizmor on the workflows, with the advisories of the actions they use
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '"${RUNNER_TEMP}/zizmor/bin/zizmor" --min-severity medium --format github .'
+      - name: trivy config on the Dockerfile, the Compose files and the Helm chart
+        env:
+          TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
+        run: |
+          for target in Dockerfile compose.yaml deploy; do
+            "${RUNNER_TEMP}/trivy" config --skip-check-update --quiet --severity HIGH,CRITICAL --exit-code 1 \
+              --ignorefile .github/trivyignore.yaml "${target}"
+          done
 
   shell:
     name: Shell scripts and workflows

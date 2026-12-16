@@ -1,0 +1,7 @@
+rules:
+  dangerous-triggers:
+    ignore:
+      - cla.yml
+  archived-uses:
+    ignore:
+      - cla.yml

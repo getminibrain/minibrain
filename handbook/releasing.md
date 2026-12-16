@@ -329,6 +329,11 @@ step 1).
   `SYFT_*`, `GRYPE_VERSION` and the matrix's `grype-sha256` in `release.yml`). The CI job Shell scripts and workflows
   runs ShellCheck on `install.sh` and `scripts/*.sh`, then actionlint on every workflow (pinned the same way,
   `ACTIONLINT_*` in `ci.yml`), which runs ShellCheck on each step's script too.
+- The CI job Security scans runs zizmor on every workflow, with the advisories of the actions they use (findings of
+  medium severity or more fail; `.github/zizmor.yml` lists the accepted ones), and `trivy config` on the Dockerfile,
+  `compose.yaml` and `deploy/` (high and critical fail; `.github/trivyignore.yaml` lists the accepted ones, each with
+  an expiry). Both are pinned like actionlint (`ZIZMOR_*`, `TRIVY_*` in `ci.yml`); trivy uses the checks built into
+  that release and downloads nothing else.
 - CI does not run on tag pushes (`push: branches: ["**"]`), since the release runs it. Its concurrency group carries
   the calling workflow's name, so a push to `main` never cancels a release's CI.
 
