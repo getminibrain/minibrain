@@ -182,6 +182,8 @@ def test_every_statement_the_guard_lets_through_runs_as_one_read_only_select() -
         "SELECT a FROM t; ATTACH ':memory:' AS other",
         "SELECT a FROM t; PRAGMA writable_schema = 1",
         "SELECT a FROM t WHERE a = (SELECT load_extension('/tmp/evil'))",
+        "SELECT a FROM t WHERE a = (SELECT [load_extension]('/tmp/evil'))",
+        "SELECT [pg_sleep](1) FROM t",
         "SELECT a FROM t; VACUUM INTO '/tmp/copy.db'",
     ],
 )

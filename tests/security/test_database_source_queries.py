@@ -44,6 +44,8 @@ ESCAPES = {
         "SELECT pg_read_file('/etc/passwd') AS t",
         "SELECT pg_read_binary_file('/etc/passwd') AS t",
         "SELECT \"pg_read_file\"('/etc/passwd') AS t",
+        "SELECT U&\"pg_!0072ead_file\" UESCAPE '!' ('/etc/passwd') AS t",
+        "SELECT U&\"pg_sleep\" UESCAPE '!' (1000) AS t",
         "SELECT pg_ls_dir('/') AS t",
         "SELECT dblink_exec('dbname=postgres', 'DROP TABLE orders')",
         "SELECT * FROM dblink('dbname=postgres', 'SELECT 1') AS t(a int)",

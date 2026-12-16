@@ -221,12 +221,14 @@ def refusal(found: list[Token], dialect: str | None = None, place: str = "a scor
         return f"only a read-only SELECT runs, and this query starts with {shown}"
     for index, token in enumerate(found):
         following = found[index + 1] if index + 1 < len(found) else None
-        called = following is not None and following.text == "("
+        called = (following is not None and following.text == "(") or bracket_called(found, index)
         if token.kind == "quoted" and token.text[0] in NAME_QUOTES and called and side_effect(unquoted(token), dialect):
             return f"{unquoted(token)}() is not allowed in {place}"
         if token.kind != "word":
             continue
         word = token.lowered
+        if word == "uescape":
+            return "UESCAPE is not allowed, because it hides what a quoted name says"
         if word in WRITES:
             return f"only a read-only SELECT runs, and this query has {word.upper()}"
         if word == "for" and following is not None and following.lowered in LOCKING:
@@ -234,6 +236,11 @@ def refusal(found: list[Token], dialect: str | None = None, place: str = "a scor
         if called and side_effect(word, dialect):
             return f"{word}() is not allowed in {place}"
     return None
+
+
+def bracket_called(found: list[Token], index: int) -> bool:
+    around = [token.text for token in found[index - 1 : index + 3]] if index > 0 else []
+    return around[:1] == ["["] and around[2:] == ["]", "("]
 
 
 def unquoted(token: Token) -> str:

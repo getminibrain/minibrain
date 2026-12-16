@@ -98,9 +98,10 @@ running:
 - It starts with `SELECT` or `WITH`, with no second statement after a semicolon.
 - Writes and side effects are refused anywhere in it, a `WITH` included: `INSERT`, `UPDATE`, `DELETE`, `MERGE`,
   `INTO`, `CREATE`, `DROP`, `ALTER`, `TRUNCATE`, `GRANT`, `CALL`, `LOCK`, row locks (`FOR UPDATE`, `FOR SHARE`), and
-  functions that sleep, lock, read files or reach other sessions, such as `pg_sleep`, `dblink` and `load_file`.
-- Dollar quoting, backslashes inside quotes and comments that run code (`/*! … */`) are refused, so every database
-  reads the query as the check did.
+  functions that sleep, lock, read files or reach other sessions, such as `pg_sleep`, `dblink` and `load_file`, called
+  by a plain, quoted or bracketed (`[name]`) name.
+- Dollar quoting, backslashes inside quotes, `UESCAPE` and comments that run code (`/*! … */`) are refused, so every
+  database reads the query as the check did.
 
 Then it runs read-only: PostgreSQL in a read-only transaction with a statement timeout, SQLite on a read-only
 connection, MySQL in a read-only transaction with a server time limit (`MAX_EXECUTION_TIME`). Connections pass the network

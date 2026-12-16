@@ -80,6 +80,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   key never reads more documents than its creator may.
 - Setting a single sign-on or proxy person to **No role** keeps them without a role, instead of giving them the role
   for new people.
+- Text-to-SQL and database source queries refuse `UESCAPE` and side-effect functions called by a bracketed name
+  (`[name](…)`).
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 
