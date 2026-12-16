@@ -2,7 +2,7 @@ groups:
   - name: minibrain
     rules:
       - alert: MinibrainCoordinatorDown
-        expr: max(up{job="minibrain"}) == 0 or absent(up{job="minibrain"})
+        expr: max by (namespace) (up{job="minibrain"}) == 0 or absent(up{job="minibrain"})
         for: 3m
         labels:
           severity: critical
@@ -11,7 +11,7 @@ groups:
           description: Prometheus has reached no coordinator for 3 minutes. The UI, the API and new jobs wait; gateways keep answering from their last configuration.
           runbook_url: https://getminibrain.com/docs/operate/alerts#minibraincoordinatordown
       - alert: MinibrainCoordinatorDown
-        expr: up{job="minibrain"} == 0 and on () (max(up{job="minibrain"}) == 1)
+        expr: up{job="minibrain"} == 0 and on (namespace) (max by (namespace) (up{job="minibrain"}) == 1)
         for: 3m
         labels:
           severity: warning
@@ -20,7 +20,7 @@ groups:
           description: The coordinator {{ $labels.instance }} has not answered for 3 minutes; the other coordinators carry on.
           runbook_url: https://getminibrain.com/docs/operate/alerts#minibraincoordinatordown
       - alert: MinibrainGatewayDown
-        expr: max(up{job="minibrain-gateways"}) == 0
+        expr: max by (namespace) (up{job="minibrain-gateways"}) == 0
         for: 3m
         labels:
           severity: critical
@@ -29,7 +29,7 @@ groups:
           description: Prometheus has reached no standalone gateway for 3 minutes, so calls to /v1 through them fail.
           runbook_url: https://getminibrain.com/docs/operate/alerts#minibraingatewaydown
       - alert: MinibrainGatewayDown
-        expr: up{job="minibrain-gateways"} == 0 and on () (max(up{job="minibrain-gateways"}) == 1)
+        expr: up{job="minibrain-gateways"} == 0 and on (namespace) (max by (namespace) (up{job="minibrain-gateways"}) == 1)
         for: 3m
         labels:
           severity: warning
@@ -38,7 +38,7 @@ groups:
           description: Gateway {{ $labels.instance }} has not answered for 3 minutes; the other gateways carry on.
           runbook_url: https://getminibrain.com/docs/operate/alerts#minibraingatewaydown
       - alert: MinibrainModelWithoutReplica
-        expr: max(minibrain_problems{minibrain_problem_kind="model_down"}) > 0
+        expr: max by (namespace) (minibrain_problems{minibrain_problem_kind="model_down"}) > 0
         for: 10m
         labels:
           severity: critical
@@ -49,12 +49,12 @@ groups:
       - alert: MinibrainHighErrorRate
         expr: |
           (
-            sum by (gen_ai_request_model) (rate(minibrain_gateway_requests_total{http_response_status_code=~"5.."}[5m]))
+            sum by (namespace, gen_ai_request_model) (rate(minibrain_gateway_requests_total{http_response_status_code=~"5.."}[5m]))
             /
-            sum by (gen_ai_request_model) (rate(minibrain_gateway_requests_total[5m]))
+            sum by (namespace, gen_ai_request_model) (rate(minibrain_gateway_requests_total[5m]))
           ) > 0.05
           and
-          sum by (gen_ai_request_model) (increase(minibrain_gateway_requests_total[5m])) >= 10
+          sum by (namespace, gen_ai_request_model) (increase(minibrain_gateway_requests_total[5m])) >= 10
         for: 5m
         labels:
           severity: warning
@@ -65,10 +65,10 @@ groups:
       - alert: MinibrainHighLatency
         expr: |
           histogram_quantile(0.95,
-            sum by (le, gen_ai_request_model) (rate(gen_ai_client_operation_duration_seconds_bucket{error_type=""}[5m]))
+            sum by (le, namespace, gen_ai_request_model) (rate(gen_ai_client_operation_duration_seconds_bucket{error_type=""}[5m]))
           ) > 30
           and
-          sum by (gen_ai_request_model) (increase(gen_ai_client_operation_duration_seconds_count{error_type=""}[5m])) >= 10
+          sum by (namespace, gen_ai_request_model) (increase(gen_ai_client_operation_duration_seconds_count{error_type=""}[5m])) >= 10
         for: 10m
         labels:
           severity: warning
@@ -77,7 +77,7 @@ groups:
           description: "p95 latency of {{ $labels.gen_ai_request_model }} is {{ $value | humanizeDuration }}, over 30 seconds, for 10 minutes."
           runbook_url: https://getminibrain.com/docs/operate/alerts#minibrainhighlatency
       - alert: MinibrainDiskNearlyFull
-        expr: max(minibrain_problems{minibrain_problem_kind="disk_low"}) > 0
+        expr: max by (namespace) (minibrain_problems{minibrain_problem_kind="disk_low"}) > 0
         for: 15m
         labels:
           severity: warning
@@ -87,9 +87,9 @@ groups:
           runbook_url: https://getminibrain.com/docs/operate/alerts#minibraindisknearlyfull
       - alert: MinibrainCoordinatorBusy
         expr: |
-          max by (instance) (minibrain_coordinator_cpu_utilization_ratio) >= 0.9
+          max by (namespace, instance) (minibrain_coordinator_cpu_utilization_ratio) >= 0.9
           or
-          max by (instance) (minibrain_coordinator_memory_utilization_ratio) >= 0.9
+          max by (namespace, instance) (minibrain_coordinator_memory_utilization_ratio) >= 0.9
         for: 5m
         labels:
           severity: warning
@@ -98,7 +98,7 @@ groups:
           description: "The coordinator {{ $labels.instance }} has used {{ $value | humanizePercentage }} of its CPU or memory for 5 minutes, so the UI and the API may be slow."
           runbook_url: https://getminibrain.com/docs/operate/alerts#minibraincoordinatorbusy
       - alert: MinibrainCoordinatorSlow
-        expr: max by (instance) (minibrain_coordinator_api_duration_p95_seconds) > 1
+        expr: max by (namespace, instance) (minibrain_coordinator_api_duration_p95_seconds) > 1
         for: 5m
         labels:
           severity: warning
@@ -107,7 +107,7 @@ groups:
           description: "The coordinator {{ $labels.instance }} took {{ $value | humanizeDuration }} at p95 to start answering GET /api requests, for 5 minutes."
           runbook_url: https://getminibrain.com/docs/operate/alerts#minibraincoordinatorslow
       - alert: MinibrainMachineOffline
-        expr: max(minibrain_problems{minibrain_problem_kind="machine_offline"}) > 0
+        expr: max by (namespace) (minibrain_problems{minibrain_problem_kind="machine_offline"}) > 0
         for: 5m
         labels:
           severity: warning
@@ -116,7 +116,7 @@ groups:
           description: "{{ $value }} machine(s) have not checked in with the coordinator for over 7 minutes and are not drained."
           runbook_url: https://getminibrain.com/docs/operate/alerts#minibrainmachineoffline
       - alert: MinibrainJobQueueBacklog
-        expr: max(minibrain_jobs_queued_oldest_age_seconds) > 1800
+        expr: max by (namespace) (minibrain_jobs_queued_oldest_age_seconds) > 1800
         for: 10m
         labels:
           severity: warning
@@ -125,7 +125,7 @@ groups:
           description: "The oldest job that could run has waited {{ $value | humanizeDuration }}."
           runbook_url: https://getminibrain.com/docs/operate/alerts#minibrainjobqueuebacklog
       - alert: MinibrainAuditChainBroken
-        expr: max(minibrain_problems{minibrain_problem_kind="audit_chain_broken"}) > 0
+        expr: max by (namespace) (minibrain_problems{minibrain_problem_kind="audit_chain_broken"}) > 0
         labels:
           severity: critical
         annotations:

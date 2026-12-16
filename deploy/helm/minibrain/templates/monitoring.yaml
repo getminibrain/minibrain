@@ -53,7 +53,7 @@ spec:
     - name: minibrain-chart
       rules:
         - alert: MinibrainGatewayDown
-          expr: absent(up{job="minibrain-gateways"})
+          expr: absent(up{job="minibrain-gateways", namespace="{{ .Release.Namespace }}"})
           for: 3m
           labels:
             severity: critical

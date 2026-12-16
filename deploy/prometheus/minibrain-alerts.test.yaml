@@ -43,6 +43,25 @@ tests:
               description: The coordinator coordinator-1:8000 has not answered for 3 minutes; the other coordinators carry on.
               runbook_url: https://getminibrain.com/docs/operate/alerts#minibraincoordinatordown
 
+  - name: the coordinator of one of two installs stops answering
+    interval: 1m
+    input_series:
+      - series: 'up{job="minibrain", namespace="team-a", instance="coordinator-0:8000"}'
+        values: "1x12"
+      - series: 'up{job="minibrain", namespace="team-b", instance="coordinator-0:8000"}'
+        values: "1 1 0x10"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MinibrainCoordinatorDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              namespace: team-b
+            exp_annotations:
+              summary: No minibrain coordinator answers
+              description: Prometheus has reached no coordinator for 3 minutes. The UI, the API and new jobs wait; gateways keep answering from their last configuration.
+              runbook_url: https://getminibrain.com/docs/operate/alerts#minibraincoordinatordown
+
   - name: the coordinator is not scraped at all
     interval: 1m
     input_series:

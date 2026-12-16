@@ -47,6 +47,15 @@ def test_every_alert_has_a_runbook_section() -> None:
         assert rule["labels"]["severity"] in ("critical", "warning")
 
 
+def test_alerts_keep_each_namespace_apart() -> None:
+    for rule in rules():
+        expression = rule["expr"]
+        assert not re.search(r"\b(max|sum|min|avg|count)\s*\(", expression), rule["alert"]
+        assert "on ()" not in expression, rule["alert"]
+        for grouping in re.findall(r"\b(?:by|on)\s*\(([^)]*)\)", expression):
+            assert "namespace" in grouping, rule["alert"]
+
+
 def test_alerts_use_only_problem_kinds_health_reports() -> None:
     kinds = {kind for rule in rules() for kind in KIND.findall(rule["expr"])}
     assert kinds and kinds <= set(KIND_ORDER)
@@ -122,7 +131,7 @@ def test_monitoring_sees_pods_that_are_not_ready_and_a_gateway_outage() -> None:
         assert service["spec"]["publishNotReadyAddresses"] is True
     [rule] = [item for item in found if item["kind"] == "PrometheusRule"]
     exprs = [rule["expr"] for group in rule["spec"]["groups"] for rule in group["rules"]]
-    assert 'absent(up{job="minibrain-gateways"})' in exprs
+    assert 'absent(up{job="minibrain-gateways", namespace="default"})' in exprs
 
 
 @needs_helm

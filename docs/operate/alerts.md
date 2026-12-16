@@ -62,6 +62,8 @@ alert's `runbook_url` links to its section below.
   load your copy.
 - With several coordinators, the rules take the highest problem and job gauges. Request rates and latency add up all
   scraped processes.
+- The rules keep each `namespace` label apart, so several installs scraped by one Prometheus, such as one Helm release
+  per namespace, alert on their own. Without a `namespace` label, everything counts as one install.
 
 ## MinibrainCoordinatorDown
 

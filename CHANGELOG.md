@@ -46,6 +46,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- The Prometheus alert rules group by `namespace`, so one install that stops answering alerts even when another
+  install in the same Prometheus is up, and the chart's gateway rule looks only at its own namespace.
 - Importing a model folder whose `config.json` or shard index is not valid JSON fails once with the file named, and
   the folder check says so; a model scored only on its test set gets a cost from that run; an AI bill of materials
   lists a full fine-tune's weights as weights, not a LoRA adapter, and a model that does not pick labels outputs

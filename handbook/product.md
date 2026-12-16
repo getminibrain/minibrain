@@ -1069,7 +1069,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   UI: Monitoring › Requests › request › Trace ID, Jobs › job › Trace ID · API: GET /api/requests, GET /api/jobs/{job_id} · Config: MINIBRAIN_LOG_FORMAT · Docs: operate/logs.md#follow-a-request · Tests: tests/test_trace_ids.py::test_a_v1_request_carries_its_trace_from_gateway_to_the_engine, tests/test_trace_ids.py::test_jobs_carry_the_trace_of_the_request_that_started_them, tests/test_trace_ids.py::test_the_standalone_gateway_passes_its_trace_to_the_engine_and_to_coordinator
 - **Prometheus alert rules** · shipped · admin
   Alert on outages, busy the coordinator, errors, latency, disks, machines, jobs, audit.
-  API: GET /metrics · Docs: operate/alerts.md · Tests: tests/test_deploy.py::test_alerts_use_only_metrics_minibrain_exports, tests/test_deploy.py::test_alerts_use_only_problem_kinds_health_reports, tests/test_deploy.py::test_every_alert_has_a_runbook_section
+  API: GET /metrics · Docs: operate/alerts.md · Tests: tests/test_deploy.py::test_alerts_use_only_metrics_minibrain_exports, tests/test_deploy.py::test_alerts_use_only_problem_kinds_health_reports, tests/test_deploy.py::test_every_alert_has_a_runbook_section, tests/test_deploy.py::test_alerts_keep_each_namespace_apart
 - **Grafana dashboard** · partial · admin
   Import a ready dashboard over the Prometheus metrics.
   Docs: operate/metrics.md#import-the-grafana-dashboard · Tests: tests/test_observability.py::test_the_grafana_dashboard_reads_only_metrics_and_labels_a_scrape_returns · Roadmap: Before release
