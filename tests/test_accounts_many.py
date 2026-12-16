@@ -103,3 +103,24 @@ def test_accounts_list_every_access_group_given(install: Install) -> None:
     admin.patch(f"/api/accounts/{bea}", json={"access_groups": ["hr", "finance"]}, headers=csrf(admin))
     admin.patch(f"/api/accounts/{cy}", json={"access_groups": ["finance", "legal"]}, headers=csrf(admin))
     assert listed(admin)["groups"] == ["finance", "hr", "legal"]
+
+
+def test_a_bulk_change_refused_halfway_leaves_that_account_as_it_was(install: Install) -> None:
+    admin = team(install)
+    me = admin.get("/api/auth/session").json()["person"]["id"]
+    bea, cy = ids_of(admin, "bea@example.com", "cy@example.com")
+    assert (
+        admin.post("/api/accounts/bulk", json={"ids": [bea], "role": "admin"}, headers=csrf(admin)).status_code == 200
+    )
+    both = {"ids": [me, cy], "role": "builder", "disabled": True}
+    result = admin.post("/api/accounts/bulk", json=both, headers=csrf(admin)).json()
+    assert result["changed"] == 1 and result["refused"][0]["reason"] == "You cannot turn off your own account"
+    with install.sessions() as session:
+        mine = session.get(User, me)
+        assert mine is not None and mine.role == "admin" and not mine.disabled
+        other = session.get(User, cy)
+        assert other is not None and other.role == "builder" and other.disabled
+        updated = [
+            event.target for event in session.scalars(select(AuditEvent).where(AuditEvent.action == "account.update"))
+        ]
+        assert len(updated) == 2

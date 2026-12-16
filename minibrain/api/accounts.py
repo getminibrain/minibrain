@@ -404,22 +404,25 @@ def bulk_update(body: AccountsBulk, session: SessionDep, config: AuthDep) -> Bul
     for account_id in dict.fromkeys(body.ids):
         user = get_user(session, account_id)
         changes: dict[str, tuple[Any, Any]] = {}
+        step = session.begin_nested()
         try:
             if body.role is not None and (found := change_role(session, config, user, body.role)):
                 changes["role"] = found
             if body.disabled is not None and (found := change_disabled(session, config, user, body.disabled)):
                 changes["disabled"] = found
         except AccountError as error:
+            step.rollback()
             refused.append(BulkRefusal(id=user.id, name=user.email or user.name, reason=str(error)))
             continue
         if not changes:
+            step.commit()
             unchanged += 1
             continue
         changed += 1
         user.updated_at = now()
         detail = {"from": {key: value[0] for key, value in changes.items()}, "bulk": True}
         audit(session, "account.update", user, detail | {"to": {key: value[1] for key, value in changes.items()}})
-        session.flush()
+        step.commit()
     session.commit()
     return BulkResult(changed=changed, unchanged=unchanged, refused=refused)
 

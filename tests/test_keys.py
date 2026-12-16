@@ -1,10 +1,12 @@
 from datetime import datetime
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
 from sqlalchemy import select, update
 
+from minibrain.api import keys as keys_api
 from minibrain.auth.key_access import MODELS_ONLY
 from minibrain.auth.roles import Role
 from minibrain.registry.models import ApiKey, AuditEvent, Feedback, User
@@ -316,3 +318,23 @@ def test_a_key_without_mcp_access_reads_nothing_on_the_api(harness: Harness) -> 
             assert reply.status_code == 403 and reply.json()["detail"] == MODELS_ONLY, path
             assert "Whitlock" not in reply.text
     assert harness.client.post("/api/keys", headers=mine, json={"name": "x", "all_models": True}).status_code == 403
+
+
+def test_a_key_and_its_scope_change_are_stored_with_their_audit_or_not_at_all(
+    harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    two_models(harness, tmp_path)
+    created = add_key(harness, BASE)
+
+    def broken(*_args: object) -> None:
+        raise RuntimeError("audit store down")
+
+    monkeypatch.setattr(keys_api, "audit", broken)
+    with pytest.raises(RuntimeError):
+        harness.client.post("/api/keys", json={"name": "half", "models": [{"kind": "custom", "key": SLUG}]})
+    with pytest.raises(RuntimeError):
+        harness.client.put(f"/api/keys/{created['id']}/models", json={"models": [{"kind": "custom", "key": SLUG}]})
+    with harness.sessions() as session:
+        assert session.scalars(select(ApiKey.name)).all() == [created["name"]]
+    [kept] = harness.client.get("/api/keys").json()
+    assert [model["key"] for model in kept["models"]] == ["base-one"]

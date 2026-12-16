@@ -247,7 +247,7 @@ def create_key(
         scopes=[] if all_models else scopes_of(models, model_ids, routes),
     )
     session.add(key)
-    session.commit()
+    session.flush()
     return key, raw
 
 
@@ -263,4 +263,4 @@ def set_scopes(
     session.flush()
     key.all_models = all_models
     key.scopes.extend([] if all_models else scopes_of(models, model_ids, routes))
-    session.commit()
+    session.flush()
