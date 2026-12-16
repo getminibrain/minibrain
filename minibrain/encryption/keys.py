@@ -19,7 +19,7 @@ from minibrain.encryption.providers import LOCAL, KeyFile, KeyProvider, KeyUnava
 from minibrain.encryption.vault_transit import VAULT, vault_provider
 from minibrain.policy import load as load_policy
 from minibrain.policy import locked_sources
-from minibrain.registry.models import AuditEvent, now
+from minibrain.registry.models import AuditEvent, Setting, now
 from minibrain.registry.settings_store import read, write
 from minibrain.settings import Settings
 
@@ -125,9 +125,9 @@ class Keys:
                     values = dict(load_policy(session).values)
                     records = records_of(session)
                 except SQLAlchemyError:
-                    if inspect(session.connection()).has_table("settings"):
-                        raise
                     session.rollback()
+                    if inspect(session.connection()).has_table(Setting.__tablename__):
+                        raise
                     values, records = {POLICY: unmigrated_choice()}, []
             self.loaded = (time.monotonic(), values, records)
             return values, records

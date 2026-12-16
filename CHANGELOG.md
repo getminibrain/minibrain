@@ -42,6 +42,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- A database error while reading the encryption settings is reported, instead of being read for a second as no
+  encryption policy.
 - A worker's check-in, while it waits for a job, an open job log and an artifact upload no longer hold a database
   connection, so many idle workers cannot use up the coordinator's connections.
 - `minibrain restore` shows any secret in the trusted settings it prints, such as a client secret, as `[redacted]`.

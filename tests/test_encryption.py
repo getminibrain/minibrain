@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from fsspec.implementations.memory import MemoryFileSystem
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 
 from minibrain import object_store
 from minibrain.artifacts import CHUNK as ARTIFACT_CHUNK
@@ -269,6 +270,19 @@ def test_a_second_coordinator_never_makes_its_own_key(harness: Harness) -> None:
     with pytest.raises(Exception, match="not on this server"):
         fresh.target()
     assert not key.exists()
+
+
+def test_a_database_error_on_a_migrated_database_is_raised_not_read_as_no_policy(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def locked(_session: object) -> None:
+        raise OperationalError("SELECT", {}, Exception("database is locked"))
+
+    monkeypatch.setattr(keys, "load_policy", locked)
+    fresh = keys.Keys(harness.settings)
+    fresh.attach(harness.sessions)
+    with pytest.raises(OperationalError):
+        fresh.state()
 
 
 def test_connection_rows_hold_envelope_tokens(harness: Harness) -> None:
