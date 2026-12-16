@@ -290,7 +290,7 @@ def supervised_run(
             f"Every example's prompt fills the {limit}-token sequence length, so none has an answer to learn."
         )
     held_out = held_out_rows(inputs, limit)
-    model = load_training_model(inputs.spec.base, device, recipe)
+    model = load_training_model(inputs.spec.base, device, recipe, full=inputs.method == FULL)
     trainer = SFTTrainer(
         model=model,
         args=sft_config(checkpoints, recipe, device, len(rows), evaluate=held_out is not None),

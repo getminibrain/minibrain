@@ -198,6 +198,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   succeed instead of one failing with a server error.
 - Undeploying or deleting a model no longer holds the SQLite database's write lock while it asks engines to drain,
   and the notifier checks storage and machines before it writes, so other writes do not wait on those calls.
+- Full fine-tuning on a GPU without bf16, such as a T4 or V100, keeps the weights in 32-bit and trains in 16-bit
+  mixed precision, instead of stopping on its first step.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

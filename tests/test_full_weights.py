@@ -3,11 +3,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import torch
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from minibrain.base_models import QWEN3_0_6B, BaseModelSpec, trained_spec
 from minibrain.gateway.config import local_engines
+from minibrain.ml import strategies
 from minibrain.ml.context import JobSpec
 from minibrain.ml.evaluate import scored_spec
 from minibrain.models.full_versions import base_key_of, full_version, version_engine_spec
@@ -202,3 +204,14 @@ def test_deleting_a_model_drains_and_releases_its_full_version_engines(harness: 
     assert found["base"] == f"{SLUG}@{second}"
     assert {f"{SLUG}@{first}", f"{SLUG}@{second}", BASE} <= set(found["bases"])
     assert found["adapters"] == []
+
+
+def test_full_fine_tuning_on_a_gpu_without_bf16_keeps_its_weights_in_float32(monkeypatch: pytest.MonkeyPatch) -> None:
+    loaded: list[torch.dtype | None] = []
+    monkeypatch.setattr(strategies, "half_dtype", lambda _device: torch.float16)
+    monkeypatch.setattr(strategies, "load_base_model", lambda _spec, _device, dtype=None: loaded.append(dtype))
+    strategies.load_training_model(QWEN3_0_6B, "cuda:0", {}, full=True)
+    strategies.load_training_model(QWEN3_0_6B, "cuda:0", {})
+    monkeypatch.setattr(strategies, "half_dtype", lambda _device: torch.bfloat16)
+    strategies.load_training_model(QWEN3_0_6B, "cuda:0", {}, full=True)
+    assert loaded == [torch.float32, None, None]

@@ -110,10 +110,16 @@ def quantization_config(recipe: dict[str, Any], device: str) -> BitsAndBytesConf
     )
 
 
-def load_training_model(spec: BaseModelSpec, device: str, recipe: dict[str, Any]) -> PreTrainedModel:
+def trainable_dtype(device: str, full: bool) -> torch.dtype | None:
+    return torch.float32 if full and half_dtype(device) == torch.float16 else None
+
+
+def load_training_model(
+    spec: BaseModelSpec, device: str, recipe: dict[str, Any], full: bool = False
+) -> PreTrainedModel:
     quantized = quantization_config(recipe, device)
     if quantized is None:
-        return load_base_model(spec, device)
+        return load_base_model(spec, device, trainable_dtype(device, full))
     return AutoModelForCausalLM.from_pretrained(
         spec.folder(),
         local_files_only=True,
