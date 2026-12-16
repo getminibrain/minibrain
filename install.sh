@@ -6,7 +6,9 @@ python_version="3.12"
 issuer="https://token.actions.githubusercontent.com"
 workflow="https://github.com/${repo}/.github/workflows/release.yml"
 workflow_pattern="^https://github\\.com/getminibrain/minibrain/\\.github/workflows/release\\.yml@refs/tags/v[0-9]"
-uv_installer="https://astral.sh/uv/install.sh"
+uv_version="0.13.16"
+uv_installer="https://astral.sh/uv/${uv_version}/install.sh"
+uv_installer_sha256="dfc0f16c69c46a5c94a153d6f77c36705a272dbb98b0ec6ce5dcfc0d6bf3742a"
 
 mode=native
 variant=""
@@ -311,6 +313,8 @@ then run this installer again."
     fi
     say "uv is not installed: installing it with its own installer (${uv_installer})" >&2
     fetch "$uv_installer" "$workdir/uv-install.sh"
+    [ "$(sha256_of "$workdir/uv-install.sh")" = "$uv_installer_sha256" ] ||
+        fail "the uv ${uv_version} installer from ${uv_installer} does not match its SHA-256; nothing was installed"
     sh "$workdir/uv-install.sh" </dev/null >&2
     find_uv || fail "uv was installed but cannot be found; open a new shell and run this installer again"
 }
@@ -439,7 +443,8 @@ verify_image() {
     fi
     if ! cosign verify "$@" --certificate-oidc-issuer "$issuer" "$pinned" >"$workdir/cosign.log" 2>&1; then
         cat "$workdir/cosign.log" >&2
-        fail "$pinned does not carry a valid signature from ${workflow}"
+        docker rmi "${image}:${tag}" "$pinned" >/dev/null 2>&1 || true
+        fail "$pinned does not carry a valid signature from ${workflow}; the image was removed"
     fi
     say "Signature checked: $pinned was signed by ${workflow}"
 }
@@ -458,7 +463,7 @@ print_docker_next_steps() {
     headline "Pulled ${image}:${tag} in $(elapsed) · $runs_on"
     say ""
     say "  Start:    docker run -d --name minibrain --restart unless-stopped --stop-timeout 30${gpu} \\"
-    say "              -p 127.0.0.1:8000:8000 -v minibrain-data:/data ${image}:${tag}"
+    say "              -p 127.0.0.1:8000:8000 -v minibrain-data:/data ${pinned}"
     say "  Then:     docker logs minibrain | grep setup, open that link, and add the demo model"
     say "  Guide:    $quickstart"
     say "  Data:     the minibrain-data volume"

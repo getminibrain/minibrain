@@ -250,6 +250,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   deploy, health, preset and download dialogs.
 - After a setting, an account, a key, a job action, a version delete or a dataset edit changes, every page that
   shows it updates, also when only part of a multi-step change went through.
+- `install.sh --docker` removes an image whose signature does not verify and prints the run command with the
+  verified image digest instead of a tag, and the installer checks the SHA-256 of the uv installer it runs, now pinned
+  to one uv version.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

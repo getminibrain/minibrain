@@ -46,13 +46,18 @@ def release(folder: Path) -> str:
 
 
 def install(
-    tmp_path: Path, *args: str, bin_on_path: bool = False, extra_env: dict[str, str] | None = None
+    tmp_path: Path,
+    *args: str,
+    bin_on_path: bool = False,
+    extra_env: dict[str, str] | None = None,
+    fakes: dict[str, str] | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], Path]:
     tools = tmp_path / "tools"
     tools.mkdir()
-    uv = tools / "uv"
-    uv.write_text(FAKE_UV)
-    uv.chmod(0o755)
+    for name, script in {"uv": FAKE_UV, **(fakes or {})}.items():
+        tool = tools / name
+        tool.write_text(script)
+        tool.chmod(0o755)
     home = tmp_path / "home"
     home.mkdir()
     bin_dir = home / ".local" / "bin"
@@ -170,3 +175,28 @@ def test_extras_that_are_not_names_are_refused(tmp_path: Path) -> None:
     assert run.returncode == 1
     assert "not a list of extras: postgres;rm" in run.stderr
     assert not (bin_dir / "installed-from").exists()
+
+
+FAKE_DOCKER = """#!/bin/sh
+printf '%s\\n' "$*" >>"$HOME/docker-calls"
+case "$1 $2" in
+    "image inspect") printf 'ghcr.io/getminibrain/minibrain@sha256:%s\\n' "$(printf 'a%.0s' $(seq 64))" ;;
+esac
+exit 0
+"""
+SIGNED = "#!/bin/sh\nexit 0\n"
+UNSIGNED = "#!/bin/sh\necho 'no matching signatures' >&2\nexit 1\n"
+DIGEST = "ghcr.io/getminibrain/minibrain@sha256:" + "a" * 64
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the installer is a POSIX shell script")
+def test_docker_prints_the_verified_digest_and_removes_an_image_that_fails_its_signature(tmp_path: Path) -> None:
+    (tmp_path / "signed").mkdir()
+    (tmp_path / "unsigned").mkdir()
+    signed, _ = install(tmp_path / "signed", "--docker", "--cpu", fakes={"docker": FAKE_DOCKER, "cosign": SIGNED})
+    assert signed.returncode == 0, signed.stderr
+    assert f"-v minibrain-data:/data {DIGEST}" in signed.stdout
+    unsigned, _ = install(tmp_path / "unsigned", "--docker", "--cpu", fakes={"docker": FAKE_DOCKER, "cosign": UNSIGNED})
+    assert unsigned.returncode != 0 and "the image was removed" in unsigned.stderr
+    calls = (tmp_path / "unsigned" / "home" / "docker-calls").read_text()
+    assert f"rmi ghcr.io/getminibrain/minibrain:latest {DIGEST}" in calls
