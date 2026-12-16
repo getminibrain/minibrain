@@ -14,6 +14,7 @@ from scripts.gpu_day import (
     plan_check,
     plan_of,
     ratio,
+    serves,
     step_name,
     tp_processes,
     weights_loaded,
@@ -65,6 +66,12 @@ def test_weight_memory_is_read_from_sglang_and_vllm_logs() -> None:
     assert weights_loaded(lines) == [30.75, 30.6]
 
 
+def test_a_model_holds_the_gpus_of_its_own_engines_and_its_versions_engines() -> None:
+    assert serves("support-triage@3", "support-triage")
+    assert serves("qwen3-0.6b", "qwen3-0.6b")
+    assert not serves("qwen3-0.6b-instruct", "qwen3-0.6b")
+
+
 def test_measured_memory_is_compared_with_the_plan() -> None:
     assert ratio(40960, 40 * 2**30) == 1.0
     assert ratio(40960, None) is None
@@ -79,6 +86,7 @@ def test_each_check_takes_its_own_arguments() -> None:
     assert (train.method, train.gpus, train.cancel, train.at) == ("full", 2, True, 0.3)
     assert step_name(mix) == "train qwen3-4b-instruct-2507:bf16:safetensors method=sft general_share=0.0"
     assert arguments(["setup", "--sharing", "on"]).sharing is True
+    assert step_name(arguments(["undeploy", "gpu-day-qwen3-14b"])) == "undeploy gpu-day-qwen3-14b"
 
 
 def test_the_plan_reads_discover_and_says_why_the_planner_refuses(harness: Harness, tmp_path: Path) -> None:

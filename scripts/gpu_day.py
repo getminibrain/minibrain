@@ -108,6 +108,10 @@ def weights_loaded(lines: list[str]) -> list[float]:
     return [float(found.group(1)) for line in lines if (found := WEIGHTS_LOADED.search(line))]
 
 
+def serves(engine: str, key: str) -> bool:
+    return engine == key or engine.startswith(f"{key}@")
+
+
 @dataclass
 class Day:
     api: Api
@@ -160,7 +164,8 @@ class Day:
         copies: list[list[int]] = []
         for pool in self.api.call("GET", "/api/compute/pools"):
             for node in pool["nodes"]:
-                copies.extend(node.get("engine_gpus", {}).get(key, []))
+                held = node.get("engine_gpus", {})
+                copies.extend(gpus for name, held_by in held.items() if serves(name, key) for gpus in held_by)
         return copies
 
     def copies(self, key: str, enough: Callable[[int], bool]) -> list[list[int]] | None:
@@ -424,6 +429,14 @@ def plan_check(day: Day, args: argparse.Namespace) -> dict[str, Any]:
     return facts
 
 
+def undeploy_check(day: Day, args: argparse.Namespace) -> dict[str, Any]:
+    held = sorted({gpu for copy in day.engine_gpus(args.key) for gpu in copy})
+    day.deploy(args.key, False)
+    started = time.monotonic()
+    wait(lambda: day.sampler.latest and day.sampler.free(held), 180, f"GPUs {held} to free")
+    return {"freed": held, "freed_s": round(time.monotonic() - started, 1)}
+
+
 def setup_check(day: Day, args: argparse.Namespace) -> dict[str, Any]:
     day.api.call("POST", "/api/demo-data", {})
     keys = {variant: day.download(variant) for variant in args.variants}
@@ -444,6 +457,9 @@ def arguments(argv: list[str] | None = None) -> argparse.Namespace:
     setup = checks.add_parser("setup", help="demo data, start downloads, optionally set GPU sharing")
     setup.add_argument("variants", nargs="*")
     setup.add_argument("--sharing", type=lambda text: text == "on", default=None, help="on or off")
+
+    undeploy = checks.add_parser("undeploy", help="undeploy a base or custom model and wait for its GPUs to free")
+    undeploy.add_argument("key")
 
     plan = checks.add_parser("plan", help="Discover's serve and train fit for catalogue variants")
     plan.add_argument("variants", nargs="+")
@@ -481,6 +497,7 @@ RUNS: dict[str, Callable[[Day, argparse.Namespace], dict[str, Any]]] = {
     "plan": plan_check,
     "serve": serve_check,
     "train": train_check,
+    "undeploy": undeploy_check,
 }
 
 
@@ -488,7 +505,8 @@ def step_name(args: argparse.Namespace) -> str:
     named = ("gpus", "replicas", "method", "general_share", "pause", "cancel")
     given = {name: getattr(args, name, None) for name in named}
     extra = [f"{name}={value}" for name, value in given.items() if value is not None and value is not False]
-    return " ".join([args.check, getattr(args, "variant", ""), *extra]).strip()
+    subject = getattr(args, "variant", None) or getattr(args, "key", "")
+    return " ".join([args.check, subject, *extra]).strip()
 
 
 def main(argv: list[str] | None = None) -> None:
