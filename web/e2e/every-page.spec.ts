@@ -1,5 +1,6 @@
 import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
 import { demoBase, demoData, signedInAdmin } from "./admin";
+import { guardBrowser } from "./browserGuard";
 
 const MODEL = { name: "Every page", preset: "classify", dataset: "demo-travel-intents" };
 const PAGES = [
@@ -20,6 +21,8 @@ const PAGES = [
     "/infrastructure/storage",
     "/infrastructure/setup",
     "/api-keys",
+    "/developers",
+    "/developers/management",
     "/monitor",
     "/monitor/requests",
     "/settings/profile",
@@ -87,9 +90,13 @@ function watch(page: Page): string[] {
     return problems;
 }
 
-test("every page opens without an error, for an admin with a scored model", async ({ page }) => {
+test("every page opens without an error, for an admin with a scored model", async ({
+    page,
+    baseURL,
+}) => {
     const slug = await scoredModel(page.request);
     const problems = watch(page);
+    const guarded = await guardBrowser(page, new URL(baseURL ?? "").origin);
     const paths = [
         ...PAGES,
         ...MODEL_TABS.map((tab) => `/models/${slug}${tab}`),
@@ -104,6 +111,7 @@ test("every page opens without an error, for an admin with a scored model", asyn
             await expect(
                 page.getByText(/^(Page|Model|Version|Model card|Job|Dataset) not found$/),
             ).toHaveCount(0);
+            problems.push(...(await guarded()));
         });
     }
     expect(problems).toEqual([]);
