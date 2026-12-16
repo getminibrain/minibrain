@@ -1,3 +1,4 @@
+import contextlib
 import itertools
 import json
 import logging
@@ -391,6 +392,9 @@ class Publisher:
         self.queue.put(None)
         self.thread.join()
         return self.error
+
+    def close(self) -> None:
+        self.queue.put(None)
 
 
 class LineCollector:
@@ -857,6 +861,8 @@ class Worker:
             self.client.fail(job_id, token, reason, True, None)
             return reason
         finally:
+            if publisher is not None:
+                publisher.close()
             self.client.hold(None)
             lease.end()
             shutil.rmtree(attempt_dir, ignore_errors=True)
@@ -884,9 +890,13 @@ class Worker:
             raise RuntimeError("child has no stdout")
         if publisher is not None:
             publisher.process = process
-        if secrets is not None and process.stdin is not None:
-            with process.stdin:
-                process.stdin.write(secrets)
+        try:
+            if secrets is not None and process.stdin is not None:
+                with contextlib.suppress(BrokenPipeError), process.stdin:
+                    process.stdin.write(secrets)
+        except BaseException:
+            stop_group(process)
+            raise
         lines = LineCollector(process.stdout, log_path, publisher)
         cancelled = pausing = False
         last_flush, flush_every = time.monotonic(), FLUSH_SECONDS

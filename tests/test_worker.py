@@ -1,15 +1,18 @@
 import os
+import signal
 import subprocess
 import sys
 import threading
 import time
 from datetime import timedelta
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import httpx
 import pytest
 from sqlalchemy import select
 
+from minibrain import cli
 from minibrain import worker as worker_module
 from minibrain.jobs import queue as queue_module
 from minibrain.jobs.effects import DomainEffects
@@ -246,3 +249,47 @@ def test_a_job_whose_worker_is_gone_stops_itself() -> None:
     gone = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30, check=False)
     assert gone.returncode == ORPHANED_EXIT and time.monotonic() - started < 20
     assert "the worker that started this job is gone" in gone.stderr
+
+
+def test_a_lost_lease_ends_the_jobs_bucket_publisher(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    queued_training(harness)
+    made: list[worker_module.Publisher] = []
+
+    def publisher(self: Worker, _claim: dict[str, Any]) -> worker_module.Publisher:
+        made.append(worker_module.Publisher(self.client, tmp_path, False))
+        return made[-1]
+
+    def lost(*_args: Any, **_kwargs: Any) -> None:
+        raise worker_module.LeaseLostError("the lease moved on")
+
+    monkeypatch.setattr(Worker, "publisher", publisher)
+    monkeypatch.setattr(Worker, "supervise", lost)
+    harness.worker(kinds=["train"], modules=FAKE).run_once()
+    made[0].thread.join(5)
+    assert not made[0].thread.is_alive()
+
+
+def test_a_child_that_exits_before_reading_its_secrets_is_reaped(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    runner = harness.worker(kinds=["train"], modules=FAKE)
+    monkeypatch.setattr(Worker, "flush", lambda *_args, **_kwargs: True)
+    flags = SimpleNamespace(lost=threading.Event(), cancel=threading.Event(), pause=threading.Event())
+    lease = cast(worker_module.Lease, flags)
+    ended = runner.supervise(
+        1, "token", lease, ["tests.no_such_module"], tmp_path / "log.txt", secrets=b"x" * 4_000_000
+    )
+    assert ended.exit_code != 0 and not ended.cancelled
+
+
+def test_a_second_signal_cannot_cut_the_worker_cleanup_short() -> None:
+    handlers = {number: signal.getsignal(number) for number in (signal.SIGTERM, signal.SIGINT)}
+    try:
+        with pytest.raises(SystemExit):
+            cli.exit_quietly(signal.SIGTERM, None)
+        assert all(signal.getsignal(number) == signal.SIG_IGN for number in handlers)
+    finally:
+        for number, handler in handlers.items():
+            signal.signal(number, handler)

@@ -332,6 +332,8 @@ def begin_stop(worker: Supervisor | None) -> None:
 
 
 def exit_quietly(signum: int, frame: "FrameType | None") -> None:
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
     raise SystemExit(0)
 
 
