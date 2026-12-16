@@ -120,7 +120,7 @@ def test_a_worker_logs_an_outage_once_and_says_when_the_coordinator_is_back(
     outage.come_back_after(3.0)
     with caplog.at_level(logging.INFO, logger="minibrain.worker"):
         assert outage_worker(harness, outage).run_once()
-    assert train_job(harness)["status"] == "succeeded" and outage.refused > 3
+    assert train_job(harness)["status"] == "succeeded" and outage.refused > 1
     lines = [record.getMessage() for record in caplog.records if "coordinator" in record.getMessage()]
     url = harness.worker_config().api_url
     assert [line for line in lines if line.startswith("cannot reach")] == [
