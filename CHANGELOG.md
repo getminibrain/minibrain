@@ -52,6 +52,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - Every response carries a Content Security Policy that loads scripts, styles, fonts and requests from minibrain only,
   and HTTPS responses set Strict-Transport-Security; a standalone gateway on another release is refused by name when
   it reports demand, as on its other calls.
+- An artifact that fails to unpack into the local cache leaves no temporary folder behind, and a half-written cache
+  folder is replaced instead of being returned as if it were complete.
 - `minibrain restore` refuses a SQLite database a running minibrain has open, moves the database into place when it
   is on another disk than the home folder, and ends in one line when SQLite or the final check fails; `minibrain
   backup` does too. Two backups taken before an upgrade in the same second are both kept.

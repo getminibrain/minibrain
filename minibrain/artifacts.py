@@ -145,6 +145,17 @@ def sealed_file(path: Path) -> bool:
         return is_sealed(read_exact(stream, HEADER))
 
 
+def settle(staging: Path, target: Path) -> None:
+    try:
+        os.replace(staging, target)
+        return
+    except OSError:
+        if (target / ".complete").exists():
+            return
+    shutil.rmtree(target, ignore_errors=True)
+    os.replace(staging, target)
+
+
 class ArtifactStore:
     def __init__(self, root: Path, cache: Path, keys: KeySource | None = None, staging: Path | None = None) -> None:
         self.root = root
@@ -319,16 +330,7 @@ class ArtifactStore:
         self.remote.download(artifact_id, target)
         return target
 
-    def materialize(self, artifact_id: str, packing: str, name: str) -> Path:
-        if packing == Packing.FILE and not plain_name(name):
-            raise ArtifactError(f"artifact {artifact_id} is named {name!r}, which is not a plain file name")
-        target = self.cache / artifact_id
-        done = target / ".complete"
-        result = target / name if packing == Packing.FILE else target / "tree"
-        if done.exists():
-            return result
-        self.cache.mkdir(parents=True, exist_ok=True)
-        staging = Path(tempfile.mkdtemp(dir=self.cache))
+    def unpacked(self, artifact_id: str, packing: str, name: str, staging: Path) -> None:
         source = self.fetch(artifact_id, staging / ".download")
         sealed = sealed_file(source)
         if packing == Packing.FILE and not sealed:
@@ -350,9 +352,21 @@ class ArtifactStore:
                 archive.extractall(staging / "tree", filter="data")
         if source.parent == staging:
             source.unlink(missing_ok=True)
-        (staging / ".complete").touch()
+
+    def materialize(self, artifact_id: str, packing: str, name: str) -> Path:
+        if packing == Packing.FILE and not plain_name(name):
+            raise ArtifactError(f"artifact {artifact_id} is named {name!r}, which is not a plain file name")
+        target = self.cache / artifact_id
+        done = target / ".complete"
+        result = target / name if packing == Packing.FILE else target / "tree"
+        if done.exists():
+            return result
+        self.cache.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(dir=self.cache))
         try:
-            os.replace(staging, target)
-        except OSError:
+            self.unpacked(artifact_id, packing, name, staging)
+            (staging / ".complete").touch()
+            settle(staging, target)
+        finally:
             shutil.rmtree(staging, ignore_errors=True)
         return result

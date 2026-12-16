@@ -1,5 +1,6 @@
 import hashlib
 import io
+import tarfile
 from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
@@ -9,7 +10,7 @@ import pytest
 from fsspec.implementations.memory import MemoryFileSystem
 
 from minibrain import object_store, shared_secrets
-from minibrain.artifacts import INCOMING
+from minibrain.artifacts import INCOMING, ArtifactStore
 from minibrain.encryption import keys, rekey
 from minibrain.registry.files import register, store_for
 from minibrain.registry.models import Setting
@@ -255,3 +256,21 @@ def test_saving_storage_sends_the_saved_secret_only_to_the_saved_endpoint(
     assert sent == []
     assert harness.client.put("/api/settings/storage", json=S3_BODY | {"secret": None, "bucket": "b2"}).is_success
     assert set(sent) == {("https://minio.internal:9000", BUCKET_KEY)}
+
+
+def test_a_failed_unpack_leaves_no_staging_and_a_stale_cache_is_replaced(tmp_path: Path) -> None:
+    store = ArtifactStore(tmp_path / "artifacts", tmp_path / "cache")
+    broken = store.put_stream(io.BytesIO(b"not a tar archive"))
+    with pytest.raises(tarfile.TarError):
+        store.materialize(broken.id, "tree", "tree")
+    assert list(store.cache.iterdir()) == []
+    good = store.put_stream(io.BytesIO(b"weights"))
+    stale = store.cache / good.id
+    stale.mkdir()
+    (stale / "half-written").write_bytes(b"x")
+    path = store.materialize(good.id, "file", "adapter.bin")
+    assert path.read_bytes() == b"weights" and sorted(item.name for item in stale.iterdir()) == [
+        ".complete",
+        "adapter.bin",
+    ]
+    assert [item.name for item in store.cache.iterdir()] == [good.id]
