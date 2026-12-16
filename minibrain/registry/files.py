@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from sqlalchemy import event, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, SessionTransaction
 
 from minibrain.artifacts import CHUNK, ArtifactError, ArtifactStore, Packing, plain_name
@@ -66,12 +67,18 @@ def store_for(settings: Settings) -> ArtifactStore:
 
 def register(session: Session, artifact_id: str, kind: str, packing: str, name: str, size: int) -> Artifact:
     artifact = session.get(Artifact, artifact_id)
-    if artifact is None:
-        if not plain_name(name):
-            raise ArtifactError(f"{name!r} is not a plain file name for artifact {artifact_id}")
-        artifact = Artifact(id=artifact_id, kind=kind, packing=packing, name=name, size=size)
-        session.add(artifact)
-        session.flush()
+    if artifact is not None:
+        return artifact
+    if not plain_name(name):
+        raise ArtifactError(f"{name!r} is not a plain file name for artifact {artifact_id}")
+    try:
+        with session.begin_nested():
+            artifact = Artifact(id=artifact_id, kind=kind, packing=packing, name=name, size=size)
+            session.add(artifact)
+    except IntegrityError:
+        artifact = session.get(Artifact, artifact_id)
+        if artifact is None:
+            raise
     return artifact
 
 

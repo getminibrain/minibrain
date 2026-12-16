@@ -274,3 +274,23 @@ def test_a_failed_unpack_leaves_no_staging_and_a_stale_cache_is_replaced(tmp_pat
         "adapter.bin",
     ]
     assert [item.name for item in store.cache.iterdir()] == [good.id]
+
+
+def test_registering_a_file_another_request_just_registered_returns_that_row(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with harness.sessions() as other:
+        register(other, "c" * 64, "log", "file", "log.txt", 3)
+        other.commit()
+    with harness.sessions() as session:
+        real = session.get
+        calls: list[object] = []
+
+        def stale(entity: Any, ident: Any, **options: Any) -> Any:
+            calls.append(ident)
+            return None if len(calls) == 1 else real(entity, ident, **options)
+
+        monkeypatch.setattr(session, "get", stale)
+        found = register(session, "c" * 64, "log", "file", "log.txt", 3)
+        session.commit()
+    assert found.id == "c" * 64 and len(calls) == 2

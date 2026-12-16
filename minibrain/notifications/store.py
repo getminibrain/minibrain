@@ -1,9 +1,11 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import ColumnElement, Select, and_, delete, exists, func, or_, select
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from minibrain.auth.roles import RANK, Role
@@ -11,6 +13,7 @@ from minibrain.registry.models import Notification, NotificationMute, Notificati
 
 KEEP_FOR = timedelta(days=30)
 REOPEN_WITHIN = timedelta(hours=1)
+READ_KEY = ["notification_id", "user_id"]
 INBOX_SIZE = 50
 
 Category = Literal["health", "models", "review", "keys", "training", "evaluation", "deploys", "downloads", "updates"]
@@ -198,6 +201,10 @@ def inbox(
     return [(row, bool(seen)) for row, seen in rows]
 
 
+def insert_for(session: Session) -> Callable[..., Any]:
+    return postgresql_insert if session.get_bind().dialect.name == "postgresql" else sqlite_insert
+
+
 def count(session: Session, *where: ColumnElement[bool]) -> int:
     return int(session.scalar(select(func.count()).select_from(Notification).where(*where)) or 0)
 
@@ -217,7 +224,9 @@ def mark_read(
     if ids is not None:
         query = query.where(Notification.id.in_(ids))
     found = list(session.scalars(query))
-    session.add_all(NotificationRead(notification_id=item, user_id=person_id, read_at=moment) for item in found)
+    if found:
+        rows = [{"notification_id": item, "user_id": person_id, "read_at": moment} for item in found]
+        session.execute(insert_for(session)(NotificationRead).values(rows).on_conflict_do_nothing())
     return len(found)
 
 
@@ -229,12 +238,12 @@ def clear(
     if ids is not None:
         query = query.where(Notification.id.in_(ids))
     found = list(session.scalars(query))
-    for item in found:
-        row = session.get(NotificationRead, (item, person_id))
-        if row is None:
-            session.add(NotificationRead(notification_id=item, user_id=person_id, read_at=moment, cleared_at=moment))
-        else:
-            row.cleared_at = moment
+    if found:
+        rows = [{"notification_id": i, "user_id": person_id, "read_at": moment, "cleared_at": moment} for i in found]
+        statement = insert_for(session)(NotificationRead).values(rows)
+        session.execute(
+            statement.on_conflict_do_update(index_elements=READ_KEY, set_={"cleared_at": statement.excluded.cleared_at})
+        )
     return len(found)
 
 
@@ -243,8 +252,10 @@ def muted(session: Session, person_id: int) -> set[str]:
 
 
 def set_muted(session: Session, person_id: int, category: Category, on: bool) -> None:
-    found = session.get(NotificationMute, (person_id, category))
-    if on and found is None:
-        session.add(NotificationMute(user_id=person_id, category=category))
-    elif not on and found is not None:
-        session.delete(found)
+    if on:
+        row = {"user_id": person_id, "category": category}
+        session.execute(insert_for(session)(NotificationMute).values(row).on_conflict_do_nothing())
+        return
+    session.execute(
+        delete(NotificationMute).where(NotificationMute.user_id == person_id, NotificationMute.category == category)
+    )

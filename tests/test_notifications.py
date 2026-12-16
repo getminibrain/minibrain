@@ -4,19 +4,30 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import false, func, select
 
 from minibrain.api.problems import Kind, Problem, Scope
 from minibrain.auth.roles import Role
 from minibrain.models.deployments import served_base
 from minibrain.models.hardware import GIB, LOCAL_POOL
 from minibrain.models.machine_metrics import MachineSample
-from minibrain.notifications import needs
+from minibrain.notifications import needs, store
 from minibrain.notifications.needs import problem_raises
 from minibrain.notifications.outcomes import MINUS
 from minibrain.notifications.pressure import ApiTimes, CoordinatorPressure, Limits
 from minibrain.notifications.store import Raise, prune, raise_one
-from minibrain.registry.models import BaseModel, EngineReplica, Job, JobKind, JobStatus, Model, Notification, User, now
+from minibrain.registry.models import (
+    BaseModel,
+    EngineReplica,
+    Job,
+    JobKind,
+    JobStatus,
+    Model,
+    Notification,
+    NotificationRead,
+    User,
+    now,
+)
 from tests.conftest import ADMIN_EMAIL, QUIET_DISK, Harness
 from tests.test_flow import SLUG, add_version, create_with_dataset, deploy, finish
 from tests.test_jobs import fail
@@ -586,3 +597,12 @@ def test_finished_ones_clear_for_you_and_what_needs_action_stays_until_fixed(har
     assert builder.post("/api/notifications/clear", json={}).json() == {"cleared": 1}
     assert [item["kind"] for item in inbox(builder)["items"]] == ["model_down"]
     assert inbox(builder)["unread"] == 0
+
+
+def test_marking_read_twice_at_once_keeps_one_row(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+    notify(harness, model_problem())
+    assert harness.client.post("/api/notifications/read", json={}).json() == {"marked": 1}
+    monkeypatch.setattr(store, "read_by", lambda _person: false())
+    assert harness.client.post("/api/notifications/read", json={}).status_code == 200
+    with harness.sessions() as session:
+        assert session.scalar(select(func.count()).select_from(NotificationRead)) == 1
