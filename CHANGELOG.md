@@ -84,6 +84,10 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   for new people.
 - Text-to-SQL and database source queries refuse `UESCAPE` and side-effect functions called by a bracketed name
   (`[name](…)`).
+- Reference model and upstream route calls connect directly to the address they checked, ignoring proxy variables,
+  and refuse cloud metadata, link-local, multicast and reserved addresses. HTTPS JSON sources and engine addresses
+  also refuse such addresses when IPv6 carries them (mapped, 6to4, Teredo) and AWS's IPv6 metadata address.
+- Saving S3 storage at a new endpoint or region asks for the secret again.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

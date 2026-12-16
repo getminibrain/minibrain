@@ -227,8 +227,9 @@ Installs with no outside access: [Air-gapped installs](../install/air-gapped.md)
 ### HTTPS JSON sources
 
 The host is checked against the Network policy when the source is added and on every read. Redirects are not followed.
-A host that resolves to loopback, a link-local address such as a cloud metadata service (169.254.169.254), or an
-unspecified, multicast or reserved address is always refused, and so is one that resolves to nothing. The host is
+A host that resolves to loopback, a link-local address such as a cloud metadata service (169.254.169.254 or AWS's
+`fd00:ec2::254`), or an unspecified, multicast or reserved address is always refused, also when an IPv6 address
+carries it (mapped, 6to4 or Teredo), and so is one that resolves to nothing. The host is
 resolved once per connection and minibrain connects to the address it checked, directly: proxy variables are ignored. Private addresses are allowed: internal APIs are what
 these sources are for. The header value is encrypted under the master key and never returned by the API.
 
@@ -249,6 +250,10 @@ endpoint an Admin set) or an OpenAI-compatible URL an Admin set. Everything is s
 | Upstream routes ([Upstream routes](../build/reference-models.md#upstream-routes)) | Each call an app sends to the route's name, as sent. A standalone gateway passes these calls to the coordinator |
 | **Test** | One short message, no data |
 
+- Calls to a reference model's address connect to the address minibrain resolved and checked, directly: proxy
+  variables are ignored. A link-local address such as a cloud metadata service, or an unspecified, multicast or
+  reserved one, is refused, however it is written in IPv6; an OpenAI-compatible server on this machine (loopback) is
+  allowed, since only Admins set the address.
 - Scoring and labelling runs and route changes are audited; every call through a route is in the request log.
 - An address marked **Inside your network**, such as a Bedrock VPC endpoint, only changes what the pages say
   ([Inside your network](../build/reference-models.md#inside-your-network)). The policies apply as before.

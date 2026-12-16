@@ -25,6 +25,9 @@ AWS_DOMAIN = "amazonaws.com"
 S3 = "s3"
 
 
+SAVED_ENDPOINT_ONLY = "the saved secret goes only to {saved}; give the secret again to {action} {draft}"
+
+
 class StorageError(Exception):
     pass
 
@@ -255,11 +258,24 @@ def check(config: StorageConfig, secret: str) -> None:
         raise StorageError(f"{blobs.describe()} returned different bytes than were written")
 
 
+def target_of(config: StorageConfig) -> str:
+    return f"{config.endpoint} ({config.region})" if config.region else config.endpoint
+
+
+def elsewhere(saved: StorageConfig, draft: StorageConfig, action: str) -> str | None:
+    if saved.kind != S3 or (draft.endpoint, draft.region) == (saved.endpoint, saved.region):
+        return None
+    return SAVED_ENDPOINT_ONLY.format(saved=target_of(saved), action=action, draft=target_of(draft))
+
+
 def save(session: Session, settings: Settings, update: StorageConfig, secret: str | None, actor: str) -> StorageConfig:
     provision.provided("storage").refuse_all("Storage")
     config = clean(update)
     if config.kind not in (LOCAL, S3):
         raise StorageError("storage is either a local folder or S3-compatible")
+    problem = None if secret or config.kind != S3 else elsewhere(clean(load_config(session)), config, "save")
+    if problem is not None:
+        raise StorageError(problem)
     if config.kind == S3:
         check(config, secret or read_secret(session, settings))
     if secret:

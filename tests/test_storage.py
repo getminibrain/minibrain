@@ -234,3 +234,24 @@ def test_the_bucket_keeps_the_first_object_written_under_an_id(moto: FakeS3, tmp
     with blobs.open(artifact_id) as stream:
         assert stream.read() == b"second sealed copy"
     assert "X-Amz-Algorithm=AWS4-HMAC-SHA256" in blobs.fs.sign(blobs.key(artifact_id), expiration=60)
+
+
+def test_saving_storage_sends_the_saved_secret_only_to_the_saved_endpoint(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    MemoryFileSystem.store.clear()
+    sent: list[tuple[str, str]] = []
+
+    def fake(config: object_store.StorageConfig, secret: str) -> MemoryFileSystem:
+        sent.append((config.endpoint, secret))
+        return MemoryFileSystem()
+
+    monkeypatch.setitem(object_store.FILESYSTEMS, object_store.S3, fake)
+    assert harness.client.put("/api/settings/storage", json=S3_BODY).status_code == 200
+    sent.clear()
+    for moved in ({"endpoint": "https://collector.example.com"}, {"region": "eu-west-1"}):
+        refused = harness.client.put("/api/settings/storage", json=S3_BODY | {"secret": None} | moved)
+        assert refused.status_code == 422 and "give the secret again to save" in refused.json()["detail"]
+    assert sent == []
+    assert harness.client.put("/api/settings/storage", json=S3_BODY | {"secret": None, "bucket": "b2"}).is_success
+    assert set(sent) == {("https://minio.internal:9000", BUCKET_KEY)}

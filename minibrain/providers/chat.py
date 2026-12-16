@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 import httpx
 
 from minibrain.cookies import no_cookies
+from minibrain.pinned_http import PinnedTransport
 
 OPENAI = "openai"
 ANTHROPIC = "anthropic"
@@ -183,7 +184,13 @@ class ProviderClient:
 
     def __init__(self, endpoint: Endpoint, http: httpx.Client | None = None) -> None:
         self.endpoint = endpoint
-        self.http = http or httpx.Client(timeout=TIMEOUT, follow_redirects=False, cookies=no_cookies())
+        self.http = http or httpx.Client(
+            transport=PinnedTransport(loopback=True),
+            timeout=TIMEOUT,
+            follow_redirects=False,
+            trust_env=False,
+            cookies=no_cookies(),
+        )
 
     def url(self) -> str:
         raise NotImplementedError

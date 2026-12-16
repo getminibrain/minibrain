@@ -7,6 +7,8 @@ import httpx
 
 SocketOption = tuple[int, int, int] | tuple[int, int, bytes | bytearray] | tuple[int, int, None, int]
 OFF_LIMITS = "an address on this machine or a cloud metadata service"
+METADATA_NETWORKS = (ipaddress.ip_network("fd00:ec2::/32"),)
+IPAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
 
 
 class AddressRefused(httpcore.ConnectError):
@@ -20,29 +22,40 @@ def addresses_of(host: str) -> list[str]:
         return []
 
 
-def off_limits(address: str) -> bool:
+def carried(found: IPAddress) -> list[IPAddress]:
+    if not isinstance(found, ipaddress.IPv6Address):
+        return [found]
+    inside = [found.ipv4_mapped, found.sixtofour, found.teredo[1] if found.teredo else None]
+    return [address for address in inside if address is not None] or [found]
+
+
+def unusable(found: IPAddress) -> bool:
+    metadata = any(found.version == network.version and found in network for network in METADATA_NETWORKS)
+    return metadata or found.is_link_local or found.is_unspecified or found.is_multicast or found.is_reserved
+
+
+def off_limits(address: str, loopback: bool = False) -> bool:
     try:
         found = ipaddress.ip_address(address.split("%", 1)[0])
     except ValueError:
         return True
-    if isinstance(found, ipaddress.IPv6Address) and found.ipv4_mapped is not None:
-        found = found.ipv4_mapped
-    return found.is_loopback or found.is_link_local or found.is_unspecified or found.is_multicast or found.is_reserved
+    return any(unusable(inner) or (inner.is_loopback and not loopback) for inner in carried(found))
 
 
-def reachable(host: str) -> list[str]:
+def reachable(host: str, loopback: bool = False) -> list[str]:
     found = addresses_of(host)
     if not found:
         raise AddressRefused(f"{host} does not resolve to any address")
-    refused = next((address for address in found if off_limits(address)), None)
+    refused = next((address for address in found if off_limits(address, loopback)), None)
     if refused is not None:
         raise AddressRefused(f"{host} resolves to {refused}, {OFF_LIMITS}")
     return found
 
 
 class PinnedBackend(httpcore.NetworkBackend):
-    def __init__(self) -> None:
+    def __init__(self, loopback: bool = False) -> None:
         self.direct = httpcore.SyncBackend()
+        self.loopback = loopback
 
     def connect_tcp(
         self,
@@ -53,7 +66,7 @@ class PinnedBackend(httpcore.NetworkBackend):
         socket_options: Iterable[SocketOption] | None = None,
     ) -> httpcore.NetworkStream:
         failure: httpcore.ConnectError | None = None
-        for address in reachable(host):
+        for address in reachable(host, self.loopback):
             try:
                 return self.direct.connect_tcp(address, port, timeout, local_address, socket_options)
             except httpcore.ConnectError as error:
@@ -70,9 +83,10 @@ class PinnedBackend(httpcore.NetworkBackend):
 
 
 class PinnedTransport(httpx.HTTPTransport):
-    def __init__(self) -> None:
+    def __init__(self, loopback: bool = False) -> None:
         super().__init__(trust_env=False)
-        self._pool = httpcore.ConnectionPool(ssl_context=httpx.create_ssl_context(), network_backend=PinnedBackend())
+        backend = PinnedBackend(loopback)
+        self._pool = httpcore.ConnectionPool(ssl_context=httpx.create_ssl_context(), network_backend=backend)
 
 
 def pinned_client(timeout: float) -> httpx.Client:

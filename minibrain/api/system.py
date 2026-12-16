@@ -34,9 +34,11 @@ from minibrain.object_store import (
     S3,
     StorageConfig,
     StorageError,
+    elsewhere,
     load_config,
     read_secret,
     secret_saved,
+    target_of,
 )
 from minibrain.object_store import apply as apply_storage
 from minibrain.object_store import check as check_storage
@@ -58,7 +60,6 @@ from minibrain.storage import disk_space
 router = APIRouter(prefix="/api")
 
 TESTED = "storage.test"
-ONLY_SAVED_ENDPOINT = "the saved secret goes only to {saved}; give the secret again to test {draft}"
 NO_SAVED_BUCKET = "no S3 storage is saved yet, so give the secret to test {draft}"
 
 
@@ -188,16 +189,13 @@ def update_storage(body: StorageUpdate, session: SessionDep, settings: SettingsD
     return storage_settings(session, settings, store)
 
 
-def storage_target(config: StorageConfig) -> str:
-    return f"{config.endpoint} ({config.region})" if config.region else config.endpoint
-
-
 def saved_secret_for(session: Session, settings: Settings, draft: StorageConfig) -> str:
     saved = clean_storage(load_config(session))
     if saved.kind != S3:
-        raise StorageError(NO_SAVED_BUCKET.format(draft=storage_target(draft)))
-    if (draft.endpoint, draft.region) != (saved.endpoint, saved.region):
-        raise StorageError(ONLY_SAVED_ENDPOINT.format(saved=storage_target(saved), draft=storage_target(draft)))
+        raise StorageError(NO_SAVED_BUCKET.format(draft=target_of(draft)))
+    problem = elsewhere(saved, draft, "test")
+    if problem is not None:
+        raise StorageError(problem)
     return read_secret(session, settings)
 
 

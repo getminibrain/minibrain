@@ -124,8 +124,8 @@ def names(monkeypatch: pytest.MonkeyPatch) -> None:
     def resolve(host: Any, *args: Any, **kwargs: Any) -> Any:
         return real("127.0.0.1" if host in (NAME, OTHER) else host, *args, **kwargs)
 
-    def reachable(host: str) -> list[str]:
-        return ["127.0.0.1"] if host in (NAME, OTHER) else checked(host)
+    def reachable(host: str, loopback: bool = False) -> list[str]:
+        return ["127.0.0.1"] if host in (NAME, OTHER) else checked(host, loopback)
 
     monkeypatch.setattr(socket, "getaddrinfo", resolve)
     monkeypatch.setattr(pinned_http, "reachable", reachable)

@@ -21,7 +21,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-from minibrain.pinned_http import PinnedBackend, SocketOption
+from minibrain.pinned_http import PinnedBackend, SocketOption, carried, unusable
 from minibrain.releases import refusal
 
 HTTPS = "https"
@@ -64,11 +64,7 @@ def unroutable_host(host: str) -> bool:
         found = ipaddress.ip_address(host.split("%", 1)[0])
     except ValueError:
         return False
-    mapped = found.ipv4_mapped if isinstance(found, ipaddress.IPv6Address) else None
-    checked = mapped or found
-    if checked.is_loopback:
-        return False
-    return checked.is_unspecified or checked.is_link_local or checked.is_multicast or checked.is_reserved
+    return any(unusable(inner) and not inner.is_loopback for inner in carried(found))
 
 
 def address_problem(url: str) -> str | None:

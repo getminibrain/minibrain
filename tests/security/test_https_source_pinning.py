@@ -188,7 +188,7 @@ def test_the_checked_address_is_dialled_with_the_host_name_for_tls_and_host(
     names: list[str | None] = []
     context.sni_callback = lambda _socket, name, _context: names.append(name)
     monkeypatch.setenv("SSL_CERT_FILE", str(cert_path))
-    monkeypatch.setattr(pinned_http, "off_limits", lambda address: False)
+    monkeypatch.setattr(pinned_http, "off_limits", lambda address, loopback=False: False)
     answers(monkeypatch, "127.0.0.1")
     listener = Listener(TLS_PORT)
     for running in serve(listener, lambda connection: context.wrap_socket(connection, server_side=True)):
