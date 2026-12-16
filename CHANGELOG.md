@@ -42,6 +42,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- **Add machine** waits for the pool's join tokens to load before **Continue**, so it never issues a new token
+  for a pool that already has one.
 - **Cancel** while replacing a secret header setting, such as the OpenTelemetry headers, no longer saves the
   half-typed value or clears the saved one.
 - A training example whose prompt fills the whole sequence length is left out, since it has no answer left to

@@ -188,7 +188,7 @@ function AddMachineDialog({
     };
     const start = () => {
         setTouched(true);
-        if (problem) {
+        if (problem || !tokens.data) {
             return;
         }
         const pool = chosenPool(value);
@@ -198,7 +198,7 @@ function AddMachineDialog({
             nodes: new Set(nodes.map((node) => node.id)),
             requests: new Set((requests.data ?? []).map((request) => request.id)),
         });
-        if (!tokens.data?.some((token) => token.pool === pool)) {
+        if (!tokens.data.some((token) => token.pool === pool)) {
             issue.mutate(pool, { onSuccess: setIssued });
         }
     };
@@ -246,7 +246,7 @@ function AddMachineDialog({
                             />
                         </FormRows>
                     )}
-                    <ErrorLine error={issue.error} />
+                    <ErrorLine error={issue.error ?? tokens.error} />
                     <DialogFooter>
                         {target ? (
                             <Button type="button" onClick={() => close(false)}>
@@ -261,7 +261,11 @@ function AddMachineDialog({
                                 >
                                     Cancel
                                 </Button>
-                                <Button type="submit" disabled={touched && Boolean(problem)}>
+                                <Button
+                                    type="submit"
+                                    disabled={!tokens.data || (touched && Boolean(problem))}
+                                    loading={tokens.isPending}
+                                >
                                     Continue
                                 </Button>
                             </>
