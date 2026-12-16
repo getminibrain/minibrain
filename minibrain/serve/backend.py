@@ -1,6 +1,6 @@
 import threading
 from collections import OrderedDict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from queue import Queue
@@ -104,6 +104,11 @@ class CompletionRequest:
 
 
 Event = Piece | Completion
+
+
+def close_events(events: Iterator[Event]) -> None:
+    if isinstance(events, Generator):
+        events.close()
 
 
 def chat_prompt(renderer: Renderer, request: CompletionRequest) -> str:

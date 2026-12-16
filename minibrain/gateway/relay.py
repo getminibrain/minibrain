@@ -6,7 +6,7 @@ from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from fastapi.responses import JSONResponse, Response, StreamingResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from minibrain.base_models import BaseModelSpec
@@ -22,7 +22,7 @@ from minibrain.serve.backend import (
     OutputFormatError,
     ServingBackend,
 )
-from minibrain.serve.engine import GenerateBody, ndjson
+from minibrain.serve.engine import ClosingStream, GenerateBody, ndjson
 from minibrain.serve.engines import DRAIN_TIMEOUT, GENERATE_TIMEOUT, EngineBackend, failed
 from minibrain.serve.sampling import UnsupportedParameterError
 from minibrain.telemetry.trace import forwarded
@@ -86,7 +86,7 @@ def relay_router(token: str) -> APIRouter:
             return JSONResponse({"detail": str(error)}, status_code=503)
         except (OutputFormatError, UnsupportedParameterError) as error:
             return JSONResponse({"detail": str(error)}, status_code=400)
-        return StreamingResponse(ndjson(first, events), media_type="application/x-ndjson")
+        return ClosingStream(ndjson(first, events))
 
     @router.post(DRAIN_PATH, dependencies=[Depends(from_coordinator)], include_in_schema=False)
     def drain(body: DrainBody, incoming: Request) -> dict[str, Any]:

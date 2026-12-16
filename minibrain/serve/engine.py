@@ -5,16 +5,19 @@ import threading
 import time
 import uuid
 from collections import Counter
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Generator, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Annotated, Any
 
+import anyio
 import httpx
+from anyio import to_thread
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from starlette.types import Receive, Scope, Send
 
 from minibrain.artifacts import ArtifactStore, StreamReader
 from minibrain.auth.engine_calls import REFUSED, presents
@@ -37,6 +40,7 @@ from minibrain.serve.backend import (
     OutputFormatError,
     ServingBackend,
     TransformersBackend,
+    close_events,
 )
 from minibrain.serve.dialects import ToolUse
 from minibrain.serve.engine_output import (
@@ -67,6 +71,7 @@ from minibrain.worker import HttpClient
 
 FETCHING = "fetching"
 LOADING = "loading"
+NDJSON = "application/x-ndjson"
 GIB = 1024**3
 START_TIMEOUT_SECONDS = 1800.0
 PROGRESS_SECONDS = 30.0
@@ -210,14 +215,29 @@ def answered(completion: Completion, adapter: AdapterRef | None) -> None:
     )
 
 
-def ndjson(first: Event, events: Iterator[Event]) -> Iterator[str]:
-    yield event_line(first)
+def ndjson(first: Event, events: Iterator[Event]) -> Generator[str]:
     try:
+        yield event_line(first)
         for event in events:
             yield event_line(event)
     except Exception as error:
         log.exception("the engine failed in the middle of an answer")
         yield json.dumps({"error": {"status": 500, "detail": str(error) or type(error).__name__}}) + "\n"
+    finally:
+        close_events(events)
+
+
+class ClosingStream(StreamingResponse):
+    def __init__(self, lines: Generator[str], media_type: str = NDJSON) -> None:
+        super().__init__(lines, media_type=media_type)
+        self.lines = lines
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            with anyio.CancelScope(shield=True):
+                await to_thread.run_sync(self.lines.close)
 
 
 def unsupported_detail(error: UnsupportedParameterError) -> dict[str, str]:
@@ -701,7 +721,7 @@ def create_engine_app(
                 first = next(events, None)
                 if first is None:
                     raise HTTPException(status_code=503, detail=UNFINISHED)
-                return StreamingResponse(ndjson(first, events), media_type="application/x-ndjson")
+                return ClosingStream(ndjson(first, events))
             with flights.flying(body.route, adapter.name if adapter else None):
                 completion = serving.complete(body.request(spec, adapter))
             answered(completion, adapter)

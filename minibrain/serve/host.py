@@ -236,6 +236,9 @@ class EngineHost:
             self.wait(key, str(error))
             self.blocked[key] = PORTS
             return
+        except BaseException:
+            self.held.pop(key, None)
+            raise
         log.info("started an engine for %s in pool %s%s", key, self.config.pool, where)
         self.say(f"Engine for {key} starting{where}")
         self.running[key] = started

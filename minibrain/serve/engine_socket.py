@@ -4,6 +4,8 @@ import shutil
 import tempfile
 import threading
 import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
@@ -49,7 +51,16 @@ def engine_socket_app(coordinator_url: str, transport: httpx.AsyncBaseTransport 
         transport=transport,
         cookies=no_cookies(),
     )
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            await client.aclose()
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.state.client = client
 
     async def to_coordinator(request: Request) -> Response:
         if not for_engines(request.url.path):

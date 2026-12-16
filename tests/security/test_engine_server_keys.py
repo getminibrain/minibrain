@@ -100,3 +100,9 @@ def test_sglang_reads_its_key_from_a_private_file_and_its_admin_key_from_its_env
     assert backend.admin_headers() == {"Authorization": f"Bearer {backend.admin_key}"}
     backend.close()
     assert not path.parent.exists()
+
+
+def test_closing_a_server_backend_closes_its_http_client() -> None:
+    backend = VllmBackend(no_files, command=fake_vllm)
+    backend.close()
+    assert backend.http.is_closed

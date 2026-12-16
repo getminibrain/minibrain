@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from minibrain.gateway.capacity import Answer, Generations
+from minibrain.gateway.capacity import Answer, Generations, ended_for_time
 from minibrain.gateway.config import Grant, Upstream
 from minibrain.gateway.errors import OpenAIError
 from minibrain.gateway.logs import CHAT_KIND, LogBuffer, LogEntry
@@ -102,8 +102,11 @@ def streamed(events: Iterator[str], tally: Tally, finish: Finish) -> Generator[s
         yield from events
         ended = True
     finally:
+        cut = None if ended or tally.finished else ended_for_time()
         if tally.broken:
             finish(tally, BROKEN, "upstream_broken")
+        elif cut is not None:
+            finish(tally, cut.status_code, cut.code)
         else:
             finish(tally, 200 if ended or tally.finished else CLIENT_CLOSED, None)
 

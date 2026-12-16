@@ -6,13 +6,19 @@ from typing import Any, cast
 
 import anyio
 import pytest
+from starlette.requests import ClientDisconnect
 
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.gateway import capacity
 from minibrain.gateway.capacity import Generations, GenerationStream
-from minibrain.ml.completion import Completion
+from minibrain.gateway.chat import ChatChunks, events_sse
+from minibrain.gateway.errors import OpenAIError
+from minibrain.gateway.upstream import streamed
+from minibrain.ml.completion import Completion, Piece
 from minibrain.serve import backend as backend_module
-from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, TransformersBackend
+from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, TransformersBackend
+from minibrain.serve.engine import ClosingStream, ndjson
+from minibrain.upstream.forward import Tally
 
 SCOPE = {"type": "http", "asgi": {"spec_version": "2.4"}, "method": "POST", "path": "/v1/chat/completions"}
 
@@ -138,3 +144,66 @@ def test_an_answer_running_past_the_policy_ends_and_frees_its_slot() -> None:
     bodies = b"".join(message.get("body", b"") for message in sent)
     assert b"answer_too_long" in bodies and bodies.endswith(b"data: [DONE]\n\n")
     assert sent[-1] == {"type": "http.response.body", "body": b"", "more_body": False}
+
+
+def slow_events(closed: list[str], delay: float) -> Iterator[Event]:
+    try:
+        while True:
+            time.sleep(delay)
+            yield Piece(content="x")
+    finally:
+        closed.append("events")
+
+
+def test_an_answer_ended_for_time_is_recorded_as_too_long_and_closes_the_engine_stream() -> None:
+    generations = Generations(1, stream_minutes=lambda: 0.01)
+    closed: list[str] = []
+    outcomes: list[tuple[Completion | None, BaseException | None]] = []
+
+    def finished(final: Completion | None, failure: BaseException | None) -> None:
+        outcomes.append((final, failure))
+
+    async def reads(_message: dict[str, Any]) -> None:
+        return None
+
+    chunks = events_sse({"id": "x"}, Piece(content="x"), slow_events(closed, 0.05), ChatChunks(), finished)
+    assert run_stream(generations, chunks, reads)
+    [(final, failure)] = outcomes
+    assert final is None and isinstance(failure, OpenAIError)
+    assert (failure.status_code, failure.code) == (504, "answer_too_long")
+    assert closed == ["events"]
+
+
+def test_an_upstream_answer_ended_for_time_is_recorded_as_too_long() -> None:
+    generations = Generations(1, stream_minutes=lambda: 0.01)
+    recorded: list[tuple[int, str | None]] = []
+
+    async def reads(_message: dict[str, Any]) -> None:
+        return None
+
+    relayed = streamed(slow_chunks([], 0.05), Tally(), lambda _tally, status, code: recorded.append((status, code)))
+    assert run_stream(generations, relayed, reads)
+    assert recorded == [(504, "answer_too_long")]
+
+
+def test_an_engine_stream_whose_reader_left_closes_its_events_at_once() -> None:
+    closed: list[str] = []
+
+    sent: list[dict[str, Any]] = []
+
+    async def gone() -> dict[str, Any]:
+        await anyio.sleep_forever()
+        return {}
+
+    async def sends(message: dict[str, Any]) -> None:
+        sent.append(message)
+        if len(sent) > 2:
+            raise OSError("the reader left")
+
+    async def streams() -> None:
+        response = ClosingStream(ndjson(Piece(content="x"), slow_events(closed, 0.01)))
+        with anyio.fail_after(5), pytest.raises(ClientDisconnect):
+            await response(cast(Any, SCOPE), gone, cast(Any, sends))
+
+    anyio.run(streams)
+    assert closed == ["events"]

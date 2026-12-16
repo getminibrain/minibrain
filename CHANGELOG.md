@@ -46,6 +46,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- An answer ended by the **Longest call** policy is logged with status 504 instead of 499. A streamed answer closes
+  its engine stream as soon as it ends, an engine stops generating as soon as its reader leaves, and a worker's
+  engine socket, an engine server's client and an engine port that failed to start are released when they stop.
 - A machine that collects its approval twice at once gets one machine credential and a 410 for the other request;
   an upstream route's call range without a time zone is read as UTC instead of failing.
 - `minibrain keys rotate` and `minibrain keys encrypt-existing` refuse while a pass from Settings is queued or

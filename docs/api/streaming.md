@@ -107,6 +107,7 @@ A failed check still arrives as an ordinary error status, such as a 422.
 | Before the first token | An ordinary error response with its status ([Errors](overview.md#errors)) |
 | After it | A `data:` event holding an `error` object, then `data: [DONE]`. The OpenAI SDKs raise it |
 | Your client closes the connection | Nothing; the request log records the call with status 499 |
+| The answer runs past the **Longest call** policy | An `error` event with `code: answer_too_long`, then `data: [DONE]`; the request log records the call with status 504 |
 
 Text completions stream the same way, as `text_completion` chunks
 ([Stream the text](text-completions.md#stream-the-text)).

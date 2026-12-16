@@ -318,3 +318,4 @@ class OpenAIServerBackend[L]:
     def close(self) -> None:
         for _, supervisor in self.servers.values():
             supervisor.shutdown()
+        self.http.close()

@@ -1,6 +1,7 @@
 import json
 import logging
 from collections.abc import AsyncIterator, Callable, Generator
+from contextvars import ContextVar
 from functools import partial
 from typing import Any
 
@@ -27,11 +28,27 @@ Work = Callable[[], Answer]
 
 
 log = logging.getLogger("minibrain.gateway")
+ENDED_FOR_TIME: ContextVar[OpenAIError | None] = ContextVar("ended_for_time", default=None)
+
+
+def too_long_error(minutes: float) -> OpenAIError:
+    return OpenAIError(504, TOO_LONG.format(minutes=minutes), None, "answer_too_long", "server_error")
 
 
 def too_long(minutes: float) -> bytes:
-    error = OpenAIError(504, TOO_LONG.format(minutes=minutes), None, "answer_too_long", "server_error")
-    return f"data: {json.dumps(error.body())}\n\ndata: [DONE]\n\n".encode()
+    return f"data: {json.dumps(too_long_error(minutes).body())}\n\ndata: [DONE]\n\n".encode()
+
+
+def ended_for_time() -> OpenAIError | None:
+    return ENDED_FOR_TIME.get()
+
+
+def close_chunks(chunks: Generator[str], reason: OpenAIError | None) -> None:
+    token = ENDED_FOR_TIME.set(reason)
+    try:
+        chunks.close()
+    finally:
+        ENDED_FOR_TIME.reset(token)
 
 
 def busy(limit: int, name: str = GATEWAY) -> OpenAIError:
@@ -110,6 +127,7 @@ class GenerationStream(StreamingResponse):
         self.generations = generations
         self.slot = slot
         self.chunks = chunks
+        self.time_up: OpenAIError | None = None
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         try:
@@ -128,6 +146,7 @@ class GenerationStream(StreamingResponse):
                     with anyio.fail_after(WRITE_STALL_SECONDS):
                         await send({"type": "http.response.body", "body": body, "more_body": True})
             if limit.cancelled_caught:
+                self.time_up = too_long_error(minutes)
                 log.warning("ended an answer after %g minutes, the longest a call may run", minutes)
                 with anyio.fail_after(WRITE_STALL_SECONDS):
                     await send({"type": "http.response.body", "body": too_long(minutes), "more_body": True})
@@ -139,6 +158,8 @@ class GenerationStream(StreamingResponse):
     async def finish(self) -> None:
         try:
             with anyio.CancelScope(shield=True):
-                await to_thread.run_sync(self.chunks.close, limiter=self.generations.threads)
+                await to_thread.run_sync(
+                    partial(close_chunks, self.chunks, self.time_up), limiter=self.generations.threads
+                )
         finally:
             self.generations.release(self.slot)

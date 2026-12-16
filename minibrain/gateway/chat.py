@@ -11,6 +11,7 @@ from typing import Any, Protocol
 from fastapi import HTTPException
 
 from minibrain.base_models import BaseModelSpec, base_model
+from minibrain.gateway.capacity import ended_for_time
 from minibrain.gateway.config import GatewayConfig, Route
 from minibrain.gateway.errors import OpenAIError, Unavailable, invalid
 from minibrain.gateway.grounding import NOT_COVERED, Grounding
@@ -27,6 +28,7 @@ from minibrain.serve.backend import (
     Event,
     OutputFormatError,
     ServingBackend,
+    close_events,
 )
 from minibrain.serve.dialects import ALWAYS, AUTO, EFFORT, NONE, REQUIRED, ToolUse, reasoning_choices
 from minibrain.serve.sampling import MAX_STOP_CHARACTERS, MAX_STOPS, Sampling, UnsupportedParameterError
@@ -704,8 +706,9 @@ def events_sse(
         log.warning("a streamed answer failed: %s", error)
         yield data(failure_body(error))
     finally:
+        close_events(events)
         if finished is not None:
-            finished(final, failure)
+            finished(final, failure or (ended_for_time() if final is None else None))
     yield "data: [DONE]\n\n"
 
 

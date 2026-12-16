@@ -90,6 +90,27 @@ def test_a_worker_with_every_engine_port_taken_waits_and_says_why(tmp_path: Path
     assert host.running == {} and "8300 to 8301" in host.waits["qwen"]
 
 
+def test_an_engine_that_fails_to_start_gives_its_port_back(tmp_path: Path) -> None:
+    config = worker_config(tmp_path)
+    host = EngineHost(config, CoordinatorClient(config), bind="127.0.0.1", ports=range(0, 1))
+
+    def fails(key: str, _token: str, _env: dict[str, str]) -> Running:
+        host.port_for(key)
+        raise RuntimeError("the engine command is missing")
+
+    host.launch = fails
+    with pytest.raises(RuntimeError, match="missing"):
+        host.begin("qwen", {"model": "qwen"}, "token")
+    assert host.held == {} and host.running == {}
+
+
+def test_the_engine_socket_closes_its_coordinator_client_when_it_stops() -> None:
+    app = engine_socket_app("http://coordinator", transport=httpx.MockTransport(lambda _r: httpx.Response(200)))
+    with TestClient(app):
+        assert not app.state.client.is_closed
+    assert app.state.client.is_closed
+
+
 def test_the_worker_takes_an_engine_port_range_and_an_engine_choice() -> None:
     parsed = cli.build_parser().parse_args(["worker"])
     assert (parsed.engine_ports, parsed.engine) == (range(8300, 8400), "auto")
