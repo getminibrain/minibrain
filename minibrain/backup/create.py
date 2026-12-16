@@ -73,16 +73,21 @@ def read_snapshot(session: Session) -> Snapshot:
     )
 
 
-def take(found: dict[str, Path], stage: Path, source: Path, name: str) -> None:
+def take(found: dict[str, Path], stage: Path, source: Path, name: str, copy: bool = False) -> None:
     if name in found or not allowed(PurePosixPath(name)):
         return
     target = stage / name
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
-        os.link(source, target)
+        if copy:
+            shutil.copy2(source, target)
+        else:
+            os.link(source, target)
     except FileNotFoundError:
         return
     except OSError:
+        if copy:
+            raise
         found[name] = source
         return
     found[name] = target
@@ -93,9 +98,9 @@ def files_under(folder: Path) -> Iterator[Path]:
         yield from (path for path in sorted(folder.rglob("*")) if path.is_file() and not path.is_symlink())
 
 
-def take_folder(found: dict[str, Path], stage: Path, home: Path, part: str) -> None:
+def take_folder(found: dict[str, Path], stage: Path, home: Path, part: str, copy: bool = False) -> None:
     for path in files_under(home / part):
-        take(found, stage, path, home_member(PurePosixPath(path.relative_to(home).as_posix())))
+        take(found, stage, path, home_member(PurePosixPath(path.relative_to(home).as_posix())), copy)
 
 
 def take_artifacts(found: dict[str, Path], stage: Path, home: Path) -> None:
@@ -147,13 +152,13 @@ def keep_models(found: dict[str, Path], settings: Settings, taken: Snapshot) -> 
 def take_small(found: dict[str, Path], stage: Path, settings: Settings, taken: Snapshot, keys: bool) -> None:
     home = settings.home
     if keys:
-        take_folder(found, stage, home, KEY_DIR)
+        take_folder(found, stage, home, KEY_DIR, copy=True)
     for path in files_under(settings.secrets_dir()):
         if path.parent == settings.secrets_dir() and not path.name.startswith(".") and path.name not in taken.held:
-            take(found, stage, path, home_member(PurePosixPath("secrets", path.name)))
+            take(found, stage, path, home_member(PurePosixPath("secrets", path.name)), copy=True)
     config = config_path()
     if config.is_file():
-        take(found, stage, config, CONFIG)
+        take(found, stage, config, CONFIG, copy=True)
 
 
 def storage_record(config: StorageConfig) -> dict[str, str]:

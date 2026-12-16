@@ -46,6 +46,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- A backup copies the master key, secret files and `minibrain.yaml` as they are at the database snapshot, and a
+  crashed `/v1` request's span records the exception class and stack trace without its message.
 - The database holds each model, base model and upstream route at most once per API key, and one metrics scrape
   reads the coordinator's CPU, memory, disk and API time once.
 - The coordinator remembers at most 4,096 file sizes and 256 file lists of stored files, forgets a file's size

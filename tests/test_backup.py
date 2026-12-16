@@ -201,6 +201,23 @@ def test_files_deleted_after_the_database_copy_stay_in_the_backup(
     assert (fresh.home / "artifacts" / artifact[:2] / artifact).is_file()
 
 
+def test_keys_and_settings_are_copied_at_the_snapshot(
+    harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key = harness.settings.home / "keys" / "master.key"
+    before = key.read_bytes()
+    taken = backup_create.take_small
+
+    def rewriting(*args: Any, **kwargs: Any) -> None:
+        taken(*args, **kwargs)
+        with key.open("r+b") as handle:
+            handle.write(b"x" * len(before))
+
+    monkeypatch.setattr(backup_create, "take_small", rewriting)
+    archive = backed_up(harness.settings, tmp_path / "live.tar")
+    assert members(archive)["home/keys/master.key"] == before
+
+
 def test_rebuildable_folders_stay_out(harness: Harness, tmp_path: Path) -> None:
     for folder in ("cache", "work", "staging", "gateway", "engines", "worker", "duckdb"):
         (harness.settings.home / folder).mkdir(exist_ok=True)

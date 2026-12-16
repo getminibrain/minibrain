@@ -1,6 +1,7 @@
 import logging
 import re
 import time
+import traceback
 import uuid
 from typing import Any
 
@@ -89,13 +90,21 @@ def span_name(call: Call, outcome: Outcome) -> str:
     return f"{outcome.method} {outcome.route}"
 
 
+def exception_attributes(failure: BaseException) -> dict[str, Any]:
+    return {
+        "exception.type": type(failure).__qualname__,
+        "exception.stacktrace": "".join(traceback.format_tb(failure.__traceback__)),
+        "exception.escaped": True,
+    }
+
+
 def finish(span: Span | None, call: Call, outcome: Outcome, failure: BaseException | None) -> None:
     if span is None:
         return
     span.update_name(span_name(call, outcome))
     span.set_attributes(span_attributes(call, outcome))
     if failure is not None:
-        span.record_exception(failure)
+        span.add_event("exception", exception_attributes(failure))
     if outcome.status >= SERVER_ERROR or failure is not None:
         span.set_status(Status(StatusCode.ERROR))
     span.end()

@@ -9,13 +9,16 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from opentelemetry.metrics import CallbackOptions
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from minibrain.api.problems import open_problems
 from minibrain.notifications.pressure import Readings
 from minibrain.recent_logs import capture
 from minibrain.telemetry.call import CURRENT, Call
-from minibrain.telemetry.context import RequestContext
-from minibrain.telemetry.instruments import Gauges
+from minibrain.telemetry.context import RequestContext, finish
+from minibrain.telemetry.instruments import Gauges, Outcome
 from minibrain.telemetry.logs import UVICORN_LOGGERS, JsonFormatter, LogFormatError, configure_logging, log_format
 from minibrain.telemetry.prometheus import (
     MetricsAccess,
@@ -171,6 +174,28 @@ def test_one_scrape_reads_the_coordinator_once_for_all_its_gauges(harness: Harne
     ]
     assert [[found.value for found in observed] for observed in scraped] == [[0.5], [0.25], [10], [0.2]]
     assert calls == [1]
+
+
+def test_a_crashed_request_span_names_the_exception_but_not_its_message() -> None:
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    prompt = "I was charged twice"
+    try:
+        raise ValueError(prompt)
+    except ValueError as error:
+        failure = error
+    finish(
+        provider.get_tracer("test").start_span("crash"),
+        Call(request_id="r"),
+        Outcome("/v1", "POST", 500, 0.1, None),
+        failure,
+    )
+    [span] = exporter.get_finished_spans()
+    [event] = span.events
+    assert event.name == "exception" and event.attributes is not None
+    assert event.attributes["exception.type"] == "ValueError"
+    assert "charged twice" not in json.dumps(dict(event.attributes))
 
 
 def test_prometheus_names_follow_the_otel_conventions() -> None:

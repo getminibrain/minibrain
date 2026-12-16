@@ -84,7 +84,8 @@ its [JSON log lines](logs.md#follow-a-request).
 | `minibrain.upstream_route.id` | The upstream route, for calls through one |
 | `minibrain.api_key.id` | The ID of the API key used, never the key |
 
-Spans with a 5xx status or a crash are marked as errors. Every span carries the resource attributes `service.name`,
+Spans with a 5xx status or a crash are marked as errors; a crash adds an `exception` event with the exception class
+and stack trace, never its message. Every span carries the resource attributes `service.name`,
 `service.version` (the minibrain version), `service.instance.id` (host name and a random suffix per process) and
 `OTEL_RESOURCE_ATTRIBUTES`. Spans never hold a prompt or an answer.
 
