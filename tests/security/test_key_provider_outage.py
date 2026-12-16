@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from minibrain.encryption import envelope, vault_transit
 from minibrain.encryption.envelope import HEADER
+from minibrain.encryption.providers import KeyUnavailableError
 from minibrain.registry.files import store_for
 from minibrain.registry.models import Connection
 from tests.conftest import Harness, tickets_csv
@@ -58,6 +59,5 @@ def test_with_the_key_provider_down_nothing_is_written_in_plaintext_and_nothing_
     added = {path: body for path, body in after.items() if path not in before}
     assert all(envelope.is_sealed(body[:HEADER]) for body in added.values()), sorted(map(str, added))
     assert not any(b"ticket 1 about" in body for body in after.values())
-    with pytest.raises(Exception, match="(?i)vault|unreachable|key"):
-        with store.open(kept) as stream:
-            stream.read()
+    with pytest.raises(KeyUnavailableError), store.open(kept) as stream:
+        stream.read()
