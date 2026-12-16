@@ -67,6 +67,9 @@ def test_a_model_larger_than_one_gpu_gets_the_gpus_it_needs_on_one_machine(harne
     assert (env["slot"], env[VISIBLE_DEVICES], env[COUNT_ENV]) == (BASE, "0,1", "2")
     assert float(env[FRACTION_ENV]) == 0.9
     assert engine_host.config.engine_gpus[BASE]["devices"] == [0, 1]
+    reconcile(engine_host)
+    rack = next(pool for pool in harness.client.get("/api/compute/pools").json() if pool["name"] == "rack")
+    assert rack["nodes"][0]["engine_gpus"] == {BASE: [[0, 1]]}
     placement = harness.client.get("/api/models/support-triage/placement").json()
     assert {pool["name"]: pool["room"] for pool in placement["pools"]}["rack"] == 2
 
@@ -79,6 +82,9 @@ def test_replicas_are_placed_one_per_gpu_on_one_machine(harness: Harness) -> Non
     assert reconcile(engine_host) == {copy_slot(BASE, copy) for copy in (1, 2, 3, 4)}
     assert sorted(env[VISIBLE_DEVICES] for env in launched) == ["0", "1", "2", "3"]
     assert all(COUNT_ENV not in env for env in launched)
+    reconcile(engine_host)
+    rack = next(pool for pool in harness.client.get("/api/compute/pools").json() if pool["name"] == "rack")
+    assert rack["nodes"][0]["engine_gpus"] == {BASE: [[0], [1], [2], [3]]}
     assert deploy(harness, "rack", replicas=2).status_code == 200
     assert reconcile(engine_host) == {BASE, copy_slot(BASE, 2)}
     refused = deploy(harness, "rack", replicas=5)

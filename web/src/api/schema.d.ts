@@ -9151,6 +9151,11 @@ export interface components {
              * @default 1
              */
             gpus?: number;
+            /**
+             * Each Bytes
+             * @description Memory one copy needs on each of its GPUs.
+             */
+            each_bytes?: number | null;
         };
         /** FolderCreate */
         FolderCreate: {
@@ -12809,6 +12814,14 @@ export interface components {
              * @default []
              */
             waiting?: components["schemas"]["WaitingModel"][];
+            /**
+             * Engine Gpus
+             * @description By base model, the GPU indexes each of its engine copies here holds, copy 1 first.
+             * @default {}
+             */
+            engine_gpus?: {
+                [key: string]: number[][];
+            };
             /**
              * Joined
              * @description How it joined: the coordinator itself, the local token, a pool token or approval.

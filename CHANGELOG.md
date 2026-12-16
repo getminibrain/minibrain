@@ -22,6 +22,10 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   scored, and the version's recipe, the job page, the model card and the AI bill of materials name the set and how
   many rows the run trained on.
 
+### Changed
+
+- Deploy, Discover and the machine sheet say how many GPUs a model takes and which GPUs each copy holds.
+
 ### Security
 
 - Coordinators sharing one Postgres database keep the GPUs they give to engines in the database, so no two give the

@@ -2780,6 +2780,7 @@ class FitInfo(BaseModel):
     gpus: int = Field(
         default=1, description="GPUs one copy takes: more than 1 when SGLang or vLLM splits it with tensor parallelism."
     )
+    each_bytes: int | None = Field(default=None, description="Memory one copy needs on each of its GPUs.")
 
 
 class FasterOnCpu(BaseModel):

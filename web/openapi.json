@@ -27943,6 +27943,18 @@
             "title": "Gpus",
             "description": "GPUs one copy takes: more than 1 when SGLang or vLLM splits it with tensor parallelism.",
             "default": 1
+          },
+          "each_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Each Bytes",
+            "description": "Memory one copy needs on each of its GPUs."
           }
         },
         "type": "object",
@@ -38164,6 +38176,21 @@
             "title": "Waiting",
             "description": "Models placed here whose engine waits for a free engine port.",
             "default": []
+          },
+          "engine_gpus": {
+            "additionalProperties": {
+              "items": {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Engine Gpus",
+            "description": "By base model, the GPU indexes each of its engine copies here holds, copy 1 first.",
+            "default": {}
           },
           "joined": {
             "type": "string",

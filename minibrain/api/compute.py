@@ -20,6 +20,7 @@ from minibrain.auth.join_requests import approval_events, live_approvals, revoke
 from minibrain.jobs.metrics import latest_data
 from minibrain.models.engine_waits import EngineWaits
 from minibrain.models.full_versions import base_key_of
+from minibrain.models.gpu_book import model_gpus
 from minibrain.models.hardware import LOCAL_POOL, NodeReport, needed_bytes
 from minibrain.models.machine_metrics import (
     DiskSample,
@@ -187,6 +188,9 @@ class NodeInfo(BaseModel):
     )
     waiting: list[WaitingModel] = Field(
         default=[], description="Models placed here whose engine waits for a free engine port."
+    )
+    engine_gpus: dict[str, list[list[int]]] = Field(
+        default={}, description="By base model, the GPU indexes each of its engine copies here holds, copy 1 first."
     )
     joined: Joined = Field(
         description="How it joined: the coordinator itself, the local token, a pool token or approval."
@@ -431,6 +435,7 @@ def node_info(
     joined: Joined,
     approval: MachineApproval | None,
     waiting: list[WaitingModel] | None = None,
+    engine_gpus: dict[str, list[list[int]]] | None = None,
 ) -> NodeInfo:
     fields = {key: value for key, value in item.report.as_dict().items() if key != "host"}
     fields |= {
@@ -449,6 +454,7 @@ def node_info(
         "approval": approval if joined == "approval" else None,
         "address": item.address,
         "waiting": waiting or [],
+        "engine_gpus": engine_gpus or {},
     }
     return NodeInfo.model_validate(fields)
 
@@ -489,9 +495,9 @@ def pool_info(
         approval = approvals.get((pool.name, item.host))
         held = waits.held_on(pool.name, item.host) if waits is not None else []
         waiting = [WaitingModel(base_model=key, name=base_name(session, key)) for key in held]
-        nodes.append(
-            node_info(item, jobs.get(item.id, []), recent.get(item.id, []), sample, disks, joined, approval, waiting)
-        )
+        held_gpus = model_gpus(session, item.id, now())
+        running, ended = jobs.get(item.id, []), recent.get(item.id, [])
+        nodes.append(node_info(item, running, ended, sample, disks, joined, approval, waiting, held_gpus))
         here = [engine for engine in engines if engine.host == item.host]
         free = free_of(item, sample[0] if sample else None, here, jobs.get(item.id, []))
         if item.online and item.state == ACTIVE and free is not None:

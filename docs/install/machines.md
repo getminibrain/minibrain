@@ -119,7 +119,10 @@ known. Hover the pool's name for its machines, what they hold and **Open in Infr
 - checks in every 10 seconds with the machine's state and, when it is free, asks for a job;
 - runs the training, scoring and export jobs it is given, fetching what each needs from the coordinator, or from the
   bucket when artifacts live in one;
-- starts one engine per model deployed to its pool where the model fits, each on a port from `--engine-ports`;
+- starts the engines the coordinator places on it, each on a port from `--engine-ports` and on the GPUs the
+  coordinator gave it: one copy per GPU, or per group of GPUs for a model larger than one
+  ([Engines and jobs on one machine](gpus.md#engines-and-jobs-on-one-machine)). The machine's sheet lists each copy,
+  with the GPUs it holds after its engine name, such as "SGLang · split over GPUs 0, 1";
 - keeps working copies under `worker/` and `engines/` in its home folder, pruned as the coordinator drops models.
 
 Downloads, imports, SQL and calls to reference models run on the coordinator; workers take GPU jobs only.

@@ -13,16 +13,16 @@ import { keys } from "~/api/queries";
 import { bytes } from "~/lib/time";
 
 export const RUNS_HERE_INFO =
-    "Fits in the memory of one GPU, or of a machine without one, in one of your compute pools, on demand ones included. minibrain runs each model on one GPU.";
+    "Fits in the memory of one GPU, of several GPUs of one machine with SGLang or vLLM, or of a machine without one, in one of your compute pools, on demand ones included.";
 
 export const RUN_MEMORY_INFO =
-    "Memory on one GPU, estimated from the weights. Longer context and larger batches need more. A model larger than every GPU does not run here.";
+    "Memory on each GPU, estimated from the weights; a model larger than one GPU splits across 2, 4 or 8 GPUs of one machine with SGLang or vLLM. Longer context and larger batches need more.";
 
 export const TRAINS_HERE_INFO =
     "A machine that runs training jobs in one of your compute pools has the memory to train it.";
 
 export const TRAIN_MEMORY_INFO =
-    "The least memory to train on the pool's machine that would train it, one 512-token row at a time with gradient checkpointing: QLoRA 4-bit where that GPU has bitsandbytes, else LoRA (32-bit on a Mac or CPU). Until a machine that trains reports its memory, the figure for QLoRA on an NVIDIA GPU.";
+    "The least memory to train on the pool's machine that would train it, one 512-token row at a time with gradient checkpointing: QLoRA 4-bit where that GPU has bitsandbytes, else LoRA (32-bit on a Mac or CPU), per GPU when it is sharded over several GPUs of one machine. Until a machine that trains reports its memory, the figure for QLoRA on an NVIDIA GPU.";
 
 export type RunsHere = (entry: CatalogEntry | null | undefined) => boolean;
 
@@ -44,7 +44,8 @@ function trainMethod(train: TrainFitInfo): string {
     if (train.reference) {
         return "QLoRA, on an NVIDIA GPU";
     }
-    return train.strategy === "qlora" ? "QLoRA" : "LoRA";
+    const method = train.strategy === "qlora" ? "QLoRA" : "LoRA";
+    return train.gpus && train.gpus > 1 ? `${method}, each of ${train.gpus} GPUs` : method;
 }
 
 export function trainNeed(train: TrainFitInfo | null | undefined): TrainNeed | null {

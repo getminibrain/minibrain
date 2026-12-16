@@ -87,7 +87,7 @@ function runHint(entry: CatalogEntry, pool: string): ReactNode {
     }
     return (
         <StatusText tone="neutral">
-            {fits.some((fit) => fit.per_gpu) ? "Larger than any one GPU on " : "Too large for "}
+            {fits.some((fit) => fit.per_gpu) ? "Larger than the GPUs on " : "Too large for "}
             <PoolLink name={pool} />
         </StatusText>
     );

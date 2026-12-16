@@ -26,6 +26,7 @@ from minibrain.models.gpus import (
     room_bytes,
     serving_bytes,
     shared,
+    slot_copy,
     slot_model,
     waiting_text,
 )
@@ -137,6 +138,18 @@ def training_reserve(session: Session, settings: Settings, key: str, weights: in
     return 0 if peak is None else int(peak / HEADROOM)
 
 
+def fresh_grants(session: Session, node: str, moment: datetime) -> dict[str, Grant]:
+    query = select(EngineGrant).where(EngineGrant.node_id == node, EngineGrant.updated_at >= moment - FRESH)
+    return {row.slot: Grant.from_dict(row.grant) for row in session.scalars(query.order_by(EngineGrant.slot))}
+
+
+def model_gpus(session: Session, node: str, moment: datetime) -> dict[str, list[list[int]]]:
+    found: dict[str, list[list[int]]] = {}
+    for slot, grant in sorted(fresh_grants(session, node, moment).items(), key=lambda item: slot_copy(item[0])):
+        found.setdefault(slot_model(slot), []).append(list(grant.devices))
+    return found
+
+
 class GpuBook:
     def __init__(
         self,
@@ -162,9 +175,7 @@ class GpuBook:
         return {row.slot: row for row in found}
 
     def engine_grants(self, session: Session, node: str) -> dict[str, Grant]:
-        since = self.wall() - FRESH
-        rows = self.grant_rows(session, node).values()
-        return {row.slot: Grant.from_dict(row.grant) for row in rows if row.updated_at >= since}
+        return fresh_grants(session, node, self.wall())
 
     def holds(self, session: Session, node: str) -> list[Hold]:
         grants = sorted(self.engine_grants(session, node).items())

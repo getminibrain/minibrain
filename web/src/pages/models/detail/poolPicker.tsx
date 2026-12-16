@@ -12,10 +12,14 @@ import { gigabytes } from "../baseOptions";
 export const AUTO_POOL = "auto";
 
 function shareText(pool: PoolPlacement): string | null {
-    const { needed_bytes, available_bytes } = pool.fit;
-    return available_bytes === null
-        ? null
-        : `${gigabytes(needed_bytes)} of ${gigabytes(available_bytes)} GB`;
+    const { needed_bytes, available_bytes, each_bytes, gpus } = pool.fit;
+    if (available_bytes === null) {
+        return null;
+    }
+    if (gpus && gpus > 1) {
+        return `${gigabytes(each_bytes ?? needed_bytes)} of ${gigabytes(available_bytes)} GB on each of ${gpus} GPUs`;
+    }
+    return `${gigabytes(needed_bytes)} of ${gigabytes(available_bytes)} GB`;
 }
 
 export const NOT_SERVING = "Not used for serving";
@@ -158,6 +162,12 @@ export function replicasText(count: number): string {
     return `${count} ${count === 1 ? "replica" : "replicas"}`;
 }
 
+function roomText(placement: Placement | undefined, target: string | null): string {
+    const gpus = placement?.pools.find((pool) => pool.name === target)?.fit.gpus ?? 1;
+    const each = gpus > 1 ? `per ${gpus} GPUs` : "per GPU";
+    return `One ${each} on NVIDIA machines, else one per machine: `;
+}
+
 function replicaRoom(placement: Placement | undefined, target: string | null): number {
     return placement?.pools.find((pool) => pool.name === target)?.room ?? 1;
 }
@@ -232,7 +242,7 @@ export function ReplicasRow({
             ) : (
                 target && (
                     <span className="text-sm text-muted-foreground">
-                        {"One per machine where it fits: "}
+                        {roomText(placement, target)}
                         <PoolLink name={target} newTab={newTab} />
                         {` has room for ${room}`}
                     </span>

@@ -277,7 +277,7 @@ function TooLarge({ fit, pool }: { fit: CatalogVariantInfo["fit"]; pool: string 
     }
     return (
         <span className="text-sm whitespace-normal text-muted-foreground">
-            {fit.per_gpu ? "Larger than any one GPU on " : "Too large for "}
+            {fit.per_gpu ? "Larger than the GPUs on " : "Too large for "}
             <PoolLink name={pool} />
         </span>
     );

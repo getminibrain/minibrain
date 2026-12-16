@@ -301,6 +301,7 @@ def fit(weights_bytes: int, requires: dict[str, Any], hardware: Hardware | None,
             "basis": basis,
             "per_gpu": False,
             "gpus": 1,
+            "each_bytes": need,
         }
     accelerator = requires.get("accelerator")
     if accelerator and accelerator != hardware.kind:
@@ -312,6 +313,7 @@ def fit(weights_bytes: int, requires: dict[str, Any], hardware: Hardware | None,
             "basis": refusal,
             "per_gpu": hardware.per_gpu,
             "gpus": 1,
+            "each_bytes": need,
         }
     count = split_count(hardware, need)
     if count > 1:
@@ -324,6 +326,7 @@ def fit(weights_bytes: int, requires: dict[str, Any], hardware: Hardware | None,
         "basis": f"{basis} {room_text(hardware, available)}",
         "per_gpu": hardware.per_gpu,
         "gpus": 1,
+        "each_bytes": need,
     }
 
 
@@ -341,6 +344,7 @@ def split_fit(need: int, count: int, available: int, basis: str, hardware: Hardw
         "basis": f"{basis} {split}",
         "per_gpu": True,
         "gpus": count,
+        "each_bytes": each,
     }
 
 

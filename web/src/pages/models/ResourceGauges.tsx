@@ -138,7 +138,18 @@ function verdict(fit: FitInfo | null, trainFit: TrainFitInfo | null, servesOnly:
     return { text: "Runs only", tone: "warning" };
 }
 
-function memoryText(needed: number, available: number, short: boolean, perGpu: boolean): string {
+function memoryText(
+    needed: number,
+    available: number,
+    short: boolean,
+    perGpu: boolean,
+    gpus: number,
+): string {
+    if (gpus > 1) {
+        return short
+            ? `Needs ${bytes(needed)} on each of ${gpus} GPUs · each has ${bytes(available)}`
+            : `${bytes(needed)} of ${bytes(available)} on each of ${gpus} GPUs`;
+    }
     if (perGpu) {
         return short
             ? `Needs ${bytes(needed)} on one GPU · the largest has ${bytes(available)}`
@@ -153,7 +164,8 @@ function PoolMemory({ pool, servesOnly }: { pool: PoolFit; servesOnly: boolean }
     const { fit } = pool;
     const result = verdict(fit, pool.trainFit, servesOnly);
     const available = fit?.available_bytes ?? 0;
-    const needed = fit?.needed_bytes ?? 0;
+    const gpus = fit?.gpus ?? 1;
+    const needed = (gpus > 1 ? fit?.each_bytes : null) ?? fit?.needed_bytes ?? 0;
     const short = needed > available;
     return (
         <div className="flex flex-col gap-1.5">
@@ -166,7 +178,7 @@ function PoolMemory({ pool, servesOnly }: { pool: PoolFit; servesOnly: boolean }
                 <SummaryGauge
                     label={`Memory in pool ${pool.name}`}
                     title="This model"
-                    value={memoryText(needed, available, short, Boolean(fit?.per_gpu))}
+                    value={memoryText(needed, available, short, Boolean(fit?.per_gpu), gpus)}
                     capacity={available}
                     low={fit?.level === "limited"}
                     segments={[

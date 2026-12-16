@@ -292,13 +292,27 @@ function servedName(engine: ReplicaInfo): ReactNode {
     );
 }
 
-function engineLine(engine: ReplicaInfo): ModelLine {
+export function gpusText(copies: number[][] | undefined): string | null {
+    if (!copies || copies.length === 0) {
+        return null;
+    }
+    const devices = copies.flat();
+    const noun = devices.length === 1 ? "GPU" : "GPUs";
+    const where = `${noun} ${devices.join(", ")}`;
+    if (copies.length > 1) {
+        return `${copies.length} copies on ${where}`;
+    }
+    return devices.length > 1 ? `split over ${where}` : `on ${where}`;
+}
+
+function engineLine(engine: ReplicaInfo, node: NodeInfo): ModelLine {
     const state = engineState(engine.state);
     const adapters = engine.serves.reduce((sum, served) => sum + (served.adapter_bytes ?? 0), 0);
+    const gpus = gpusText(node.engine_gpus?.[engine.base_model]);
     return {
         key: engine.id,
         name: servedName(engine),
-        backend: engineLabel(engine.engine),
+        backend: gpus ? `${engineLabel(engine.engine)} · ${gpus}` : engineLabel(engine.engine),
         state: {
             label: engine.failure ? `${state.label} · ${engine.failure.label}` : state.label,
             tone: state.tone,
@@ -325,7 +339,10 @@ function waitingLine(waiting: WaitingModel): ModelLine {
 
 function Models({ row }: { row: MachineRow }) {
     const { node, engines } = row;
-    const lines = [...engines.map(engineLine), ...(node.waiting ?? []).map(waitingLine)];
+    const lines = [
+        ...engines.map((engine) => engineLine(engine, node)),
+        ...(node.waiting ?? []).map(waitingLine),
+    ];
     const shown = lines.slice(0, SHOWN_MODELS);
     const more = lines.length - shown.length;
     const running = engines.filter((engine) => engine.state === "ready").length;
