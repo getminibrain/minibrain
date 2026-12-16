@@ -41,12 +41,18 @@ SIGNED_OUT_IN_HEADER = "X-Signed-Out-In"
 BACKGROUND_HEADER = "x-minibrain-background"
 CSRF_MISSING = "This request has no valid CSRF token. Reload the page and try again."
 NO_ROLE = "You do not have access yet. Ask an admin to give you a role."
+CONTENT_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+    "font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
 SECURITY_HEADERS = (
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
-    (b"content-security-policy", b"frame-ancestors 'none'"),
+    (b"content-security-policy", CONTENT_POLICY.encode()),
     (b"referrer-policy", b"same-origin"),
 )
+TRANSPORT_SECURITY = (b"strict-transport-security", b"max-age=31536000")
 
 
 def forwarded_client(value: str | None, auth: AuthConfig) -> str | None:
@@ -92,7 +98,7 @@ class TrustedProxy:
             forwarded = forwarded_client(", ".join(headers.getlist("x-forwarded-for")), auth)
             if forwarded:
                 scope["client"] = (forwarded, 0)
-            scheme = headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+            scheme = ",".join(headers.getlist("x-forwarded-proto")).split(",")[-1].strip().lower()
             if scheme in FORWARDED_SCHEMES[scope["type"]]:
                 scope["scheme"] = scheme
         await self.app(scope, receive, send)
@@ -164,11 +170,13 @@ class SecurityHeaders:
             await self.app(scope, receive, send)
             return
 
+        wanted = (*SECURITY_HEADERS, TRANSPORT_SECURITY) if scope.get("scheme") == "https" else SECURITY_HEADERS
+
         async def sending(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = list(message.get("headers", []))
                 present = {name.lower() for name, _ in headers}
-                headers += [pair for pair in SECURITY_HEADERS if pair[0] not in present]
+                headers += [pair for pair in wanted if pair[0] not in present]
                 message = {**message, "headers": headers}
             await send(message)
 

@@ -155,12 +155,20 @@ def test_group_claims_are_capped_like_proxy_groups(sso: Sso) -> None:
         ({"iss": "https://other.example.test"}, "unverified"),
         ({"nonce": "replayed"}, "unverified"),
         ({"exp": 1_000_000}, "unverified"),
+        ({"aud": [CLIENT_ID, "someone-else"]}, "unverified"),
+        ({"aud": [CLIENT_ID, "someone-else"], "azp": "someone-else"}, "unverified"),
+        ({"azp": "someone-else"}, "unverified"),
     ],
 )
 def test_id_tokens_that_do_not_verify_are_refused(sso: Sso, change: dict, message: str) -> None:
     sso.provider.token_claims = change
     assert error_of(sign_in(sso, sso.browser())) == message
     assert sso.users() == []
+
+
+def test_a_token_for_several_audiences_names_this_client_as_its_party(sso: Sso) -> None:
+    sso.provider.token_claims = {"aud": [CLIENT_ID, "someone-else"], "azp": CLIENT_ID}
+    assert sign_in(sso, sso.browser()) == "/models"
 
 
 def test_a_token_signed_by_another_key_is_refused(sso: Sso) -> None:

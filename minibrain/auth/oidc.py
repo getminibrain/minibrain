@@ -227,6 +227,14 @@ class OidcClient:
         except JoseError:
             return jwt.decode(id_token, self.keyset(refresh=True), algorithms=ALGORITHMS).claims
 
+    def check_authorized_party(self, claims: dict[str, Any]) -> None:
+        audience = claims.get("aud")
+        party = claims.get("azp")
+        if isinstance(audience, list) and len(audience) > 1 and party is None:
+            raise ValueError("azp is missing for a token with several audiences")
+        if party is not None and party != self.config.client_id:
+            raise ValueError("azp names another client")
+
     def claims_of(self, id_token: str, provider: Provider, nonce: str) -> OidcClaims:
         try:
             claims = self.verified(id_token)
@@ -238,6 +246,7 @@ class OidcClient:
                 exp={"essential": True},
                 nonce={"essential": True, "value": nonce},
             ).validate(claims)
+            self.check_authorized_party(claims)
         except (JoseError, ValueError) as error:
             raise OidcError(f"The ID token did not verify: {error}", "unverified") from error
         verified = claims.get("email_verified")

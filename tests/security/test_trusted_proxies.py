@@ -101,6 +101,15 @@ def test_a_proxy_trusted_for_addresses_passes_on_each_clients_address_and_no_ide
     assert {event.ip for event in events(behind_tls, "auth.sign_in_failed")} == {"203.0.113.66", "203.0.113.8"}
 
 
+@pytest.mark.parametrize(("schemes", "secure"), [("http, https", True), ("https, http", False)])
+def test_the_scheme_is_the_one_the_listed_proxy_added_last(behind_tls: FastAPI, schemes: str, secure: bool) -> None:
+    door = through(behind_tls, base=LOOPBACK_HOST)
+    signed = door.post("/api/auth/login", json=RIGHT, headers={"X-Forwarded-Proto": schemes})
+    assert signed.status_code == 200
+    assert bool(SimpleCookie(signed.headers["set-cookie"])[SESSION_COOKIE]["secure"]) is secure
+    assert ("strict-transport-security" in signed.headers) is secure
+
+
 def sso_cookie_through(app: FastAPI, peer: str) -> str:
     provider = FakeProvider(claims=dict(ADA))
     app.state.oidc.transport = httpx2.MockTransport(provider.handle)

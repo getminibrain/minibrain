@@ -501,9 +501,15 @@ def test_every_response_refuses_framing_and_sniffing(harness: Harness) -> None:
     replies = (anonymous.get("/settings/accounts"), anonymous.get("/api/accounts"), harness.client.get("/api/models"))
     for reply in replies:
         assert reply.headers["x-frame-options"] == "DENY"
-        assert reply.headers["content-security-policy"] == "frame-ancestors 'none'"
+        policy = dict(part.strip().split(" ", 1) for part in reply.headers["content-security-policy"].split(";"))
+        assert policy["frame-ancestors"] == "'none'"
+        assert policy["script-src"] == "'self'" and policy["default-src"] == "'self'"
+        assert policy["object-src"] == "'none'" and policy["base-uri"] == "'self'"
         assert reply.headers["x-content-type-options"] == "nosniff"
         assert reply.headers["referrer-policy"] == "same-origin"
+        assert "strict-transport-security" not in reply.headers
+    secure = TestClient(harness.app, base_url="https://minibrain.example").get("/settings/accounts")
+    assert secure.headers["strict-transport-security"] == "max-age=31536000"
 
 
 RANKS = {"signed_in": 0, "viewer": 1, "builder": 2, "admin": 3}

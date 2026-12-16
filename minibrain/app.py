@@ -422,10 +422,10 @@ def create_app(
     app.add_middleware(BodyGate, known=known, public=PUBLIC_BODIES, checked=(INTERNAL_PREFIX, MCP_PATH))
     app.add_middleware(Identify)
     app.add_middleware(PeerAddress)
-    app.add_middleware(TrustedProxy)
     app.add_middleware(RequestContext)
     app.add_middleware(SecurityHeaders)
     app.add_middleware(ApiTimer)
+    app.add_middleware(TrustedProxy)
     for module in (
         auth,
         me,

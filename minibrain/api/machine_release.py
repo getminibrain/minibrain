@@ -7,7 +7,7 @@ from minibrain.releases import VERSION_HEADER, VERSION_REFUSED, mismatch
 log = logging.getLogger("minibrain.api")
 WORKER_PREFIX = "/internal/worker"
 GATEWAY_PREFIX = "/internal/gateway/"
-GATEWAY_CALLS = ("config", "logs", "feedback", "retrieve", "gateways")
+GATEWAY_CALLS = ("config", "logs", "feedback", "retrieve", "gateways", "demand")
 
 
 def role_of(path: str) -> str:

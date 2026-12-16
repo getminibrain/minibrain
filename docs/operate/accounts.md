@@ -198,7 +198,8 @@ after it changes records `auth.trust_email` in the [audit log](audit.md).
 
 minibrain uses the authorisation code flow with PKCE (S256). State, nonce and verifier sit in a signed, HttpOnly
 cookie for 10 minutes. The ID token's issuer, audience, expiry, nonce and signature are checked against the provider's
-published keys; only RSA, RSA-PSS and ECDSA signatures are accepted. The coordinator calls the provider directly,
+published keys; only RSA, RSA-PSS and ECDSA signatures are accepted. A token for several audiences must name
+minibrain's client in `azp`, and an `azp` naming another client is refused. The coordinator calls the provider directly,
 outside the [network policy](network.md#what-leaves-your-network).
 
 ### Single sign-on only
@@ -279,7 +280,7 @@ server:
 - Identity headers from these addresses are ignored: only `auth.proxy.addresses` signs people in.
 - The proxy appends the address that reached it to `X-Forwarded-For`, as nginx, Caddy, Traefik, HAProxy and cloud load
   balancers do. minibrain reads the header from the right, past every listed proxy, so a value a client sends is not
-  taken as its address.
+  taken as its address. For `X-Forwarded-Proto` it takes the last value, the one the nearest proxy added.
 - `minibrain serve` passes on the address that connected: a proxy on the same machine connects from `127.0.0.1`, and
   listing `127.0.0.1/32` lets any process on that machine name an address too.
 - The address shows in your sessions and in the audit log, and the scheme decides the session cookie's Secure flag,

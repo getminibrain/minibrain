@@ -46,6 +46,12 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- Single sign-on refuses an ID token for several audiences that does not name minibrain's client in `azp`, and any
+  token whose `azp` names another client; behind a listed proxy, the scheme comes from the last `X-Forwarded-Proto`
+  value, the one the nearest proxy added.
+- Every response carries a Content Security Policy that loads scripts, styles, fonts and requests from minibrain only,
+  and HTTPS responses set Strict-Transport-Security; a standalone gateway on another release is refused by name when
+  it reports demand, as on its other calls.
 - `minibrain restore` refuses a SQLite database a running minibrain has open, moves the database into place when it
   is on another disk than the home folder, and ends in one line when SQLite or the final check fails; `minibrain
   backup` does too. Two backups taken before an upgrade in the same second are both kept.

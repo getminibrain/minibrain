@@ -5,8 +5,12 @@ from typing import Any
 
 import httpx
 import pytest
+from fastapi.routing import APIRoute
 
 from minibrain import worker as worker_module
+from minibrain.api.internal_gateway import gateway_token
+from minibrain.api.internal_gateway import router as internal_gateway
+from minibrain.api.machine_release import role_of
 from minibrain.cli import stopped_text
 from minibrain.gateway.config import EMPTY, GatewayConfig, RemoteConfig
 from minibrain.gateway.standalone import create_gateway_app
@@ -91,6 +95,16 @@ def test_gateways_and_engines_on_another_release_are_refused(harness: Harness) -
     assert (announced.status_code, announced.json()["detail"]) == (VERSION_REFUSED, told("engine"))
     same = harness.client.get("/internal/gateway/config", headers=as_release(harness.gateway_headers, running()))
     assert same.status_code == 200
+
+
+def test_every_call_only_a_gateway_makes_is_refused_as_a_gateway() -> None:
+    gateway_calls = [
+        route.path
+        for route in internal_gateway.routes
+        if isinstance(route, APIRoute) and any(depend.dependency is gateway_token for depend in route.dependencies)
+    ]
+    assert "/internal/gateway/demand" in gateway_calls
+    assert {path: role_of(path) for path in gateway_calls} == dict.fromkeys(gateway_calls, "gateway")
 
 
 class Recorder:
