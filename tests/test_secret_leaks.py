@@ -15,16 +15,23 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 from sqlalchemy import MetaData, select
 
-from minibrain import shared_secrets
+from minibrain import shared_secrets, siem
+from minibrain.api.deps import local_node
 from minibrain.auth.accounts import SESSION_COOKIE, find_local, set_password
 from minibrain.backup.create import create_backup
+from minibrain.config_export import export, render
 from minibrain.encryption.keys import key_file
+from minibrain.policy import load as load_policy
 from minibrain.recent_logs import RECENT
-from minibrain.registry.models import Job, JobStatus
+from minibrain.registry.audit_chain import seal_all
+from minibrain.registry.models import AuditEvent, Job, JobStatus
+from minibrain.telemetry.prometheus import SCRAPE_CREDENTIAL_ENV, load_metrics_access
+from minibrain.telemetry.usage import payload
 from tests.conftest import ADMIN_EMAIL, Harness, sign_in
 from tests.fake_provider import Failure, FakeProvider
 from tests.test_accounts import csrf
 from tests.test_flow import SLUG, create_on_data
+from tests.test_observability import scraped
 from tests.test_reference_models import allow, reference_body, run_job, score
 
 PASSWORD = f"Correct horse {secrets.token_hex(6)} staple"
@@ -34,6 +41,7 @@ PROVIDER_KEY = f"sk-test-{secrets.token_hex(12)}"
 BUCKET_SECRET = f"bucket-{secrets.token_hex(12)}"
 COLLECTOR_TOKEN = f"collector-{secrets.token_hex(12)}"
 FORGED_KEY = f"mb_{secrets.token_urlsafe(24)}"
+SCRAPE_TOKEN = f"scrape-{secrets.token_hex(12)}"
 WAREHOUSE = {
     "name": "Warehouse",
     "kind": "postgres",
@@ -137,6 +145,7 @@ def sign_ins(flow: Flow) -> None:
 
 def settings_with_secrets(flow: Flow) -> None:
     flow.call("POST", "/api/settings/storage/test", json=BUCKET)
+    flow.call("PUT", "/api/settings/storage", json=BUCKET)
     headers = flow.call("PUT", "/api/policies/otel_headers", json={"value": f"Authorization=Bearer {COLLECTOR_TOKEN}"})
     assert headers.status_code == 200, headers.text
     flow.call("GET", "/api/policies")
@@ -161,14 +170,19 @@ def known(flow: Flow) -> dict[str, str]:
         "bucket secret": BUCKET_SECRET,
         "collector token": COLLECTOR_TOKEN,
         "forged key": FORGED_KEY,
+        "scrape token": SCRAPE_TOKEN,
     }
     return flow.secrets | tokens | plain | master_key_forms(harness)
 
 
 @pytest.fixture
-def flow(harness: Harness, provider: FakeProvider, caplog: pytest.LogCaptureFixture) -> Flow:
+def flow(
+    harness: Harness, provider: FakeProvider, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> Flow:
     caplog.set_level(logging.DEBUG)
     found = Flow(harness)
+    monkeypatch.setenv(SCRAPE_CREDENTIAL_ENV, SCRAPE_TOKEN)
+    scraped(harness, load_metrics_access())
     create_on_data(harness)
     connections(found)
     provider_calls(found, provider)
@@ -266,3 +280,41 @@ def test_a_backup_without_the_master_key_holds_no_secret_in_the_clear(flow: Flow
         for name, data in members.items()
     }
     assert {name: found for name, found in leaked.items() if found} == {}
+
+
+def test_secrets_never_reach_the_usage_statistics(flow: Flow) -> None:
+    harness = flow.harness
+    with harness.sessions() as session:
+        sent = payload(session, harness.settings, local_node(harness.app), "id", load_policy(session))
+    assert shown_in(json.dumps(sent), flow.secrets) == []
+
+
+def test_secrets_never_reach_a_siem_message(flow: Flow) -> None:
+    with flow.harness.sessions() as session:
+        assert seal_all(session) > 0
+        messages = [siem.message(event, "coordinator", "1.0") for event in session.scalars(select(AuditEvent))]
+    assert len(messages) > 10
+    leaked = {index: shown_in(item.decode(), flow.secrets) for index, item in enumerate(messages)}
+    assert {index: found for index, found in leaked.items() if found} == {}
+
+
+def test_secrets_never_reach_the_config_export(flow: Flow) -> None:
+    with flow.harness.sessions() as session:
+        text = render(*export(session, flow.harness.settings))
+    assert "connections" in text
+    assert shown_in(text, flow.secrets) == []
+
+
+def test_secrets_never_reach_metrics_cards_or_the_ai_bill_of_materials(flow: Flow) -> None:
+    client = flow.harness.client
+    scrape = client.get("/metrics", headers={"Authorization": f"Bearer {SCRAPE_TOKEN}"})
+    assert scrape.status_code == 200 and "# TYPE" in scrape.text
+    texts = {"metrics": scrape.text}
+    for path in ("card.json", "card.md", "aibom.json"):
+        reply = client.get(f"/api/models/{SLUG}/versions/0/{path}")
+        assert reply.status_code == 200, (path, reply.text)
+        texts[path] = reply.text
+    secrets_but_scrape = {name: value for name, value in flow.secrets.items() if name != "scrape token"}
+    assert {
+        name: shown_in(text, secrets_but_scrape) for name, text in texts.items() if shown_in(text, secrets_but_scrape)
+    } == {}
