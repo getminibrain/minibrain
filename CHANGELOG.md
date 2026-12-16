@@ -42,6 +42,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- The requests chart over any range, however long or early, has about 60 points: past a year, each point covers
+  several weeks.
 - Gateway request metrics count every request that reaches no route under one `http_route` label, `_unmatched`,
   instead of one label per path asked for.
 - `minibrain restore --force` on Postgres copies the database before dropping its tables and puts it back if the

@@ -67,6 +67,14 @@ def test_buckets_are_sized_to_the_range() -> None:
     assert aligned(moment, 300).isoformat() == "2026-11-03T10:15:00+00:00"
 
 
+def test_any_range_gets_a_bounded_number_of_buckets(harness: Harness) -> None:
+    widest = overview(harness, since="1970-01-01T00:00:00Z", until="9999-01-01T00:00:00Z")
+    assert 0 < len(widest["buckets"]) <= 61
+    earliest = overview(harness, since="0001-01-01T00:00:00Z", until="2026-01-01T00:00:00Z")
+    assert 0 < len(earliest["buckets"]) <= 61
+    assert len(overview(harness, since="0001-01-01T00:00:00Z", until="0001-01-01T00:10:00Z")["buckets"]) <= 61
+
+
 def test_overview_breaks_down_the_top_models_and_folds_the_rest(harness: Harness) -> None:
     moment = seeded(harness)
     since = (moment - timedelta(hours=1)).isoformat()

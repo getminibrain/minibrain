@@ -23,6 +23,7 @@ TARGET_BUCKETS = 60
 STEPS = (10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800)
 DEFAULT_SPAN = timedelta(hours=1)
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+LATEST = datetime(9000, 1, 1, tzinfo=UTC)
 OTHER = "other"
 
 
@@ -99,7 +100,8 @@ def integer(value: int) -> ColumnElement[int]:
 
 def step_for(span: timedelta) -> int:
     wanted = span.total_seconds() / TARGET_BUCKETS
-    return next((step for step in STEPS if step >= wanted), STEPS[-1])
+    longest = STEPS[-1]
+    return next((step for step in STEPS if step >= wanted), longest * math.ceil(wanted / longest))
 
 
 def aligned(moment: datetime, step: int) -> datetime:
@@ -237,16 +239,20 @@ def names_for(session: Session, identities: Sequence[Identity]) -> dict[Identity
     return found
 
 
+def bounded(moment: datetime) -> datetime:
+    return min(max(moment, EPOCH + DEFAULT_SPAN), LATEST)
+
+
 def window_of(
     session: Session, models: list[str], since: datetime | None, until: datetime | None
 ) -> tuple[datetime, datetime]:
-    end = aware(until) if until is not None else now()
+    end = bounded(aware(until)) if until is not None else now()
     if since is None:
         scope = [log_owned(models)] if models else []
         first = session.scalar(select(func.min(RequestLog.at)).where(*scope, RequestLog.at < end))
         start = aware(first) if first is not None else end - DEFAULT_SPAN
     else:
-        start = aware(since)
+        start = bounded(aware(since))
     return (start, end) if start < end else (end - DEFAULT_SPAN, end)
 
 
