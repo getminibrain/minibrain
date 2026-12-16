@@ -2750,6 +2750,14 @@ class FitInfo(BaseModel):
     per_gpu: bool = Field(default=False, description="Whether available_bytes is the largest single GPU's memory.")
 
 
+class FasterOnCpu(BaseModel):
+    key: str = Field(description="The base model the GGUF variant is, or becomes once added from Discover.")
+    name: str
+    catalog_id: str = Field(description="The Discover entry that offers the variant.")
+    installed: bool = Field(description="Whether the variant is already added to this install.")
+    llama_cpp: bool = Field(description="Whether a machine of the pool has llama.cpp (the llamacpp extra).")
+
+
 class PoolPlacement(BaseModel):
     name: str
     label: str
@@ -2761,6 +2769,12 @@ class PoolPlacement(BaseModel):
     refused: str | None = Field(
         default=None,
         description="Why nothing new deploys here: the pool is not used for serving, or no worker serves pool local.",
+    )
+    faster_on_cpu: FasterOnCpu | None = Field(
+        default=None,
+        description="When no online machine of the pool has a GPU and the base is not GGUF: the base's GGUF variant "
+        "in the catalogue, which llama.cpp runs faster on a CPU. llama.cpp serves base models and prompt-only "
+        "versions, not trained weights. Null otherwise.",
     )
 
 

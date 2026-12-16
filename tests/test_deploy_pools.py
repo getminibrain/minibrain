@@ -27,6 +27,7 @@ from tests.test_engines import wait_until
 from tests.test_flow import SLUG, add_version, create_model, create_on_data, create_with_dataset, finish
 from tests.test_problems import problems
 from tests.test_routing import FakeEngines, replicas
+from tests.test_switch_base import add_gguf
 
 BASE = QWEN3_0_6B.key
 SMALL = replace(RACK, host="pi-01", accelerator="cpu", usable_bytes=GIB // 8, gpus=[], ram_bytes=GIB // 4)
@@ -453,3 +454,40 @@ def test_an_engine_no_live_model_needs_stops_once_idle() -> None:
     assert demand.placed("rack") == {BASE} and demand.placed("local") == set()
     moment[0] = 91
     assert demand.placed("rack") == set() and demand.pool_of(BASE) is None
+
+
+CPU_BOX = replace(RACK, host="cpu-01", accelerator="cpu", usable_bytes=24 * GIB, gpus=[], ram_bytes=32 * GIB)
+
+
+def faster_on_cpu(harness: Harness, base: str | None = None) -> dict[str, Any]:
+    query = {"base": base} if base else {}
+    placement = harness.client.get(f"/api/models/{SLUG}/placement", params=query).json()
+    return {pool["name"]: pool["faster_on_cpu"] for pool in placement["pools"]}
+
+
+def test_a_pool_with_no_gpu_suggests_the_gguf_variant_llama_cpp_runs_faster(harness: Harness) -> None:
+    on_coordinator(harness, BIG_LAPTOP)
+    join(harness, "rack")
+    join(harness, "edge", CPU_BOX)
+    create_model(harness)
+    found = faster_on_cpu(harness)
+    assert found["local"] is None and found["rack"] is None
+    assert found["edge"] == {
+        "key": "qwen3-0.6b-q8_0-gguf",
+        "name": "Qwen3 0.6B Q8_0",
+        "catalog_id": BASE,
+        "installed": False,
+        "llama_cpp": False,
+    }
+    join(harness, "edge", replace(CPU_BOX, host="cpu-02", engines=["transformers", "llamacpp"]))
+    add_gguf(harness)
+    assert {"installed": True, "llama_cpp": True}.items() <= faster_on_cpu(harness)["edge"].items()
+    assert faster_on_cpu(harness, base="qwen3-0.6b-q8_0-gguf")["edge"] is None
+
+
+def test_a_pool_with_a_gpu_machine_suggests_nothing(harness: Harness) -> None:
+    on_coordinator(harness, BIG_LAPTOP)
+    join(harness, "edge", CPU_BOX)
+    join(harness, "edge", replace(RACK, host="gpu-02"))
+    create_model(harness)
+    assert faster_on_cpu(harness)["edge"] is None

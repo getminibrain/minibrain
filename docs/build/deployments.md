@@ -66,6 +66,20 @@ A pool is a named group of machines. `minibrain serve` is the pool `local`; othe
   answers that it cannot start and names the pool; it never runs in another pool. A model on **Automatic**, and a
   model with no deployment, have no pin: a version loaded for trying runs in any pool that takes serving.
 
+## On a CPU
+
+When no online machine of the pool you deploy to has a GPU, and Discover offers a GGUF variant of the base, **Pool**
+in **Deploy** adds "Runs faster on a CPU with llama.cpp" with a link to that variant, such as Qwen3 0.6B Q8_0.
+llama.cpp runs GGUF weights faster on a CPU than `transformers` runs the full-precision ones. It serves base models
+and prompt-only versions, not trained weights, so a trained version gets no suggestion. To take it:
+
+- A base model: add the variant from Discover and deploy it instead.
+- A prompt-only version: **Switch base** to the variant ([Train on a new base](training.md#train-on-a-new-base)), then
+  deploy the version made there.
+
+The pool's machines need the `llamacpp` extra ([Add extras](../install/python.md#add-extras)); until one has it, the
+line says so.
+
 ## Replicas
 
 A model runs at most one replica per online machine of its pool where it fits. The **Replicas** row says how many

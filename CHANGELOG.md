@@ -17,6 +17,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - `minibrain version` prints the installed version and says when a newer release is out; `minibrain --version` (or
   `-V`) prints the version alone.
 - The installer takes `--extras postgres,qlora` (or `MINIBRAIN_EXTRAS`) to install optional extras.
+- On a pool with no GPU, **Deploy** suggests the base's GGUF variant for a base model or a prompt-only version:
+  llama.cpp runs it faster on a CPU.
 
 ### Changed
 

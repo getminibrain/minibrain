@@ -256,6 +256,7 @@ export function DeployVersionDialog({
                         value={poolValue}
                         onChange={choosePool}
                         newTab
+                        suggestCpu={Boolean(version && !version.method)}
                     />
                     <ReplicasRow
                         placement={placement.data}

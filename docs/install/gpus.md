@@ -130,6 +130,9 @@ A native install on a Mac gets the Metal build: use it for development and small
 With no GPU, minibrain trains and serves on the CPU; training there suits models up to about 0.5B parameters. Install
 the CPU build to skip the CUDA download: `UV_TORCH_BACKEND=cpu`, or the CPU Docker image.
 
+To serve faster, add the `llamacpp` extra and deploy a GGUF variant: llama.cpp runs it faster than `transformers` on a
+CPU. **Deploy** suggests the variant when the pool has no GPU ([On a CPU](../build/deployments.md#on-a-cpu)).
+
 ## SGLang and vLLM
 
 Engines serve with `transformers` unless you add another. On Linux with NVIDIA or AMD GPUs, SGLang or vLLM can serve

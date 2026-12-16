@@ -19,6 +19,8 @@ from minibrain.registry.models import (
 from minibrain.registry.service import ConflictError, NotFoundError
 from minibrain.settings import Settings
 
+GGUF = "gguf"
+
 
 @dataclass(frozen=True)
 class Target:
@@ -80,8 +82,25 @@ def trainable_target(session: Session, key: str) -> Target | None:
     if entry is None:
         return None
     variant = next((item for item in entry.variants if variant_quantization(item) is None), None)
-    if variant is None:
+    return target_of(session, entry, variant) if variant is not None else None
+
+
+def is_gguf(base: BaseModel) -> bool:
+    return (base.variant is not None and base.variant.format == GGUF) or gguf_file(base) is not None
+
+
+def cpu_target(session: Session, key: str) -> Target | None:
+    base = session.get(BaseModel, key)
+    if base is not None and is_gguf(base):
         return None
+    entry = catalogue_entry(session, key)
+    if entry is None:
+        return None
+    variant = next((item for item in entry.variants if item.format == GGUF), None)
+    return target_of(session, entry, variant) if variant is not None else None
+
+
+def target_of(session: Session, entry: CatalogModel, variant: CatalogVariant) -> Target:
     base = installed_variant(session, variant)
     key = base.id if base is not None else model_id_for(variant)
     return Target(

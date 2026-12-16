@@ -26815,6 +26815,43 @@
         ],
         "title": "FailureModesReport"
       },
+      "FasterOnCpu": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "The base model the GGUF variant is, or becomes once added from Discover."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "catalog_id": {
+            "type": "string",
+            "title": "Catalog Id",
+            "description": "The Discover entry that offers the variant."
+          },
+          "installed": {
+            "type": "boolean",
+            "title": "Installed",
+            "description": "Whether the variant is already added to this install."
+          },
+          "llama_cpp": {
+            "type": "boolean",
+            "title": "Llama Cpp",
+            "description": "Whether a machine of the pool has llama.cpp (the llamacpp extra)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "catalog_id",
+          "installed",
+          "llama_cpp"
+        ],
+        "title": "FasterOnCpu"
+      },
       "FeedbackDetail": {
         "properties": {
           "id": {
@@ -39519,6 +39556,17 @@
             ],
             "title": "Refused",
             "description": "Why nothing new deploys here: the pool is not used for serving, or no worker serves pool local."
+          },
+          "faster_on_cpu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FasterOnCpu"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When no online machine of the pool has a GPU and the base is not GGUF: the base's GGUF variant in the catalogue, which llama.cpp runs faster on a CPU. llama.cpp serves base models and prompt-only versions, not trained weights. Null otherwise."
           }
         },
         "type": "object",

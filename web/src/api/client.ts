@@ -69,6 +69,7 @@ export type CatalogEntry = Schemas["CatalogEntry"];
 export type CatalogVariantInfo = Schemas["CatalogVariantInfo"];
 export type FitInfo = Schemas["FitInfo"];
 export type Placement = Schemas["Placement"];
+export type FasterOnCpu = Schemas["FasterOnCpu"];
 export type PoolPlacement = Schemas["PoolPlacement"];
 export type ImportCheck = Schemas["ImportCheck"];
 export type TrainFitInfo = Schemas["TrainFitInfo"];

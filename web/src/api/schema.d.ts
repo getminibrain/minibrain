@@ -8739,6 +8739,31 @@ export interface components {
              */
             content: boolean;
         };
+        /** FasterOnCpu */
+        FasterOnCpu: {
+            /**
+             * Key
+             * @description The base model the GGUF variant is, or becomes once added from Discover.
+             */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Catalog Id
+             * @description The Discover entry that offers the variant.
+             */
+            catalog_id: string;
+            /**
+             * Installed
+             * @description Whether the variant is already added to this install.
+             */
+            installed: boolean;
+            /**
+             * Llama Cpp
+             * @description Whether a machine of the pool has llama.cpp (the llamacpp extra).
+             */
+            llama_cpp: boolean;
+        };
         /** FeedbackDetail */
         FeedbackDetail: {
             /** Id */
@@ -13346,6 +13371,8 @@ export interface components {
              * @description Why nothing new deploys here: the pool is not used for serving, or no worker serves pool local.
              */
             refused?: string | null;
+            /** @description When no online machine of the pool has a GPU and the base is not GGUF: the base's GGUF variant in the catalogue, which llama.cpp runs faster on a CPU. llama.cpp serves base models and prompt-only versions, not trained weights. Null otherwise. */
+            faster_on_cpu?: components["schemas"]["FasterOnCpu"] | null;
         };
         /** PoolPrice */
         PoolPrice: {

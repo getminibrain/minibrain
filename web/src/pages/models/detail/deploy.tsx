@@ -153,6 +153,7 @@ export function DeployBaseDialog({
                         value={poolValue}
                         onChange={choosePool}
                         newTab
+                        suggestCpu
                     />
                     <ReplicasRow
                         placement={placement.data}

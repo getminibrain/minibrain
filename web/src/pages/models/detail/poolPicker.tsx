@@ -1,8 +1,11 @@
-import { type PickOption, PickSelect } from "obp-ui";
+import { Link, type PickOption, PickSelect } from "obp-ui";
 import type { ReactNode } from "react";
-import type { Placement, PoolPlacement } from "~/api/client";
+import type { FasterOnCpu, Placement, PoolPlacement } from "~/api/client";
 import { FormRow } from "~/components/FormRows";
+import { NewTabIcon, useNewTab } from "~/components/NewTab";
 import { PoolLink } from "~/components/PoolLink";
+import { modelPageHref } from "~/lib/modelLinks";
+import { discoverModelHref } from "~/lib/modelsSearch";
 import { bytes } from "~/lib/time";
 import { gigabytes } from "../baseOptions";
 
@@ -82,16 +85,35 @@ function options(placement: Placement): PickOption[] {
     ];
 }
 
+function FasterOnCpuLine({ found, newTab }: { found: FasterOnCpu; newTab: boolean }) {
+    const opens = useNewTab(newTab);
+    const href = found.installed ? modelPageHref(found.key) : discoverModelHref(found.catalog_id);
+    return (
+        <span className="text-sm text-muted-foreground">
+            {"Runs faster on a CPU with llama.cpp: "}
+            <Link href={href} {...opens} className="text-primary hover:underline">
+                {found.name}
+                {opens.target && <NewTabIcon />}
+            </Link>
+            {found.llama_cpp
+                ? ", its GGUF variant"
+                : ", its GGUF variant, once its machines have minibrain[llamacpp]"}
+        </span>
+    );
+}
+
 export function PoolRow({
     placement,
     value,
     onChange,
     newTab = false,
+    suggestCpu = false,
 }: {
     placement: Placement | undefined;
     value: string;
     onChange: (value: string) => void;
     newTab?: boolean;
+    suggestCpu?: boolean;
 }) {
     const target = resolvedPool(placement, value);
     const chosen = placement?.pools.find((pool) => pool.name === target);
@@ -119,6 +141,9 @@ export function PoolRow({
                         </>
                     )}
                 </span>
+            )}
+            {suggestCpu && chosen?.faster_on_cpu && (
+                <FasterOnCpuLine found={chosen.faster_on_cpu} newTab={newTab} />
             )}
             {chosen?.refused && (
                 <span className="text-sm text-muted-foreground">

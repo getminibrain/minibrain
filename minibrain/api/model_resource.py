@@ -25,6 +25,7 @@ from minibrain.api.schemas import (
     BaseModelDetail,
     BaseRemoval,
     DeployRequest,
+    FasterOnCpu,
     FitInfo,
     ModelDetail,
     ModelRow,
@@ -39,6 +40,7 @@ from minibrain.models.placement import Asked, automatic, pool_options
 from minibrain.registry.models import BaseModel, Model
 from minibrain.registry.service import no_model
 from minibrain.settings import Settings
+from minibrain.tasks.rebase import Target, cpu_target
 from minibrain.teardown import delete_base, delete_custom
 
 router = APIRouter(prefix="/api/models")
@@ -198,8 +200,10 @@ def placement(
 ) -> Placement:
     model = find(session, name)
     deployment = model.deployment
-    options = pool_options(session, node, base or served_base(model), owner_key(model), settings.local_serving)
+    key = base or served_base(model)
+    options = pool_options(session, node, key, owner_key(model), settings.local_serving)
     chosen = automatic(options)
+    cpu = cpu_target(session, key)
     return Placement(
         pool=deployment.pool if deployment is not None else None,
         moving_from=deployment.moving_from if deployment is not None else None,
@@ -215,7 +219,18 @@ def placement(
                 free_bytes=option.free_bytes,
                 room=option.room,
                 refused=option.refused,
+                faster_on_cpu=faster_on_cpu(cpu, option.llama_cpp) if cpu is not None and option.cpu_only else None,
             )
             for option in options
         ],
+    )
+
+
+def faster_on_cpu(target: Target, llama_cpp: bool) -> FasterOnCpu:
+    return FasterOnCpu(
+        key=target.key,
+        name=target.name,
+        catalog_id=target.catalog_id,
+        installed=target.installed,
+        llama_cpp=llama_cpp,
     )

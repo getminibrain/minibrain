@@ -35,6 +35,37 @@ async function live(request: APIRequestContext, slug: string): Promise<number | 
     return (await (await request.get(`/api/models/${slug}`)).json()).current_version;
 }
 
+const GGUF_VARIANT = {
+    key: "qwen3-0.6b-q8_0-gguf",
+    name: "Qwen3 0.6B Q8_0",
+    catalog_id: "qwen3-0.6b",
+    installed: false,
+    llama_cpp: true,
+};
+const FASTER_ON_CPU = "Runs faster on a CPU with llama.cpp: Qwen3 0.6B Q8_0, its GGUF variant";
+
+async function poolsWithoutGpu(page: Page, slug: string) {
+    await page.route(`**/api/models/${slug}/placement*`, async (route) => {
+        const response = await route.fetch();
+        const placement = await response.json();
+        for (const pool of placement.pools) {
+            pool.faster_on_cpu = GGUF_VARIANT;
+        }
+        await route.fulfill({ response, json: placement });
+    });
+}
+
+async function deployDialogOf(page: Page, slug: string, number: number) {
+    await page.goto(`/models/${slug}/versions/${number}`);
+    await page
+        .getByRole("button", { name: `Deploy v${number}` })
+        .first()
+        .click();
+    const dialog = page.getByRole("dialog", { name: `Deploy v${number}?` });
+    await expect(dialog.getByText(/^Runs on /)).toBeVisible();
+    return dialog;
+}
+
 async function deployFromItsPage(page: Page, slug: string, number: number) {
     await page.goto(`/models/${slug}/versions/${number}`);
     const deploy = page.getByRole("button", { name: `Deploy v${number}` }).first();
@@ -67,6 +98,13 @@ test("a version that fails the deploy rule cannot go live, and a rollback is nev
     expect(promoted.ok(), await promoted.text()).toBeTruthy();
     const better = await trained(page.request, headers, slug);
 
+    await test.step("on a pool with no GPU, a trained version is not pointed at llama.cpp", async () => {
+        await poolsWithoutGpu(page, slug);
+        const dialog = await deployDialogOf(page, slug, better);
+        await expect(dialog).not.toContainText("Runs faster on a CPU");
+        await dialog.getByRole("button", { name: "Cancel" }).click();
+    });
+
     await test.step("a better version deploys from its page", async () => {
         await deployFromItsPage(page, slug, better);
     });
@@ -74,6 +112,17 @@ test("a version that fails the deploy rule cannot go live, and a rollback is nev
     await test.step("the version it replaced can always go back live", async () => {
         await deployFromItsPage(page, slug, 0);
         await deployFromItsPage(page, slug, better);
+    });
+
+    await test.step("on a pool with no GPU, a prompt-only version is pointed at llama.cpp", async () => {
+        const dialog = await deployDialogOf(page, slug, 0);
+        await expect(dialog).toContainText(FASTER_ON_CPU);
+        await expect(dialog.getByRole("link", { name: /Qwen3 0\.6B Q8_0/ })).toHaveAttribute(
+            "href",
+            /^\/discover\/qwen3-0\.6b/,
+        );
+        await dialog.getByRole("button", { name: "Cancel" }).click();
+        await page.unroute(`**/api/models/${slug}/placement*`);
     });
 
     await test.step("a version below the rule's threshold cannot be deployed", async () => {

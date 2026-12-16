@@ -47,6 +47,8 @@ class PoolOption:
     room: int = 1
     refused: str | None = None
     description: str | None = None
+    cpu_only: bool = False
+    llama_cpp: bool = False
 
     @property
     def runs(self) -> bool:
@@ -88,7 +90,17 @@ def option_of(pool: Pool, weights: int, requires: dict[str, Any], placed: int) -
     memory = [machine.memory_bytes for machine in machines if machine.memory_bytes is not None]
     free = max(memory) - placed if memory else None
     fit = pool_fit(weights, requires, machines)
-    return PoolOption(pool.name, pool.label, fit, free, len(machines), description=pool.description)
+    online = [node.report for node in pool.nodes if node.online]
+    return PoolOption(
+        pool.name,
+        pool.label,
+        fit,
+        free,
+        len(machines),
+        description=pool.description,
+        cpu_only=bool(online) and all(report.accelerator == "cpu" for report in online),
+        llama_cpp=any("llamacpp" in report.engines for report in online),
+    )
 
 
 def pool_options(
