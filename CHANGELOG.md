@@ -42,6 +42,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- Deleting a base model waits for, or with **Cancel jobs** cancels, every job that uses it, including jobs that use
+  it as a judge or to score another model, instead of only its own downloads and checks.
 - Reading a GGUF file's chat template refuses a string over 16 MiB or arrays nested more than 8 deep, instead of
   trying to read it whole or failing the request.
 - Deleting a version deletes its adapter or trained weights, unless another version, a source, a log or a queued

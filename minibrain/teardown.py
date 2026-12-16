@@ -72,6 +72,9 @@ KIND_NAMES = {
 
 Cancel = Callable[[Job], None]
 
+BASE_PARAMS = ("base_model", "judge")
+SPEC_PARAMS = ("base_spec", "judge_spec")
+
 log = logging.getLogger("minibrain.teardown")
 
 
@@ -211,8 +214,20 @@ def version_jobs(session: Session, version: Version) -> list[Job]:
     return active_jobs(session, Job.version_id == version.id)
 
 
+def names_base(params: dict[str, Any], base_id: str) -> bool:
+    specs = [params.get(key) for key in SPEC_PARAMS]
+    return any(params.get(key) == base_id for key in BASE_PARAMS) or any(
+        isinstance(spec, dict) and spec.get("key") == base_id for spec in specs
+    )
+
+
+def jobs_of_base(session: Session, base_id: str) -> list[Job]:
+    active = session.scalars(select(Job).where(Job.status.in_(ACTIVE_JOB_STATUSES)).order_by(Job.id))
+    return blocking(session, [job for job in active if job.base_model_id == base_id or names_base(job.params, base_id)])
+
+
 def base_jobs(session: Session, base: BaseModel) -> list[Job]:
-    return active_jobs(session, Job.base_model_id == base.id)
+    return jobs_of_base(session, base.id)
 
 
 def version_ids_with_jobs(session: Session) -> list[int]:
@@ -420,7 +435,8 @@ def syncing_text(session: Session, base: BaseModel, jobs: list[Job]) -> str:
 def stop_base_jobs(
     session: Session, base: BaseModel, dependents: list[Model], cascade: bool, cancel: Cancel | None
 ) -> list[Job]:
-    own = base_jobs(session, base)
+    built_on = {model.id for model in dependents}
+    own = [job for job in base_jobs(session, base) if job.model_id not in built_on]
     theirs = dependent_jobs(session, dependents) if cascade else []
     syncing = embedder_jobs(session, base)
     stop_jobs(own, cancel, a_job_running(base.name, uncancelled(own)))
@@ -675,12 +691,10 @@ class Teardowns:
     def job_waits(self, session: Session, teardown: Teardown) -> list[str]:
         if teardown.kind != TeardownKind.DELETE:
             return []
-        owner = (
-            Job.model_id == teardown.model_id
-            if teardown.model_id is not None
-            else Job.base_model_id == teardown.base_model_id
-        )
-        jobs = active_jobs(session, owner)
+        if teardown.model_id is not None:
+            jobs = active_jobs(session, Job.model_id == teardown.model_id)
+        else:
+            jobs = jobs_of_base(session, teardown.base_model_id or "")
         ids = [job.id for job in jobs]
         if teardown.detail.get("jobs", []) != ids:
             teardown.detail = {**teardown.detail, "jobs": ids}

@@ -616,3 +616,19 @@ def test_files_are_deleted_only_once_their_rows_are_gone_for_good(harness: Harne
         remove_version(session, harness.settings, version)
         session.commit()
     assert not store.has(adapter)
+
+
+def test_a_base_a_job_names_in_its_parameters_waits_for_that_job(harness: Harness) -> None:
+    add_base(harness)
+    with harness.sessions() as session:
+        judging = enqueue(session, JobKind.JUDGE, {"judge": BASE})
+        scoring = enqueue(session, JobKind.EVAL, {"base_spec": {"key": BASE}})
+        judging.status = JobStatus.RUNNING
+        session.commit()
+    refused = harness.client.delete(f"/api/models/{BASE}")
+    assert refused.status_code == 409, refused.text
+    assert {job["id"] for job in refused.json()["jobs"]} == {judging.id, scoring.id}
+    assert harness.client.delete(f"/api/models/{BASE}", params={"cancel_jobs": True}).status_code == 202
+    harness.app.state.teardowns.run_once()
+    assert row(harness, BASE, "base") is not None
+    assert shown(harness, BASE, "base")["teardown"]["waiting"] == [f"job #{judging.id} (Judge) to stop"]
