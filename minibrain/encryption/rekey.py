@@ -4,6 +4,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -58,6 +59,9 @@ RUNNING = "running"
 DONE = "done"
 FAILED = "failed"
 MAX_PROBLEMS = 20
+COMMAND_LINE = "command line"
+HEARTBEAT_SECONDS = 30.0
+ABANDONED = timedelta(minutes=5)
 
 log = logging.getLogger("minibrain.encryption")
 
@@ -373,11 +377,22 @@ def save_last(session: Session, kind: str, tally: Tally, started: datetime) -> N
     )
 
 
+def abandoned(task: dict[str, Any]) -> bool:
+    if task.get("runner") != COMMAND_LINE:
+        return False
+    beat = task.get("beat_at")
+    return not isinstance(beat, str) or now() - datetime.fromisoformat(beat) > ABANDONED
+
+
+def busy(task: object) -> bool:
+    return isinstance(task, dict) and task.get("state") in (QUEUED, RUNNING) and not abandoned(task)
+
+
 def request(session: Session, kind: str, actor: str) -> dict[str, Any]:
     if kind not in KINDS:
         raise EncryptionError(f"unknown encryption task {kind}")
     current = read(session, TASK, None)
-    if isinstance(current, dict) and current.get("state") in (QUEUED, RUNNING):
+    if isinstance(current, dict) and busy(current):
         raise EncryptionError(f"a {current.get('kind')} pass is already {current.get('state')}")
     task = {"kind": kind, "state": QUEUED, "requested_by": actor, "requested_at": now().isoformat()}
     write(session, TASK, task)
@@ -389,6 +404,33 @@ def update_task(sessions: sessionmaker[Session], **changes: Any) -> None:
         current = read(session, TASK, None) or {}
         write(session, TASK, dict(current) | changes)
         session.commit()
+
+
+def beat_until(sessions: sessionmaker[Session], stop: threading.Event) -> None:
+    while not stop.wait(HEARTBEAT_SECONDS):
+        try:
+            update_task(sessions, beat_at=now().isoformat())
+        except Exception:
+            log.warning("could not record that the command line pass is still running", exc_info=True)
+
+
+@contextmanager
+def from_command_line(sessions: sessionmaker[Session], kind: str) -> Iterator[dict[str, Any]]:
+    started = now().isoformat()
+    with sessions() as session:
+        claimed = {"state": RUNNING, "runner": COMMAND_LINE, "started_at": started, "beat_at": started}
+        write(session, TASK, request(session, kind, COMMAND_LINE) | claimed)
+        session.commit()
+    outcome = {"state": FAILED}
+    stop = threading.Event()
+    beating = threading.Thread(target=beat_until, args=(sessions, stop), name="encryption-heartbeat", daemon=True)
+    beating.start()
+    try:
+        yield outcome
+    finally:
+        stop.set()
+        beating.join()
+        update_task(sessions, state=outcome["state"], finished_at=now().isoformat())
 
 
 def execute(sessions: sessionmaker[Session], store: ArtifactStore, keys: Keys, task: dict[str, Any]) -> Tally:
@@ -439,7 +481,14 @@ def due_check(session: Session, keys: Keys) -> bool:
 def pending(sessions: sessionmaker[Session]) -> dict[str, Any] | None:
     with sessions() as session:
         task = read(session, TASK, None)
-    return task if isinstance(task, dict) and task.get("state") in (QUEUED, RUNNING) else None
+        if isinstance(task, dict) and task.get("state") in (QUEUED, RUNNING) and abandoned(task):
+            stopped = {"state": FAILED, "finished_at": now().isoformat(), "error": "the command line pass stopped"}
+            write(session, TASK, task | stopped)
+            session.commit()
+            return None
+    if not busy(task) or not isinstance(task, dict) or task.get("runner") == COMMAND_LINE:
+        return None
+    return task
 
 
 def scheduled_check(sessions: sessionmaker[Session], keys: Keys) -> dict[str, Any] | None:

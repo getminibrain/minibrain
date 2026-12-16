@@ -46,6 +46,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- `minibrain keys rotate` and `minibrain keys encrypt-existing` refuse while a pass from Settings is queued or
+  running, and hold the pass slot while they run, so the coordinator never starts a second pass beside them.
 - Single sign-on refuses an ID token for several audiences that does not name minibrain's client in `azp`, and any
   token whose `azp` names another client; behind a listed proxy, the scheme comes from the last `X-Forwarded-Proto`
   value, the one the nearest proxy added.

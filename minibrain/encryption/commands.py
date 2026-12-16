@@ -1,11 +1,28 @@
 import argparse
 import json
+from contextlib import nullcontext
 from dataclasses import asdict
 from datetime import timedelta
 from typing import Any
 
-from minibrain.encryption.keys import LABELS, ensure_master_key, keys_for, records_of
-from minibrain.encryption.rekey import GRACE, Plan, Tally, retire_unused, rotate_key, run_pass, save_last
+from sqlalchemy.orm import Session, sessionmaker
+
+from minibrain.artifacts import ArtifactStore
+from minibrain.encryption.keys import LABELS, EncryptionError, Keys, ensure_master_key, keys_for, records_of
+from minibrain.encryption.rekey import (
+    DONE,
+    ENCRYPT,
+    FAILED,
+    GRACE,
+    ROTATE,
+    Plan,
+    Tally,
+    from_command_line,
+    retire_unused,
+    rotate_key,
+    run_pass,
+    save_last,
+)
 from minibrain.registry.models import AuditEvent, now
 
 ACTOR = "command line"
@@ -34,23 +51,10 @@ def lines(kind: str, current: str, where: str, tally: Tally, records: list[dict[
     return found
 
 
-def run(args: argparse.Namespace) -> None:
-    from minibrain.backup.upgrade import migrate_safely
-    from minibrain.object_store import apply as apply_storage
-    from minibrain.registry.db import make_sessions
-    from minibrain.registry.files import store_for
-    from minibrain.settings import load_settings
-
-    settings = load_settings()
-    migrate_safely(settings)
-    sessions = make_sessions(settings.database_url)
-    keys = keys_for(settings)
-    keys.attach(sessions)
-    store = store_for(settings)
+def run_action(
+    args: argparse.Namespace, sessions: sessionmaker[Session], store: ArtifactStore, keys: Keys
+) -> tuple[Tally, list[dict[str, Any]], str]:
     with sessions() as session:
-        apply_storage(store, session, settings)
-        ensure_master_key(session, keys, ACTOR)
-        session.commit()
         started = now()
         note = ""
         if args.action == "rotate":
@@ -74,7 +78,33 @@ def run(args: argparse.Namespace) -> None:
             session.add(AuditEvent(actor=ACTOR, action=action, target="encryption", detail=detail))
         save_last(session, {"status": "check", "rotate": "rotate"}.get(args.action, "encrypt"), tally, started)
         session.commit()
-        records = records_of(session)
+        return tally, records_of(session), note
+
+
+def run(args: argparse.Namespace) -> None:
+    from minibrain.backup.upgrade import migrate_safely
+    from minibrain.object_store import apply as apply_storage
+    from minibrain.registry.db import make_sessions
+    from minibrain.registry.files import store_for
+    from minibrain.settings import load_settings
+
+    settings = load_settings()
+    migrate_safely(settings)
+    sessions = make_sessions(settings.database_url)
+    keys = keys_for(settings)
+    keys.attach(sessions)
+    store = store_for(settings)
+    with sessions() as session:
+        apply_storage(store, session, settings)
+        ensure_master_key(session, keys, ACTOR)
+        session.commit()
+    kind = {"rotate": ROTATE, "encrypt-existing": ENCRYPT}.get(args.action)
+    try:
+        with from_command_line(sessions, kind) if kind else nullcontext({}) as outcome:
+            tally, records, note = run_action(args, sessions, store, keys)
+            outcome["state"] = FAILED if tally.damaged else DONE
+    except EncryptionError as error:
+        raise SystemExit(f"minibrain keys: {error}") from error
     sealing = keys.sealing()
     kind = keys.kind()
     current = keys.target().current() if sealing else ""

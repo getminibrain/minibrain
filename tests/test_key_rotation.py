@@ -1,3 +1,4 @@
+import argparse
 import ast
 import base64
 import hashlib
@@ -10,13 +11,14 @@ from pathlib import Path
 import pytest
 from fsspec.implementations.memory import MemoryFileSystem
 from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
 
 from minibrain import object_store, shared_secrets
 from minibrain.artifacts import ArtifactStore
 from minibrain.connections import vault
 from minibrain.connections.store import context as connection_context
 from minibrain.data.shared import seal_header
-from minibrain.encryption import envelope, keys, rekey, secrets
+from minibrain.encryption import commands, envelope, keys, rekey, secrets
 from minibrain.encryption.envelope import HEADER
 from minibrain.encryption.providers import LocalKeys
 from minibrain.references.store import context as reference_context
@@ -33,7 +35,7 @@ from minibrain.registry.models import (
     Source,
     User,
 )
-from minibrain.registry.settings_store import read
+from minibrain.registry.settings_store import read, write
 from tests.conftest import Harness, stored_bytes, tickets_csv
 
 
@@ -245,6 +247,46 @@ def test_the_leader_runs_requested_passes_and_records_them(harness: Harness) -> 
         events = [event for event in session.scalars(select(AuditEvent)) if event.action.startswith("encryption.")]
     assert finished["state"] == rekey.DONE and last["tally"]["encrypted"] == 1
     assert [(event.action, event.actor) for event in events] == [("encryption.encrypt_existing", "admin@example.com")]
+
+
+def test_a_command_line_pass_never_runs_beside_the_leaders(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MINIBRAIN_HOME", str(harness.settings.home))
+    rotate = argparse.Namespace(action="rotate", retire_now=False, json=False)
+    with harness.sessions() as session:
+        rekey.request(session, rekey.CHECK, "admin@example.com")
+        session.commit()
+    with pytest.raises(SystemExit, match="a check pass is already queued"):
+        commands.run(rotate)
+    rekey.update_task(harness.sessions, state=rekey.DONE)
+    seen: list[object] = []
+    real_pass = rekey.run_pass
+
+    def watched(
+        session: Session, store: ArtifactStore, found: keys.Keys, plan: rekey.Plan, progress: object = None
+    ) -> rekey.Tally:
+        seen.append(rekey.pending(harness.sessions))
+        with harness.sessions() as other, pytest.raises(keys.EncryptionError, match="already running"):
+            rekey.request(other, rekey.ENCRYPT, "admin@example.com")
+        return real_pass(session, store, found, plan)
+
+    monkeypatch.setattr(commands, "run_pass", watched)
+    commands.run(rotate)
+    assert seen == [None]
+    with harness.sessions() as session:
+        finished = read(session, rekey.TASK)
+    assert (finished["kind"], finished["state"], finished["runner"]) == (rekey.ROTATE, rekey.DONE, rekey.COMMAND_LINE)
+
+
+def test_a_command_line_pass_that_stopped_beating_frees_the_slot(harness: Harness) -> None:
+    stale = (rekey.now() - rekey.ABANDONED - timedelta(minutes=1)).isoformat()
+    with harness.sessions() as session:
+        task = {"kind": rekey.ROTATE, "state": rekey.RUNNING, "runner": rekey.COMMAND_LINE, "beat_at": stale}
+        write(session, rekey.TASK, task)
+        session.commit()
+    assert rekey.pending(harness.sessions) is None
+    with harness.sessions() as session:
+        assert read(session, rekey.TASK)["state"] == rekey.FAILED
+        assert rekey.request(session, rekey.CHECK, "admin@example.com")["state"] == rekey.QUEUED
 
 
 def test_settings_show_the_key_counts_and_queue_passes(harness: Harness) -> None:

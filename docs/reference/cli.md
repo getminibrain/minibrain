@@ -462,6 +462,9 @@ Secrets: 0 (0 under older keys)
 | `rotate` | Makes a new master key version and re-wraps every data key. Old local versions stay until unused and the new key is 1 hour old |
 | `encrypt-existing` | Encrypts files written before encryption at rest, in place |
 
+`rotate` and `encrypt-existing` stop with the reason while a pass started from **Settings › Encryption** is queued or
+running, and while they run, Settings cannot start another.
+
 | Option | Default | Does |
 |---|---|---|
 | `--json` | off | Prints the `status` report as JSON |

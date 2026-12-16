@@ -130,6 +130,7 @@ Needs: the Admin role, or a shell on the coordinator.
 | Rotate | `minibrain keys rotate` | **Rotate master key** | Makes a new master key version, then re-wraps every data key under it |
 | Encrypt older files | `minibrain keys encrypt-existing` | **Encrypt existing files** | Encrypts files written before encryption at rest, in place |
 
+- One pass runs at a time, from the command line or from Settings: starting another meanwhile says which one runs.
 - Re-wrapping rewrites only each file's header, never its contents. Every stored secret is re-sealed in the same pass:
   connection secrets, source headers, reference model keys, Playground chats and secret settings. A bucket object is
   rewritten inside the bucket: only its first 5 MiB leave the coordinator.
