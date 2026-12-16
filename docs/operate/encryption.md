@@ -31,6 +31,10 @@ audited.
 The coordinator never writes decrypted copies. Queries, previews, diffs and the gateway's prompt context read the
 encrypted files a chunk at a time, at a small CPU cost ([Performance](#performance)).
 
+A source file or document over 1 MiB, uploaded through the UI or `/api`, waits in the system temp folder (`TMPDIR`)
+until the coordinator encrypts it. Only minibrain's account can open that file, and it leaves the folder's listing
+as soon as it is made. Put the temp folder on an encrypted volume or tmpfs too.
+
 ## Workers, engines and gateways
 
 Training, evaluation and serving read plain files, and those machines hold no master key. The coordinator decrypts what
@@ -76,8 +80,8 @@ content-addressed file name already did.
 
 ## FIPS-approved algorithms
 
-Every cryptographic step uses an algorithm FIPS 140-3 approves, through OpenSSL or the `cryptography` library, never
-code of minibrain's own:
+Each algorithm minibrain's code chooses is one FIPS 140-3 approves, run by OpenSSL or the `cryptography` library.
+minibrain implements no cryptography itself:
 
 | Use | Algorithm |
 |---|---|
@@ -86,10 +90,13 @@ code of minibrain's own:
 | CSRF tokens, engine call tokens | HMAC-SHA256 |
 | Local passwords | PBKDF2-HMAC-SHA256 |
 | Engine certificates | ECDSA P-256 with SHA-256 |
-| TLS to engines, S3, Iceberg, OIDC providers and the SIEM | OpenSSL, through Python's `ssl` and DuckDB's httpfs |
+| TLS to engines, S3, Iceberg, OIDC providers, Vault and the SIEM | OpenSSL, through Python's `ssl` and DuckDB's httpfs. Between minibrain's own processes it settles on AES-256-GCM |
 
-- MD5, SHA-1, BLAKE2, ChaCha20, scrypt, bcrypt and argon2 are not used. `scripts/check_crypto.py` fails any change
-  that adds them.
+- minibrain's code uses no MD5, SHA-1, BLAKE2, ChaCha20, scrypt, bcrypt or argon2. `scripts/check_crypto.py` fails any
+  change that adds them.
+- OpenSSL agrees the TLS cipher suite with the other side. A server that prefers ChaCha20-Poly1305, which FIPS
+  140-3 does not approve, can get it from OpenSSL's default list. With OpenSSL's FIPS provider in force, it is not
+  offered.
 - Near-duplicate detection uses MinHash, a non-cryptographic hash for matching rows only.
 - Delta Lake tables are read only from server folders because DuckDB's Delta reader brings its own TLS
   ([TLS in DuckDB extensions](network.md#tls-in-duckdb-extensions)).
