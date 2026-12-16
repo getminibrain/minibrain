@@ -1,5 +1,4 @@
 import threading
-import time
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 from typing import cast
@@ -11,6 +10,7 @@ from anyio import to_thread
 from fastapi import Request
 from sqlalchemy import event, select
 from sqlalchemy.dialects import postgresql
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from minibrain.api.jobs import events_after
 from minibrain.jobs import queue as queue_module
@@ -418,38 +418,52 @@ def test_an_idempotent_insert_that_meets_an_active_key_inserts_nothing(harness: 
 
 LONG_POLLS = 8
 THREADS = 4
+POLL_WAIT_SECONDS = 30
 
 
-async def api_time_while_polling(harness: Harness) -> tuple[int, float]:
+def counting_arrivals(app: ASGIApp, arrived: list[str]) -> ASGIApp:
+    async def counted(scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            arrived.append(scope["path"])
+        await app(scope, receive, send)
+
+    return counted
+
+
+async def api_while_polling(harness: Harness) -> tuple[int, int]:
     to_thread.current_default_thread_limiter().total_tokens = THREADS
     worker_headers = {"Authorization": f"Bearer {harness.token}"}
-    transport = httpx.ASGITransport(app=harness.app)
+    arrived: list[str] = []
+    transport = httpx.ASGITransport(app=counting_arrivals(harness.app, arrived))
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
         client.cookies.update(dict(harness.client.cookies.items()))
         version = (await client.get("/internal/gateway/config", headers=harness.gateway_headers)).headers["ETag"]
-        config_poll = {"version": version, "wait": 3}
+        config_poll = {"version": version, "wait": POLL_WAIT_SECONDS}
+        arrived.clear()
+        answered: list[int] = []
+        measured: list[tuple[int, int]] = []
 
         async def poll(index: int) -> None:
             if index % 2:
                 await client.get("/internal/gateway/config", params=config_poll, headers=harness.gateway_headers)
-                return
-            worker = {"id": f"w{index}", "host": f"h{index}", "kinds": ["train"], "gpus": 1, "pool": "local"}
-            body = {"worker": worker, "job": True, "wait": 3}
-            await client.post("/internal/worker/check-in", json=body, headers=worker_headers)
+            else:
+                worker = {"id": f"w{index}", "host": f"h{index}", "kinds": ["train"], "gpus": 1, "pool": "local"}
+                body = {"worker": worker, "job": True, "wait": POLL_WAIT_SECONDS}
+                await client.post("/internal/worker/check-in", json=body, headers=worker_headers)
+            answered.append(index)
 
-        measured: list[tuple[int, float]] = []
         async with anyio.create_task_group() as group:
             for index in range(LONG_POLLS):
                 group.start_soon(poll, index)
-            await anyio.sleep(0.5)
-            started = time.monotonic()
+            while len(arrived) < LONG_POLLS:
+                await anyio.sleep(0.01)
             response = await client.get("/api/jobs")
-            measured.append((response.status_code, time.monotonic() - started))
+            measured.append((response.status_code, len(answered)))
+            group.cancel_scope.cancel()
     return measured[0]
 
 
-@pytest.mark.serial
 def test_long_polls_leave_threads_for_other_requests(harness: Harness) -> None:
-    status, took = anyio.run(api_time_while_polling, harness)
+    status, polls_answered_first = anyio.run(api_while_polling, harness)
     assert status == 200
-    assert took < 1.0
+    assert polls_answered_first == 0
