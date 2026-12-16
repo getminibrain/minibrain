@@ -14,6 +14,7 @@ from minibrain.api.access import viewer
 from minibrain.api.deps import SessionDep
 from minibrain.api.document_access import reads_kept
 from minibrain.api.owners import base_token, custom_owned, log_custom_token, log_owned, named_by, split_token
+from minibrain.api.path_ids import whole_number
 from minibrain.api.sorting import CURSOR_PATTERN, Keyset, Order, cursor_anchors, keyset_rows, lowered
 from minibrain.data.feedback import UP
 from minibrain.models.registry import base_publisher
@@ -137,18 +138,18 @@ def status_match(chosen: str) -> ColumnElement[bool]:
 
 
 def version_match(values: list[str]) -> ColumnElement[bool]:
-    pairs = [value.rpartition("@") for value in values]
+    pairs = [(slug, whole_number(number)) for slug, _, number in (value.rpartition("@") for value in values)]
     chosen = [
-        and_(custom_owned(RequestLog.model_slug, RequestLog.model_id, slug), RequestLog.version == int(number))
-        for slug, _, number in pairs
-        if slug and number.isdigit()
+        and_(custom_owned(RequestLog.model_slug, RequestLog.model_id, slug), RequestLog.version == number)
+        for slug, number in pairs
+        if slug and number is not None
     ]
     return or_(*chosen) if chosen else false()
 
 
 def key_match(values: list[str]) -> ColumnElement[bool]:
     chosen: list[ColumnElement[bool]] = []
-    ids = [int(value) for value in values if value.isdigit()]
+    ids = [number for number in map(whole_number, values) if number is not None]
     if ids:
         chosen.append(RequestLog.key_id.in_(ids))
     if NO_KEY in values:

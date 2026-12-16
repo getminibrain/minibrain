@@ -5,6 +5,13 @@ SMALLEST_ID = -(2**63)
 LARGEST_ID = 2**63 - 1
 
 
+def whole_number(text: str) -> int | None:
+    if not (text.isascii() and text.isdigit()):
+        return None
+    value = int(text)
+    return value if value <= LARGEST_ID else None
+
+
 def out_of_range(text: str) -> bool:
     try:
         value = int(text)

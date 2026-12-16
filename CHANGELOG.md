@@ -129,6 +129,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   and refuse cloud metadata, link-local, multicast and reserved addresses. HTTPS JSON sources and engine addresses
   also refuse such addresses when IPv6 carries them (mapped, 6to4, Teredo) and AWS's IPv6 metadata address.
 - Saving S3 storage at a new endpoint or region asks for the secret again.
+- Job and request filters read only plain digits as numbers, a list cursor carrying a number no column holds is
+  refused, and a number too large for the database answers 422 instead of a server error.
 - A bulk account change refused for one account leaves that account exactly as it was, and an API key and a change
   of its models are stored in one step with their audit event.
 - A Vault address on plain `http://` is refused unless Vault runs on the same machine, and data keys wrapped under an

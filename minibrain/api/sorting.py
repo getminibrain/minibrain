@@ -1,6 +1,7 @@
 import base64
 import binascii
 import json
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -26,6 +27,8 @@ from sqlalchemy.sql import coercions, roles
 from sqlalchemy.sql.compiler import SQLCompiler
 from sqlalchemy.sql.functions import FunctionElement
 from sqlalchemy.types import TypeEngine
+
+from minibrain.api.path_ids import LARGEST_ID, SMALLEST_ID
 
 Order = Literal["asc", "desc"]
 CURSOR_PATTERN = r"^[A-Za-z0-9_-]{1,2048}$"
@@ -111,9 +114,9 @@ def parsed(value: Any, kind: type) -> Any:
             return datetime.fromisoformat(value)
         except ValueError as error:
             raise bad_cursor() from error
-    if kind is float and isinstance(value, int | float) and not isinstance(value, bool):
+    if kind is float and isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value):
         return float(value)
-    if kind is int and isinstance(value, int) and not isinstance(value, bool):
+    if kind is int and isinstance(value, int) and not isinstance(value, bool) and SMALLEST_ID <= value <= LARGEST_ID:
         return value
     if kind is str and isinstance(value, str):
         return value

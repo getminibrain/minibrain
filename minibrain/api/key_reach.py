@@ -10,6 +10,7 @@ from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session
 
 from minibrain.api.document_access import reads_every_document
+from minibrain.api.path_ids import whole_number
 from minibrain.auth.key_access import CURRENT_KEY, KeyUse, current_key
 from minibrain.gateway.config import Grant, owner_of
 from minibrain.gateway.grounding import key_access
@@ -111,7 +112,8 @@ def job_owner(job: Job) -> str | None:
 
 
 def job_reach(session: Session, key: KeyUse, job_id: str) -> Reached:
-    job = session.get(Job, int(job_id)) if job_id.isdigit() else None
+    number = whole_number(job_id)
+    job = session.get(Job, number) if number is not None else None
     if job is None:
         return Reached(key)
     owner = job_owner(job)

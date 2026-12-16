@@ -23,6 +23,7 @@ from minibrain.api.job_sorting import JobSort, job_keyset
 from minibrain.api.job_waits import job_wait
 from minibrain.api.key_reach import covered_jobs
 from minibrain.api.owners import custom_owned, custom_token, split_token
+from minibrain.api.path_ids import whole_number
 from minibrain.api.schemas import (
     JobActionResult,
     JobDeletion,
@@ -135,8 +136,9 @@ def text_match(text: str) -> ColumnElement[bool]:
         Job.model_slug.icontains(term, autoescape=True),
         Job.base_model_key.icontains(term, autoescape=True),
     ]
-    if term.isdigit():
-        matches.append(Job.id == int(term))
+    number = whole_number(term)
+    if number is not None:
+        matches.append(Job.id == number)
     return or_(*matches)
 
 

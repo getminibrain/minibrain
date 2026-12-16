@@ -166,6 +166,7 @@ EXPIRY_SECONDS = 5.0
 API_PREFIXES = ("api/", "v1/", "internal/", "healthz", "readyz", "metrics")
 FASTAPI_DOC_PATHS = frozenset({"docs", "docs/oauth2-redirect", "redoc", "openapi.json"})
 
+NUMBER_OUT_OF_RANGE = "A number in the request is too large."
 ERROR_STATUS: dict[type[Exception], int] = {
     NotFoundError: 404,
     ConflictError: 409,
@@ -226,6 +227,10 @@ def retry_after(error: Exception) -> dict[str, str] | None:
 async def domain_error(_request: Request, error: Exception) -> JSONResponse:
     status = ERROR_STATUS.get(type(error), 400)
     return JSONResponse(status_code=status, content=error_body(error), headers=retry_after(error))
+
+
+async def out_of_range(_request: Request, _error: Exception) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": NUMBER_OUT_OF_RANGE})
 
 
 def mount_web(app: FastAPI, dist: Path, ui_url: str | None = None) -> None:
@@ -411,6 +416,7 @@ def create_app(
         app.add_exception_handler(error, domain_error)
     app.add_exception_handler(OpenAIError, openai_error)
     app.add_exception_handler(RequestValidationError, invalid_body)
+    app.add_exception_handler(OverflowError, out_of_range)
     limit_bodies(app, uploads=upload_limit, folders=upload_folders, stored=artifact_folders)
     known = coordinator_known(sessions, settings)
     app.add_middleware(BodyGate, known=known, public=PUBLIC_BODIES, checked=(INTERNAL_PREFIX, MCP_PATH))
