@@ -25,6 +25,7 @@ HOP_BY_HOP = frozenset(
 )
 CLIENT_GONE = 499
 METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+BAD_ADDRESS = "The address holds a character an address may not carry."
 COORDINATOR_DOWN = "The coordinator is not answering yet; it starts or restarts in a few seconds. Try again."
 
 log = logging.getLogger("minibrain.gateway")
@@ -44,6 +45,12 @@ def forwarded_headers(request: Request, key: str) -> list[tuple[bytes, bytes]]:
     return kept + added
 
 
+def as_sent(request: Request) -> httpx.URL:
+    raw = request.scope.get("raw_path") or request.url.path.encode()
+    query = request.url.query.encode("latin-1")
+    return httpx.URL(raw_path=raw + (b"?" + query if query else b""))
+
+
 def answered_headers(response: httpx.Response) -> list[tuple[bytes, bytes]]:
     return [(name, value) for name, value in response.headers.raw if name.decode("latin-1").lower() not in HOP_BY_HOP]
 
@@ -56,10 +63,12 @@ def open_front_door(
     down = {"now": False}
 
     async def to_coordinator(request: Request) -> Response:
-        url = httpx.URL(path=request.url.path, query=request.url.query.encode("latin-1"))
-        sent = client.build_request(
-            request.method, url, headers=forwarded_headers(request, key), content=request.stream()
-        )
+        try:
+            sent = client.build_request(
+                request.method, as_sent(request), headers=forwarded_headers(request, key), content=request.stream()
+            )
+        except httpx.InvalidURL:
+            return JSONResponse({"detail": BAD_ADDRESS}, status_code=400)
         try:
             answer = await client.send(sent, stream=True)
         except ClientDisconnect:
