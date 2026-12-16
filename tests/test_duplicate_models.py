@@ -8,6 +8,7 @@ from minibrain.registry.files import store_for
 from minibrain.registry.models import AuditEvent, Model, Version
 from tests.conftest import Harness
 from tests.test_flow import SLUG, add_version, create_with_dataset, deploy, finish
+from tests.test_sql import create_sql_model
 
 pytestmark = pytest.mark.both_stores
 
@@ -126,3 +127,10 @@ def test_only_builders_duplicate(harness: Harness) -> None:
     assert harness.person(Role.BUILDER).post(f"/api/models/{SLUG}/duplicate", json=body).status_code == 201
     [event] = events(harness, "model.duplicate")
     assert event.actor == "builder@example.com" and event.detail["version"] == 0
+
+
+def test_a_text_to_sql_model_duplicates_with_its_database(harness: Harness) -> None:
+    created = create_sql_model(harness)
+    copied = duplicate(harness, "Shop questions copy", created["slug"])
+    assert copied.status_code == 201, copied.text
+    assert copied.json()["database"] == created["database"]

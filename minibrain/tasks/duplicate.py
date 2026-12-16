@@ -18,6 +18,7 @@ SETTINGS = (
     "safety",
     "labels_dismissed",
     "avatar",
+    "database",
 )
 
 
