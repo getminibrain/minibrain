@@ -315,8 +315,8 @@ v7**.
 - Clear an outcome with the **✕** on hover, or all with **Clear all**. Clearing and reading are yours alone.
 - Mute a kind under **Settings › Preferences › Notifications**, in three groups: **Building**, **Running** and **The
   install**. Muted notifications are still kept.
-- The inbox shows everything that needs action and the newest 50 of the rest. Notifications are kept 30 days. The bell
-  checks every 15 seconds.
+- The inbox shows everything that needs action and the newest 50 of the rest. Notifications are kept 30 days, except
+  one that still needs action, which stays until it is resolved. The bell checks every 15 seconds.
 
 ### Resource alerts
 

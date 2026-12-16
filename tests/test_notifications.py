@@ -332,7 +332,7 @@ def test_notifications_are_kept_30_days(harness: Harness) -> None:
         role=Role.BUILDER,
     )
     notify(harness, news, old)
-    notify(harness, Raise(**{**news.__dict__, "key": "job:2"}), recent)
+    fresh = notify(harness, Raise(**{**news.__dict__, "key": "job:2"}), recent)
     gone = notify(harness, model_problem("problem:old"), old)
     kept = notify(harness, model_problem("problem:still-open"), old)
     with harness.sessions() as session:
@@ -345,6 +345,7 @@ def test_notifications_are_kept_30_days(harness: Harness) -> None:
         assert left == {"job:2", "problem:still-open"}
         assert session.get(Notification, kept) is not None
         assert session.scalar(select(func.count()).select_from(Notification)) == 2
+    assert {item["id"] for item in inbox(harness.client)["items"]} == {fresh, kept}
 
 
 def problem(kind: Kind, scope: Scope, text: str, machine: str | None = None) -> Problem:

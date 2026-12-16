@@ -46,6 +46,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- A notification that still needs action stays in the inbox until it is resolved, also after 30 days.
 - A stopping coordinator lets its background work finish, for up to 10 seconds, before it gives up leadership and
   closes the database, and a stopping gateway sends the request logs it still holds.
 - The document reader stops a file it cannot hand over within the time limit and closes its pipes when it stops;

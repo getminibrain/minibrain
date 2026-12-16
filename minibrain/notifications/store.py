@@ -168,7 +168,7 @@ def visible_to(person_id: int, role: Role | None, at: datetime | None = None) ->
         Notification.category.in_(allowed),
         Notification.category.not_in(muted),
         Notification.resolved_at.is_(None),
-        Notification.raised_at >= moment - KEEP_FOR,
+        or_(Notification.needs_action.is_(True), Notification.raised_at >= moment - KEEP_FOR),
         ~cleared_by(person_id),
     )
 
