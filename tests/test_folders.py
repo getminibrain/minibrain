@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from minibrain.data.transcoded import local_opener
+from minibrain.data.watched import FolderChanged
 from tests.conftest import Harness, listed_source, tickets_csv
 
 
@@ -119,5 +120,5 @@ def test_a_file_swapped_for_a_symlink_is_not_opened(tmp_path: Path) -> None:
     secret.write_text("secret")
     link = tmp_path / "link.csv"
     os.symlink(secret, link)
-    with pytest.raises(OSError):
+    with pytest.raises(FolderChanged):
         local_opener(str(link))()

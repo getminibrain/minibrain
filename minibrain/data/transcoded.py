@@ -1,3 +1,4 @@
+import errno
 import os
 import shutil
 from collections.abc import Callable, Sequence
@@ -24,6 +25,8 @@ def overall(encodings: Sequence[str]) -> str:
 def readable(open_file: Opener, label: str) -> BinaryIO:
     try:
         return open_file()
+    except FolderChanged:
+        raise
     except Exception as error:
         raise SourceError(f"could not read {label}: {plain_message(error)}") from error
 
@@ -59,8 +62,20 @@ def copy_as_utf8(open_file: Opener, label: str, target: Path, encoding: str) -> 
     return str(target)
 
 
+def opened_without_links(path: str) -> BinaryIO:
+    descriptor: int | None = None
+    try:
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError as error:
+        if error.errno != errno.ELOOP:
+            raise
+    if descriptor is None:
+        raise FolderChanged(FOLDER_CHANGED)
+    return os.fdopen(descriptor, "rb")
+
+
 def local_opener(path: str) -> Opener:
-    return lambda: os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb")
+    return lambda: opened_without_links(path)
 
 
 def folder_build(found: FolderScan, encodings: Sequence[str]) -> Callable[[Path], None]:

@@ -158,7 +158,9 @@ def test_stopping_the_child_closes_its_pipes(reader: Reader) -> None:
 
 
 def test_a_child_that_never_reads_cannot_block_the_send(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(reader_process, "python_module", lambda _: [sys.executable, "-c", "import time; time.sleep(60)"])
+    monkeypatch.setattr(
+        reader_process, "python_module", lambda _: [sys.executable, "-c", "import time; time.sleep(60)"]
+    )
     stuck = Reader(seconds=1)
     failures: list[BaseException] = []
 
