@@ -17,7 +17,7 @@ export type Steps = { steps: DatasetStep[]; recognisers: Recogniser[] };
 
 export const NO_STEPS: Steps = { steps: [], recognisers: [] };
 
-const STEP_ORDER: StepName[] = ["strip_html", "chunk", "pii_scrub", "dedupe_near"];
+const STEP_ORDER: StepName[] = ["strip_html", "pii_scrub", "chunk", "dedupe_near"];
 
 export const STEP_TITLES: Record<StepName, string> = {
     strip_html: "Strip HTML",

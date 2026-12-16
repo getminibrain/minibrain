@@ -212,8 +212,7 @@ def card(value: str, stream: Stream) -> str:
 def iban(value: str, stream: Stream) -> str:
     country, rest = value[:2].upper(), value[4:]
     bban = shaped(rest, stream, letters=True).upper()
-    compact = bban.replace(" ", "")
-    moved = compact + country + "00"
+    moved = "".join(char for char in bban + country + "00" if char.isascii() and char.isalnum())
     check = 98 - int("".join(str(int(char, 36)) for char in moved)) % 97
     fake = f"{country}{check:02d}{bban}"
     return fake.lower() if value[:2].islower() else fake

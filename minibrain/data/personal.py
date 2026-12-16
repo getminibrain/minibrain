@@ -22,6 +22,7 @@ PATTERN_ENTITIES = {
     UNCHECKED: "PERSONAL_DATA",
 }
 NAME_ENTITIES = ("PERSON", "LOCATION")
+UNCHECKED_ENTITY = PATTERN_ENTITIES[UNCHECKED]
 LABELS = {
     "PERSON": "name",
     "LOCATION": "place",
@@ -138,13 +139,15 @@ def custom_spans(text: str, recognisers: Sequence[Recogniser]) -> list[Span]:
     return found
 
 
-def merged(spans: Iterable[Span]) -> list[Span]:
+def merged(spans: Iterable[Span], rank: Mapping[str, int] | None = None) -> list[Span]:
     kept: list[Span] = []
     for span in sorted(spans, key=lambda item: (item.start, item.start - item.end)):
         if not kept or span.start >= kept[-1].end:
             kept.append(span)
-        elif span.end > kept[-1].end:
-            kept[-1] = Span(kept[-1].start, span.end, kept[-1].entity)
+            continue
+        last = kept[-1]
+        stronger = rank is not None and rank.get(span.entity, 0) > rank.get(last.entity, 0)
+        kept[-1] = Span(last.start, max(last.end, span.end), span.entity if stronger else last.entity)
     return kept
 
 
@@ -213,12 +216,19 @@ class Scanner:
     def model(self) -> str | None:
         return self.finder.model if self.finder is not None else None
 
-    def scan(self, texts: Sequence[str], name_chars: int | None = None) -> Scan:
+    def scan(self, texts: Sequence[str], name_chars: int | None = None, rank: Mapping[str, int] | None = None) -> Scan:
         named = len(texts) if name_chars is None else within(texts, name_chars)
         names = self.finder.spans(texts[:named]) if self.finder is not None and named else []
         names += [[] for _ in range(len(texts) - len(names))]
         spans = [
-            merged([*pattern_spans(text), *custom_spans(text, self.recognisers), *found])
+            merged(
+                [
+                    span
+                    for span in [*pattern_spans(text), *custom_spans(text, self.recognisers), *found]
+                    if rank is None or span.entity in rank
+                ],
+                rank,
+            )
             for text, found in zip(texts, names, strict=True)
         ]
         return Scan(spans=spans, named=named if self.finder is not None else 0)

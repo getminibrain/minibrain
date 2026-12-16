@@ -417,8 +417,8 @@ in both **Auto** and **SQL**. They always run in this order, and the version rec
 | Step | What it does |
 |---|---|
 | Strip HTML | Removes tags, scripts and styles and decodes entities such as `&amp;` in every message. Answers that are JSON stay as they are |
-| Chunk long inputs | Splits an input longer than the size (2,000 characters by default) into pieces, at a paragraph, line, sentence or word where it can, each repeating the last characters of the one before (200 by default). Each piece keeps the row's answer; in a conversation only the last user message is split |
-| Scrub personal data | For each kind of [personal data](#personal-data): keep it, mask it (`[email address]`), replace it with a fake, or drop the row |
+| Scrub personal data | For each kind of [personal data](#personal-data): keep it, mask it (`[email address]`), replace it with a fake, or drop the row. Where two kinds overlap, dropping wins over masking or a fake, and a kind you keep never shields another. A cell too slow to check is masked whole as `[personal data]`, or its row dropped when any kind is set to drop |
+| Chunk long inputs | Splits an input longer than the size (2,000 characters by default) into pieces, at a paragraph, line, sentence or word where it can, each repeating the last characters of the one before (200 by default). Each piece keeps the row's answer; in a conversation only the last user message is split. It runs after the scrub, so no piece holds part of a value the scrub would have found |
 | Remove near duplicates | Drops a row whose input is 90% alike or more (you set the share) to an earlier one, once case and punctuation are ignored. Alike is the share of five-character pieces the two inputs have in common, found with MinHash |
 
 A fake is consistent: the same value always becomes the same fake (a name, an `example.com` address, or digits in the

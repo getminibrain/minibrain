@@ -48,8 +48,8 @@ def test_steps_are_checked_and_put_in_their_fixed_order() -> None:
             {"step": "strip_html"},
         ]
     )
-    assert [item["step"] for item in found] == ["strip_html", "chunk", "pii_scrub", "dedupe_near"]
-    assert found[1] == {"step": "chunk", "size": 500, "overlap": 200}
+    assert [item["step"] for item in found] == ["strip_html", "pii_scrub", "chunk", "dedupe_near"]
+    assert found[2] == {"step": "chunk", "size": 500, "overlap": 200}
     assert found[3] == {"step": "dedupe_near", "threshold": 0.9}
     with pytest.raises(SourceError, match="listed twice"):
         checked_steps([{"step": "strip_html"}, {"step": "strip_html"}])
@@ -182,3 +182,48 @@ def test_unusable_rows_pass_through_and_still_lose_personal_data() -> None:
     rows: list[ExampleRow] = [(None, "Mail ana@corp.io", None)]
     found = run(rows, {"step": "pii_scrub", "actions": {"EMAIL_ADDRESS": "mask"}})
     assert found.rows == [(None, "Mail [email address]", None)]
+
+
+def test_a_kept_kind_never_shields_an_overlapping_one_and_dropping_wins() -> None:
+    account = Recogniser("ACCOUNT", r"corp\.io-\d+")
+    rows = [pair("Ref ana@corp.io-77 again", "billing")]
+    masked = run(
+        rows,
+        {"step": "pii_scrub", "actions": {"EMAIL_ADDRESS": "keep", "ACCOUNT": "mask"}},
+        recognisers=[account],
+    )
+    assert "corp.io-77" not in text(masked.rows[0])
+    dropped = run(
+        rows,
+        {"step": "pii_scrub", "actions": {"EMAIL_ADDRESS": "mask", "ACCOUNT": "drop"}},
+        recognisers=[account],
+    )
+    assert dropped.rows == []
+
+
+def test_personal_data_is_scrubbed_before_inputs_are_chunked() -> None:
+    long = "word " * 38 + "+44 20 7946 0958 soon " + "word " * 40
+    found = run(
+        [pair(long, "billing")],
+        {"step": "chunk", "size": 200, "overlap": 0},
+        {"step": "pii_scrub", "actions": {"PHONE_NUMBER": "mask"}},
+    )
+    assert len(found.rows) > 1
+    assert not [row for row in found.rows if "7946" in text(row) or "+44" in text(row)]
+
+
+def test_a_row_the_patterns_could_not_finish_is_masked_or_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
+    def slow(_text: str, _budget: object) -> None:
+        raise TimeoutError
+
+    monkeypatch.setattr("minibrain.data.patterns.scanned", slow)
+    rows = [pair("Mail ana@corp.io now", "billing")]
+    masked = run(rows, {"step": "pii_scrub", "actions": {"EMAIL_ADDRESS": "mask"}})
+    assert text(masked.rows[0]) == "[personal data]"
+    dropped = run(rows, {"step": "pii_scrub", "actions": {"EMAIL_ADDRESS": "mask", "PHONE_NUMBER": "drop"}})
+    assert dropped.rows == []
+
+
+def test_an_iban_written_with_dashes_gets_a_fake_of_the_same_shape() -> None:
+    made = Faker(KEY).fake("IBAN_CODE", "GB82-WEST-1234-5698-7654-32")
+    assert len(made) == len("GB82-WEST-1234-5698-7654-32") and made.count("-") == 5 and made[:2] == "GB"

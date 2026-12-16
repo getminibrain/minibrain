@@ -98,6 +98,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   tool calls too; a guarded call ending with a blank user message answers 400.
 - An index's documents list shows only the documents the caller reads, a source in access groups they are not in
   shows without its path, files or columns, and only someone who reads all of a source's documents removes it.
+- Scrub personal data runs before Chunk long inputs, so a value split across pieces is still found; a kind set to
+  keep no longer shields an overlapping one, dropping wins over masking, a cell too slow to check is masked or its
+  row dropped, and an IBAN written with dashes gets a fake instead of failing the step.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 

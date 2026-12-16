@@ -12,6 +12,7 @@ from minibrain.data.near import DEFAULT_THRESHOLD, repeats
 from minibrain.data.personal import (
     CUSTOM_NAME,
     NAME_ENTITIES,
+    UNCHECKED_ENTITY,
     Recogniser,
     Span,
     counted,
@@ -27,12 +28,13 @@ STRIP_HTML = "strip_html"
 CHUNK = "chunk"
 PII_SCRUB = "pii_scrub"
 DEDUPE_NEAR = "dedupe_near"
-ORDER = (STRIP_HTML, CHUNK, PII_SCRUB, DEDUPE_NEAR)
+ORDER = (STRIP_HTML, PII_SCRUB, CHUNK, DEDUPE_NEAR)
 KEEP = "keep"
 MASK = "mask"
 FAKE = "fake"
 DROP = "drop"
 ACTIONS = (KEEP, MASK, FAKE, DROP)
+STRENGTH = {MASK: 1, FAKE: 1, DROP: 2}
 CHUNK_SIZE = 2_000
 CHUNK_OVERLAP = 200
 SIZES = (200, 100_000)
@@ -342,10 +344,11 @@ def pii_scrub(rows: list[Row], config: Step, context: "Context") -> tuple[list[R
         return rows, "Every kind of personal data is kept."
     names = any(entity in NAME_ENTITIES for entity in actions)
     custom = [item for item in context.recognisers if item.name in actions]
+    actions.setdefault(UNCHECKED_ENTITY, DROP if DROP in actions.values() else MASK)
     found = scanner(custom, names=names, home=context.home)
     texts = [texts_of(row) for row in rows]
     every = [text for group in texts for text in group]
-    flat = found.spans(every)
+    flat = found.scan(every, rank={entity: STRENGTH[action] for entity, action in actions.items()}).spans
     real = {text[span.start : span.end] for text, spans in zip(every, flat, strict=True) for span in spans}
     scrubbing = Scrubbing(actions=actions, faker=context.faker, counted=Counter(), real=real)
     out: list[Row] = []
