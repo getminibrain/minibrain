@@ -15,6 +15,28 @@ SHARD_INDEX = "model.safetensors.index.json"
 HF_METADATA = ".cache/huggingface/download/config.json.metadata"
 
 
+def json_object(source: StorageSource, name: str) -> dict[str, Any]:
+    try:
+        found = json.loads(source.read_text(name))
+    except ValueError as error:
+        raise FinalError(f"{name} is not valid JSON: {error}") from error
+    if not isinstance(found, dict):
+        raise FinalError(f"{name} is not a JSON object")
+    return found
+
+
+def architectures_of(config: dict[str, Any]) -> list[str]:
+    found = config.get("architectures")
+    return [str(name) for name in found] if isinstance(found, list) else []
+
+
+def shards_of(index: dict[str, Any]) -> set[str]:
+    found = index.get("weight_map", {})
+    if not isinstance(found, dict):
+        raise FinalError(f"{SHARD_INDEX} has a weight_map that is not an object")
+    return {str(name) for name in found.values()}
+
+
 def checklist(source: StorageSource, files: list[dict[str, Any]]) -> list[dict[str, Any]]:
     names = {entry["path"] for entry in files}
     checks: list[dict[str, Any]] = []
@@ -27,13 +49,20 @@ def checklist(source: StorageSource, files: list[dict[str, Any]]) -> list[dict[s
         }
     )
     if has_config:
-        architectures = json.loads(source.read_text("config.json")).get("architectures") or []
+        try:
+            architectures = architectures_of(json_object(source, "config.json"))
+        except FinalError as error:
+            architectures, unreadable = [], str(error)
+        else:
+            unreadable = None
         causal = any(name.endswith("ForCausalLM") for name in architectures)
         checks.append(
             {
                 "label": "Causal language model",
                 "ok": causal,
-                "detail": None if causal else f"This folder has {', '.join(architectures) or 'no architecture'}",
+                "detail": None
+                if causal
+                else unreadable or f"This folder has {', '.join(architectures) or 'no architecture'}",
             }
         )
     weights = [entry for entry in files if entry["path"].endswith(".safetensors")]
@@ -52,13 +81,17 @@ def checklist(source: StorageSource, files: list[dict[str, Any]]) -> list[dict[s
         }
     )
     if SHARD_INDEX in names:
-        shards = set(json.loads(source.read_text(SHARD_INDEX)).get("weight_map", {}).values())
-        missing = sorted(shards - names)
+        try:
+            missing = sorted(shards_of(json_object(source, SHARD_INDEX)) - names)
+        except FinalError as error:
+            missing, unreadable = [], str(error)
+        else:
+            unreadable = None
         checks.append(
             {
                 "label": "All weight shards",
-                "ok": not missing,
-                "detail": f"Missing {', '.join(missing[:3])}" if missing else None,
+                "ok": not missing and unreadable is None,
+                "detail": unreadable or (f"Missing {', '.join(missing[:3])}" if missing else None),
             }
         )
     tokenizer = bool(names.intersection(TOKENIZER_FILES))
@@ -76,7 +109,7 @@ def validate(source: StorageSource, files: list[dict[str, Any]]) -> None:
     names = {entry["path"] for entry in files}
     if "config.json" not in names:
         raise FinalError("No config.json: import a Hugging Face format folder (config, tokenizer, safetensors)")
-    architectures = json.loads(source.read_text("config.json")).get("architectures") or []
+    architectures = architectures_of(json_object(source, "config.json"))
     if not any(name.endswith("ForCausalLM") for name in architectures):
         raise FinalError(
             f"Only causal language models are supported; this folder has {architectures or 'no architecture'}"
@@ -88,8 +121,7 @@ def validate(source: StorageSource, files: list[dict[str, Any]]) -> None:
             )
         raise FinalError("No .safetensors weights in the folder")
     if SHARD_INDEX in names:
-        shards = set(json.loads(source.read_text(SHARD_INDEX)).get("weight_map", {}).values())
-        missing = sorted(shards - names)
+        missing = sorted(shards_of(json_object(source, SHARD_INDEX)) - names)
         if missing:
             raise FinalError(f"Sharded weights are incomplete: missing {', '.join(missing[:3])}")
     if not names.intersection(TOKENIZER_FILES):

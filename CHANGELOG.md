@@ -46,6 +46,10 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- Importing a model folder whose `config.json` or shard index is not valid JSON fails once with the file named, and
+  the folder check says so; a model scored only on its test set gets a cost from that run; an AI bill of materials
+  lists a full fine-tune's weights as weights, not a LoRA adapter, and a model that does not pick labels outputs
+  text, with no labels on its card; a judge score another job stored meanwhile no longer fails the job.
 - A backup copies the master key, secret files and `minibrain.yaml` as they are at the database snapshot, and a
   crashed `/v1` request's span records the exception class and stack trace without its message.
 - The database holds each model, base model and upstream route at most once per API key, and one metrics scrape

@@ -13,6 +13,7 @@ from minibrain.models.catalog import apply_sync
 from minibrain.models.copies import FOLDER
 from minibrain.models.health import apply_check, apply_repair, set_health
 from minibrain.models.registry import apply_catalogue
+from minibrain.notifications.store import insert_for
 from minibrain.references import runs as references
 from minibrain.registry.files import MissingArtifactError, store_for
 from minibrain.registry.models import (
@@ -41,6 +42,7 @@ from minibrain.tasks.rescore import GOLDEN_SET, RESCORE
 from minibrain.tasks.service import graded, graders_of, judge_keys, judge_scores, scored_examples
 
 TRANSFERS = (JobKind.DOWNLOAD, JobKind.IMPORT)
+SCORES_PER_INSERT = 500
 
 
 def earlier_seconds(job: Job) -> float:
@@ -295,8 +297,17 @@ class DomainEffects:
         scores = dict((job.result or {}).get("scores") or {})
         reasons = dict((job.result or {}).get("reasons") or {})
         judge, revision = str(job.params.get("judge")), str(job.params.get("judge_version") or "")
-        for key, value in scores.items():
-            if session.get(JudgeScore, key) is None:
-                reason = str(reasons[key])[:REASON_CHARACTERS] if reasons.get(key) else None
-                session.add(JudgeScore(key=key, score=float(value), judge=judge, judge_version=revision, reason=reason))
-        session.flush()
+        rows = [
+            {
+                "key": key,
+                "score": float(value),
+                "judge": judge,
+                "judge_version": revision,
+                "reason": str(reasons[key])[:REASON_CHARACTERS] if reasons.get(key) else None,
+                "created_at": now(),
+            }
+            for key, value in scores.items()
+        ]
+        for start in range(0, len(rows), SCORES_PER_INSERT):
+            batch = rows[start : start + SCORES_PER_INSERT]
+            session.execute(insert_for(session)(JudgeScore).values(batch).on_conflict_do_nothing())

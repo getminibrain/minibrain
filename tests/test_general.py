@@ -2,9 +2,12 @@ import json
 from typing import Any
 
 import pytest
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from minibrain.api import presets as presets_api
 from minibrain.data.splits import read_split
+from minibrain.jobs.effects import DomainEffects
 from minibrain.registry.files import dataset_version_location
 from minibrain.registry.models import AuditEvent, BaseModel, BaseModelStatus, Job, JobKind, JudgeScore, Model
 from minibrain.tasks.examples import Example
@@ -375,3 +378,26 @@ def test_a_refused_version_does_not_save_its_instructions(harness: Harness) -> N
     assert refused.status_code >= 400
     assert harness.client.get(f"/api/models/{SLUG}").json()["instructions"] == ""
     assert instruction_changes(harness) == 0
+
+
+def test_a_judge_score_stored_meanwhile_by_another_job_is_kept(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with harness.sessions() as session:
+        session.add(JudgeScore(key="shared", score=0.25, judge="first", judge_version="1"))
+        session.commit()
+    real_get = Session.get
+
+    def stale(self: Session, entity: Any, ident: Any, **kwargs: Any) -> Any:
+        return None if entity is JudgeScore else real_get(self, entity, ident, **kwargs)
+
+    monkeypatch.setattr(Session, "get", stale)
+    job = Job(kind=JobKind.JUDGE, params={"judge": "second", "judge_version": "2"})
+    job.result = {"scores": {"shared": 0.75, "fresh": 1.0}, "reasons": {"fresh": "right"}}
+    with harness.sessions() as session:
+        DomainEffects(harness.settings).scores_kept(session, job)
+        session.commit()
+    monkeypatch.setattr(Session, "get", real_get)
+    with harness.sessions() as session:
+        found = {row.key: (row.score, row.judge, row.reason) for row in session.scalars(select(JudgeScore))}
+    assert found == {"shared": (0.25, "first", None), "fresh": (1.0, "second", "right")}

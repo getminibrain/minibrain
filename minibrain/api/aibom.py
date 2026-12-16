@@ -185,16 +185,21 @@ def base_component(base: CardBaseModel, refs: Refs) -> dict[str, Any]:
     )
 
 
+def full_weights(card: ModelCard) -> bool:
+    return card.training.weights == "full"
+
+
 def adapter_component(card: ModelCard, adapter: Adapter, refs: Refs) -> dict[str, Any]:
     values: Values = [("artifact_id", adapter.sha256), ("packing", adapter.packing), ("size", adapter.size)]
+    base = card.base_model.repo or card.base_model.key
     return kept(
         {
             "type": "file",
             "mime-type": MIME_TYPES.get(adapter.packing or ""),
             "bom-ref": refs.adapter,
-            "name": f"{card.version.slug}-v{card.version.number}-adapter",
+            "name": f"{card.version.slug}-v{card.version.number}-{'weights' if full_weights(card) else 'adapter'}",
             "version": str(card.version.number),
-            "description": f"LoRA adapter for {card.base_model.repo or card.base_model.key}",
+            "description": f"Fine-tuned weights of {base}" if full_weights(card) else f"LoRA adapter for {base}",
             "hashes": sha256_hashes(adapter.sha256),
             "properties": props("adapter:", values),
         }
@@ -221,7 +226,9 @@ def export_component(card: ModelCard, export: Export) -> dict[str, Any]:
             "bom-ref": export_ref(export),
             "name": f"{card.version.slug}-v{card.version.number}-merged-{export.format}",
             "version": str(card.version.number),
-            "description": f"{base} with the LoRA adapter merged into its weights, as {export.format}",
+            "description": f"{base} with every weight fine-tuned, as {export.format}"
+            if full_weights(card)
+            else f"{base} with the LoRA adapter merged into its weights, as {export.format}",
             "hashes": sha256_hashes(export.sha256),
             "properties": props("export:", values),
         }
@@ -339,7 +346,7 @@ APPROACHES = {"grpo": "reinforcement-learning"}
 
 def architecture(card: ModelCard) -> str:
     base = card.base_model.repo or card.base_model.key
-    if card.training.weights == "full":
+    if full_weights(card):
         return f"{base} with every weight fine-tuned ({card.training.method_label})"
     if card.training.method != "prompt":
         return f"LoRA adapter on {base} ({card.training.method_label})"
@@ -364,7 +371,7 @@ def model_card(card: ModelCard, refs: Refs) -> dict[str, Any]:
             "modelArchitecture": architecture(card),
             "datasets": [{"ref": refs.dataset_version}] if refs.dataset_version else [],
             "inputs": [{"format": "text"}],
-            "outputs": [{"format": "label"}],
+            "outputs": [{"format": "label" if card.purpose.labels else "text"}],
         }
     )
     metrics = performance(card.evaluation)

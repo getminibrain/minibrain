@@ -7,11 +7,14 @@ from typing import Any
 import pytest
 from jsonschema import Draft7Validator
 from referencing import Registry, Resource
+from sqlalchemy import select
 
 from minibrain.registry.models import Version
 from tests.conftest import LABELS, Harness, fake_adapter, tickets_csv
 from tests.test_flow import SLUG
+from tests.test_full_weights import full_version_ready
 from tests.test_model_card import CARD, trained_card, without_data
+from tests.test_training_methods import ready_baseline
 
 SCHEMAS = Path(__file__).parent / "cyclonedx"
 BASE_HASH = "ab" * 32
@@ -177,3 +180,26 @@ def test_aibom_is_deterministic_and_carries_its_sha256(harness: Harness) -> None
 def test_missing_version_is_404(harness: Harness) -> None:
     trained_card(harness)
     assert harness.client.get(f"{CARD}/9/aibom.json").status_code == 404
+
+
+def test_a_full_fine_tune_lists_its_weights_not_an_adapter(harness: Harness) -> None:
+    ready_baseline(harness)
+    number = full_version_ready(harness)
+    bom = aibom(harness, number)
+    assert_valid(bom)
+    [weights] = by_type(bom, "file")
+    assert weights["name"].endswith("-weights") and weights["description"].startswith("Fine-tuned weights of")
+    parameters = bom["metadata"]["component"]["modelCard"]["modelParameters"]
+    assert "LoRA" not in parameters["modelArchitecture"]
+    assert parameters["outputs"] == [{"format": "label"}]
+
+
+def test_a_version_without_labels_outputs_text(harness: Harness) -> None:
+    trained_card(harness)
+    with harness.sessions() as session:
+        version = session.scalars(select(Version).where(Version.number == 0)).one()
+        version.contract = {}
+        session.commit()
+    bom = aibom(harness, 0)
+    assert_valid(bom)
+    assert bom["metadata"]["component"]["modelCard"]["modelParameters"]["outputs"] == [{"format": "text"}]

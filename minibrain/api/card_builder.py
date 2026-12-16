@@ -740,9 +740,12 @@ def state_of(model: Model, version: Version) -> VersionState:
 
 
 def card_labels(version: Version) -> list[str]:
+    labels = version_contract(version).labels
+    if labels is None:
+        return []
     if version.dataset_version is not None:
         return sorted(version.dataset_version.labels)
-    return sorted(version_contract(version).labels or [])
+    return sorted(labels)
 
 
 def card_data_of(session: Session, settings: Settings, version: Version) -> CardData | None:

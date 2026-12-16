@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import pytest
+from sqlalchemy import select
 
 from minibrain.base_models import QWEN3_0_6B, BaseModelSpec
 from minibrain.ml.context import FinalError
@@ -13,7 +14,7 @@ from minibrain.models.hardware import GIB, Hardware, fit
 from minibrain.models.rules import publisher_of
 from minibrain.models.sources import StorageSource, location_url
 from minibrain.models.sync import validate
-from minibrain.registry.models import AuditEvent, CatalogModel, CatalogVariant
+from minibrain.registry.models import AuditEvent, CatalogModel, CatalogVariant, Job, JobKind, JobStatus
 from minibrain.serve.engine import remote_base
 from minibrain.storage import Space
 from minibrain.worker import HttpClient
@@ -432,6 +433,19 @@ def test_import_rejects_pickle_and_incomplete_shards(harness: Harness, tmp_path:
     (sharded / "model.safetensors.index.json").write_text(json.dumps(index))
     (sharded / "model-00001-of-00002.safetensors").write_bytes(b"shard")
     assert "missing model-00002-of-00002" in import_folder(harness, "Sharded", sharded)["error"]
+
+
+def test_a_folder_with_broken_json_is_refused_once_with_the_file_named(harness: Harness, tmp_path: Path) -> None:
+    broken = hf_folder(tmp_path / "broken", revision=None)
+    (broken / "config.json").write_text("{not json")
+    found = harness.client.post("/api/models/inspect", json={"location": str(broken)}).json()
+    [causal] = [check for check in found["checks"] if check["label"] == "Causal language model"]
+    assert not causal["ok"] and "config.json is not valid JSON" in causal["detail"]
+    refused = import_folder(harness, "Broken", broken)
+    assert "config.json is not valid JSON" in refused["error"]
+    with harness.sessions() as session:
+        job = session.scalars(select(Job).where(Job.kind == JobKind.IMPORT)).one()
+        assert job.status == JobStatus.FAILED
 
 
 def test_add_from_hugging_face_by_link_or_id(harness: Harness, hub: Path, monkeypatch: pytest.MonkeyPatch) -> None:

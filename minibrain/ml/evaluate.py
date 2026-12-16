@@ -119,7 +119,12 @@ def main(spec: JobSpec) -> None:
         "prompt_tokens": mean_of([c.prompt_tokens for c in timed]),
         "device": runtime.device,
         "decoding": "constrained" if evaluation.choices else "free",
-        "cost": measured_cost(eval_pass, runtime.device, device_name(runtime.device), spec.raw.get("pool")),
+        "cost": measured_cost(
+            eval_pass if eval_pass.completions else golden_pass,
+            runtime.device,
+            device_name(runtime.device),
+            spec.raw.get("pool"),
+        ),
     }
     answers = {"golden": [c.text for c in golden_pass.completions], "eval": [c.text for c in eval_pass.completions]}
     write_result(spec, {"metrics": metrics, "answers": answers})

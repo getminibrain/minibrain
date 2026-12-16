@@ -147,6 +147,29 @@ def test_eval_times_the_device_per_batch_of_held_out_rows(
     assert metrics["latency"] == {"p50_ms": pytest.approx(400.0), "p95_ms": pytest.approx(400.0)}
 
 
+def test_a_model_scored_only_on_its_golden_set_is_costed_from_it(
+    harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = dataset_version_path(harness)
+    real_splits = evaluate.scoring_splits
+
+    def golden_only(dataset: str | Path | None, golden: str | Path | None) -> dict[str, list[Any]]:
+        found = real_splits(dataset, golden)
+        return {"golden": found["golden"] + found["eval"], "eval": []}
+
+    monkeypatch.setattr(evaluate, "Runtime", FakeRuntime)
+    monkeypatch.setattr(evaluate, "scoring_splits", golden_only)
+    prompting = Prompting("Pick a label.", label_set(sorted(LABELS))).as_dict()
+    raw = {"dataset_version": str(path), "version_kind": "prompt", "slug": SLUG, "number": 0}
+    raw |= {"base_model": "qwen3-0.6b", "prompting": prompting, "answer_tokens": 24, "pool": "gpu-a"}
+    spec = JobSpec(raw=raw, result_path=tmp_path / "result.json")
+    evaluate.main(spec)
+    cost = json.loads(spec.result_path.read_text())["metrics"]["cost"]
+    assert (cost["requests"], cost["batch_size"]) == (50, 1)
+    assert cost["device_seconds"] == pytest.approx(50 * BATCH_SECONDS)
+    assert eval_cost({"cost": cost}, DevicePrices(hourly={"gpu-a": 1.0})) is not None
+
+
 def test_cost_needs_a_price_for_the_pool_it_was_measured_on() -> None:
     metrics = {"cost": measured(1.6)}
     unpriced = eval_cost(metrics, DevicePrices())
