@@ -201,6 +201,7 @@ jobs:
           build-args: |
             VARIANT=${{ matrix.variant }}
             COMMIT=${{ github.sha }}
+            OS_UPDATES=${{ github.run_id }}
           labels: org.opencontainers.image.version=${{ needs.version.outputs.version }}
           provenance: false
           sbom: false

@@ -118,6 +118,11 @@ RUN --mount=type=bind,from=kernel-wheels,target=/kernels \
 COPY --from=extensions /extensions /opt/duckdb-extensions
 RUN --mount=type=bind,from=wheel,target=/dist \
     uv pip install --no-deps /dist/minibrain-*.whl
+ARG OS_UPDATES=""
+RUN echo "operating system updates as of ${OS_UPDATES}" \
+    && apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 ENV MINIBRAIN_HOME=/data \
     MINIBRAIN_DUCKDB_EXTENSION_REPOSITORY=/opt/duckdb-extensions \
     HF_HOME=/data/huggingface \
