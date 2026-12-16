@@ -165,6 +165,10 @@ group, its kept inputs and answers (Monitoring › Requests, feedback, live scor
 answers and its jobs' results show only to people who read every document in the index; others see that content is
 kept, as a Viewer does.
 
+The index's own pages follow it too. **Documents** lists only the documents you read, a source in access groups you
+are not in shows without its path, files or columns, and only an Admin or someone who reads all of a source's
+documents removes it.
+
 Training data never holds the index's documents, so documents in access groups stay in the index only.
 
 ## How it's scored

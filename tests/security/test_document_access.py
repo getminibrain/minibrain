@@ -83,3 +83,30 @@ def test_a_key_is_never_an_index_search(harness: Harness, embedder: FakeEmbedder
     client = TestClient(harness.app, headers={"Authorization": f"Bearer {secret}"})
     assert client.post(f"/api/models/{SLUG}/index/search", json={"query": BANDS}).status_code == 403
     assert client.get(f"/api/models/{SLUG}/index/documents").status_code == 403
+
+
+def test_a_builder_neither_lists_nor_removes_documents_of_groups_they_are_not_in(
+    harness: Harness, embedder: FakeEmbedder
+) -> None:
+    indexed(harness)
+    builder = harness.person(Role.BUILDER, BUILDER)
+    index = f"/api/models/{SLUG}/index"
+    everyone = harness.client.get(f"{index}/documents").json()
+    listed = builder.get(f"{index}/documents").json()
+    assert "salaries.md" in json.dumps(everyone) and "salaries.md" not in json.dumps(listed)
+    assert listed["total"] == everyone["total"] - 1 and len(listed["items"]) == listed["total"]
+    paged = builder.get(f"{index}/documents", params={"limit": 1}).json()
+    assert len(paged["items"]) == 1 and paged["next_cursor"] is not None
+    assert builder.get(f"{index}/documents", params={"q": "salaries"}).json() == {
+        "items": [],
+        "next_cursor": None,
+        "total": 0,
+    }
+    sources = {item["id"]: item for item in builder.get(index).json()["sources"]}
+    restricted = next(item for item in sources.values() if item["access_groups"] == ["hr"])
+    assert restricted["files"] == [] and restricted["label"] == "A source in access groups you are not in"
+    refused = builder.delete(f"{index}/sources/{restricted['id']}")
+    assert refused.status_code == 403
+    assert "salaries.md" in json.dumps(harness.client.get(f"{index}/documents").json())
+    give_groups(harness, BUILDER, ["hr"])
+    assert builder.delete(f"{index}/sources/{restricted['id']}").status_code == 200

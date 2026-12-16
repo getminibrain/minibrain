@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Any, Literal, cast
 
-from fastapi import APIRouter, Depends, Form, Query, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
@@ -48,7 +48,7 @@ from minibrain.retrieval.manage import (
     remove_source,
     require_index,
 )
-from minibrain.retrieval.search import query_terms
+from minibrain.retrieval.search import Access, query_terms
 from minibrain.retrieval.service import hit_dict, model_plan, search_with
 from minibrain.settings import Settings
 
@@ -58,6 +58,10 @@ RetrievalMode = Literal["off", "on", "required"]
 SourceKind = Literal["folder", "bucket", "table", "files"]
 DOCUMENT_PAGE = 50
 DOCUMENT_PAGE_MAX = 200
+RESTRICTED_SOURCE = "A source in access groups you are not in"
+SOURCE_NOT_YOURS = (
+    "This source has documents in access groups you are not in, so only an admin or someone in them can remove it"
+)
 
 
 class EmbedderChoice(BaseModel):
@@ -256,7 +260,19 @@ def document_counts(session: Session, model: Model) -> dict[str, int]:
     return found
 
 
-def source_info(session: Session, source: dict[str, Any], counts: dict[str, int]) -> IndexSourceInfo:
+def hidden_source(source: dict[str, Any], counts: dict[str, int]) -> IndexSourceInfo:
+    return IndexSourceInfo(
+        id=str(source["id"]),
+        kind=source["kind"],
+        label=RESTRICTED_SOURCE,
+        access_groups=list(source.get("access_groups") or []),
+        documents=counts.get(str(source["id"]), 0),
+    )
+
+
+def source_info(session: Session, source: dict[str, Any], counts: dict[str, int], access: Access) -> IndexSourceInfo:
+    if not access.allows(source.get("access_groups") or []):
+        return hidden_source(source, counts)
     files = [
         IndexFileInfo(name=str(item["name"]), size=int(item.get("size") or 0)) for item in source.get("files") or []
     ]
@@ -303,6 +319,7 @@ def index_info(session: Session, model: Model) -> IndexInfo:
             job=None,
         )
     counts = document_counts(session, model)
+    access = person_access(session)
     changed = index.synced_at is None or index.updated_at > index.synced_at
     return IndexInfo(
         retrieval=cast(RetrievalMode, index.retrieval),
@@ -312,7 +329,7 @@ def index_info(session: Session, model: Model) -> IndexInfo:
         else None,
         top_k=index.top_k,
         context_tokens=index.context_tokens,
-        sources=[source_info(session, source, counts) for source in index.sources],
+        sources=[source_info(session, source, counts, access) for source in index.sources],
         documents=index.documents,
         chunks=index.chunks,
         synced_at=index.synced_at,
@@ -404,6 +421,7 @@ def create_source(
 def delete_source(name: str, source_id: str, session: SessionDep, store: StoreDep) -> IndexInfo:
     model = get_model(session, name)
     index = require_index(session, model)
+    require_reads_source(session, index, source_id)
     removed = remove_source(session, store, index, source_id)
     audit(session, model, "index.source_remove", source=source_id, kind=removed.get("kind"))
     session.commit()
@@ -527,13 +545,51 @@ def list_documents(
 ) -> IndexDocumentPage:
     where = document_filter(get_model(session, name), q)
     query = select(IndexDocument).where(*where)
-    found = keyset_rows(session, query, DOCUMENT_ORDER, cursor, min(limit, DOCUMENT_PAGE_MAX))
+    size = min(limit, DOCUMENT_PAGE_MAX)
+    access = person_access(session)
+    if not access.everything:
+        return readable_documents(session, where, access, cursor, size)
+    found = keyset_rows(session, query, DOCUMENT_ORDER, cursor, size)
     total = session.scalar(select(func.count()).select_from(IndexDocument).where(*where)) or 0
     return IndexDocumentPage(
         items=[document_info(row[0]) for row in found.rows],
         next_cursor=DOCUMENT_ORDER.encode(found.last) if found.more and found.last is not None else None,
         total=total,
     )
+
+
+def readable_documents(
+    session: Session, where: list[ColumnElement[bool]], access: Access, cursor: str | None, size: int
+) -> IndexDocumentPage:
+    query = select(IndexDocument).where(*where)
+    kept: list[IndexDocument] = []
+    more = False
+    while not more:
+        found = keyset_rows(session, query, DOCUMENT_ORDER, cursor, DOCUMENT_PAGE_MAX)
+        readable = [row[0] for row in found.rows if access.allows(row[0].access_groups or [])]
+        more = len(kept) + len(readable) > size
+        kept += readable[: size - len(kept)]
+        if not found.more or found.last is None:
+            break
+        cursor = DOCUMENT_ORDER.encode(found.last)
+    groups = session.scalars(select(IndexDocument.access_groups).where(*where))
+    last = [kept[-1].synced_at, kept[-1].id] if kept else None
+    return IndexDocumentPage(
+        items=[document_info(row) for row in kept],
+        next_cursor=DOCUMENT_ORDER.encode(last) if more and last is not None else None,
+        total=sum(1 for found in groups if access.allows(found or [])),
+    )
+
+
+def require_reads_source(session: Session, index: ModelIndex, source_id: str) -> None:
+    access = person_access(session)
+    if access.everything:
+        return
+    source = next((item for item in index.sources if item.get("id") == source_id), {})
+    owned = (IndexDocument.model_id == index.model_id, IndexDocument.source == source_id)
+    groups = [source.get("access_groups") or [], *session.scalars(select(IndexDocument.access_groups).where(*owned))]
+    if not all(access.allows(found or []) for found in groups):
+        raise HTTPException(status_code=403, detail=SOURCE_NOT_YOURS)
 
 
 @router.post(

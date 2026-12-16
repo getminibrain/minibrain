@@ -94,6 +94,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - Saving S3 storage at a new endpoint or region asks for the secret again.
 - A safety model reads the tool calls in earlier assistant turns and, with `answers: true`, the answer's reasoning and
   tool calls too; a guarded call ending with a blank user message answers 400.
+- An index's documents list shows only the documents the caller reads, a source in access groups they are not in
+  shows without its path, files or columns, and only someone who reads all of a source's documents removes it.
 
 ## [0.2.0](https://github.com/getminibrain/minibrain/releases/tag/v0.2.0) - 2026-12-14
 
