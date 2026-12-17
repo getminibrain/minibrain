@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 from types import ModuleType
 
-from minibrain.models.catalog import bundled
+from minibrain.models.catalog import VARIANT_FIELDS, bundled
 from minibrain.serve.dialects import detect_reasoning, detect_tools
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "build_catalog.py"
@@ -130,7 +130,7 @@ def test_reseeding_drops_variants_that_left_the_snapshot(harness) -> None:
         model = session.get(CatalogModel, entry["id"])
         assert model is not None
         extra = dict(entry["variants"][0]) | {"id": f"{entry['id']}:old"}
-        model.variants.append(CatalogVariant(**{k: v for k, v in extra.items() if k != "id"}, id=extra["id"]))
+        model.variants.append(CatalogVariant(**{k: v for k, v in extra.items() if k in VARIANT_FIELDS}, id=extra["id"]))
         session.commit()
         upsert(session, entry)
         session.commit()
@@ -147,7 +147,9 @@ def test_downloaded_models_follow_a_renamed_variant(harness) -> None:
         model = session.get(CatalogModel, entry["id"])
         assert model is not None
         renamed = f"{entry['id']}:renamed"
-        model.variants.append(CatalogVariant(**{k: v for k, v in current.items() if k != "id"}, id=renamed, position=9))
+        model.variants.append(
+            CatalogVariant(**{k: v for k, v in current.items() if k in VARIANT_FIELDS}, id=renamed, position=9)
+        )
         session.flush()
         session.add(
             BaseModel(

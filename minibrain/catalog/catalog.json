@@ -1,6 +1,16 @@
 {
  "snapshot": "2026-12-16T15:34",
  "source": "https://huggingface.co",
+ "memory": {
+  "serve_overhead": 1.2,
+  "serve_fixed_bytes": 536870912,
+  "gguf_context_tokens": 4096,
+  "train_seq_len": 512,
+  "train_micro_batch": 1,
+  "train_effective_batch": 16,
+  "train_rank": 16,
+  "train_share": 0.85
+ },
  "entries": [
   {
    "id": "qwen3-0.6b",
@@ -107,7 +117,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 2340831305,
+      "run_mac_bytes": 4144791699,
+      "experts_in_ram": null,
+      "lora_bytes": 3474220646,
+      "qlora_bytes": 2787214621,
+      "lora_mac_bytes": 4289069055
+     }
     },
     {
      "id": "qwen3-0.6b:q8_0:gguf",
@@ -133,7 +151,15 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 1304206937,
+      "run_mac_bytes": 1304206937,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": "qwen3.5-0.8b",
@@ -254,7 +280,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 5413089622,
+      "run_mac_bytes": 10289308332,
+      "experts_in_ram": null,
+      "lora_bytes": 5861146623,
+      "qlora_bytes": 3727718088,
+      "lora_mac_bytes": 9033560882
+     }
     },
     {
      "id": "qwen3-1.7b:q8_0:gguf",
@@ -280,7 +314,15 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 2738182131,
+      "run_mac_bytes": 2738182131,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": "qwen3.5-2b",
@@ -406,7 +448,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 10190849312,
+      "run_mac_bytes": 19844827712,
+      "experts_in_ram": null,
+      "lora_bytes": 10701504511,
+      "qlora_bytes": 5232331324,
+      "lora_mac_bytes": 18670341324
+     }
     },
     {
      "id": "qwen3-4b:q8_0:gguf",
@@ -432,7 +482,15 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 5673356556,
+      "run_mac_bytes": 5673356556,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": "qwen3.5-4b",
@@ -568,7 +626,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 20194691043,
+      "run_mac_bytes": 39852511174,
+      "experts_in_ram": null,
+      "lora_bytes": 19242024959,
+      "qlora_bytes": 8870647823,
+      "lora_mac_bytes": 35708914892
+     }
     },
     {
      "id": "qwen3-8b:fp8:safetensors",
@@ -639,6 +705,14 @@
      "requires": {
       "accelerator": "cuda",
       "note": "FP8 weights need an NVIDIA GPU (CUDA)."
+     },
+     "memory": {
+      "run_bytes": 11860825452,
+      "run_mac_bytes": null,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
      }
     },
     {
@@ -665,7 +739,15 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 10988292646,
+      "run_mac_bytes": 10988292646,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": "qwen3.5-9b",
@@ -816,7 +898,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 35980869680,
+      "run_mac_bytes": 71424868448,
+      "experts_in_ram": null,
+      "lora_bytes": 32718638284,
+      "qlora_bytes": 13051127397,
+      "lora_mac_bytes": 62589055794
+     }
     }
    ],
    "superseded_by": null,
@@ -1012,7 +1102,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 79166065184,
+      "run_mac_bytes": 157795259456,
+      "experts_in_ram": null,
+      "lora_bytes": 69613885849,
+      "qlora_bytes": 23056230645,
+      "lora_mac_bytes": 136127263538
+     }
     }
    ],
    "superseded_by": "qwen3.8-27b",
@@ -1203,7 +1301,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 73816761689,
+      "run_mac_bytes": 147096652467,
+      "experts_in_ram": null,
+      "lora_bytes": 63685450802,
+      "qlora_bytes": 19201175867,
+      "lora_mac_bytes": 124641379634
+     }
     }
    ],
    "superseded_by": "qwen4-35b-a3b",
@@ -1902,7 +2008,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 564767121027,
+      "run_mac_bytes": 1128997371142,
+      "experts_in_ram": null,
+      "lora_bytes": 474143420671,
+      "qlora_bytes": 126728674205,
+      "lora_mac_bytes": 945224212991
+     }
     },
     {
      "id": "qwen3-235b-a22b:ud-q4_k_xl:gguf",
@@ -1937,7 +2051,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 161485492275,
+      "run_mac_bytes": 161485492275,
+      "experts_in_ram": {
+       "gpu_bytes": 6504281753,
+       "ram_bytes": 129151008768
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     },
     {
      "id": "qwen3-235b-a22b:q8_0:gguf",
@@ -1987,7 +2112,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 300464999321,
+      "run_mac_bytes": 300464999321,
+      "experts_in_ram": {
+       "gpu_bytes": 10917094707,
+       "ram_bytes": 241289920512
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -2110,7 +2246,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 10190849312,
+      "run_mac_bytes": 19844827712,
+      "experts_in_ram": null,
+      "lora_bytes": 10701504511,
+      "qlora_bytes": 5232331324,
+      "lora_mac_bytes": 18670341324
+     }
     }
    ],
    "superseded_by": "qwen3.5-4b",
@@ -2298,7 +2442,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 73816761699,
+      "run_mac_bytes": 147096652486,
+      "experts_in_ram": null,
+      "lora_bytes": 63685450802,
+      "qlora_bytes": 19201175867,
+      "lora_mac_bytes": 124641379634
+     }
     }
    ],
    "superseded_by": "qwen4-35b-a3b",
@@ -2492,7 +2644,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 73816761699,
+      "run_mac_bytes": 147096652486,
+      "experts_in_ram": null,
+      "lora_bytes": 63685450802,
+      "qlora_bytes": 19201175867,
+      "lora_mac_bytes": 124641379634
+     }
     },
     {
      "id": "qwen3-coder-30b-a3b-instruct:ud-q4_k_xl:gguf",
@@ -2517,7 +2677,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 21735272230,
+      "run_mac_bytes": 21735272230,
+      "experts_in_ram": {
+       "gpu_bytes": 1773740633,
+       "ram_bytes": 16634609664
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     },
     {
      "id": "qwen3-coder-30b-a3b-instruct:q8_0:gguf",
@@ -2542,7 +2713,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 39517593382,
+      "run_mac_bytes": 39517593382,
+      "experts_in_ram": {
+       "gpu_bytes": 2554031091,
+       "ram_bytes": 30802968576
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -2658,7 +2840,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 2633202032,
+      "run_mac_bytes": 4729533152,
+      "experts_in_ram": null,
+      "lora_bytes": 4206729625,
+      "qlora_bytes": 3600549936,
+      "lora_mac_bytes": 5098438656
+     }
     }
    ],
    "superseded_by": null,
@@ -2774,7 +2964,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 5994736697,
+      "run_mac_bytes": 11452602483,
+      "experts_in_ram": null,
+      "lora_bytes": 6364227174,
+      "qlora_bytes": 4615793802,
+      "lora_mac_bytes": 9390627225
+     }
     }
    ],
    "superseded_by": null,
@@ -2895,7 +3093,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 11720664627,
+      "run_mac_bytes": 22904458342,
+      "experts_in_ram": null,
+      "lora_bytes": 10728059699,
+      "qlora_bytes": 6059652546,
+      "lora_mac_bytes": 18071420928
+     }
     }
    ],
    "superseded_by": null,
@@ -3026,7 +3232,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 23704443968,
+      "run_mac_bytes": 46872017024,
+      "experts_in_ram": null,
+      "lora_bytes": 19862126592,
+      "qlora_bytes": 10655427984,
+      "lora_mac_bytes": 36298660249
+     }
     }
    ],
    "superseded_by": null,
@@ -3232,7 +3446,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 67212479043,
+      "run_mac_bytes": 133888087174,
+      "experts_in_ram": null,
+      "lora_bytes": 53091709747,
+      "qlora_bytes": 20501757951,
+      "lora_mac_bytes": 102502812876
+     }
     },
     {
      "id": "qwen3.8-27b:fp8:safetensors",
@@ -3628,6 +3850,14 @@
      "requires": {
       "accelerator": "cuda",
       "note": "FP8 weights need an NVIDIA GPU (CUDA)."
+     },
+     "memory": {
+      "run_bytes": 37577111225,
+      "run_mac_bytes": null,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
      }
     }
    ],
@@ -3874,7 +4104,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 86821403043,
+      "run_mac_bytes": 173105935174,
+      "experts_in_ram": null,
+      "lora_bytes": 75065650944,
+      "qlora_bytes": 23150334368,
+      "lora_mac_bytes": 146765215641
+     }
     },
     {
      "id": "qwen3.6-35b-a3b:fp8:safetensors",
@@ -4150,6 +4388,14 @@
      "requires": {
       "accelerator": "cuda",
       "note": "FP8 weights need an NVIDIA GPU (CUDA)."
+     },
+     "memory": {
+      "run_bytes": 45493265504,
+      "run_mac_bytes": null,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
      }
     },
     {
@@ -4175,7 +4421,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 27369418304,
+      "run_mac_bytes": 27369418304,
+      "experts_in_ram": {
+       "gpu_bytes": 3763875392,
+       "ram_bytes": 19671285760
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     },
     {
      "id": "qwen3.6-35b-a3b:q8_0:gguf",
@@ -4200,7 +4457,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 44820639296,
+      "run_mac_bytes": 44820639296,
+      "experts_in_ram": {
+       "gpu_bytes": 3750014528,
+       "ram_bytes": 34225520640
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": "qwen4-35b-a3b",
@@ -4483,7 +4751,15 @@
      "runtimes": [
       "transformers"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 136912937974,
+      "run_mac_bytes": 273289005036,
+      "experts_in_ram": null,
+      "lora_bytes": 73165650944,
+      "qlora_bytes": 22660134368,
+      "lora_mac_bytes": 142965215641
+     }
     },
     {
      "id": "qwen4-35b-a3b:fp8:safetensors",
@@ -4717,6 +4993,14 @@
      "requires": {
       "accelerator": "cuda",
       "note": "FP8 weights need an NVIDIA GPU (CUDA)."
+     },
+     "memory": {
+      "run_bytes": 72735807231,
+      "run_mac_bytes": null,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
      }
     },
     {
@@ -4753,7 +5037,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 44024108172,
+      "run_mac_bytes": 44024108172,
+      "experts_in_ram": {
+       "gpu_bytes": 4530657804,
+       "ram_bytes": 32911208640
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     },
     {
      "id": "qwen4-35b-a3b:q8_0:gguf",
@@ -4789,7 +5084,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 72528748582,
+      "run_mac_bytes": 72528748582,
+      "experts_in_ram": {
+       "gpu_bytes": 5345538675,
+       "ram_bytes": 55986008256
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -5098,7 +5404,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 300744771948,
+      "run_mac_bytes": 600952672985,
+      "experts_in_ram": null,
+      "lora_bytes": 253758632601,
+      "qlora_bytes": 70246991966,
+      "lora_mac_bytes": 504060844134
+     }
     },
     {
      "id": "qwen3.5-122b-a10b:fp8:safetensors",
@@ -5359,6 +5673,14 @@
      "requires": {
       "accelerator": "cuda",
       "note": "FP8 weights need an NVIDIA GPU (CUDA)."
+     },
+     "memory": {
+      "run_bytes": 153132485110,
+      "run_mac_bytes": null,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
      }
     },
     {
@@ -5394,7 +5716,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 92972866150,
+      "run_mac_bytes": 92972866150,
+      "experts_in_ram": {
+       "gpu_bytes": 8528943718,
+       "ram_bytes": 70369935360
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     },
     {
      "id": "qwen3.5-122b-a10b:q8_0:gguf",
@@ -5434,7 +5767,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 156383193036,
+      "run_mac_bytes": 156383193036,
+      "experts_in_ram": {
+       "gpu_bytes": 8528943872,
+       "ram_bytes": 123211874304
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -6018,7 +6362,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 968692360534,
+      "run_mac_bytes": 1936847850156,
+      "experts_in_ram": null,
+      "lora_bytes": 810770904883,
+      "qlora_bytes": 214938906920,
+      "lora_mac_bytes": 1617983152537
+     }
     },
     {
      "id": "qwen3.5-397b-a17b:fp8:safetensors",
@@ -6554,6 +6906,14 @@
      "requires": {
       "accelerator": "cuda",
       "note": "FP8 weights need an NVIDIA GPU (CUDA)."
+     },
+     "memory": {
+      "run_bytes": 487918874268,
+      "run_mac_bytes": null,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
      }
     },
     {
@@ -6604,7 +6964,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 294863449049,
+      "run_mac_bytes": 294863449049,
+      "experts_in_ram": {
+       "gpu_bytes": 13630332684,
+       "ram_bytes": 234360930304
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -6911,7 +7282,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 191766508688,
+      "run_mac_bytes": 382996146464,
+      "experts_in_ram": null,
+      "lora_bytes": 161950482380,
+      "qlora_bytes": 44544859169,
+      "lora_mac_bytes": 321157706444
+     }
     },
     {
      "id": "qwen3-coder-next:fp8:safetensors",
@@ -7172,6 +7551,14 @@
      "requires": {
       "accelerator": "cuda",
       "note": "FP8 weights need an NVIDIA GPU (CUDA)."
+     },
+     "memory": {
+      "run_bytes": 96994544432,
+      "run_mac_bytes": null,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
      }
     },
     {
@@ -7197,7 +7584,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 60067045376,
+      "run_mac_bytes": 60067045376,
+      "experts_in_ram": {
+       "gpu_bytes": 3771097088,
+       "ram_bytes": 46913290240
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     },
     {
      "id": "qwen3-coder-next:q8_0:gguf",
@@ -7232,7 +7630,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 102311577612,
+      "run_mac_bytes": 102311577612,
+      "experts_in_ram": {
+       "gpu_bytes": 3742078169,
+       "ram_bytes": 82141249536
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -7340,7 +7749,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 1722588300,
+      "run_mac_bytes": 2908305689,
+      "experts_in_ram": null,
+      "lora_bytes": 3248436018,
+      "qlora_bytes": 2691816487,
+      "lora_mac_bytes": 3840370278
+     }
     }
    ],
    "superseded_by": null,
@@ -7448,7 +7865,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 4241831484,
+      "run_mac_bytes": 7946792057,
+      "experts_in_ram": null,
+      "lora_bytes": 5506603417,
+      "qlora_bytes": 3518691540,
+      "lora_mac_bytes": 8315731967
+     }
     }
    ],
    "superseded_by": "qwen3.5-2b",
@@ -7576,7 +8001,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 18814397177,
+      "run_mac_bytes": 37091923443,
+      "experts_in_ram": null,
+      "lora_bytes": 18036477132,
+      "qlora_bytes": 8340838022,
+      "lora_mac_bytes": 33305447628
+     }
     }
    ],
    "superseded_by": "qwen3.5-9b",
@@ -7724,7 +8157,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 35985031712,
+      "run_mac_bytes": 71433192512,
+      "experts_in_ram": null,
+      "lora_bytes": 32791933746,
+      "qlora_bytes": 13065702603,
+      "lora_mac_bytes": 62716431564
+     }
     }
    ],
    "superseded_by": "qwen3-14b",
@@ -7917,7 +8358,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 79170281139,
+      "run_mac_bytes": 157803691366,
+      "experts_in_ram": null,
+      "lora_bytes": 69611028479,
+      "qlora_bytes": 23076441947,
+      "lora_mac_bytes": 136093001317
+     }
     }
    ],
    "superseded_by": "qwen3.8-27b",
@@ -8208,7 +8657,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 175031894086,
+      "run_mac_bytes": 349526917260,
+      "experts_in_ram": null,
+      "lora_bytes": 150696630681,
+      "qlora_bytes": 46191808347,
+      "lora_mac_bytes": 297986621439
+     }
     }
    ],
    "superseded_by": null,
@@ -8337,7 +8794,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 18814397148,
+      "run_mac_bytes": 37091923385,
+      "experts_in_ram": null,
+      "lora_bytes": 18036477132,
+      "qlora_bytes": 8340838022,
+      "lora_mac_bytes": 33305447628
+     }
     }
    ],
    "superseded_by": null,
@@ -8435,7 +8900,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 12832817213,
+      "run_mac_bytes": 25128763515,
+      "experts_in_ram": null,
+      "lora_bytes": 13406719180,
+      "qlora_bytes": 6351244230,
+      "lora_mac_bytes": 23364685004
+     }
     }
    ],
    "superseded_by": null,
@@ -8533,7 +9006,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 19727985972,
+      "run_mac_bytes": 38919101033,
+      "experts_in_ram": null,
+      "lora_bytes": 19438811545,
+      "qlora_bytes": 8475871886,
+      "lora_mac_bytes": 35360056933
+     }
     }
    ],
    "superseded_by": null,
@@ -8641,7 +9122,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 62471282811,
+      "run_mac_bytes": 124405694710,
+      "experts_in_ram": null,
+      "lora_bytes": 54898939749,
+      "qlora_bytes": 17633395891,
+      "lora_mac_bytes": 106340167372
+     }
     },
     {
      "id": "gemma-4-26b-a4b-it:ud-q4_k_xl:gguf",
@@ -8666,7 +9155,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 20950047603,
+      "run_mac_bytes": 20950047603,
+      "experts_in_ram": {
+       "gpu_bytes": 3650255321,
+       "ram_bytes": 14416493568
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     },
     {
      "id": "gemma-4-26b-a4b-it:q8_0:gguf",
@@ -8691,7 +9191,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 32768704985,
+      "run_mac_bytes": 32768704985,
+      "experts_in_ram": {
+       "gpu_bytes": 3650255321,
+       "ram_bytes": 24265374720
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -8799,7 +9310,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 75592476809,
+      "run_mac_bytes": 150648082707,
+      "experts_in_ram": null,
+      "lora_bytes": 67232711833,
+      "qlora_bytes": 22687139778,
+      "lora_mac_bytes": 130633441996
+     }
     }
    ],
    "superseded_by": null,
@@ -8898,7 +9417,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 2936644361,
+      "run_mac_bytes": 5336417811,
+      "experts_in_ram": null,
+      "lora_bytes": 5678047231,
+      "qlora_bytes": 4607903464,
+      "lora_mac_bytes": 7926238412
+     }
     }
    ],
    "superseded_by": null,
@@ -9002,7 +9529,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 6811331897,
+      "run_mac_bytes": 13085792883,
+      "experts_in_ram": null,
+      "lora_bytes": 9589971353,
+      "qlora_bytes": 6549592997,
+      "lora_mac_bytes": 15765340160
+     }
     }
    ],
    "superseded_by": null,
@@ -9116,7 +9651,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 22717030649,
+      "run_mac_bytes": 44897190387,
+      "experts_in_ram": null,
+      "lora_bytes": 23998372249,
+      "qlora_bytes": 11543119658,
+      "lora_mac_bytes": 44458364108
+     }
     }
    ],
    "superseded_by": "gemma-4-e4b-it",
@@ -9270,7 +9813,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 65882050774,
+      "run_mac_bytes": 131227230636,
+      "experts_in_ram": null,
+      "lora_bytes": 61316667801,
+      "qlora_bytes": 22580464189,
+      "lora_mac_bytes": 118872761958
+     }
     }
    ],
    "superseded_by": "gemma-4-31b-it",
@@ -9373,7 +9924,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 3502845641,
+      "run_mac_bytes": 6468820371,
+      "experts_in_ram": null,
+      "lora_bytes": 4653370572,
+      "qlora_bytes": 3201143143,
+      "lora_mac_bytes": 6821144166
+     }
     }
    ],
    "superseded_by": null,
@@ -9483,7 +10042,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 8247505769,
+      "run_mac_bytes": 15958140627,
+      "experts_in_ram": null,
+      "lora_bytes": 8818760089,
+      "qlora_bytes": 4594108202,
+      "lora_mac_bytes": 15090529074
+     }
     }
    ],
    "superseded_by": null,
@@ -9611,7 +10178,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 19809538563,
+      "run_mac_bytes": 39082206214,
+      "experts_in_ram": null,
+      "lora_bytes": 18738315263,
+      "qlora_bytes": 8342414031,
+      "lora_mac_bytes": 34868350156
+     }
     }
    ],
    "superseded_by": null,
@@ -9864,7 +10439,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 169865868358,
+      "run_mac_bytes": 339194865804,
+      "experts_in_ram": null,
+      "lora_bytes": 146192413490,
+      "qlora_bytes": 44299431443,
+      "lora_mac_bytes": 289152853606
+     }
     }
    ],
    "superseded_by": null,
@@ -9974,7 +10557,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 17932168025,
+      "run_mac_bytes": 35327465139,
+      "experts_in_ram": null,
+      "lora_bytes": 16528493772,
+      "qlora_bytes": 6132592540,
+      "lora_mac_bytes": 31094053273
+     }
     }
    ],
    "superseded_by": null,
@@ -10104,7 +10695,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 29931599436,
+      "run_mac_bytes": 59326327961,
+      "experts_in_ram": null,
+      "lora_bytes": 27439136767,
+      "qlora_bytes": 11189249637,
+      "lora_mac_bytes": 52190668389
+     }
     }
    ],
    "superseded_by": null,
@@ -10249,7 +10848,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 57110689558,
+      "run_mac_bytes": 113684508204,
+      "experts_in_ram": null,
+      "lora_bytes": 50556462693,
+      "qlora_bytes": 17566898584,
+      "lora_mac_bytes": 98283762482
+     }
     }
    ],
    "superseded_by": null,
@@ -10436,7 +11043,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 112623727116,
+      "run_mac_bytes": 224710583321,
+      "experts_in_ram": null,
+      "lora_bytes": 95427788697,
+      "qlora_bytes": 26475422796,
+      "lora_mac_bytes": 188897833574
+     }
     }
    ],
    "superseded_by": null,
@@ -10553,7 +11168,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 9707489168,
+      "run_mac_bytes": 18878107424,
+      "experts_in_ram": null,
+      "lora_bytes": 9461733785,
+      "qlora_bytes": 4019725007,
+      "lora_mac_bytes": 17013525708
+     }
     }
    ],
    "superseded_by": "phi-4-mini-instruct",
@@ -10680,7 +11303,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 9743350371,
+      "run_mac_bytes": 18949829830,
+      "experts_in_ram": null,
+      "lora_bytes": 10599137279,
+      "qlora_bytes": 5763054435,
+      "lora_mac_bytes": 18152082636
+     }
     }
    ],
    "superseded_by": null,
@@ -10824,7 +11455,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 35719722502,
+      "run_mac_bytes": 70902574092,
+      "experts_in_ram": null,
+      "lora_bytes": 32169577676,
+      "qlora_bytes": 11880156364,
+      "lora_mac_bytes": 61834317004
+     }
     }
    ],
    "superseded_by": null,
@@ -10953,7 +11592,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 20146957251,
+      "run_mac_bytes": 39757043590,
+      "experts_in_ram": null,
+      "lora_bytes": 18587522457,
+      "qlora_bytes": 6678687538,
+      "lora_mac_bytes": 35071214182
+     }
     }
    ],
    "superseded_by": "granite-4.2-8b",
@@ -11074,7 +11721,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 6617416774,
+      "run_mac_bytes": 12697962636,
+      "experts_in_ram": null,
+      "lora_bytes": 6938503372,
+      "qlora_bytes": 3252569988,
+      "lora_mac_bytes": 11858345778
+     }
     }
    ],
    "superseded_by": "granite-4.2-3b",
@@ -11203,7 +11858,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 20146996572,
+      "run_mac_bytes": 39757122233,
+      "experts_in_ram": null,
+      "lora_bytes": 18587582258,
+      "qlora_bytes": 6678747339,
+      "lora_mac_bytes": 35071306751
+     }
     }
    ],
    "superseded_by": "granite-4.2-8b",
@@ -11328,7 +11991,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 9320291456,
+      "run_mac_bytes": 18103712000,
+      "experts_in_ram": null,
+      "lora_bytes": 9599162776,
+      "qlora_bytes": 4852521368,
+      "lora_mac_bytes": 16831112805
+     }
     }
    ],
    "superseded_by": null,
@@ -11463,7 +12134,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 21636744550,
+      "run_mac_bytes": 42736618188,
+      "experts_in_ram": null,
+      "lora_bytes": 20175021669,
+      "qlora_bytes": 8266186750,
+      "lora_mac_bytes": 37900202802
+     }
     }
    ],
    "superseded_by": null,
@@ -11633,7 +12312,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 70801200396,
+      "run_mac_bytes": 141065529881,
+      "experts_in_ram": null,
+      "lora_bytes": 62289713560,
+      "qlora_bytes": 19796984855,
+      "lora_mac_bytes": 121765468568
+     }
     }
    ],
    "superseded_by": null,
@@ -11747,7 +12434,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 19809538563,
+      "run_mac_bytes": 39082206214,
+      "experts_in_ram": null,
+      "lora_bytes": 18738315263,
+      "qlora_bytes": 8342414031,
+      "lora_mac_bytes": 34868350156
+     }
     }
    ],
    "superseded_by": null,
@@ -11842,7 +12537,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 4801928457,
+      "run_mac_bytes": 9066986002,
+      "experts_in_ram": null,
+      "lora_bytes": 5973350809,
+      "qlora_bytes": 3985438932,
+      "lora_mac_bytes": 9249226751
+     }
     }
    ],
    "superseded_by": null,
@@ -11947,7 +12650,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 18814397132,
+      "run_mac_bytes": 37091923352,
+      "experts_in_ram": null,
+      "lora_bytes": 18036477132,
+      "qlora_bytes": 8340838022,
+      "lora_mac_bytes": 33305447628
+     }
     }
    ],
    "superseded_by": null,
@@ -12052,7 +12763,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 19809538536,
+      "run_mac_bytes": 39082206161,
+      "experts_in_ram": null,
+      "lora_bytes": 18738315263,
+      "qlora_bytes": 8342414031,
+      "lora_mac_bytes": 34868350156
+     }
     }
    ],
    "superseded_by": null,
@@ -12167,7 +12886,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 35985031558,
+      "run_mac_bytes": 71433192204,
+      "experts_in_ram": null,
+      "lora_bytes": 32791933746,
+      "qlora_bytes": 13065702603,
+      "lora_mac_bytes": 62716431564
+     }
     }
    ],
    "superseded_by": null,
@@ -12302,7 +13029,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 79170280750,
+      "run_mac_bytes": 157803690588,
+      "experts_in_ram": null,
+      "lora_bytes": 69611028479,
+      "qlora_bytes": 23076441947,
+      "lora_mac_bytes": 136093001317
+     }
     }
    ],
    "superseded_by": null,
@@ -12480,7 +13215,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 169865868039,
+      "run_mac_bytes": 339194865166,
+      "experts_in_ram": null,
+      "lora_bytes": 146192413490,
+      "qlora_bytes": 44299431443,
+      "lora_mac_bytes": 289152853606
+     }
     }
    ],
    "superseded_by": null,
@@ -12489,7 +13232,7 @@
   {
    "id": "deepseek-v3",
    "name": "DeepSeek V3",
-   "description": "DeepSeek instruct model, 684.5B parameters.",
+   "description": "DeepSeek instruct model, 684.5B parameters (mixture of experts).",
    "provider": "DeepSeek",
    "repo": "deepseek-ai/DeepSeek-V3",
    "capabilities": [
@@ -12515,7 +13258,7 @@
    "architecture": "deepseek_v3",
    "tier": "XL",
    "params_b": 684.49,
-   "moe": false,
+   "moe": true,
    "shape": {
     "hidden": 7168,
     "layers": 61,
@@ -13377,7 +14120,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 826840944215,
+      "run_mac_bytes": 1653145017519,
+      "experts_in_ram": null,
+      "lora_bytes": 1373004899993,
+      "qlora_bytes": 359739090474,
+      "lora_mac_bytes": 2743149402624
+     }
     }
    ],
    "superseded_by": null,
@@ -13498,7 +14249,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 17050451196,
+      "run_mac_bytes": 33564031481,
+      "experts_in_ram": null,
+      "lora_bytes": 44558867404,
+      "qlora_bytes": 15214855133,
+      "lora_mac_bytes": 86163516108
+     }
     },
     {
      "id": "gpt-oss-20b:q8_0:gguf",
@@ -13523,7 +14282,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 15068351513,
+      "run_mac_bytes": 15068351513,
+      "experts_in_ram": {
+       "gpu_bytes": 2853686297,
+       "ram_bytes": 10178887680
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -13702,7 +14472,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 78835542732,
+      "run_mac_bytes": 157134214553,
+      "experts_in_ram": null,
+      "lora_bytes": 236510786508,
+      "qlora_bytes": 64792297949,
+      "lora_mac_bytes": 470038158028
+     }
     },
     {
      "id": "gpt-oss-120b:q8_0:gguf",
@@ -13732,7 +14510,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 76601687936,
+      "run_mac_bytes": 76601687936,
+      "experts_in_ram": {
+       "gpu_bytes": 3313696640,
+       "ram_bytes": 61073326080
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -13838,7 +14627,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 4100695980,
+      "run_mac_bytes": 7664521049,
+      "experts_in_ram": null,
+      "lora_bytes": 4975912549,
+      "qlora_bytes": 3371155061,
+      "lora_mac_bytes": 7633213848
+     }
     }
    ],
    "superseded_by": null,
@@ -13957,7 +14754,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 18053602265,
+      "run_mac_bytes": 35570333619,
+      "experts_in_ram": null,
+      "lora_bytes": 17056019250,
+      "qlora_bytes": 7384914722,
+      "lora_mac_bytes": 31700208844
+     }
     }
    ],
    "superseded_by": "olmo-3-7b-instruct",
@@ -14091,7 +14896,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 33455809222,
+      "run_mac_bytes": 66374747532,
+      "experts_in_ram": null,
+      "lora_bytes": 30240250264,
+      "qlora_bytes": 11316966193,
+      "lora_mac_bytes": 57987458661
+     }
     }
    ],
    "superseded_by": null,
@@ -14218,7 +15031,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 18052147366,
+      "run_mac_bytes": 35567423820,
+      "experts_in_ram": null,
+      "lora_bytes": 17054306713,
+      "qlora_bytes": 7383202185,
+      "lora_mac_bytes": 31697283891
+     }
     }
    ],
    "superseded_by": null,
@@ -14400,7 +15221,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 77897423667,
+      "run_mac_bytes": 155257976422,
+      "experts_in_ram": null,
+      "lora_bytes": 68200460697,
+      "qlora_bytes": 21665874165,
+      "lora_mac_bytes": 133621856255
+     }
     }
    ],
    "superseded_by": null,
@@ -14528,7 +15357,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 18052147366,
+      "run_mac_bytes": 35567423820,
+      "experts_in_ram": null,
+      "lora_bytes": 17054306713,
+      "qlora_bytes": 7383202185,
+      "lora_mac_bytes": 31697283891
+     }
     }
    ],
    "superseded_by": null,
@@ -14711,7 +15548,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 77897423667,
+      "run_mac_bytes": 155257976422,
+      "experts_in_ram": null,
+      "lora_bytes": 68200460697,
+      "qlora_bytes": 21665874165,
+      "lora_mac_bytes": 133621856255
+     }
     }
    ],
    "superseded_by": null,
@@ -14815,7 +15660,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 1405280806,
+      "run_mac_bytes": 2273690700,
+      "experts_in_ram": null,
+      "lora_bytes": 2286210252,
+      "qlora_bytes": 1790056856,
+      "lora_mac_bytes": 2612186316
+     }
     }
    ],
    "superseded_by": null,
@@ -14921,7 +15774,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 4644204454,
+      "run_mac_bytes": 8751537996,
+      "experts_in_ram": null,
+      "lora_bytes": 5161615359,
+      "qlora_bytes": 2736024189,
+      "lora_mac_bytes": 8344987237
+     }
     }
    ],
    "superseded_by": null,
@@ -15032,7 +15893,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 7917152921,
+      "run_mac_bytes": 15297434931,
+      "experts_in_ram": null,
+      "lora_bytes": 8584921087,
+      "qlora_bytes": 4340180057,
+      "lora_mac_bytes": 14589965106
+     }
     }
    ],
    "superseded_by": null,
@@ -15160,7 +16029,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 23097613059,
+      "run_mac_bytes": 45658355206,
+      "experts_in_ram": null,
+      "lora_bytes": 21747728383,
+      "qlora_bytes": 9563922758,
+      "lora_mac_bytes": 40696637029
+     }
     }
    ],
    "superseded_by": null,
@@ -15338,7 +16215,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 78695553008,
+      "run_mac_bytes": 156854235104,
+      "experts_in_ram": null,
+      "lora_bytes": 69129850060,
+      "qlora_bytes": 23391337184,
+      "lora_mac_bytes": 135192484248
+     }
     }
    ],
    "superseded_by": null,
@@ -15673,7 +16558,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 265664803059,
+      "run_mac_bytes": 530792735206,
+      "experts_in_ram": null,
+      "lora_bytes": 224148149400,
+      "qlora_bytes": 61892555551,
+      "lora_mac_bytes": 445497456127
+     }
     },
     {
      "id": "glm-4.5-air:ud-q4_k_xl:gguf",
@@ -15704,7 +16597,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 81802157158,
+      "run_mac_bytes": 81802157158,
+      "experts_in_ram": {
+       "gpu_bytes": 8665239449,
+       "ram_bytes": 60947431424
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     },
     {
      "id": "glm-4.5-air:q8_0:gguf",
@@ -15740,7 +16644,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 141484678400,
+      "run_mac_bytes": 141484678400,
+      "experts_in_ram": {
+       "gpu_bytes": 14422433024,
+       "ram_bytes": 105885204480
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -16305,7 +17220,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 856829764678,
+      "run_mac_bytes": 1713122658444,
+      "experts_in_ram": null,
+      "lora_bytes": 717970060031,
+      "qlora_bytes": 190340446839,
+      "lora_mac_bytes": 1432804012748
+     }
     }
    ],
    "superseded_by": "glm-4.7",
@@ -16647,7 +17570,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 75469881516,
+      "run_mac_bytes": 150402892121,
+      "experts_in_ram": null,
+      "lora_bytes": 65104976179,
+      "qlora_bytes": 19613559403,
+      "lora_mac_bytes": 127438695014
+     }
     },
     {
      "id": "glm-4.7-flash:ud-q4_k_xl:gguf",
@@ -16673,7 +17604,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 21561074086,
+      "run_mac_bytes": 21561074086,
+      "experts_in_ram": {
+       "gpu_bytes": 2475313164,
+       "ram_bytes": 15904800768
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     },
     {
      "id": "glm-4.7-flash:q8_0:gguf",
@@ -16699,7 +17641,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 38748230873,
+      "run_mac_bytes": 38748230873,
+      "experts_in_ram": {
+       "gpu_bytes": 3324817011,
+       "ram_bytes": 29519511552
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -17264,7 +18217,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 860554307062,
+      "run_mac_bytes": 1720571743212,
+      "experts_in_ram": null,
+      "lora_bytes": 721070060031,
+      "qlora_bytes": 191140246839,
+      "lora_mac_bytes": 1439004012748
+     }
     },
     {
      "id": "glm-4.7:ud-q4_k_xl:gguf",
@@ -17310,7 +18271,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 246014314688,
+      "run_mac_bytes": 246014314688,
+      "experts_in_ram": {
+       "gpu_bytes": 16785115328,
+       "ram_bytes": 191024332800
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     },
     {
      "id": "glm-4.7:q8_0:gguf",
@@ -17371,7 +18343,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 457697012364,
+      "run_mac_bytes": 457697012364,
+      "experts_in_ram": {
+       "gpu_bytes": 29343230604,
+       "ram_bytes": 356961484800
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -18886,7 +19869,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 1808537735801,
+      "run_mac_bytes": 3616538600691,
+      "experts_in_ram": null,
+      "lora_bytes": 1511471967692,
+      "qlora_bytes": 395867586510,
+      "lora_mac_bytes": 3019624301056
+     }
     },
     {
      "id": "glm-5.2:ud-q4_k_xl:gguf",
@@ -18962,7 +19953,18 @@
      "runtimes": [
       "llama.cpp"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 561283805196,
+      "run_mac_bytes": 561283805196,
+      "experts_in_ram": {
+       "gpu_bytes": 32801501196,
+       "ram_bytes": 440401920000
+      },
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -19059,7 +20061,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 4133249724,
+      "run_mac_bytes": 7729628537,
+      "experts_in_ram": null,
+      "lora_bytes": 4653370572,
+      "qlora_bytes": 3201143143,
+      "lora_mac_bytes": 6821144166
+     }
     }
    ],
    "superseded_by": null,
@@ -19181,7 +20191,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 19809538563,
+      "run_mac_bytes": 39082206214,
+      "experts_in_ram": null,
+      "lora_bytes": 18738315263,
+      "qlora_bytes": 8342414031,
+      "lora_mac_bytes": 34868350156
+     }
     }
    ],
    "superseded_by": null,
@@ -19283,7 +20301,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 6811331897,
+      "run_mac_bytes": 13085792883,
+      "experts_in_ram": null,
+      "lora_bytes": 9589971353,
+      "qlora_bytes": 6549592997,
+      "lora_mac_bytes": 15765340160
+     }
     }
    ],
    "superseded_by": null,
@@ -19395,7 +20421,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 22717030649,
+      "run_mac_bytes": 44897190387,
+      "experts_in_ram": null,
+      "lora_bytes": 23998372249,
+      "qlora_bytes": 11543119658,
+      "lora_mac_bytes": 44458364108
+     }
     }
    ],
    "superseded_by": null,
@@ -19497,7 +20531,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 2340831305,
+      "run_mac_bytes": 4144791699,
+      "experts_in_ram": null,
+      "lora_bytes": 3474220646,
+      "qlora_bytes": 2787214621,
+      "lora_mac_bytes": 4289069055
+     }
     }
    ],
    "superseded_by": null,
@@ -19614,7 +20656,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 11124344230,
+      "run_mac_bytes": 21711817548,
+      "experts_in_ram": null,
+      "lora_bytes": 10701504511,
+      "qlora_bytes": 5232331324,
+      "lora_mac_bytes": 18670341324
+     }
     }
    ],
    "superseded_by": null,
@@ -19741,7 +20791,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 20194691043,
+      "run_mac_bytes": 39852511174,
+      "experts_in_ram": null,
+      "lora_bytes": 19242024959,
+      "qlora_bytes": 8870647823,
+      "lora_mac_bytes": 35708914892
+     }
     }
    ],
    "superseded_by": null,
@@ -19858,7 +20916,15 @@
       "vllm",
       "mlx"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 17050451196,
+      "run_mac_bytes": 33564031481,
+      "experts_in_ram": null,
+      "lora_bytes": 44558867404,
+      "qlora_bytes": 15214855133,
+      "lora_mac_bytes": 86163516108
+     }
     }
    ],
    "superseded_by": null,
@@ -20033,7 +21099,15 @@
       "sglang",
       "vllm"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 78835542732,
+      "run_mac_bytes": 157134214553,
+      "experts_in_ram": null,
+      "lora_bytes": 236510786508,
+      "qlora_bytes": 64792297949,
+      "lora_mac_bytes": 470038158028
+     }
     }
    ],
    "superseded_by": null,
@@ -20127,7 +21201,15 @@
      "runtimes": [
       "transformers"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 609593340,
+      "run_mac_bytes": 682315769,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -20211,7 +21293,15 @@
      "runtimes": [
       "transformers"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 793671190,
+      "run_mac_bytes": 1050471468,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": "granite-embedding-97m-multilingual-r2",
@@ -20295,7 +21385,15 @@
      "runtimes": [
       "transformers"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 770738393,
+      "run_mac_bytes": 1004605875,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,
@@ -20379,7 +21477,15 @@
      "runtimes": [
       "transformers"
      ],
-     "requires": {}
+     "requires": {},
+     "memory": {
+      "run_bytes": 1284881254,
+      "run_mac_bytes": 2032891596,
+      "experts_in_ram": null,
+      "lora_bytes": null,
+      "qlora_bytes": null,
+      "lora_mac_bytes": null
+     }
     }
    ],
    "superseded_by": null,

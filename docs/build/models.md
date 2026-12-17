@@ -39,6 +39,11 @@ architecture minibrain's engines serve, and safetensors weights.
 | Task **Tools** | A model whose function calls minibrain reads ([Tool calling](../api/tool-calling.md)) |
 | **Offline**, beside the count | minibrain is offline: `MINIBRAIN_OFFLINE=1`, the Offline network policy, or no connection to Hugging Face. The list stays browsable. Downloads stop; importing from a bucket or a folder still works |
 
+The bundled catalogue file carries the same estimates under each format's `memory`, without a pool: the memory to
+run on an NVIDIA GPU and on a Mac, to train with LoRA and QLoRA on an NVIDIA GPU and with LoRA on a Mac, and for a
+GGUF mixture of experts the least GPU memory with every expert in RAM.
+[getminibrain.com/models](https://getminibrain.com/models) lists them for each model.
+
 Gemma 4, and Gemma 3 from 4B up, train and serve on text only ([Multimodal bases](training.md#multimodal-bases)).
 
 Qwen 4 (Qwen4 35B A3B) is served by the `transformers` engine until your vLLM or SGLang release supports it, so its

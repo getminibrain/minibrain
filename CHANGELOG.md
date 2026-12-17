@@ -36,6 +36,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   **Label rows** has an open-weight reference model answer every row for review on **Feedback**; accepted answers
   join the training data. The dialog lists open-weight reference models first as recommended, and a dataset labelled
   by a restricted provider keeps the terms warning. `POST /api/sources/upstream-route` takes `keep_answers`.
+- The bundled catalogue file gives each format's memory to run, on an NVIDIA GPU and on a Mac, and to train with
+  LoRA and QLoRA, from the same estimates Discover shows; getminibrain.com/models lists them for each model.
 
 ### Changed
 
@@ -43,6 +45,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - A catalogue check skips each model or format it cannot read, or that needs a newer minibrain (`min_version` on the
   model or, now, on one variant), and updates the rest; one such entry no longer fails the whole check. The job log
   names each one it skipped.
+- DeepSeek V3 is marked a mixture of experts, so its memory to train counts all 685B parameters.
 
 ### Security
 

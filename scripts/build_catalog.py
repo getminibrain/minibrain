@@ -9,7 +9,25 @@ from typing import Any
 
 import httpx
 
+from minibrain.api.catalog import variant_fit
+from minibrain.api.training_plan import train_fit
+from minibrain.base_models import ExpertLayout
+from minibrain.ml.planner import (
+    EFFECTIVE_BATCH,
+    HEADROOM,
+    LORA,
+    MICRO_BATCHES,
+    REFERENCE_MACHINE,
+    REFERENCE_SEQ,
+    Machine,
+    Settings,
+    smallest_peak,
+)
+from minibrain.models.catalog import ENTRY_FIELDS, VARIANT_FIELDS
 from minibrain.models.gguf import Header, read_header, variant_facts
+from minibrain.models.hardware import FIXED_OVERHEAD, INFERENCE_OVERHEAD, Hardware
+from minibrain.models.offload import least_gpu, offload
+from minibrain.models.placement import RUNS
 from minibrain.models.rules import (
     EMBEDDING_ARCHITECTURES,
     LICENCE_OVERRIDES,
@@ -23,6 +41,10 @@ from minibrain.models.rules import (
     shape_of,
     tier,
 )
+from minibrain.models.train_facts import catalogue_base
+from minibrain.registry.models import CatalogModel, CatalogVariant
+from minibrain.retrieval.embedders import is_embedder
+from minibrain.serve.llamacpp_backend import CONTEXT_TOKENS
 
 HUB = "https://huggingface.co"
 OUT = Path(__file__).resolve().parent.parent / "minibrain" / "catalog" / "catalog.json"
@@ -36,6 +58,36 @@ GLM_HYBRID_TOKENS = {"stop_tokens": GLM_STOPS, "template_kwargs": {"enable_think
 GRANITE_HYBRID_TOKENS = {"stop_tokens": ["<|im_end|>"], "template_kwargs": {"enable_thinking": False}}
 GEMMA4_TOKENS = {"stop_tokens": ["<turn|>", "<eos>"], "template_kwargs": {}}
 UNSLOTH_QUANTS = ("UD-Q4_K_XL", "Q8_0")
+ROOMY = 2**60
+NVIDIA_GPU = Hardware(
+    machine="An NVIDIA GPU",
+    accelerator="NVIDIA GPU",
+    kind="cuda",
+    memory_bytes=ROOMY,
+    ram_bytes=None,
+    memory_label="GPU memory",
+    gpus=1,
+    gpu_bytes=ROOMY,
+)
+APPLE_GPU = Hardware(
+    machine="A Mac",
+    accelerator="Apple GPU",
+    kind="mps",
+    memory_bytes=ROOMY,
+    ram_bytes=None,
+    memory_label="GPU-usable unified memory",
+)
+APPLE_TRAINER = Machine("A Mac", "mps", None, None)
+MEMORY_BASIS = {
+    "serve_overhead": INFERENCE_OVERHEAD,
+    "serve_fixed_bytes": FIXED_OVERHEAD,
+    "gguf_context_tokens": CONTEXT_TOKENS,
+    "train_seq_len": REFERENCE_SEQ,
+    "train_micro_batch": min(MICRO_BATCHES),
+    "train_effective_batch": EFFECTIVE_BATCH,
+    "train_rank": Settings().rank,
+    "train_share": HEADROOM,
+}
 
 
 def unsloth(repo: str, quants: tuple[str, ...] = UNSLOTH_QUANTS) -> dict[str, Any]:
@@ -588,6 +640,7 @@ class Builder:
             "moe" in architecture
             or "num_experts" in config
             or "num_local_experts" in config
+            or "n_routed_experts" in config
             or has_experts(config)
             or architecture == "gpt_oss"
         )
@@ -665,6 +718,63 @@ class Builder:
         }
 
 
+def catalogue_rows(entry: dict[str, Any]) -> tuple[CatalogModel, list[CatalogVariant]]:
+    model = CatalogModel(id=entry["id"], **{key: entry[key] for key in ENTRY_FIELDS if key in entry})
+    variants = [
+        CatalogVariant(id=data["id"], position=position, **{key: data[key] for key in VARIANT_FIELDS})
+        for position, data in enumerate(entry["variants"])
+    ]
+    return model, variants
+
+
+def serve_need(variant: CatalogVariant, hardware: Hardware) -> int | None:
+    found = variant_fit(variant, [hardware])
+    return int(found["needed_bytes"]) if found["level"] in RUNS else None
+
+
+def experts_in_ram(variant: CatalogVariant) -> dict[str, int] | None:
+    layout = ExpertLayout.of(variant.files)
+    found = offload(layout, least_gpu(layout)) if layout is not None else None
+    return None if found is None else {"gpu_bytes": found.gpu_bytes, "ram_bytes": found.ram_bytes}
+
+
+def train_needs(entry: CatalogModel, variant: CatalogVariant) -> dict[str, int | None]:
+    reference = train_fit(entry, variant, [])
+    if reference.needed_bytes is None or is_embedder(entry.repo):
+        return {"lora_bytes": None, "qlora_bytes": None, "lora_mac_bytes": None}
+    base = catalogue_base(entry, variant)
+    return {
+        "lora_bytes": smallest_peak(base, REFERENCE_MACHINE, Settings(strategy=LORA), REFERENCE_SEQ),
+        "qlora_bytes": reference.needed_bytes,
+        "lora_mac_bytes": smallest_peak(base, APPLE_TRAINER, Settings(), REFERENCE_SEQ),
+    }
+
+
+def memory_of(entry: dict[str, Any]) -> list[dict[str, Any]]:
+    model, variants = catalogue_rows(entry)
+    return [
+        {
+            "run_bytes": serve_need(variant, NVIDIA_GPU),
+            "run_mac_bytes": serve_need(variant, APPLE_GPU),
+            "experts_in_ram": experts_in_ram(variant),
+            **train_needs(model, variant),
+        }
+        for variant in variants
+    ]
+
+
+def with_memory(entries: list[dict[str, Any]]) -> None:
+    for entry in entries:
+        for variant, memory in zip(entry["variants"], memory_of(entry), strict=True):
+            variant["memory"] = memory
+
+
+def write(stamp: str, entries: list[dict[str, Any]]) -> None:
+    with_memory(entries)
+    found = {"snapshot": stamp, "source": HUB, "memory": MEMORY_BASIS, "entries": entries}
+    OUT.write_text(json.dumps(found, indent=1) + "\n")
+
+
 def release() -> str:
     return str(tomllib.loads(PYPROJECT.read_text())["project"]["version"])
 
@@ -695,7 +805,16 @@ def mark_superseded(entries: list[dict[str, Any]]) -> None:
         entry["superseded_by"] = best["id"] if best else None
 
 
+def refresh_memory() -> None:
+    found = json.loads(OUT.read_text())
+    write(found["snapshot"], found["entries"])
+    print(f"memory estimates for {len(found['entries'])} entries -> {OUT}", file=sys.stderr)
+
+
 def main() -> None:
+    if "--memory" in sys.argv[1:]:
+        refresh_memory()
+        return
     previous = {entry["repo"]: entry for entry in json.loads(OUT.read_text())["entries"]} if OUT.exists() else {}
     with httpx.Client(timeout=httpx.Timeout(30.0), follow_redirects=True) as client:
         builder = Builder(client)
@@ -711,7 +830,7 @@ def main() -> None:
     for line in builder.rejected:
         print(f"skip {line}", file=sys.stderr)
     stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M")
-    OUT.write_text(json.dumps({"snapshot": stamp, "source": HUB, "entries": entries}, indent=1) + "\n")
+    write(stamp, entries)
     print(f"{len(entries)} entries, {len(builder.rejected)} rejected -> {OUT}", file=sys.stderr)
 
 
