@@ -1092,8 +1092,8 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Import a ready dashboard over the Prometheus metrics.
   Docs: operate/metrics.md#import-the-grafana-dashboard · Tests: tests/test_observability.py::test_the_grafana_dashboard_reads_only_metrics_and_labels_a_scrape_returns · Roadmap: Before release
 - **Error details** · shipped · product, ml, engineer, admin
-  Failures keep their place; Details shows status, path and request id.
-  UI: Home, Models, Jobs, Settings › Accounts · Docs: operate/troubleshooting.md#where-to-look-first · Tests: tests/test_observability.py::test_api_errors_carry_a_request_id, tests/test_observability.py::test_a_crash_answers_500_with_its_request_id, tests/test_observability.py::test_every_response_carries_a_request_id
+  Failures keep their place; Details shows status, path and one request id.
+  UI: Home, Models, Jobs, Settings › Accounts, Sign in · Docs: operate/troubleshooting.md#where-to-look-first · Tests: tests/test_observability.py::test_api_errors_carry_a_request_id, tests/test_observability.py::test_a_crash_answers_500_with_its_request_id, tests/test_observability.py::test_every_response_carries_a_request_id, tests/test_front_door.py::test_one_response_through_the_front_door_carries_one_request_id
 - **Health checks** · shipped · admin
   Probe liveness and readiness from a load balancer.
   API: GET /healthz, GET /readyz · Docs: install/production.md#check-the-result · Tests: tests/test_flow.py::test_system_settings_and_ops, tests/test_gateway.py::test_standalone_gateway_keeps_serving_while_coordinator_is_down

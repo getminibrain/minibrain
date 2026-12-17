@@ -7,6 +7,7 @@ from starlette.background import BackgroundTask
 from starlette.requests import ClientDisconnect
 
 from minibrain.cookies import no_cookies
+from minibrain.telemetry.trace import forwarded
 
 FRONT_DOOR_HEADER = "x-minibrain-front-door"
 FRONT_DOOR_KEY_ENV = "MINIBRAIN_FRONT_DOOR_KEY"
@@ -26,6 +27,7 @@ HOP_BY_HOP = frozenset(
 CLIENT_GONE = 499
 METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 BAD_ADDRESS = "The address holds a character an address may not carry."
+SERVER_STAMPED = frozenset({"date", "server"})
 COORDINATOR_DOWN = "The coordinator is not answering yet; it starts or restarts in a few seconds. Try again."
 
 log = logging.getLogger("minibrain.gateway")
@@ -34,12 +36,14 @@ log = logging.getLogger("minibrain.gateway")
 def forwarded_headers(request: Request, key: str) -> list[tuple[bytes, bytes]]:
     peer = request.client.host if request.client else ""
     chain = ", ".join(part for part in (request.headers.get("x-forwarded-for", ""), peer) if part)
+    traced = forwarded()
     kept = [
         (name, value)
         for name, value in request.headers.raw
-        if name.decode("latin-1").lower() not in HOP_BY_HOP | {"x-forwarded-for", FRONT_DOOR_HEADER}
+        if name.decode("latin-1").lower() not in HOP_BY_HOP | traced.keys() | {"x-forwarded-for", FRONT_DOOR_HEADER}
     ]
     added = [(b"x-forwarded-for", chain.encode("latin-1")), (FRONT_DOOR_HEADER.encode(), key.encode("latin-1"))]
+    added += [(name.encode("latin-1"), value.encode("latin-1")) for name, value in traced.items()]
     if "x-forwarded-proto" not in request.headers:
         added.append((b"x-forwarded-proto", request.url.scheme.encode("latin-1")))
     return kept + added
@@ -52,7 +56,8 @@ def as_sent(request: Request) -> httpx.URL:
 
 
 def answered_headers(response: httpx.Response) -> list[tuple[bytes, bytes]]:
-    return [(name, value) for name, value in response.headers.raw if name.decode("latin-1").lower() not in HOP_BY_HOP]
+    dropped = HOP_BY_HOP | SERVER_STAMPED
+    return [(name, value) for name, value in response.headers.raw if name.decode("latin-1").lower() not in dropped]
 
 
 def open_front_door(

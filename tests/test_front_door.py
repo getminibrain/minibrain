@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 import psutil
 import pytest
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 from starlette.requests import ClientDisconnect
 
@@ -24,6 +24,7 @@ from minibrain.gateway.standalone import create_gateway_app
 from minibrain.serve.backend import CompletionRequest, EngineUnavailableError
 from minibrain.serve.engines import EngineBackend, free_port
 from minibrain.settings import GATEWAY_URL_ENV, Settings
+from minibrain.telemetry.context import RequestContext
 from minibrain.upstream.forward import UPSTREAM_PREFIX
 from tests.conftest import Harness
 from tests.test_gateway import CHAT, servable
@@ -80,6 +81,35 @@ def test_the_front_door_lets_a_caller_go_quietly(caplog: pytest.LogCaptureFixtur
 
     reply = front_door(httpx.MockTransport(gone)).post("/api/files", content=b"half")
     assert reply.status_code == 499 and not caplog.records
+
+
+def test_one_response_through_the_front_door_carries_one_request_id() -> None:
+    seen: list[str] = []
+    coordinator = FastAPI()
+
+    @coordinator.get("/api/system")
+    def system(request: Request) -> dict[str, str]:
+        seen.append(request.headers["x-request-id"])
+        return {"ok": "yes"}
+
+    @coordinator.post("/api/auth/login")
+    def refused(request: Request) -> None:
+        seen.append(request.headers["x-request-id"])
+        raise HTTPException(status_code=401, detail="Wrong email or password")
+
+    coordinator.add_middleware(RequestContext)
+    app = FastAPI()
+    open_front_door(app, "http://coordinator", KEY, transport=httpx.ASGITransport(app=coordinator))
+    app.add_middleware(RequestContext)
+    client = TestClient(app)
+    answered = client.get("/api/system")
+    refused_reply = client.post("/api/auth/login", json={}, headers={"X-Request-ID": "edge-7"})
+    assert answered.status_code == 200 and refused_reply.status_code == 401
+    for reply in (answered, refused_reply):
+        assert len(reply.headers.get_list("x-request-id")) == 1 and len(reply.headers.get_list("x-trace-id")) == 1
+        assert len(reply.headers.get_list("date")) <= 1 and len(reply.headers.get_list("server")) <= 1
+    assert [answered.headers["x-request-id"], refused_reply.headers["x-request-id"]] == seen
+    assert seen[1] == "edge-7"
 
 
 def scope_with(headers: list[tuple[bytes, bytes]]) -> dict[str, Any]:

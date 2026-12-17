@@ -13,7 +13,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from minibrain.telemetry.call import CURRENT, Call
 from minibrain.telemetry.instruments import Outcome
 from minibrain.telemetry.runtime import Telemetry
-from minibrain.telemetry.trace import REQUEST_ID_HEADER, TRACE_ID_HEADER, TRACEPARENT, hop, parsed
+from minibrain.telemetry.trace import CALL_HEADERS, REQUEST_ID_HEADER, TRACE_ID_HEADER, TRACEPARENT, hop, parsed
 
 REQUEST_ID = re.compile(r"[A-Za-z0-9._:-]{1,128}")
 GATEWAY_PREFIX = "/v1/"
@@ -154,7 +154,8 @@ class RequestContext:
                     (REQUEST_ID_HEADER.encode(), call.request_id.encode()),
                     (TRACE_ID_HEADER.encode(), call.trace_id.encode()),
                 ]
-                message = {**message, "headers": [*message.get("headers", []), *extra]}
+                kept = [(name, value) for name, value in message.get("headers", []) if name.lower() not in CALL_HEADERS]
+                message = {**message, "headers": [*kept, *extra]}
             await send(message)
 
         failure: BaseException | None = None

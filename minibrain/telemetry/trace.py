@@ -7,6 +7,7 @@ from minibrain.telemetry.call import Call, current_call
 TRACEPARENT = "traceparent"
 TRACE_ID_HEADER = "x-trace-id"
 REQUEST_ID_HEADER = "x-request-id"
+CALL_HEADERS = frozenset({REQUEST_ID_HEADER.encode(), TRACE_ID_HEADER.encode()})
 PARENT = re.compile(r"^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})(-.*)?$")
 UNUSABLE_VERSION = "ff"
 FIRST_VERSION = "00"
