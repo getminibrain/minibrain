@@ -45,6 +45,7 @@ import {
 import { relativeTime } from "~/lib/time";
 import { methodLabel } from "~/lib/trainingMethods";
 import { deleteReason } from "../list/model";
+import { AddDataButton } from "./addData";
 import { DeleteVersionsDialog } from "./deleteVersions";
 import { ExportDialog } from "./exportDialog";
 import { GeneralAbilitySection } from "./generalAbility";
@@ -53,6 +54,7 @@ import {
     ModelTabs,
     isDeployed,
     modelCrumbs,
+    needsData,
     trainBlock,
     versionCrumbs,
 } from "./header";
@@ -296,6 +298,9 @@ function TrainFromButton({
         return null;
     }
     const unfinished = UNFINISHED[phase];
+    if (!unfinished && needsData(row, detail, base)) {
+        return <AddDataButton slug={row.key} />;
+    }
     const blocked = unfinished
         ? `v${version.number} ${unfinished}: train from it once it is ready.`
         : trainBlock(row, detail, base);

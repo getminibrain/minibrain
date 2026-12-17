@@ -1,3 +1,4 @@
+import { IconSchool } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
@@ -32,11 +33,12 @@ import { ErrorLine, Page, Section, Stat } from "~/components/Section";
 import { SkeletonCards } from "~/components/Skeletons";
 import { asCode, count, dateTime } from "~/lib/format";
 import { useSearchParam } from "~/lib/listSearch";
+import { modelPageHref, trainHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
 import { sqlProblem } from "~/lib/sqlError";
 import { DataExplorer } from "./data/Explorer";
 import { SampleNote, SampleOffer, type SampleRequest, useOverLimit } from "./data/SampleOffer";
-import { itemHref } from "./data/catalogue";
+import { itemHref, newDatasetHref } from "./data/catalogue";
 import { naturalSort, resultColumns } from "./data/resultColumns";
 
 type Row = { input: string | null; label: string | null };
@@ -438,7 +440,7 @@ function DatasetPicker({ detail }: { detail: ModelDetail }) {
     return (
         <Section
             title="Dataset"
-            caption="Datasets are shared: several models can train on the same one. Upload a new file below, or pick one."
+            caption="Datasets are shared: several models can train on the same one. Pick one, or create a new dataset from your files."
             actions={
                 <Link href="/data" className="text-primary hover:underline">
                     All datasets
@@ -463,12 +465,16 @@ function DatasetPicker({ detail }: { detail: ModelDetail }) {
                         options={options}
                     />
                 </div>
-                {detail.dataset && (
+                {detail.dataset ? (
                     <Link
                         href={itemHref({ kind: "dataset", id: detail.dataset })}
                         className="text-primary hover:underline"
                     >
                         Open dataset
+                    </Link>
+                ) : (
+                    <Link href={newDatasetHref()} className="text-primary hover:underline">
+                        New dataset
                     </Link>
                 )}
             </div>
@@ -515,6 +521,21 @@ function DataSections({ slug }: { slug: string }) {
     );
 }
 
+function TrainAction({ slug }: { slug: string }) {
+    const detail = useModel(slug).data;
+    if (!detail?.dataset_version || detail.dataset_version.too_few_rows) {
+        return null;
+    }
+    return (
+        <Button asChild>
+            <Link href={trainHref(slug)}>
+                <IconSchool />
+                Train
+            </Link>
+        </Button>
+    );
+}
+
 function ModelData({ slug }: { slug: string }) {
     const models = useModels();
     const model = models.data?.find((item) => item.key === slug);
@@ -522,7 +543,17 @@ function ModelData({ slug }: { slug: string }) {
         <Page>
             <PageHeader
                 title="Data"
+                crumbs={
+                    model
+                        ? [
+                              { label: "Models", href: modelsHref() },
+                              { label: model.name, href: modelPageHref(slug) },
+                              { label: "Data" },
+                          ]
+                        : undefined
+                }
                 caption={`The dataset ${model?.name ?? "this model"} trains on, its mapping and its latest version.`}
+                actions={model && <TrainAction slug={slug} />}
             />
             {models.error && !models.data && (
                 <QueryError heading="h2" error={models.error} retry={models.refetch} />

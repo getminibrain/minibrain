@@ -5,7 +5,7 @@ import type { StatusDotState, Tone } from "~/components/models/StatusText";
 import { costText } from "~/lib/cost";
 import { deployReady } from "~/lib/deployReady";
 import { percent, pointsSize } from "~/lib/format";
-import { modelPageHref, trainHref } from "~/lib/modelLinks";
+import { modelDataHref, modelPageHref } from "~/lib/modelLinks";
 import { gpuPerMillionTokens, gpuTime } from "~/lib/traffic";
 
 export type Replica = components["schemas"]["ServingReplica"];
@@ -475,7 +475,10 @@ function workLine(model: ListModel): StatusLine | null {
 function idleLine(row: ModelRow): StatusLine {
     if (row.activity.state === "needs_examples") {
         if (isDeployed(row)) {
-            return { ...deployedLine(row), hint: { text: "Needs data", href: trainHref(row.key) } };
+            return {
+                ...deployedLine(row),
+                hint: { text: "Needs data", href: modelDataHref(row.key) },
+            };
         }
         return { kind: "setup", text: "Needs data", tone: null, row };
     }

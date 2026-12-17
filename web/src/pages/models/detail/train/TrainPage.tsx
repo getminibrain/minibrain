@@ -32,6 +32,7 @@ import { modelsHref } from "~/lib/modelsSearch";
 import { beingDeleted } from "~/lib/teardown";
 import { relativeTime } from "~/lib/time";
 import { ModelDataNotice } from "../../../data/versionData";
+import { AddDataLink } from "../addData";
 import { baseNameOf, isDeployed, modelCrumbs, nextVersion, trainBlock } from "../header";
 import { liveOf } from "../makeLive";
 import { scored } from "../versionState";
@@ -174,8 +175,15 @@ function DataRow({ row, detail, run }: { row: ModelRow; detail: ModelDetail; run
     if (!chosen) {
         return (
             <FormRow label="Data">
-                <p id={FIELD_IDS.data} tabIndex={-1} className="text-destructive outline-none">
-                    Add training data first: training needs examples.
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span
+                        id={FIELD_IDS.data}
+                        tabIndex={-1}
+                        className="text-destructive outline-none"
+                    >
+                        Add training data first: training needs examples.
+                    </span>
+                    <AddDataLink slug={row.key} />
                 </p>
             </FormRow>
         );

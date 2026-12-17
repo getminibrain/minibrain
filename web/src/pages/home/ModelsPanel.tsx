@@ -9,7 +9,7 @@ import { FLUSH_GRID, PanelSection } from "~/components/Section";
 import { Latency, Requests } from "~/components/models/ModelMetrics";
 import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
-import { modelPageHref, trainHref } from "~/lib/modelLinks";
+import { modelDataHref, modelPageHref, trainHref } from "~/lib/modelLinks";
 import { ModelAvatar, Muted, ScoreGain, StatusLines } from "~/pages/models/list/cells";
 import {
     type ListModel,
@@ -29,7 +29,10 @@ function nextHref(model: ListModel, next: NextAction): string {
     if (next.kind === "review_feedback") {
         return `/feedback?model=${encodeURIComponent(key)}&status=pending`;
     }
-    if (next.kind === "train" || next.kind === "add_data") {
+    if (next.kind === "add_data") {
+        return modelDataHref(key);
+    }
+    if (next.kind === "train") {
         return trainHref(key);
     }
     return modelPageHref(key);

@@ -152,3 +152,60 @@ test("one status area holds what happens to a model and to each version", async 
         await expect(deployed.getByRole("link", { name: "local" })).toBeVisible();
     });
 });
+
+test("a model with no data offers Add data where Train was, and About links to its data page", async ({
+    page,
+}) => {
+    const headers = await signedInAdmin(page.request);
+    const base = await demoBase(page.request, headers);
+    const made = await page.request.post("/api/models", {
+        headers,
+        data: { base_model: base, name: "No data model" },
+    });
+    expect(made.ok(), await made.text()).toBeTruthy();
+    const slug: string = (await made.json()).slug;
+    const dataHref = `/data?model=${slug}`;
+    const main = page.getByRole("main");
+
+    await test.step("the header shows an enabled Add data link instead of a disabled Train", async () => {
+        await page.goto(`/models/${slug}`);
+        await expect(page.getByRole("heading", { name: "No data model", level: 1 })).toBeVisible();
+        const add = main.getByRole("link", { name: "Add data", exact: true });
+        await expect(add.first()).toBeVisible();
+        await expect(main.getByRole("button", { name: "Train", exact: true })).toHaveCount(0);
+        for (const link of await add.all()) {
+            await expect(link).toHaveAttribute("href", dataHref);
+        }
+        await expect(add).toHaveCount(2);
+    });
+
+    await test.step("the data page lets the model pick a dataset and leads back to training", async () => {
+        await main.getByRole("link", { name: "Add data", exact: true }).first().click();
+        await expect(page).toHaveURL(new RegExp(`/data\\?model=${slug}$`));
+        await expect(page.getByRole("heading", { name: "Data", level: 1 })).toBeVisible();
+        await expect(
+            page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", {
+                name: "No data model",
+            }),
+        ).toHaveAttribute("href", `/models/${slug}`);
+        await expect(main.getByRole("link", { name: "New dataset" })).toBeVisible();
+        await expect(main.getByRole("link", { name: "Train", exact: true })).toHaveCount(0);
+        await demoData(page.request, headers);
+        const chosen = await page.request.put(`/api/models/${slug}/dataset`, {
+            headers,
+            data: { dataset: "demo-travel-intents" },
+        });
+        expect(chosen.ok(), await chosen.text()).toBeTruthy();
+        await page.reload();
+        await expect(main.getByRole("link", { name: "Train", exact: true })).toHaveAttribute(
+            "href",
+            `/models/${slug}/train`,
+        );
+    });
+
+    await test.step("with data, the model page shows Train again", async () => {
+        await page.goto(`/models/${slug}`);
+        await expect(main.getByRole("button", { name: "Train", exact: true })).toBeEnabled();
+        await expect(main.getByRole("link", { name: "Add data", exact: true })).toHaveCount(0);
+    });
+});

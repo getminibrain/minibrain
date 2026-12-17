@@ -10,16 +10,11 @@ import { isSystemTag } from "~/components/Tags";
 import { count, percent, plural, pointsSize } from "~/lib/format";
 import { targetPercent } from "~/lib/judging";
 import { metricName } from "~/lib/metrics";
-import {
-    evaluationHref,
-    modelCardHref,
-    modelPageHref,
-    modelVersionHref,
-    trainHref,
-} from "~/lib/modelLinks";
+import { evaluationHref, modelCardHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
 import { bytes, relativeTime } from "~/lib/time";
 import { datasetHref } from "~/pages/data/catalogue";
 import { useEdit } from "./aboutEdit";
+import { AddDataLink } from "./addData";
 import { Clipped, Fact, Mono, Muted, Row, parametersText } from "./facts";
 import { baseNameOf, isDeployed } from "./header";
 import { liveOf, versionLabel } from "./makeLive";
@@ -228,7 +223,7 @@ export function About({
                         <DemoBadge demo={detail.dataset_demo} />
                     </span>
                 ) : (
-                    <Clipped text="Add data" href={trainHref(row.key)} />
+                    <AddDataLink slug={row.key} />
                 )}
             </Fact>
             <Fact label="Deployed">

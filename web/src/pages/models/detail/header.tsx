@@ -269,6 +269,16 @@ function baseBlock(row: ModelRow, base: BaseModelDetail | undefined): string | n
     return row.health ? `${row.health.label}.` : `${base.name} is not on this install.`;
 }
 
+export const NO_DATA_BLOCK = "Add training data first: training needs examples.";
+
+export function needsData(
+    row: ModelRow,
+    detail: ModelDetail | undefined,
+    base?: BaseModelDetail,
+): boolean {
+    return trainBlock(row, detail, base) === NO_DATA_BLOCK && !beingDeleted(row);
+}
+
 export function trainBlock(
     row: ModelRow,
     detail: ModelDetail | undefined,
@@ -283,7 +293,7 @@ export function trainBlock(
         return waiting;
     }
     if (detail && !detail.dataset_version) {
-        return "Add training data first: training needs examples.";
+        return NO_DATA_BLOCK;
     }
     if (detail?.dataset_version?.too_few_rows) {
         return detail.dataset_version.too_few_rows;

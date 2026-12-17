@@ -139,6 +139,10 @@ v0 is scored as soon as it has something to be scored on:
 - A dataset scores it on the held-out rows of the dataset's latest version. **pick a dataset**, on the Overview's
   **Versions** list, opens the picker.
 
+While the model has no data, **Add data** stands where **Train** would be, in the model's header and next to **Data**
+under **About**. It opens the model's **Data** page: pick a dataset there, or create one with **New dataset**. Once
+the model has a saved dataset version, **Train** on that page and in the header starts training.
+
 Until then v0 can be tried in the Playground and deployed from the **Deploy** dialog, which says "Nothing measures this
 version yet".
 

@@ -37,11 +37,13 @@ import { useResetWhenOpened } from "~/lib/resetWhenOpened";
 import { busyTearingDown, setDeployed } from "~/lib/teardown";
 import { RebaseButton } from "../../rebases/RebaseButton";
 import { ConfirmAction, type Confirmation, useModelsRefresh } from "../dialogs";
+import { AddDataButton } from "./addData";
 import {
     DeploymentStatus,
     deployBlock,
     deployConfirmation,
     isDeployed,
+    needsData,
     trainBlock,
 } from "./header";
 import { DeployVersionDialog, ModelCard, deployable } from "./makeLive";
@@ -304,6 +306,9 @@ function TrainButton({
     base: BaseModelDetail | undefined;
 }) {
     const router = useRouter();
+    if (needsData(row, detail, base)) {
+        return <AddDataButton slug={row.key} />;
+    }
     const found = trainBlock(row, detail, base);
     const serveOnly = detail?.serve_only ?? row.serve_only;
     const promptOnly = Boolean(serveOnly) && found === serveOnly?.reason;
