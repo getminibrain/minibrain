@@ -1,4 +1,3 @@
-import json
 import os
 import stat
 import sys
@@ -6,6 +5,7 @@ import time
 from pathlib import Path
 
 import httpx
+import yaml
 
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.serve.backend import CompletionRequest
@@ -92,7 +92,7 @@ def test_sglang_reads_its_key_from_a_private_file_and_its_admin_key_from_its_env
     assert backend.key not in " ".join(command) and backend.admin_key not in " ".join(command)
     assert command[-2] == "--config"
     path = Path(command[-1])
-    assert json.loads(path.read_text()) == {"api-key": backend.key}
+    assert path.suffix == ".yaml" and yaml.safe_load(path.read_text()) == {"api-key": backend.key}
     assert stat.S_IMODE(path.stat().st_mode) == 0o600 and stat.S_IMODE(path.parent.stat().st_mode) == 0o700
     assert backend.environment()["SGLANG_ADMIN_API_KEY"] == backend.admin_key
     sent = backend.http.build_request("POST", "http://127.0.0.1:18692/generate")

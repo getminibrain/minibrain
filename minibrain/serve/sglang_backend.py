@@ -35,7 +35,7 @@ from minibrain.serve.structured import choice_grammar
 from minibrain.serve.tls import write_private
 from minibrain.serve.weights import local_dir, tokenizer_flags
 
-KEY_FILE = "keys.json"
+KEY_FILE = "keys.yaml"
 TOOL_PARSERS = {
     HERMES: "qwen",
     QWEN_XML: "qwen3_coder",
@@ -112,7 +112,7 @@ class SglangBackend(OpenAIServerBackend[int]):
         if self.folder is None:
             self.folder = Path(tempfile.mkdtemp(prefix="minibrain-sglang-"))
         path = self.folder / KEY_FILE
-        write_private(path, json.dumps({"api-key": self.key}).encode())
+        write_private(path, f"api-key: {json.dumps(self.key)}\n".encode())
         return path
 
     def close(self) -> None:

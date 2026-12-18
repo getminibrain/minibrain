@@ -6,6 +6,8 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import yaml
+
 STARTED = time.monotonic()
 WARMUP_SECONDS = 0.5
 
@@ -113,6 +115,12 @@ def handler(log: Path, key: str | None) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
+def config_key(path: Path) -> str | None:
+    if path.suffix not in (".yaml", ".yml"):
+        raise SystemExit(f"Config file must be YAML format, got: {path.suffix}")
+    return yaml.safe_load(path.read_text()).get("api-key")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int)
@@ -124,5 +132,5 @@ if __name__ == "__main__":
     if args.uds is not None:
         served = handler(args.log, os.environ.get("VLLM_API_KEY"))
         socketserver.ThreadingUnixStreamServer(str(args.uds), served).serve_forever()
-    key = json.loads(args.config.read_text()).get("api-key") if args.config else None
+    key = config_key(args.config) if args.config else None
     ThreadingHTTPServer(("127.0.0.1", args.port), handler(args.log, key)).serve_forever()
