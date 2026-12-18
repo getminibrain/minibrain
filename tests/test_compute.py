@@ -6,7 +6,18 @@ from typing import Any
 import pytest
 
 from minibrain.models import hardware
-from minibrain.models.hardware import GIB, Gpu, NodeReport, fit, half_precision
+from minibrain.models.hardware import (
+    FIXED_OVERHEAD,
+    GIB,
+    INFERENCE_OVERHEAD,
+    Gpu,
+    NodeReport,
+    fit,
+    gpus_needed,
+    half_precision,
+    needed_bytes,
+    split_need,
+)
 from minibrain.registry.models import (
     Artifact,
     Deployment,
@@ -139,6 +150,17 @@ def test_a_model_larger_than_one_gpu_splits_across_the_fewest_gpus_that_hold_it(
     assert fit(60 * GIB, {}, one)["basis"].endswith("gpu-01 has 80.0 GB GPU memory on its one GPU.")
     assert fit(100 * GIB, {}, one)["level"] == "insufficient"
     assert NodeReport.from_dict(RACK.as_dict()) == RACK
+
+
+def test_a_model_past_the_usable_share_of_one_gpu_splits_as_deploys_place_it() -> None:
+    two = replace(RACK, gpus=RACK.gpus[:2]).hardware()
+    weights = int((75 * GIB - FIXED_OVERHEAD) / INFERENCE_OVERHEAD)
+    found = fit(weights, {}, two)
+    assert (found["level"], found["gpus"]) == ("fits", 2)
+    assert found["each_bytes"] == split_need(needed_bytes(weights), 2)
+    assert gpus_needed(needed_bytes(weights), 80 * GIB, 2, True) == 2
+    alone = fit(weights, {}, replace(RACK, gpus=RACK.gpus[:1]).hardware())
+    assert (alone["level"], alone["gpus"]) == ("limited", 1)
 
 
 def test_a_mac_counts_16_bit_weights_twice_because_it_scores_in_32_bit() -> None:

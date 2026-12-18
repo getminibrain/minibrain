@@ -272,7 +272,7 @@ def gpus_needed(need: int, gpu_bytes: int, gpus: int, splits: bool) -> int | Non
 
 
 def split_count(hardware: Hardware, need: int) -> int:
-    if not hardware.per_gpu or hardware.gpu_bytes is None or need <= hardware.gpu_bytes:
+    if not hardware.per_gpu or hardware.gpu_bytes is None:
         return 1
     return gpus_needed(need, hardware.gpu_bytes, hardware.gpus, hardware.splits) or 1
 
