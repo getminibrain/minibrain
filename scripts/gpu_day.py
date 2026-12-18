@@ -23,6 +23,7 @@ TP_FLAGS = ("--tp-size", "--tensor-parallel-size")
 WEIGHTS_LOADED = re.compile(r"(?:mem usage=|loading took )([\d.]+) ?Gi?B")
 QUESTION = "What is a mortgage?"
 DONE = ("succeeded", "failed", "cancelled")
+STRATEGIES = ("lora", "qlora")
 
 
 class CheckError(Exception):
@@ -294,7 +295,7 @@ def custom_model(day: Day, key: str, dataset: str, name: str) -> str:
 def watch_job(day: Day, job_id: int) -> dict[str, Any]:
     usage: dict[str, Any] = {}
     while (job := day.api.call("GET", f"/api/jobs/{job_id}"))["status"] not in DONE:
-        if job["status"] == "running":
+        if job["status"] == "running" and job["kind"] == "train":
             usage = day.usage(job_id) or usage
         time.sleep(5)
     if job["status"] != "succeeded":
@@ -305,9 +306,9 @@ def watch_job(day: Day, job_id: int) -> dict[str, Any]:
 def v0(day: Day, slug: str, timeout: float) -> dict[str, Any]:
     job = wait(lambda: day.job_of(slug, "eval", 0), 120, "the v0 scoring job")
     day.sampler.reset()
-    usage = watch_job(day, job["id"])
+    watch_job(day, job["id"])
     wait(lambda: day.version(slug, 0)["status"] == "ready", timeout, "v0 to be scored")
-    gpus = usage.get("gpus", [])
+    gpus = sorted(day.sampler.busy)
     return {"v0_score": day.version(slug, 0)["score"], "v0_gpus": gpus, "v0_peak_mib": peaks(day, gpus)}
 
 
@@ -357,7 +358,13 @@ def train_check(day: Day, args: argparse.Namespace) -> dict[str, Any]:
         raise CheckError(f"v0 scoring took GPUs {facts['v0_gpus']}, expected {args.v0_gpus}")
     if args.v0_only:
         return facts
-    recipe = {"method": args.method, "max_rows": args.max_rows, "seed": args.seed, "general_share": args.general_share}
+    recipe = {
+        "method": args.method,
+        "strategy": args.strategy,
+        "max_rows": args.max_rows,
+        "seed": args.seed,
+        "general_share": args.general_share,
+    }
     recipe = {name: value for name, value in recipe.items() if value is not None}
     facts["plan"] = plan_of(day, slug, recipe)
     if args.gpus and facts["plan"]["devices"] != args.gpus:
@@ -478,6 +485,7 @@ def arguments(argv: list[str] | None = None) -> argparse.Namespace:
     train.add_argument("--dataset", default=MODEL["dataset"])
     train.add_argument("--name", default=None)
     train.add_argument("--method", choices=("sft", "full"), default="sft")
+    train.add_argument("--strategy", choices=STRATEGIES, default=None, help="pin LoRA or QLoRA instead of the plan's")
     train.add_argument("--gpus", type=int, default=None, help="GPUs the plan should take")
     train.add_argument("--v0-gpus", type=int, default=None)
     train.add_argument("--v0-only", action="store_true")
@@ -502,7 +510,7 @@ RUNS: dict[str, Callable[[Day, argparse.Namespace], dict[str, Any]]] = {
 
 
 def step_name(args: argparse.Namespace) -> str:
-    named = ("gpus", "replicas", "method", "general_share", "pause", "cancel")
+    named = ("gpus", "replicas", "method", "strategy", "general_share", "pause", "cancel")
     given = {name: getattr(args, name, None) for name in named}
     extra = [f"{name}={value}" for name, value in given.items() if value is not None and value is not False]
     subject = getattr(args, "variant", None) or getattr(args, "key", "")

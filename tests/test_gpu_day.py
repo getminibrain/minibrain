@@ -1,8 +1,10 @@
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
 from minibrain.base_models import DEFAULT_BASE_MODEL
+from scripts import gpu_day
 from scripts.gpu_day import (
     CheckError,
     Day,
@@ -17,9 +19,10 @@ from scripts.gpu_day import (
     serves,
     step_name,
     tp_processes,
+    v0,
     weights_loaded,
 )
-from scripts.release_smoke import MODEL, Api
+from scripts.release_smoke import MODEL, Api, SmokeError
 from tests.conftest import Harness
 
 
@@ -77,6 +80,42 @@ def test_measured_memory_is_compared_with_the_plan() -> None:
     assert ratio(40960, None) is None
 
 
+class ScoringApi:
+    def __init__(self) -> None:
+        self.states = iter(["running", "succeeded"])
+        self.paths: list[str] = []
+
+    def call(self, method: str, path: str, body: Any = None) -> Any:
+        self.paths.append(path)
+        if path.endswith("/usage"):
+            raise SmokeError(f"GET {path} answered 404: Job 10 is not a training run")
+        if path.startswith("/api/jobs?"):
+            return {"items": [{"id": 10, "kind": "eval", "version": 0, "status": "queued"}]}
+        if path == "/api/jobs/10":
+            return {"id": 10, "kind": "eval", "status": next(self.states)}
+        return [{"number": 0, "status": "ready", "score": 0.97}]
+
+
+def test_scoring_v0_reads_its_gpus_from_the_machine_not_the_training_usage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(gpu_day.time, "sleep", lambda _seconds: None)
+    api = ScoringApi()
+    sampler = Sampler(read=list)
+    day = Day(cast(Api, api), "http://test", sampler, tmp_path / "results.jsonl", "local")
+    original = sampler.reset
+
+    def reset() -> None:
+        original()
+        sampler.take([Gpu(0, 3, 81920, 0), Gpu(1, 40000, 81920, 88)])
+
+    monkeypatch.setattr(sampler, "reset", reset)
+    facts = v0(day, "gpu-day", 60)
+
+    assert facts == {"v0_score": 0.97, "v0_gpus": [1], "v0_peak_mib": {"1": 40000}}
+    assert not any(path.endswith("/usage") for path in api.paths)
+
+
 def test_each_check_takes_its_own_arguments() -> None:
     serve = arguments(["serve", "qwen3-32b:bf16:safetensors", "--gpus", "2"])
     train = arguments(["train", "qwen3-14b:bf16:safetensors", "--method", "full", "--gpus", "2", "--cancel"])
@@ -84,6 +123,8 @@ def test_each_check_takes_its_own_arguments() -> None:
 
     assert (serve.check, serve.gpus, serve.replicas) == ("serve", 2, 1)
     assert (train.method, train.gpus, train.cancel, train.at) == ("full", 2, True, 0.3)
+    pinned = arguments(["train", "mixtral-8x7b:bf16:safetensors", "--strategy", "lora", "--gpus", "2"])
+    assert step_name(pinned) == "train mixtral-8x7b:bf16:safetensors gpus=2 method=sft strategy=lora"
     assert step_name(mix) == "train qwen3-4b-instruct-2507:bf16:safetensors method=sft general_share=0.0"
     assert arguments(["setup", "--sharing", "on"]).sharing is True
     assert step_name(arguments(["undeploy", "gpu-day-qwen3-14b"])) == "undeploy gpu-day-qwen3-14b"
