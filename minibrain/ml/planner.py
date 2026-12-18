@@ -506,8 +506,8 @@ def precision_of(machine: Machine) -> str:
     return "bf16" if machine.kind in GPU_KINDS else "fp32"
 
 
-def optimizer_of(machine: Machine) -> str:
-    if not machine.quantizes:
+def optimizer_of(machine: Machine, devices: int = 1) -> str:
+    if devices > 1 or not machine.quantizes:
         return "adamw_torch"
     return "paged_adamw_8bit" if machine.kind == "cuda" else "adamw_8bit"
 
@@ -591,7 +591,7 @@ def estimate(
     chosen = replace(settings, rank=rank) if settings is not None else Settings(rank=rank)
     precision = precision_of(machine)
     element = 2 if precision == "bf16" else 4
-    optimizer = optimizer_of(machine)
+    optimizer = optimizer_of(machine, devices)
     tokens = micro_batch * seq * sequences_per_row(chosen)
     dequantize = base.shape.hidden * max(base.shape.intermediate, base.shape.q_dim) * 2 if strategy == QLORA else 0
     dynamic = activation_bytes(base, machine, checkpointing, tokens, seq, element) + dequantize

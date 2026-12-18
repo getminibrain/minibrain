@@ -12,7 +12,7 @@ from sqlalchemy import select
 from minibrain.ml.arguments import shared_arguments
 from minibrain.ml.context import PAUSED_EXIT, JobSpec, emit, fail_with, write_result
 from minibrain.ml.methods import FULL, GRPO
-from minibrain.ml.planner import GIB, Machine, Settings, plan, smallest_need
+from minibrain.ml.planner import GIB, QUANTIZER, Machine, Settings, plan, smallest_need
 from minibrain.ml.ranks import Ranks, outcome, rank_env
 from minibrain.registry.models import Job
 from tests.conftest import Harness
@@ -39,6 +39,16 @@ def test_a_base_larger_than_one_gpu_trains_sharded_on_the_fewest_gpus_that_hold_
     assert {option.devices for option in found.options} == {4}
     need = smallest_need(LLAMA_70B, EIGHT, Settings(), 512)
     assert need is not None and need.devices == 4
+
+
+def test_a_sharded_run_keeps_plain_adamw_when_bitsandbytes_is_installed() -> None:
+    quantizing = replace(EIGHT, libraries=frozenset({QUANTIZER}))
+    found = plan(LLAMA_70B, [quantizing], Settings(strategy="lora"), 512, 3000)
+    chosen = found.chosen
+    assert chosen is not None and chosen.devices == 4
+    assert chosen.optimizer == "adamw_torch" and found.recipe()["optimizer"] == "adamw_torch"
+    alone = plan(QWEN_8B, [quantizing], Settings(), 512, 3000).chosen
+    assert alone is not None and alone.devices == 1 and alone.optimizer == "paged_adamw_8bit"
 
 
 def test_a_base_that_fits_one_gpu_never_takes_more() -> None:

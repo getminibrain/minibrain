@@ -155,7 +155,8 @@ such as "Automatic (QLoRA)", and can be set under **Custom**:
 
 The planner keeps the fastest plan whose estimated peak stays under 85% of the machine's memory: the largest single
 GPU, the GPU-usable unified memory on Apple silicon, or RAM on a CPU. The optimiser is 8-bit AdamW where bitsandbytes
-is installed (paged on NVIDIA), AdamW otherwise.
+is installed (paged on NVIDIA), AdamW otherwise and on several GPUs, where bitsandbytes' 8-bit optimiser does not run
+under FSDP.
 
 | Method | What the plan adds |
 |---|---|
