@@ -289,7 +289,7 @@ def download_address(session: Session, stem: str, name: str) -> str:
 def start_download(
     session: Session, settings: Settings, entry: CatalogModel, variant: CatalogVariant, acknowledged_by: str
 ) -> BaseModel:
-    load_policy(session).download(variant.repo, entry.license, entry.origin)
+    load_policy(session).download(entry.repo, entry.license, entry.origin)
     model = earlier_download(session, variant)
     if model is not None and model.status in (*ACTIVE_STATUSES, BaseModelStatus.AVAILABLE):
         raise ConflictError(f"{model.name} is already {model.status}")
@@ -416,7 +416,8 @@ def check_transfer(session: Session, model: BaseModel) -> None:
     if variant is None:
         raise ConflictError(f"{model.name} has no catalogue entry to download from")
     entry = session.get(CatalogModel, variant.catalog_id)
-    policy.download(variant.repo, entry.license if entry else "unknown", entry.origin if entry else "hub")
+    repo = entry.repo if entry else variant.repo
+    policy.download(repo, entry.license if entry else "unknown", entry.origin if entry else "hub")
     policy.outbound(hub.endpoint())
 
 
@@ -552,7 +553,7 @@ def check_repair(session: Session, model: BaseModel, source: str, connection_id:
         return
     entry = session.get(CatalogModel, model.catalog_id) if model.catalog_id else None
     licence = entry.license if entry else model.license or "unknown"
-    policy.download(model.repo or "", licence, entry.origin if entry else "hub")
+    policy.download(entry.repo if entry else model.repo or "", licence, entry.origin if entry else "hub")
     policy.outbound(hub.endpoint())
 
 

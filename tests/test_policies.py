@@ -5,7 +5,7 @@ import pytest
 
 from minibrain.maintenance import purge_request_logs
 from minibrain.policy import Policy, PolicyError
-from minibrain.registry.models import ApiKey, AuditEvent, RequestLog, now
+from minibrain.registry.models import ApiKey, AuditEvent, CatalogModel, RequestLog, now
 from tests.conftest import Harness
 from tests.fake_hub import REPO
 from tests.test_flow import SLUG, bearer, create_on_data, deploy, finish
@@ -83,6 +83,26 @@ def test_model_source_and_licence_policies(harness: Harness, hub: Path) -> None:
     assert harness.client.post("/api/catalog/tiny/download", json=body).status_code == 403
     set_policy(harness, "licence_mode", "all")
     assert harness.client.post("/api/catalog/tiny/download", json=body).status_code == 202
+
+
+def test_approved_publishers_allow_a_catalogue_variant_packaged_by_someone_else(harness: Harness, hub: Path) -> None:
+    add_tiny(harness)
+    with harness.sessions() as session:
+        entry = session.get(CatalogModel, "tiny")
+        assert entry is not None
+        entry.repo = "Qwen/Tiny"
+        entry.variants[0].repo = "unsloth/Tiny-GGUF"
+        session.commit()
+    body = {"variant": "tiny:bf16", "accept_license": True}
+    assert set_policy(harness, "model_sources", "approved") == 200
+    assert harness.client.post("/api/catalog/tiny/download", json=body).status_code == 202
+    with harness.sessions() as session:
+        entry = session.get(CatalogModel, "tiny")
+        assert entry is not None
+        entry.repo = "someone/Tiny"
+        session.commit()
+    refused = harness.client.post("/api/catalog/tiny/download", json=body)
+    assert refused.status_code == 403 and "approved publishers only" in refused.text
 
 
 def test_any_licence_lets_unreviewed_and_unticked_licences_through() -> None:

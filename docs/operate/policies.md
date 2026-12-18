@@ -45,7 +45,7 @@ In the order of the Settings sidebar:
 | Session lifetime (`session_hours`) | Sign-in | 168 hours; 1 to 2,160 | Every session |
 | API key expiry (`key_expiry_days`) | Sign-in | 0, never; at most 3,650 | New keys ([API key expiry](#api-key-expiry)) |
 | Folder sources (`data_folders`) | Data | Empty: none | Folder sources and Delta Lake tables read only these folders and below ([TLS in DuckDB extensions](network.md#tls-in-duckdb-extensions)) |
-| Model sources (`model_sources`) | Models | Approved publishers | Downloads and retries. **Any model** also allows Add from Hugging Face; **Imports only** allows no download |
+| Model sources (`model_sources`) | Models | Approved publishers | Downloads and retries. **Approved publishers** allows every format of a catalogue model from an approved publisher, GGUF variants another account packaged included; **Any model** also allows Add from Hugging Face; **Imports only** allows no download |
 | Allowed licences (`licence_mode`, `licences`) | Models | Only selected licences: those reviewed for commercial use | Downloads, retries, Add from Hugging Face |
 | Safetensors weights only (`safetensors_only`) | Models | Always on | Downloads: pickle weights, which can run code, are never loaded |
 | Reference models (`reference_models`) | Reference models | Off | Adding and testing reference models and upstream routes, every call through a route, and every reference scoring and labelling run, when queued and again when the job gets its key ([Reference models](../build/reference-models.md)) |
