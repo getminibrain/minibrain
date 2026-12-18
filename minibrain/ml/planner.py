@@ -700,10 +700,6 @@ def smallest_peak(base: Base, machine: Machine, settings: Settings, seq: int) ->
     return None if found is None else found.peak
 
 
-def smallest_run(base: Base, machine: Machine) -> int | None:
-    return smallest_peak(base, machine, Settings(), REFERENCE_SEQ)
-
-
 def fastest(options: list[Option]) -> Option | None:
     return max(options, key=lambda option: (option.speed, -option.peak_bytes), default=None)
 

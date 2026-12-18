@@ -1,6 +1,6 @@
 import math
 import os
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -150,8 +150,8 @@ def room_bytes(report: NodeReport, holds: list[Hold]) -> list[int]:
     return [usable(gpu.memory_bytes) - taken[index] for index, gpu in enumerate(report.gpus)]
 
 
-def device_for(taken: list[int], room: list[int], least: int, sharing: bool) -> int | None:
-    fitting = [index for index, free in enumerate(room) if free >= least]
+def device_for(taken: list[int], room: list[int], least: int, sharing: bool, avoid: Collection[int] = ()) -> int | None:
+    fitting = [index for index, free in enumerate(room) if free >= least and index not in avoid]
     idle = [index for index in fitting if taken[index] == 0]
     if idle or not sharing:
         return idle[0] if idle else None
@@ -197,29 +197,26 @@ def choose(report: NodeReport, holds: list[Hold], least: int, sharing: bool) -> 
     return Grant(device, total if taken[device] == 0 else room[device], total, taken[device])
 
 
-def engine_amount(total: int, taken: int, room: int, serving: int, reserve: int, spare: bool) -> int:
-    if taken > 0:
-        return min(serving, room)
-    whole = usable(total)
-    return whole if spare or whole - reserve < serving else whole - reserve
-
-
 def choose_engine(
-    report: NodeReport, holds: list[Hold], least: int, serving: int, reserve: int, sharing: bool, count: int = 1
+    report: NodeReport,
+    holds: list[Hold],
+    least: int,
+    serving: int,
+    sharing: bool,
+    count: int = 1,
+    avoid: Collection[int] = (),
 ) -> Grant | None:
     if count > 1:
         return choose_whole(report, holds, split_need(least, count), count, engine=True)
     taken = taken_bytes(report, holds)
     room = room_bytes(report, holds)
-    device = device_for(taken, room, least, sharing)
+    device = device_for(taken, room, least, sharing, avoid)
     if device is None:
         return None
     total = report.gpus[device].memory_bytes
     if not sharing:
         return Grant(device, usable(total), total)
-    spare = any(amount == 0 for index, amount in enumerate(taken) if index != device)
-    amount = engine_amount(total, taken[device], room[device], serving, reserve, spare)
-    return Grant(device, amount, total, taken[device])
+    return Grant(device, min(serving, room[device]), total, taken[device])
 
 
 def holders_of(device: int, holds: list[Hold]) -> str:

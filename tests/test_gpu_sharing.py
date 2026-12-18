@@ -21,6 +21,7 @@ from minibrain.models.gpus import (
     NoGpuError,
     choose,
     choose_engine,
+    copy_slot,
     usable,
 )
 from minibrain.models.hardware import GIB, VISIBLE_DEVICES, Gpu, NodeReport
@@ -51,31 +52,47 @@ def held_on(harness: Harness, node: NodeReport) -> tuple[HeldEngines, GpuBook]:
 
 
 def test_engines_and_jobs_take_whole_idle_gpus_by_default() -> None:
-    first = choose_engine(TWO_GPUS, [], 10 * GIB, 20 * GIB, 30 * GIB, sharing=False)
+    first = choose_engine(TWO_GPUS, [], 10 * GIB, 20 * GIB, sharing=False)
     assert first is not None and (first.device, first.bytes, first.beside_bytes) == (0, usable(80 * GIB), 0)
-    second = choose_engine(TWO_GPUS, first.holds("a"), 10 * GIB, 20 * GIB, 30 * GIB, sharing=False)
+    second = choose_engine(TWO_GPUS, first.holds("a"), 10 * GIB, 20 * GIB, sharing=False)
     assert second is not None and (second.device, second.bytes) == (1, usable(80 * GIB))
     both = [*first.holds("a"), *second.holds("b")]
-    assert choose_engine(TWO_GPUS, both, 10 * GIB, 20 * GIB, 30 * GIB, sharing=False) is None
+    assert choose_engine(TWO_GPUS, both, 10 * GIB, 20 * GIB, sharing=False) is None
     job = choose(TWO_GPUS, [Hold("a", 0, 10 * GIB)], 30 * GIB, sharing=False)
     assert job is not None and (job.device, job.bytes, job.beside_bytes) == (1, 80 * GIB, 0)
     assert choose(TWO_GPUS, [Hold("a", 0, 10 * GIB), Hold("b", 1, 10 * GIB)], 10 * GIB, sharing=False) is None
 
 
-def test_with_sharing_on_an_engine_leaves_room_to_train_on_the_last_idle_gpu() -> None:
-    first = choose_engine(TWO_GPUS, [], 10 * GIB, 20 * GIB, 30 * GIB, sharing=True)
-    assert first is not None and (first.device, first.bytes, first.beside_bytes) == (0, usable(80 * GIB), 0)
-    second = choose_engine(TWO_GPUS, first.holds("a"), 10 * GIB, 20 * GIB, 30 * GIB, sharing=True)
-    assert second is not None and (second.device, second.bytes) == (1, usable(80 * GIB) - 30 * GIB)
-    held = [Hold("a", 0, 70 * GIB), Hold("b", 1, 30 * GIB)]
-    third = choose_engine(TWO_GPUS, held, 10 * GIB, 20 * GIB, 30 * GIB, sharing=True)
-    assert third is not None and (third.device, third.bytes, third.beside_bytes) == (1, 20 * GIB, 30 * GIB)
-    assert third.fraction == 0.25 and third.ceiling == 0.62
-    cramped = choose_engine(TWO_GPUS, [Hold("x", 1, 80 * GIB)], 10 * GIB, 50 * GIB, 30 * GIB, sharing=True)
-    assert cramped is not None and (cramped.device, cramped.bytes) == (0, usable(80 * GIB))
+def test_with_sharing_on_an_engine_takes_its_share_so_more_work_fits_beside_it() -> None:
+    first = choose_engine(TWO_GPUS, [], 10 * GIB, 20 * GIB, sharing=True)
+    assert first is not None and (first.device, first.bytes, first.beside_bytes) == (0, 20 * GIB, 0)
+    assert first.fraction == first.ceiling == 0.25
+    second = choose_engine(TWO_GPUS, first.holds("a"), 10 * GIB, 20 * GIB, sharing=True)
+    assert second is not None and (second.device, second.bytes) == (1, 20 * GIB)
+    third = choose_engine(TWO_GPUS, [*first.holds("a"), *second.holds("b")], 10 * GIB, 20 * GIB, sharing=True)
+    assert third is not None and (third.device, third.bytes, third.beside_bytes) == (0, 20 * GIB, 20 * GIB)
+    assert third.fraction == 0.25 and third.ceiling == 0.5
+    crowded = [Hold("x", 0, 60 * GIB), Hold("y", 1, 70 * GIB)]
+    cramped = choose_engine(TWO_GPUS, crowded, 10 * GIB, 20 * GIB, sharing=True)
+    assert cramped is not None and (cramped.device, cramped.bytes) == (0, usable(80 * GIB) - 60 * GIB)
     job = choose(TWO_GPUS, first.holds("a"), 30 * GIB, sharing=True)
     assert job is not None and (job.device, job.bytes) == (1, 80 * GIB)
     assert choose(TWO_GPUS, [Hold("a", 0, 70 * GIB), Hold("b", 1, 70 * GIB)], 10 * GIB, sharing=True) is None
+
+
+def test_copies_of_one_model_never_share_a_gpu(harness: Harness) -> None:
+    assert set_policy(harness, "gpu_sharing", True) == 200
+    held, book = held_on(harness, TWO_GPUS)
+    machine = f"local/{TWO_GPUS.host}"
+    with harness.sessions() as session:
+        book.reported(session, machine, "w-other", {OTHER.key: Grant(0, 60 * GIB, 80 * GIB)})
+    first = held.grant(QWEN3_0_6B.key)
+    second = held.grant(copy_slot(QWEN3_0_6B.key, 2))
+    assert isinstance(first, Grant) and isinstance(second, Grant)
+    assert (first.devices, second.devices) == ((1,), (0,))
+    assert second.bytes == first.bytes < usable(80 * GIB) and second.beside_bytes == 60 * GIB
+    with pytest.raises(NoGpuError, match="Waiting for a GPU"):
+        held.grant(copy_slot(QWEN3_0_6B.key, 3))
 
 
 def test_two_engines_on_a_two_gpu_machine_get_different_devices(harness: Harness) -> None:
@@ -306,14 +323,14 @@ def test_the_training_plan_says_when_a_run_fits_beside_a_live_model_or_plans_aga
     assert set_policy(harness, "gpu_sharing", True) == 200
     serve_live_version(harness, "rack", L4)
     live = planned_on(harness, "rack")["live_models"]
-    assert live is not None and live["beside"] == "replans"
+    assert live is not None and live["beside"] == "fits"
     assert live["room_bytes"] == usable(24 * GIB) - live["held_bytes"] > 0
-    small = {QWEN3_0_6B.key: Grant(0, 2 * GIB, 24 * GIB)}
+    large = {QWEN3_0_6B.key: Grant(0, 18 * GIB, 24 * GIB)}
     with harness.sessions() as session:
-        harness.app.state.gpus.reported(session, f"rack/{L4.host}", f"w-{L4.host}", small)
-    roomy = planned_on(harness, "rack")["live_models"]
-    assert roomy is not None and (roomy["beside"], roomy["held_bytes"]) == ("fits", 2 * GIB)
-    assert roomy["room_bytes"] == usable(24 * GIB) - 2 * GIB
+        harness.app.state.gpus.reported(session, f"rack/{L4.host}", f"w-{L4.host}", large)
+    tight = planned_on(harness, "rack")["live_models"]
+    assert tight is not None and (tight["beside"], tight["held_bytes"]) == ("replans", 18 * GIB)
+    assert tight["room_bytes"] == usable(24 * GIB) - 18 * GIB
 
 
 def test_the_training_plan_shows_no_live_models_on_a_mac(harness: Harness) -> None:

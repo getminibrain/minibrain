@@ -131,11 +131,12 @@ live one on a single GPU. An Admin turns it on there. `policy.gpu_sharing: true`
 <img class="light:sl-hidden" src="../assets/screenshots/settings-compute-dark.webp" alt="The GPUs panel of Settings › Compute: GPU sharing, off, lets engines and jobs share an NVIDIA GPU">
 
 - An engine or job takes an idle GPU first; with none, it shares the GPU with the most room, if its model fits there.
-  A model split across several GPUs never shares: it always takes whole idle GPUs.
-- An engine alone on a GPU takes all of it for its KV cache, the memory that holds the prompts it is answering. On
-  the machine's last idle GPU it leaves room for the smallest training run of its own model. Beside other work, it
-  takes what its model needs to serve plus a KV cache of a quarter of its weights, at least 2 GB. SGLang and vLLM
-  start sized to that share.
+  Copies of one deployment never share a GPU: each takes a GPU no other copy holds. A model split across several GPUs
+  never shares: it always takes whole idle GPUs.
+- An engine takes a share of its GPU, not all of it: what its model needs to serve plus a KV cache, the memory that
+  holds the prompts it is answering, of a quarter of its weights, at least 2 GB. SGLang and vLLM start sized to that
+  share, so another engine or a training run fits beside it. With sharing off, an engine takes its whole GPU for its
+  KV cache.
 - A job takes what is left of its GPU, plans its training within it, and is held to it by PyTorch: a job that runs
   over fails itself, not the live model beside it.
 

@@ -8,9 +8,8 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from minibrain.ml.planner import HEADROOM, Base, Machine, Need, smallest_need, smallest_run
+from minibrain.ml.planner import HEADROOM, Base, Machine, Need, smallest_need
 from minibrain.ml.planner import Settings as PlanSettings
-from minibrain.models.full_versions import base_key_of
 from minibrain.models.gpus import (
     GRANT_NODE,
     Grant,
@@ -51,10 +50,8 @@ from minibrain.models.ram import (
     training_peak,
 )
 from minibrain.models.ram import job_holds as ram_job_holds
-from minibrain.models.train_facts import base_facts
 from minibrain.policy import load as load_policy
 from minibrain.registry.models import EngineGrant, Job, JobKind, JobStatus, Node, now
-from minibrain.registry.service import NotFoundError
 from minibrain.settings import Settings
 
 FRESH_SECONDS = 60.0
@@ -124,19 +121,6 @@ def training_least(base: Base, settings: PlanSettings, seq: int, report: NodeRep
 
 def roomiest(room: list[int]) -> int:
     return max(range(len(room)), key=lambda index: (room[index], -index))
-
-
-def reserve_base(session: Session, settings: Settings, key: str, weights: int) -> Base:
-    try:
-        return base_facts(session, settings, key)
-    except NotFoundError:
-        return Base.of(key, None, weights, None, None)
-
-
-def training_reserve(session: Session, settings: Settings, key: str, weights: int, report: NodeReport) -> int:
-    base = reserve_base(session, settings, base_key_of(session, key), weights)
-    peak = smallest_run(base, Machine.from_report(report))
-    return 0 if peak is None else int(peak / HEADROOM)
 
 
 def fresh_grants(session: Session, node: str, moment: datetime) -> dict[str, Grant]:
@@ -216,13 +200,17 @@ class GpuBook:
             least = needed_bytes(weights) if layout is None else least_gpu(layout)
             count = engine_gpus(report, weights) if layout is None else 1
             sharing = self.sharing(session) and count == 1
-            reserve = training_reserve(session, self.settings, key, weights, report) if sharing else 0
-            grant = choose_engine(report, holds, least, serving_bytes(weights), reserve, sharing, count)
+            copies = self.copy_devices(session, node, key)
+            grant = choose_engine(report, holds, least, serving_bytes(weights), sharing, count, copies)
             if grant is None:
                 held = f"{report.host}: {gpu_states(report, holds)}"
                 each = split_need(least, count)
                 raise NoGpuError(waiting_text(engine_holder(key), each, report, holds, sharing, count), held)
             return grant
+
+    def copy_devices(self, session: Session, node: str, key: str) -> set[int]:
+        grants = self.engine_grants(session, node).items()
+        return {device for slot, grant in grants if slot_model(slot) == key for device in grant.devices}
 
     def ram_engines(self, node: str) -> list[str]:
         with self.lock:
