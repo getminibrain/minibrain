@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from minibrain.registry.models import SignInAttempt
@@ -117,6 +117,10 @@ def begin(session: Session, address: str, email: str, moment: datetime) -> tuple
     attempt = record(session, address, email, moment, failed=locked is None)
     session.commit()
     return attempt, locked
+
+
+def succeeded(session: Session, attempt: SignInAttempt) -> None:
+    session.execute(update(SignInAttempt).where(SignInAttempt.id == attempt.id).values(failed=False))
 
 
 def forget_failures(session: Session, email: str, address: str | None = None) -> None:

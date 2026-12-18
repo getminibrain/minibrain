@@ -291,7 +291,7 @@ def sign_in(session: Session, email: str, password: str, address: str | None) ->
         known = verify_password(password, user.password_hash if user is not None else None)
     if user is None or not known:
         raise SignInError(WRONG)
-    attempt.failed = False
+    throttle.succeeded(session, attempt)
     if user.disabled:
         raise SignInError(TURNED_OFF)
     if needs_rehash(user.password_hash):
@@ -358,7 +358,7 @@ def check_current_password(session: Session, user: User, password: str, address:
         known = verify_password(password, user.password_hash)
     if not known:
         raise WrongPassword(WRONG_CURRENT)
-    attempt.failed = False
+    throttle.succeeded(session, attempt)
 
 
 def change_password(

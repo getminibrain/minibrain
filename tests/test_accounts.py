@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain import cli
 from minibrain.app import create_app
+from minibrain.auth import accounts
 from minibrain.auth.accounts import SESSION_COOKIE
 from minibrain.auth.addresses import loopback_name
 from minibrain.auth.config import AuthConfig
@@ -347,6 +348,28 @@ def age(install: Install, by: timedelta) -> None:
 
 def guess(client: TestClient, email: str = ADMIN) -> int:
     return client.post("/api/auth/login", json={"email": email, "password": "guess guess guess"}).status_code
+
+
+def test_two_sign_ins_of_one_person_at_once_both_get_in(install: Install, monkeypatch: pytest.MonkeyPatch) -> None:
+    set_up(install, install.browser())
+    checked = accounts.verify_password
+    inner: list[str] = []
+
+    def verify(password: str, hashed: str | None) -> bool:
+        if not inner:
+            inner.append("started")
+            with install.sessions() as other:
+                inner.append(accounts.sign_in(other, ADMIN, PASSWORD, "198.51.100.4").email)
+                other.commit()
+        return checked(password, hashed)
+
+    monkeypatch.setattr(accounts, "verify_password", verify)
+    with install.sessions() as session:
+        outer = accounts.sign_in(session, ADMIN, PASSWORD, "198.51.100.4").email
+        session.commit()
+    with install.sessions() as session:
+        failed = session.scalars(select(SignInAttempt).where(SignInAttempt.failed.is_(True))).all()
+    assert (outer, inner[-1], failed) == (ADMIN, ADMIN, [])
 
 
 def test_failures_from_one_address_lock_the_account_only_there(install: Install) -> None:
