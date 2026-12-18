@@ -11,8 +11,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - Models larger than one GPU: a model that does not fit one NVIDIA GPU splits across 2, 4 or 8 GPUs of one machine
   with tensor parallelism, on SGLang (`--tp-size`) or vLLM (`--tensor-parallel-size`). Discover, Add model and Deploy
   say how many GPUs it takes.
-- Training on several GPUs: a run that fits no single GPU trains on the fewest of 2, 4 or 8 GPUs of one machine,
-  sharded with FSDP, with LoRA or full fine-tuning; the Train page plans memory per GPU.
+- Training on several GPUs, in beta: a run that fits no single GPU trains on the fewest of 2, 4 or 8 GPUs of one
+  machine, sharded with FSDP, with LoRA or full fine-tuning; the Train page plans memory per GPU and marks such a plan
+  Beta, since a sharded run can need more memory than planned.
 - Several copies of a model on one machine: on NVIDIA machines a deployment's replicas are placed one per GPU, so a
   machine with 8 GPUs runs up to 8 copies of a busy model; replicas spread over the pool's machines first.
 - SFT and full fine-tuning runs mix in a general instruction set bundled with minibrain, 10% of the rows trained on
@@ -46,6 +47,26 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   model or, now, on one variant), and updates the rest; one such entry no longer fails the whole check. The job log
   names each one it skipped.
 - DeepSeek V3 is marked a mixture of experts, so its memory to train counts all 685B parameters.
+- With GPU sharing on, an engine takes what its model needs to serve and a KV cache of a quarter of its weights, at
+  least 2 GB, instead of nearly its whole GPU, so another engine or a training run fits beside it; copies of one
+  deployment never share a GPU.
+- The default **Approved publishers** model source downloads a catalogue model's GGUF variants packaged by Unsloth,
+  judging a variant by its catalogue model's publisher.
+- Jobs and engines run with transformers' Hub kernels off (`USE_HUB_KERNELS=NO`), as they already ran with the Hub
+  offline.
+
+### Fixed
+
+- Every scoring and training job on an NVIDIA GPU failed with "is not available in the local cache and Hugging Face
+  Hub is in offline mode": transformers fetched a kernel from the Hub while jobs run offline.
+- SGLang 1.0 refused the engine's key file ("Config file must be YAML format"), so every SGLang engine restarted in a
+  loop; minibrain now writes it as YAML.
+- An install from git, or a wheel built from a checkout, stopped on a missing `THIRD_PARTY_NOTICES.md`; the build now
+  writes it after installing the web dependencies.
+- Restarting minibrain while a download or a run was going counted as a failed attempt, and a second restart failed
+  the job; a clean stop now hands the job back, queued again at once.
+- Two sign-ins of one person at the same moment could fail one of them with a server error.
+- The Playground showed a label with underscores, such as `get_virtual_card`, in italics; labels show as plain text.
 
 ### Security
 
