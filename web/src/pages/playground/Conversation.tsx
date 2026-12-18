@@ -139,6 +139,13 @@ function Actions({
     );
 }
 
+function AnswerText({ content, label }: { content: string; label: boolean }) {
+    if (label) {
+        return <p className="whitespace-pre-wrap text-base">{content}</p>;
+    }
+    return <Markdown content={content} className="text-base" />;
+}
+
 function Answer({
     turn,
     results,
@@ -175,7 +182,9 @@ function Answer({
             {json ? (
                 <CodeBlock code={json} language="json" copyLabel="Copy the answer" />
             ) : (
-                turn.content && <Markdown content={turn.content} className="text-base" />
+                turn.content && (
+                    <AnswerText content={turn.content} label={target?.contract === "labels"} />
+                )
             )}
             {waiting(turn) &&
                 (target ? <EngineWait target={target} standing={standing} /> : <ChatPending />)}

@@ -50,7 +50,8 @@ The panel on the right holds what the API takes, in groups. **Default** leaves a
 | **Sampling** | **Top P**, **Top K**, **Min P**, **Presence penalty**, **Frequency penalty**, **Repetition penalty**, **Stop sequences** (up to 4), **Seed** | [Sampling](../api/chat-completions.md#sampling) |
 
 - Custom models answer at temperature 0 by default, the way they were scored.
-- A custom model that answers with labels or its own JSON schema locks **Response format** and **Functions**.
+- A custom model that answers with labels or its own JSON schema locks **Response format** and **Functions**. A
+  label shows exactly as the model gave it, never formatted as Markdown, so `get_virtual_card` keeps its underscores.
 - **Sends**, at the foot of the panel, lists what the next request adds. **Reset all** clears it.
 - **View code** shows the request as curl, Python and JavaScript, with the conversation so far. Replace `YOUR_KEY`
   with a key from **API keys**.

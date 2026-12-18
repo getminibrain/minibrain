@@ -34,3 +34,31 @@ test("the Playground says where a model stands and answers one that is not deplo
     await page.getByPlaceholder("Type a message").press("Enter");
     await expect(page.getByText(`Answer to: ${message}`)).toBeVisible();
 });
+
+test("the Playground shows a label as the model gave it, underscores and all", async ({ page }) => {
+    const headers = await signedInAdmin(page.request);
+    const base = await demoBase(page.request, headers);
+    const label = "get_disposable_virtual_card";
+    await page.route("**/api/playground/models", async (route) => {
+        const listed = await (await route.fetch()).json();
+        const targets = listed.targets.map((item: Target) =>
+            item.name === base ? { ...item, contract: "labels", labels: [label] } : item,
+        );
+        await route.fulfill({ json: { ...listed, targets } });
+    });
+    const chunk = {
+        id: "label",
+        choices: [{ index: 0, delta: { content: label }, finish_reason: "stop" }],
+    };
+    await page.route("**/api/playground/chat/completions", (route) =>
+        route.fulfill({
+            contentType: "text/event-stream",
+            body: `data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`,
+        }),
+    );
+    await page.goto(`/playground?model=${encodeURIComponent(base)}`);
+    await page.getByPlaceholder("Type a message").fill("Can I get a card for one purchase?");
+    await page.getByPlaceholder("Type a message").press("Enter");
+    await expect(page.getByText(label, { exact: true })).toBeVisible();
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+});
