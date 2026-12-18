@@ -19,8 +19,8 @@ Train, evaluate and run your own AI models. Open source.<br>
 
 <br>
 
-<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/model-overview-light.webp#gh-light-mode-only" alt="A model's Overview in minibrain: v1 deployed, with its requests, latency, errors and cost, its task, target, base, data and API name, and its latest activity and versions" width="920">
-<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/model-overview-dark.webp#gh-dark-mode-only" alt="A model's Overview in minibrain: v1 deployed, with its requests, latency, errors and cost, its task, target, base, data and API name, and its latest activity and versions" width="920">
+<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/hero-framed-light.webp#gh-light-mode-only" alt="Travel desk's Overview in minibrain: deployed v1 on local; 367 requests in 24 hours at p95 83 ms with no errors; v1 live at 90.2% label accuracy, 30.4 points above v0's 59.8%; and its latest activity" width="920">
+<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/hero-framed-dark.webp#gh-dark-mode-only" alt="Travel desk's Overview in minibrain: deployed v1 on local; 367 requests in 24 hours at p95 83 ms with no errors; v1 live at 90.2% label accuracy, 30.4 points above v0's 59.8%; and its latest activity" width="920">
 
 </div>
 
@@ -41,12 +41,12 @@ A prompt-only baseline as version 0, built-in graders, an LLM judge and referenc
 version scored on the same held-out rows.
 
 **[Train](https://getminibrain.com/docs/build/training-methods)**<br>
-LoRA, QLoRA, full fine-tuning, DPO and GRPO, planned to fit the GPU that runs it; pause a run and resume it from its
-checkpoint.
+SFT with LoRA/QLoRA; full fine-tuning, DPO and GRPO in beta. Each run is planned to fit the GPU that trains it, or in
+beta several GPUs of one machine; pause a run and resume it from its checkpoint.
 
 **[Serve](https://getminibrain.com/docs/build/deployments)**<br>
-vLLM, SGLang, llama.cpp, MLX or transformers behind one OpenAI-compatible `/v1`, with replicas across pools of GPUs
-and rollback to any version.
+vLLM, SGLang, llama.cpp, MLX or transformers behind one OpenAI-compatible `/v1`, with replicas across pools of GPUs,
+models larger than one GPU split across a machine's GPUs, and rollback to any version.
 
 **[Retrieve](https://getminibrain.com/docs/build/answer)**<br>
 A search index per model over your documents, PDF and Word included, filtered by access group, with citations on
@@ -111,8 +111,9 @@ Serving   up to 1.7B on this machine (11.8 GB usable, 16-bit weights load in 32-
 Ready
 ```
 
-Roughly, a Mac with Apple silicon runs models up to 8B, one 24 GB NVIDIA GPU up to 8B, and 80 GB GPUs up to 32B in
-FP8; AMD and Intel GPUs work too: [Requirements](https://getminibrain.com/docs/install/requirements).
+Roughly, a Mac with Apple silicon runs models up to 8B, one 24 GB NVIDIA GPU up to 8B and one 80 GB GPU up to 32B in
+FP8. Larger models split across several GPUs of one machine, and a GGUF mixture of experts can keep its experts in
+RAM. AMD and Intel GPUs work too: [Requirements](https://getminibrain.com/docs/install/requirements).
 
 <br>
 
