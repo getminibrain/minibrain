@@ -52,7 +52,7 @@ def test_a_job_child_sees_no_credential_of_its_worker(
     worker.run_once()
     found = json.loads(seen.read_text())
     assert leaked(found) == []
-    assert found["HF_HUB_OFFLINE"] == "1"
+    assert found["HF_HUB_OFFLINE"] == "1" and found["USE_HUB_KERNELS"] == "NO"
 
 
 def test_a_job_child_keeps_the_one_secret_its_claim_gives_it(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -132,8 +132,16 @@ def test_only_runtime_keeps_paths_locale_python_and_gpu_settings() -> None:
         "PYTHONPATH": "/x",
         "ROCR_VISIBLE_DEVICES": "0",
         "HF_HUB_OFFLINE": "1",
+        "USE_HUB_KERNELS": "NO",
         "OWN": "1",
     }
+
+
+def test_jobs_and_engines_never_fetch_kernels_from_the_offline_hub() -> None:
+    probe = "from transformers.integrations.hub_kernels import _kernels_enabled; print(_kernels_enabled())"
+    for environment in (without_credentials({}), only_runtime({})):
+        done = subprocess.run([sys.executable, "-c", probe], env=environment, capture_output=True, text=True)
+        assert (done.returncode, done.stdout.strip()) == (0, "False")
 
 
 if __name__ == "__main__":

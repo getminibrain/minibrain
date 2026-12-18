@@ -220,6 +220,10 @@ Not governed by the Network policy, because an Admin configured them: artifact s
 OpenTelemetry collector, Vault or AWS KMS holding the master key, and the OIDC provider. With Offline, nothing else
 leaves the install.
 
+Training, scoring and export jobs and the engines run with the Hugging Face Hub offline (`HF_HUB_OFFLINE=1`) and
+transformers' Hub kernels off (`USE_HUB_KERNELS=NO`), whatever the policy: they read only files already on the
+machine, and never fetch code from the Hub while they run.
+
 **Settings › Network › Destinations** lists every destination, each reference model, upstream route and HTTPS JSON
 source included, and whether it is allowed. The OpenTelemetry exporter ignores proxy variables and follows no redirects.
 Installs with no outside access: [Air-gapped installs](../install/air-gapped.md).

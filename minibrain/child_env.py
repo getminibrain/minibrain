@@ -1,7 +1,7 @@
 import os
 from collections.abc import Mapping
 
-HUB_OFFLINE = {"HF_HUB_OFFLINE": "1"}
+HUB_OFFLINE = {"HF_HUB_OFFLINE": "1", "USE_HUB_KERNELS": "NO"}
 
 DENIED = frozenset(
     {
