@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,7 +18,9 @@ BUILD_INFO = "minibrain/build.json"
 SDIST_METADATA = "PKG-INFO"
 NOTICES = "THIRD_PARTY_NOTICES.md"
 PACKAGED_NOTICES = "minibrain/THIRD_PARTY_NOTICES.md"
-NOTICES_COMMAND = "uv run --no-project python -m scripts.third_party_notices"
+NOTICES_MODULE = "scripts.third_party_notices"
+NOTICES_COMMAND = f"uv run --no-project python -m {NOTICES_MODULE}"
+WEB_MODULES = "web/node_modules"
 CHANGELOG = "CHANGELOG.md"
 SCREENSHOT = re.compile(r"docs/assets/screenshots/[a-z0-9][a-z0-9-]*\.(?:webp|png|jpg)")
 
@@ -27,6 +30,12 @@ def notices_file(root: Path) -> str:
     if not found.is_file():
         raise RuntimeError(f"{NOTICES} is missing; write it from the lockfiles first: {NOTICES_COMMAND}")
     return str(found)
+
+
+def write_notices(root: Path) -> None:
+    if (root / NOTICES).is_file() or not (root / WEB_MODULES).is_dir():
+        return
+    subprocess.run([sys.executable, "-m", NOTICES_MODULE], cwd=root, check=True)
 
 
 def changelog_screenshots(root: Path) -> list[str]:
@@ -46,11 +55,13 @@ class CustomBuildHook(BuildHookInterface):
             return
         root = Path(self.root)
         from_sdist = (root / SDIST_METADATA).is_file()
-        notices = notices_file(root)
         if not from_sdist:
             self.build_web(root / WEB_DIR)
         if not (root / DIST_DIR / "index.html").is_file():
             raise RuntimeError("web/dist is missing; install pnpm so the build can produce it")
+        if not from_sdist:
+            write_notices(root)
+        notices = notices_file(root)
         sdist = self.target_name == "sdist"
         build_data["force_include"][str(root / DIST_DIR)] = DIST_DIR if sdist else PACKAGED_DIR
         build_data["force_include"][notices] = NOTICES if sdist else PACKAGED_NOTICES

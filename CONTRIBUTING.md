@@ -38,8 +38,9 @@ client after API changes.
 - A change people will notice updates the pages under `docs/` that describe it and adds a line to `CHANGELOG.md`, in
   the same pull request.
 - A new dependency needs a licence the policy allows ([Supply chain](docs/operate/supply-chain.md#dependency-licences)).
-  `THIRD_PARTY_NOTICES.md` is written at build time and not committed; to build a wheel or image locally, write it
-  first with `uv run --no-project python -m scripts.third_party_notices`.
+  `THIRD_PARTY_NOTICES.md` is written at build time and not committed: a local `uv build` writes it after the UI
+  build, which needs PyPI and about three minutes; to build an image locally, write it first with
+  `uv run --no-project python -m scripts.third_party_notices`.
 
 ## Contributor licence agreement
 

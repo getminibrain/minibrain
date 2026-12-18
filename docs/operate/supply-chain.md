@@ -106,14 +106,15 @@ from the lockfiles at release; it is not kept in the repository.
 | The wheel | `minibrain/THIRD_PARTY_NOTICES.md` |
 | The Docker image | `/opt/minibrain/lib/python3.12/site-packages/minibrain/THIRD_PARTY_NOTICES.md` |
 
-A wheel or image built from a checkout needs the file first, which takes PyPI access and about 3 minutes:
+A wheel built from a checkout, an install from git included, writes the file after it builds the UI, which takes PyPI
+access and about 3 minutes. An image built from a checkout needs the file first:
 
 ```sh
 pnpm --dir web install --frozen-lockfile
 uv run --no-project python -m scripts.third_party_notices
 ```
 
-Without it, `uv build` and `docker build` stop and name that command.
+Without it, `docker build` stops and names that command.
 
 ## Package contents
 

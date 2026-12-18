@@ -407,23 +407,24 @@ ability set), then:
 - Identical texts are printed once, headed by every package and file that ships them; packages that ship no
   licence file are listed at the end.
 
-Write it before building a wheel or image from a checkout:
+A wheel or sdist built from a checkout writes it when it is missing: `hatch_build.py` builds the UI first, which
+installs `web/node_modules`, then runs the script, so `uv tool install "minibrain @ git+…"` and a local `uv build` work
+with no step before them. Before building an image from a checkout, write it yourself:
 
 ```sh
 pnpm --dir web install --frozen-lockfile
 uv run --no-project python -m scripts.third_party_notices
 ```
 
-It needs PyPI and takes about three minutes. CI's Wheel and sdist job, which the release runs as Package, writes it
+It needs PyPI, `uv` and `pnpm`, and takes about three minutes. CI's Wheel and sdist job, which the release runs as Package, writes it
 before `uv build`, so a failed lookup fails the release before anything is built. The job checks that the wheel's copy
 is the same file and that the sdist carries it, then uploads it as the `minibrain-notices` artifact: Release assets
 lists it in `SHA256SUMS`, Sign and attest signs it, and GitHub Release attaches it. Inside, `hatch_build.py` force-includes it as
 `minibrain/THIRD_PARTY_NOTICES.md` in the wheel and at the root of the sdist; a wheel built from that sdist reads it
 from there.
 
-- A missing file stops the build: `hatch_build.py` raises before the UI build, naming the command above. Generating it
-  inside the build instead would make every `uv build` and `docker build` need PyPI, `web/node_modules` and three more
-  minutes, and the Dockerfile's wheel stage has no `uv.lock`, no `scripts/` and no `web/node_modules`.
+- A build with no `web/node_modules` and no file stops: `hatch_build.py` raises after the UI check, naming the command
+  above. The Dockerfile's wheel stage is such a build: it has no `uv.lock`, no `scripts/` and no `web/node_modules`.
 - The Dockerfile copies it as `THIRD_PARTY_NOTICES.m[d]`: a wildcard that matches nothing is not an error, so a build
   without the file reaches `uv build` and its message instead of failing on the `COPY`. The release never runs that
   stage; its images install CI's wheel, which carries the file.

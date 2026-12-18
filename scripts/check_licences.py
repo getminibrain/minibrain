@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -213,7 +214,7 @@ def fetch_json(url: str, attempts: int = 3) -> dict[str, Any]:
 
 def python_pins(root: Path = ROOT) -> list[tuple[str, str]]:
     command = [
-        "uv",
+        os.environ.get("UV") or "uv",
         "export",
         "--frozen",
         "--no-dev",

@@ -172,9 +172,42 @@ def build_hook(root: Path, target: str) -> hatch_build.CustomBuildHook:
     return hatch_build.CustomBuildHook(str(root), {}, cast(Any, None), cast(Any, None), str(root / "dist"), target)
 
 
-def test_a_build_without_the_notices_fails_and_names_the_command(tmp_path: Path) -> None:
+def built_ui(root: Path, modules: bool) -> None:
+    (root / "web" / "dist").mkdir(parents=True, exist_ok=True)
+    (root / "web" / "dist" / "index.html").write_text("<html></html>")
+    if modules:
+        (root / "web" / "node_modules").mkdir(exist_ok=True)
+
+
+def test_a_build_without_the_notices_fails_and_names_the_command(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    built_ui(tmp_path, modules=False)
+    monkeypatch.setattr(hatch_build.shutil, "which", lambda name: None)
     with pytest.raises(RuntimeError, match=r"uv run --no-project python -m scripts\.third_party_notices"):
         build_hook(tmp_path, "wheel").initialize("standard", {"force_include": {}})
+
+
+def test_a_build_from_a_checkout_writes_the_notices_once_the_web_dependencies_are_installed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    generator = tmp_path / "scripts" / "third_party_notices.py"
+    generator.parent.mkdir()
+    generator.write_text(
+        "import sys\n"
+        "from pathlib import Path\n"
+        "if not Path('web/node_modules').is_dir():\n"
+        "    sys.exit('web/node_modules is missing')\n"
+        "Path('THIRD_PARTY_NOTICES.md').write_text('# Third-party notices\\n')\n"
+    )
+    monkeypatch.setattr(hatch_build.CustomBuildHook, "build_web", lambda _hook, web: built_ui(web.parent, True))
+    hook = build_hook(tmp_path, "wheel")
+    build_data: dict[str, Any] = {"force_include": {}}
+    hook.initialize("standard", build_data)
+    hook.finalize("standard", build_data, str(tmp_path / "dist" / "minibrain.whl"))
+    notices = tmp_path / "THIRD_PARTY_NOTICES.md"
+    assert notices.read_text() == "# Third-party notices\n"
+    assert build_data["force_include"][str(notices)] == "minibrain/THIRD_PARTY_NOTICES.md"
 
 
 @pytest.mark.parametrize(
