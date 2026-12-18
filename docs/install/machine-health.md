@@ -200,8 +200,10 @@ going offline, or at once when you remove it.
 
 ## When the worker stops
 
-A worker's engines and jobs stop with it. A stopped job runs again when its lease runs out, from its last checkpoint
-when it has one.
+A worker's engines and jobs stop with it. A worker that stops cleanly, as on a restart, hands its job back: it is
+queued again at once, from its last checkpoint when it has one, and the stop does not count as one of its attempts.
+A job whose worker stopped without a word, killed or cut off, runs again when its lease runs out. Downloads run on
+the coordinator and are handed back the same way when it restarts, then carry on from the files already fetched.
 
 A coordinator it cannot reach does not stop it: before it joins it says
 `Waiting for the coordinator: cannot reach the coordinator at …` once, and after it joined it logs the line under

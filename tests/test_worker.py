@@ -1,10 +1,13 @@
+import contextlib
 import os
 import signal
 import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable
 from datetime import timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -16,12 +19,15 @@ from minibrain import cli
 from minibrain import worker as worker_module
 from minibrain.jobs import queue as queue_module
 from minibrain.jobs.effects import DomainEffects
+from minibrain.jobs.policy import policy
+from minibrain.jobs.queue import STOPPED_WITH_WORKER
 from minibrain.ml.context import ORPHANED_EXIT
 from minibrain.registry.files import MissingArtifactError
-from minibrain.registry.models import Job
+from minibrain.registry.models import Job, JobKind
 from minibrain.worker import CoordinatorClient, Worker
 from tests.conftest import Harness
 from tests.test_flow import SLUG, add_version, create_with_dataset
+from tests.test_models import add_tiny
 
 pytestmark = pytest.mark.both_stores
 
@@ -120,6 +126,55 @@ def test_lease_is_kept_while_the_worker_uploads_the_adapter(harness: Harness, mo
     assert worker.run_once()
     job = train_job(harness)
     assert (job["status"], [attempt["outcome"] for attempt in job["attempts"]]) == ("succeeded", ["succeeded"])
+
+
+def stopped_mid_run(worker: Worker, running: Callable[[], bool]) -> None:
+    def run() -> None:
+        with contextlib.suppress(worker_module.WorkerStoppedError):
+            worker.run_once()
+
+    runner = threading.Thread(target=run)
+    runner.start()
+    while not running():
+        time.sleep(0.1)
+    worker.client.stop.set()
+    runner.join(timeout=60)
+
+
+def test_a_job_stopped_with_its_worker_queues_again_without_spending_an_attempt(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    queued_training(harness)
+    monkeypatch.setenv("FAKE_JOB_SECONDS", "60")
+    for _ in range(3):
+        worker = harness.worker(kinds=["train"], modules=FAKE)
+        stopped_mid_run(worker, lambda: train_job(harness)["status"] == "running")
+        assert train_job(harness)["status"] == "queued"
+    attempts = train_job(harness)["attempts"]
+    assert [(attempt["outcome"], attempt["error"]) for attempt in attempts] == [("lost", STOPPED_WITH_WORKER)] * 3
+    monkeypatch.setenv("FAKE_JOB_SECONDS", "0")
+    assert harness.worker(kinds=["train"], modules=FAKE).run_once()
+    assert train_job(harness)["status"] == "succeeded"
+
+
+def test_a_download_stopped_with_the_coordinator_queues_again(
+    harness: Harness, hub: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    add_tiny(harness)
+    body = {"variant": "tiny:bf16", "accept_license": True}
+    assert harness.client.post("/api/catalog/tiny/download", json=body).status_code == 202
+    monkeypatch.setenv("FAKE_JOB_SECONDS", "60")
+    runner = harness.worker(kinds=["download"], modules={"download": "tests.fake_job"})
+
+    def download() -> dict[str, Any]:
+        with harness.sessions() as session:
+            job = session.scalars(select(Job).where(Job.kind == "download")).one()
+            return {"status": job.status, "attempt": job.attempt, "max_attempts": job.max_attempts}
+
+    stopped_mid_run(runner, lambda: download()["status"] == "running")
+    found = download()
+    left = found["max_attempts"] - found["attempt"]
+    assert found["status"] == "queued" and left == policy(JobKind.DOWNLOAD).max_attempts
 
 
 class Unreachable:

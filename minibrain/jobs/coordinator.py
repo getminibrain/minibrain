@@ -118,6 +118,12 @@ class LocalClient(CoordinatorClient):
         except LeaseError as lost:
             raise LeaseLostError(str(lost)) from lost
 
+    def interrupted(self, job_id: int, token: str) -> None:
+        try:
+            self.queue.interrupted(job_id, token)
+        except LeaseError as lost:
+            raise LeaseLostError(str(lost)) from lost
+
     def keep(self, artifact_id: str, kind: str, packing: str, name: str, source: Any, replace: bool = False) -> str:
         with source:
             stored = self.shared.put_stream(source, artifact_id, replace)

@@ -174,8 +174,10 @@ The version page repeats the line for the closest pool, such as "Waiting for a G
 
 Each of these is audited; the MCP tools `pause_job` and `resume_job` do the same.
 
-An attempt that fails for a reason worth retrying, such as running out of memory, a crash or a restarted worker, runs
-again, up to 3 attempts. An attempt that runs past 24 hours fails and is not retried.
+An attempt that fails for a reason worth retrying, such as running out of memory, a crash or a worker that stopped
+responding, runs again, up to 3 attempts. An attempt that runs past 24 hours fails and is not retried. A worker that
+restarts hands its run back at once, and that attempt does not count
+([When the worker stops](../install/machine-health.md#when-the-worker-stops)).
 
 Checkpoints are saved every 50 steps and at least every 10 minutes. A retry continues from the last checkpoint, on
 the machine that saved it. When that machine does not take the job within 5 minutes, any machine starts it again

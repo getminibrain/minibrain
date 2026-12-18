@@ -42,6 +42,7 @@ from minibrain.telemetry.trace import current_trace_id
 TERMINAL = tuple(str(status) for status in FINAL_JOB_STATUSES)
 HELD = (JobStatus.QUEUED, JobStatus.PAUSED)
 SCAN = 20
+STOPPED_WITH_WORKER = "it stopped with its worker"
 
 logger = logging.getLogger("minibrain.jobs")
 
@@ -614,6 +615,24 @@ class SqlJobQueue:
             else:
                 self.close_attempt(job, AttemptOutcome.PAUSED, None, None, log)
                 self.hold(session, job, "paused")
+            session.commit()
+
+    def interrupted(self, job_id: int, token: str) -> None:
+        with self.lock, self.sessions() as session:
+            job = self.leased(session, job_id, token)
+            self.close_attempt(job, AttemptOutcome.LOST, STOPPED_WITH_WORKER, True, None)
+            if stopping(job):
+                note_orphan(session, job)
+                self.finish(session, job, JobStatus.CANCELLED)
+            elif job.pause_requested:
+                self.hold(session, job, f"paused after: {STOPPED_WITH_WORKER}")
+            else:
+                job.status = JobStatus.QUEUED
+                job.run_after = self.clock()
+                job.max_attempts += 1
+                self.release(job)
+                where = self.back_to_checkpoint(session, job)
+                add_state(session, job, f"queued again{where}: {STOPPED_WITH_WORKER}", "warning")
             session.commit()
 
     def grace(self) -> int:

@@ -564,6 +564,11 @@ def paused(job_id: int, body: PausedBody, queue: QueueDep, session: SessionDep) 
     queue.paused(job_id, body.token, body.log)
 
 
+@router.post("/jobs/{job_id}/interrupted", status_code=204)
+def interrupted(job_id: int, body: TokenBody, queue: QueueDep) -> None:
+    queue.interrupted(job_id, body.token)
+
+
 @router.put("/artifacts/{artifact_id}")
 async def upload_artifact(
     artifact_id: str,

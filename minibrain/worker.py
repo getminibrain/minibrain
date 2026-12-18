@@ -272,6 +272,9 @@ class CoordinatorClient:
         body = {"token": token, "error": error, "retryable": retryable, "log": log} | ({"code": code} if code else {})
         self.call("POST", f"/internal/worker/jobs/{job_id}/fail", patient=True, json=body)
 
+    def interrupted(self, job_id: int, token: str) -> None:
+        self.call("POST", f"/internal/worker/jobs/{job_id}/interrupted", retries=1, json={"token": token})
+
     def upload(self, store: ArtifactStore, artifact_id: str, kind: str, packing: str, name: str) -> str:
         headers = {"X-Artifact-Kind": kind, "X-Artifact-Packing": packing, "X-Artifact-Name": name}
         headers |= {"Content-Length": str(store.plain_size(artifact_id))}
@@ -870,6 +873,7 @@ class Worker:
         except LeaseLostError:
             return LEASE_LOST
         except WorkerStoppedError:
+            self.hand_back(job_id, token)
             raise
         except Exception as error:
             reason = f"worker error: {type(error).__name__}: {error}"
@@ -881,6 +885,10 @@ class Worker:
             self.client.hold(None)
             lease.end()
             shutil.rmtree(attempt_dir, ignore_errors=True)
+
+    def hand_back(self, job_id: int, token: str) -> None:
+        with contextlib.suppress(httpx.HTTPError, LeaseLostError, WorkerStoppedError):
+            self.client.interrupted(job_id, token)
 
     def supervise(
         self,
