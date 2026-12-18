@@ -63,3 +63,34 @@ test("the train page shows a long fit error whole, not cut at two lines", async 
     const clipped = await status.evaluate((node) => node.scrollHeight > node.clientHeight + 1);
     expect(clipped).toBe(false);
 });
+
+test("the train page marks a plan on several GPUs as beta", async ({ page }) => {
+    const headers = await signedInAdmin(page.request);
+    const base = await demoBase(page.request, headers);
+    await demoData(page.request, headers);
+    const made = await page.request.post("/api/models", {
+        headers,
+        data: {
+            base_model: base,
+            name: "Sharded plan",
+            preset: "classify",
+            dataset: "demo-travel-intents",
+        },
+    });
+    expect(made.ok(), await made.text()).toBeTruthy();
+    const slug: string = (await made.json()).slug;
+    await page.route(`**/api/models/${slug}/training-plan**`, async (route) => {
+        const plan = await (await route.fetch()).json();
+        const sharded = (option: Record<string, unknown>) => ({ ...option, devices: 2 });
+        await route.fulfill({
+            json: {
+                ...plan,
+                chosen: plan.chosen && sharded(plan.chosen),
+                options: plan.options.map(sharded),
+            },
+        });
+    });
+    await page.goto(`/models/${slug}/train`);
+    await expect(page.getByText("Trains on 2 GPUs, sharded with FSDP. Beta:")).toBeVisible();
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+});

@@ -42,6 +42,7 @@ QLORA = "qlora"
 STRATEGIES = (LORA, QLORA)
 ALL_STRATEGIES = (LORA, QLORA, FULL)
 QUANTIZER = "bitsandbytes"
+SHARDED_BETA = "training on several GPUs is in beta and can need more memory than planned"
 QLORA_EXTRA = "minibrain[qlora]"
 GPU_KINDS = ("cuda", "rocm", "xpu")
 SHARDED_KINDS = ("cuda",)
@@ -370,7 +371,7 @@ class Plan:
         chosen = self.chosen
         if chosen is None or chosen.available_bytes is None or self.machine is None:
             return "No machine that trains has reported its memory yet; the worker that takes the job plans on its own."
-        each = " on each GPU" if chosen.devices > 1 else ""
+        each = f" on each GPU · {SHARDED_BETA}" if chosen.devices > 1 else ""
         return f"{chosen.label} · fits in {gigabytes(chosen.peak_bytes)} of {gigabytes(chosen.available_bytes)}{each}"
 
     def recipe(self) -> dict[str, Any]:

@@ -16952,7 +16952,7 @@ export interface components {
             };
             /**
              * Devices
-             * @description GPUs of one machine it trains on, sharded with FSDP when more than 1; peak_bytes is per GPU.
+             * @description GPUs of one machine it trains on, sharded with FSDP, in beta, when more than 1; peak_bytes is per GPU.
              * @default 1
              */
             devices?: number;

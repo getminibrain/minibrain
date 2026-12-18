@@ -424,7 +424,7 @@ def join_ranks(device: str) -> str:
 
 
 def sharded_run(devices: int) -> NoReturn:
-    emit("train.ranks", f"Training on {devices} GPUs, sharded with FSDP", devices=devices)
+    emit("train.ranks", f"Training on {devices} GPUs, sharded with FSDP (beta)", devices=devices)
     sys.stdout.flush()
     raise SystemExit(exit_as(Ranks("minibrain.ml.train", sys.argv[1:], devices).run()))
 

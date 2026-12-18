@@ -1846,7 +1846,9 @@ class TrainingOptionInfo(BaseModel):
     parts: dict[str, int]
     devices: int = Field(
         default=1,
-        description="GPUs of one machine it trains on, sharded with FSDP when more than 1; peak_bytes is per GPU.",
+        description=(
+            "GPUs of one machine it trains on, sharded with FSDP, in beta, when more than 1; peak_bytes is per GPU."
+        ),
     )
 
 

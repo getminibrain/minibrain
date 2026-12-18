@@ -12,7 +12,7 @@ from sqlalchemy import select
 from minibrain.ml.arguments import shared_arguments
 from minibrain.ml.context import PAUSED_EXIT, JobSpec, emit, fail_with, write_result
 from minibrain.ml.methods import FULL, GRPO
-from minibrain.ml.planner import GIB, QUANTIZER, Machine, Settings, plan, smallest_need
+from minibrain.ml.planner import GIB, QUANTIZER, SHARDED_BETA, Machine, Settings, plan, smallest_need
 from minibrain.ml.ranks import Ranks, outcome, rank_env
 from minibrain.registry.models import Job
 from tests.conftest import Harness
@@ -31,7 +31,7 @@ def test_a_base_larger_than_one_gpu_trains_sharded_on_the_fewest_gpus_that_hold_
     found = plan(LLAMA_70B, [EIGHT], Settings(), 512, 3000)
     chosen = found.chosen
     assert chosen is not None and chosen.devices == 4 and chosen.strategy == "lora"
-    assert chosen.label.endswith("across 4 GPUs") and "on each GPU" in found.basis
+    assert chosen.label.endswith("across 4 GPUs") and "on each GPU" in found.basis and SHARDED_BETA in found.basis
     assert chosen.parts["weights"] == -(-int(70e9 * 2) // 4) and "sharding" in chosen.parts
     assert chosen.micro_batch * chosen.grad_accum * chosen.devices <= 16
     recipe = found.recipe()

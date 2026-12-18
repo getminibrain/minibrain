@@ -187,7 +187,8 @@ memory where the Train page says it fits. Serving across several GPUs is not aff
 
 - FSDP shards the base's weights, the adapter and, for full fine-tuning, the gradients and optimiser states across
   the GPUs, so each GPU holds its share plus the activations of its own rows, two layers gathered at a time and
-  0.5 GB of buffers. The plan's memory is per GPU, and the Train page names it: "LoRA bf16 across 4 GPUs".
+  0.5 GB of buffers. The plan's memory is per GPU, and the Train page names it: "LoRA bf16 across 4 GPUs", with a
+  Beta note under the memory gauge; the job's log reads "Training on 4 GPUs, sharded with FSDP (beta)".
 - The planner tries 2, 4 and 8 GPUs, up to what the machine has, with LoRA or full fine-tuning. QLoRA and GRPO stay
   on one GPU, and so do AMD, Intel and Apple GPUs.
 - Each step still reads 16 rows: the rows of every GPU count, so accumulation drops as GPUs are added.

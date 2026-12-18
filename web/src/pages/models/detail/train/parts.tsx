@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconHourglass } from "@tabler/icons-react";
+import { IconAlertTriangle, IconFlask, IconHourglass } from "@tabler/icons-react";
 import { Link } from "obp-ui";
 import { Fragment } from "react";
 import { SummaryLine } from "~/components/CreateLayout";
@@ -149,6 +149,14 @@ function LiveModelsWarning({ live }: { live: LiveModels }) {
     );
 }
 
+function ShardedNote({ devices }: { devices: number }) {
+    return (
+        <SummaryLine icon={IconFlask} className="text-muted-foreground tabular-nums">
+            {`Trains on ${devices} GPUs, sharded with FSDP. Beta: a run on several GPUs can need more memory than this plan.`}
+        </SummaryLine>
+    );
+}
+
 export function MemorySummary({
     option,
     memoryLabel,
@@ -194,6 +202,7 @@ export function MemorySummary({
                 })),
             ]}
         >
+            {(option.devices ?? 1) > 1 && <ShardedNote devices={option.devices ?? 1} />}
             {live && <LiveModelsWarning live={live} />}
         </SummaryGauge>
     );
