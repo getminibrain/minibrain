@@ -353,7 +353,7 @@ def guess(client: TestClient, email: str = ADMIN) -> int:
 def test_two_sign_ins_of_one_person_at_once_both_get_in(install: Install, monkeypatch: pytest.MonkeyPatch) -> None:
     set_up(install, install.browser())
     checked = accounts.verify_password
-    inner: list[str] = []
+    inner: list[str | None] = []
 
     def verify(password: str, hashed: str | None) -> bool:
         if not inner:
