@@ -116,6 +116,11 @@ A100-SXM4-80GB (driver 580, CUDA 13.4) in December 2026:
 | vLLM 0.35.0 | Served LoRA versions and constrained JSON output on an A100, at 160 to 170 requests/s |
 | MLX | Apple silicon, by hand |
 
+Serving across several GPUs has run on real GPUs too: a model split over 2 GPUs with tensor parallelism in SGLang and
+in vLLM, a replica per GPU, and very large GGUF mixtures of experts with their experts in RAM. Training across several
+GPUs with FSDP used more memory than its plan there, so it is in beta
+([Several GPUs](../build/training-recipes.md#several-gpus)).
+
 ### Weights on other machines
 
 An engine on another machine pulls adapters from the coordinator and base weights from wherever Storage keeps them,

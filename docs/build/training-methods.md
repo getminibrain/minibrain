@@ -20,9 +20,9 @@ run work the same for each: [Train a version](training.md).
 | [Instructions only](#instructions-only) | A first try, and bases that serve only | Nothing: new instructions and a few examples in the prompt | A prompt-only version | No training; scored in about a minute |
 | [Supervised (SFT)](#supervised-fine-tuning-sft) | The usual first training: answer like your examples | Training rows and accepted feedback | A LoRA adapter on the base | The reference point |
 | [QLoRA](#qlora) | SFT, DPO or GRPO on a base that does not fit otherwise | The same as the method it runs | A LoRA adapter on the base | About a third of the memory for the base; a little slower |
-| [Full fine-tuning](#full-fine-tuning) | Large datasets where an adapter learns too little | The same rows as SFT | New full weights | Several times the memory; slower |
-| [Preference (DPO)](#preference-tuning-dpo) | The kind of answer reviewers keep correcting | Preference pairs from accepted feedback, at least 20 | A LoRA adapter | Two answers per row; about 3 times the time per row |
-| [Reinforcement (GRPO)](#reinforcement-fine-tuning-grpo) | Raising the graders' score when they define a good answer | The dataset's prompts, scored by the graders | A LoRA adapter | About 3 times the time per answer sampled: 12 times at the default 4 |
+| [Full fine-tuning](#full-fine-tuning), beta | Large datasets where an adapter learns too little | The same rows as SFT | New full weights | Several times the memory; slower |
+| [Preference (DPO)](#preference-tuning-dpo), beta | The kind of answer reviewers keep correcting | Preference pairs from accepted feedback, at least 20 | A LoRA adapter | Two answers per row; about 3 times the time per row |
+| [Reinforcement (GRPO)](#reinforcement-fine-tuning-grpo), beta | Raising the graders' score when they define a good answer | The dataset's prompts, scored by the graders | A LoRA adapter | About 3 times the time per answer sampled: 12 times at the default 4 |
 
 minibrain trains with Hugging Face's TRL library (its SFT, DPO and GRPO trainers) and PEFT for the adapters.
 
@@ -166,11 +166,13 @@ Full fine-tuning updates every weight of the model instead of training an adapte
 dataset, and it costs the most: the optimiser keeps state for every weight, and each result is a full copy of the
 model.
 
-In minibrain it trains on the same rows as SFT and stores new weights in the base's precision, each file with its
+In minibrain it is in beta, under **More methods**: it works and is scored like SFT, but its settings may change
+between releases. It trains on the same rows as SFT and stores new weights in the base's precision, each file with its
 SHA-256. Use it when a large dataset still leaves a LoRA version short and the machine has the memory.
 
 Needs: the Builder role; the same data as SFT; a machine whose largest GPU holds the base, a gradient and two
-optimiser states for every weight: roughly four times the weights in bf16. On Apple GPUs and CPUs it needs about 16
+optimiser states for every weight: roughly four times the weights in bf16. Several NVIDIA GPUs of one machine can hold
+them together, in beta ([Several GPUs](training-recipes.md#several-gpus)). On Apple GPUs and CPUs it needs about 16
 bytes per weight, so even a 0.6B base does not fit a 16 GB Mac.
 
 1. Open the model and click **Train**.
@@ -217,8 +219,9 @@ DPO (direct preference optimisation) trains on pairs of answers to the same prom
 makes the preferred answer more likely than the rejected one, measured against a fixed reference model, with no
 separate reward model.
 
-In minibrain the pairs come from feedback: the answer a reviewer accepted is preferred over the one the model gave.
-Use it for the kind of answer reviewers keep correcting, usually after SFT, by continuing the live SFT version.
+In minibrain DPO is in beta, under **More methods**, and needs corrected answers first: the pairs come from
+feedback, where the answer a reviewer accepted is preferred over the one the model gave. Use it for the kind of answer
+reviewers keep correcting, usually after SFT, by continuing the live SFT version.
 
 A pair is accepted feedback whose right answer differs from the model's answer, ignoring case and spacing:
 
@@ -285,9 +288,9 @@ GRPO (group relative policy optimisation) is reinforcement learning without a le
 prompt several times, a reward scores each answer, and the answers above their group's average become more likely,
 those below less.
 
-In minibrain the rewards are the model's graders. Use GRPO when the graders define a good answer well, such as JSON
-field match for an extractor or SQL match for text-to-SQL, and you want their score higher. It needs no corrected
-answers, and it is the slowest method.
+In minibrain GRPO is in beta, under **More methods**, and the rewards are the model's graders. Use GRPO when the
+graders define a good answer well, such as JSON field match for an extractor or SQL match for text-to-SQL, and you
+want their score higher. It needs no corrected answers, and it is the slowest method.
 
 - **Rewards**: each grader on the model's **Evaluation** tab gives one reward, its main score, except Execution match.
   Change the graders there ([How a version is scored](evaluation.md#how-a-version-is-scored)).

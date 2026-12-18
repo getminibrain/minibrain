@@ -20,8 +20,8 @@ The Train page's **Training** panel offers **Fast**, **Balanced** and **Best**, 
 <img class="dark:sl-hidden" src="../assets/screenshots/train-parameters-light.webp" alt="The Training panel on Balanced with its parameters open: Adapter, Optimisation, Sequence, Memory, Evaluation and Reproducibility">
 <img class="light:sl-hidden" src="../assets/screenshots/train-parameters-dark.webp" alt="The Training panel on Balanced with its parameters open: Adapter, Optimisation, Sequence, Memory, Evaluation and Reproducibility">
 
-Each method has its own presets ([Training methods](training-methods.md)). Each cell is the LoRA rank, the learning
-rate and the epochs:
+Each method has its own presets ([Training methods](training-methods.md)). Full fine-tuning, DPO and GRPO are in
+beta, so theirs may change between releases. Each cell is the LoRA rank, the learning rate and the epochs:
 
 | Method | Fast | Balanced | Best |
 |---|---|---|---|
@@ -166,7 +166,7 @@ is installed (paged on NVIDIA), AdamW otherwise.
 - When nothing fits, the Train page says why, names the smallest plan and its memory, and does not start the run.
   Full fine-tuning that does not fit points to LoRA.
 - On a machine with several NVIDIA GPUs, a run that fits no single GPU trains on the fewest of 2, 4 or 8 of them
-  that hold it, sharded with FSDP ([Several GPUs](#several-gpus)).
+  that hold it, sharded with FSDP, in beta ([Several GPUs](#several-gpus)).
 - The worker checks the plan against its own machine before it trains: it keeps it, plans again what you did not
   override, or fails with the reason when your overrides no longer fit.
 - QLoRA needs bitsandbytes on an NVIDIA, AMD or Intel GPU: the `qlora` extra ([Python and uv](../install/python.md)),
@@ -178,6 +178,11 @@ is installed (paged on NVIDIA), AdamW otherwise.
 ### Several GPUs
 
 A run trains on several GPUs of one machine only when no plan fits one GPU; a run that fits one never takes more.
+
+:::caution[Beta]
+Training on several GPUs is in beta. On real GPUs a sharded run used more memory than its plan, so it can run out of
+memory where the Train page says it fits. Serving across several GPUs is not affected.
+:::
 
 - FSDP shards the base's weights, the adapter and, for full fine-tuning, the gradients and optimiser states across
   the GPUs, so each GPU holds its share plus the activations of its own rows, two layers gathered at a time and

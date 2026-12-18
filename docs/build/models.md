@@ -12,7 +12,8 @@ experts.
 
 :::note[At a glance]
 - An Admin clicks **Download** in **Discover** and accepts the model's licence for the install.
-- A model runs on one GPU: it must fit the largest single GPU in the pool.
+- A model larger than one GPU splits across several GPUs of one machine; a GGUF mixture of experts can keep its
+  experts in RAM instead ([Models larger than one GPU](#models-larger-than-one-gpu)).
 :::
 
 <img class="dark:sl-hidden" src="../assets/screenshots/discover-light.webp" alt="Discover listing 92 catalogue models, Qwen3.5 9B first, each with its formats, parameters, context length and the memory to run and to train it on the local pool, beside the filters">
@@ -33,7 +34,7 @@ architecture minibrain's engines serve, and safetensors weights.
 
 | On a row | Means |
 |---|---|
-| The memory to run | A model runs on one GPU, so this must fit the largest single GPU in the pool |
+| The memory to run | On one GPU, or on each GPU when the model splits across several GPUs of one machine ([Models larger than one GPU](#models-larger-than-one-gpu)) |
 | The memory to train | For the machine in the pool that would train it, one 512-token row at a time. It is labelled LoRA or QLoRA. LoRA trains a small adapter on top of the base. QLoRA does the same on a 4-bit copy of the base, and is used where that GPU has bitsandbytes. On a Mac or a CPU, LoRA holds the base in 32-bit ([Memory planning](training-recipes.md#memory-planning)) |
 | Task **Reasoning** | A hybrid reasoning model. Its thinking stays off unless a request asks for it ([Reasoning](../api/reasoning.md)) |
 | Task **Tools** | A model whose function calls minibrain reads ([Tool calling](../api/tool-calling.md)) |
@@ -85,6 +86,22 @@ The catalogue ships with each release. An Admin checks for a newer one under **S
 (`MINIBRAIN_CATALOG_URL` names another), never Hugging Face, and follows the Network policy. Entries that need a newer
 minibrain release, or that this release cannot read, are left out until you upgrade; the rest still updates, and the
 check's log names each one left out.
+
+## Models larger than one GPU
+
+Bases of any size run on one machine. How depends on the model and the machine's GPUs:
+
+| Model | How it runs |
+|---|---|
+| Fits one GPU | On one GPU. On NVIDIA GPUs each replica takes its own ([Replicas](deployments.md#replicas)) |
+| Larger than one GPU | Split across 2, 4 or 8 NVIDIA GPUs of one machine with tensor parallelism, by SGLang or vLLM, which must be installed there ([Models larger than one GPU](../install/gpus.md#models-larger-than-one-gpu)) |
+| A GGUF mixture of experts larger than its GPU | On one GPU with llama.cpp, with the experts that do not fit there in RAM ([Experts in RAM](deployments.md#experts-in-ram)) |
+
+- Discover, **Add model** and **Deploy** say how many GPUs a model takes and the memory on each.
+- Training a base larger than one GPU shards it across several GPUs of one machine with FSDP. It is in beta
+  ([Several GPUs](training-recipes.md#several-gpus)).
+- A model larger than every machine of its pool, even across all of a machine's GPUs, is refused with what it needs.
+  Across several machines is not supported yet.
 
 ## Formats
 

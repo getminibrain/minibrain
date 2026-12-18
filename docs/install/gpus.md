@@ -73,7 +73,7 @@ own GPUs, and the worker starts it on exactly those, so two never load onto the 
 
 - Each takes the first idle GPU its model fits on, counting 90% of each GPU's memory as usable.
 - A model larger than one GPU takes the fewest idle GPUs that hold it together, 2, 4 or 8 of them on one machine:
-  SGLang and vLLM split an engine with tensor parallelism, and a training run shards its weights across them
+  SGLang and vLLM split an engine with tensor parallelism, and a training run shards its weights across them, in beta
   ([Models larger than one GPU](#models-larger-than-one-gpu)).
 - With too few idle GPUs, a job stays queued and an engine waits. Each says how many GPUs it needs, which GPU holds
   what, and starts when they free.
@@ -100,8 +100,9 @@ many GPUs it takes and why.
   SGLang with `--tp-size N` and vLLM with `--tensor-parallel-size N`. A machine with only `transformers` serves a model
   only if it fits one GPU.
 - Scoring, judging and export jobs on a model larger than one GPU spread its layers over the GPUs they are given.
-- Training takes several GPUs only when no plan fits one: the memory planner then shards it with FSDP
-  ([Memory planning](../build/training-recipes.md#memory-planning)).
+- Training takes several GPUs only when no plan fits one: the memory planner then shards it with FSDP. This is in
+  beta: on real GPUs a sharded run used more memory than its plan ([Several
+  GPUs](../build/training-recipes.md#several-gpus)).
 - A model too large for every machine of its pool, even across all of a machine's GPUs, is refused with what it needs.
   Across several machines is not supported yet.
 - A GGUF mixture of experts takes one GPU and keeps the experts that do not fit there in RAM

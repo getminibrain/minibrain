@@ -66,9 +66,9 @@ and test examples are never trained on.
 | Method | For | Learns from | Makes |
 |---|---|---|---|
 | Supervised (SFT) | The usual first step: answer like your examples | Training rows and accepted feedback | A LoRA adapter on the base |
-| Full fine-tuning | Large datasets where an adapter learns too little | The same rows as SFT | New full weights |
-| Preference (DPO) | The kind of answer reviewers keep correcting | Preference pairs from accepted feedback, at least 20 | A LoRA adapter |
-| Reinforcement (GRPO) | Raising the graders' score when they define a good answer | The dataset's prompts, scored by the graders | A LoRA adapter |
+| Full fine-tuning, beta | Large datasets where an adapter learns too little | The same rows as SFT | New full weights |
+| Preference (DPO), beta | The kind of answer reviewers keep correcting | Preference pairs from accepted feedback, at least 20 | A LoRA adapter |
+| Reinforcement (GRPO), beta | Raising the graders' score when they define a good answer | The dataset's prompts, scored by the graders | A LoRA adapter |
 
 SFT is marked **Recommended**. The other three are under **More methods**, marked **Beta**: they work and are scored
 like SFT, but their settings may change between releases. DPO and GRPO can **Start from** a ready LoRA version, such

@@ -31,10 +31,11 @@ What each line means: [minibrain check](../reference/cli.md#minibrain-check).
 
 ## Will it run here?
 
-<div class="docs-cards docs-cards-3 docs-fit not-content">
-<div class="docs-card" data-icon="brand-apple"><strong>Apple silicon Mac</strong><b class="docs-fit-size">Up to 8B</b><span>16 GB serves up to 1.7B, 32 GB up to 4B, 64 GB up to 8B. For the Quickstart, trying minibrain and building with small models.</span></div>
+<div class="docs-cards docs-fit not-content">
+<div class="docs-card" data-icon="brand-apple"><strong>Apple silicon Mac</strong><b class="docs-fit-size">Up to 8B</b><span>16 GB serves up to 1.7B, 32 GB up to 4B, 64 GB up to 8B. For the Quickstart, trying minibrain and building with smaller models.</span></div>
 <div class="docs-card" data-icon="device-desktop"><strong>24 GB NVIDIA GPU</strong><b class="docs-fit-size">Up to 8B</b><span>Such as an L4, A10G or RTX 4090. Trains and serves one model at a time; the usual first GPU machine.</span></div>
-<div class="docs-card" data-icon="server"><strong>80 GB NVIDIA GPUs</strong><b class="docs-fit-size">Up to 32B</b><span>32B in FP8, 14B in 16-bit, on an H100 or A100 80 GB. Production: several models, on one or several machines.</span></div>
+<div class="docs-card" data-icon="server"><strong>80 GB NVIDIA GPU</strong><b class="docs-fit-size">Up to 32B</b><span>32B in FP8, 14B in 16-bit, on one H100 or A100 80 GB. Production: several models, on one or several machines.</span></div>
+<div class="docs-card" data-icon="arrows-split"><strong>Several NVIDIA GPUs</strong><b class="docs-fit-size">70B and larger</b><span>A model larger than one GPU splits across 2, 4 or 8 GPUs of one machine with SGLang or vLLM: a 70B model in 16-bit takes four 80 GB GPUs.</span></div>
 </div>
 
 - A machine without a GPU runs minibrain and serves the smallest models, such as 0.6B, slowly; training on it is for
@@ -42,6 +43,10 @@ What each line means: [minibrain check](../reference/cli.md#minibrain-check).
 - Training needs more memory than serving, and how much depends on the method. **Discover** shows the memory to run
   and to train each model, and the pools it fits, before anything downloads ([Base
   models](../build/models.md#browse-the-catalogue)).
+- A GGUF mixture of experts runs on one GPU with the experts that do not fit there in RAM, so a 16 to 24 GB GPU and
+  enough RAM serve models such as Qwen 4 35B A3B ([Experts in RAM](../build/deployments.md#experts-in-ram)).
+- Training a model larger than one GPU on several GPUs of one machine is in beta ([Several
+  GPUs](../build/training-recipes.md#several-gpus)).
 - AMD and Intel GPUs work with their own PyTorch builds and count memory the same way as NVIDIA ([GPUs](#gpus)).
 
 ## How much memory a model needs
@@ -60,7 +65,9 @@ such as AWS Graviton 3) loads them in bf16 and counts as a GPU does; `minibrain 
 | 14B | About 34 GB | About 68 GB |
 | 32B | About 77 GB, or 39 GB in FP8 | Too large |
 
-- One GPU counts 90% of its memory as usable, and each engine takes a whole GPU unless GPU sharing is on.
+- One GPU counts 90% of its memory as usable, and each engine takes a whole GPU unless GPU sharing is on. A model
+  larger than that splits across 2, 4 or 8 NVIDIA GPUs of one machine, each holding its share plus 0.5 GB
+  ([Models larger than one GPU](gpus.md#models-larger-than-one-gpu)).
 - A Mac's GPU can use about two thirds to three quarters of its memory, the share macOS allows. Each engine, and
   each scoring, judging, general ability, export or training job, counts its model against that share, so they never
   load more than fits ([Apple silicon](gpus.md#apple-silicon)).
