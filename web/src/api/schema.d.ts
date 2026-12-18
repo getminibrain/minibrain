@@ -15307,7 +15307,7 @@ export interface components {
         RunMemory: {
             /**
              * Used Bytes
-             * @description Measured now by the machine on the GPUs the run holds, less what others hold there.
+             * @description Measured now by the machine on the fullest GPU the run holds, less what others hold there; the plan is per GPU too.
              */
             used_bytes: number | null;
             /**

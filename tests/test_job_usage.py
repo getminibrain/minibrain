@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -10,10 +11,13 @@ from minibrain.models.machine_metrics import GpuSample, MachineSample
 from minibrain.registry.models import Job, JobAttempt, JobKind, now
 from tests.conftest import Harness, HeldEngines, fake_adapter
 from tests.test_flow import SLUG, add_version, create_with_dataset
-from tests.test_gpu_sharing import L4, claim_on
+from tests.test_gpu_sharing import L4, TWO_GPUS, claim_on
 from tests.test_job_facts import training_job
 from tests.test_job_rows import listed
+from tests.test_multi_gpu_training import LLAMA_70B
 from tests.test_policies import set_policy
+
+TWO = replace(TWO_GPUS, host="gpu-two")
 
 PLANNED_PEAK = 20 * GIB
 
@@ -84,6 +88,29 @@ def test_memory_is_measured_on_the_held_gpu_less_a_live_model_and_compared_with_
     measure(harness, "local/gpu-l4", engine.bytes + 22 * GIB, moment + timedelta(seconds=15))
     over = usage(harness, job_id)["memory"]
     assert (over["used_bytes"], over["peak_bytes"], over["over"]) == (22 * GIB, 22 * GIB, True)
+
+
+def test_a_run_on_several_gpus_is_measured_on_its_fullest_gpu_against_the_plan_for_each(harness: Harness) -> None:
+    create_with_dataset(harness)
+    add_version(harness, "lora")
+    with harness.sessions() as session:
+        job = session.scalars(select(Job).where(Job.kind == JobKind.TRAIN)).one()
+        job.params = dict(job.params) | {"plan_base": LLAMA_70B.as_dict()}
+        session.commit()
+        job_id = job.id
+    claim = claim_on(harness, TWO)
+    assert claim is not None and claim["gpu"]["devices"] == [0, 1]
+    plan_peak(harness, job_id, 50 * GIB)
+    moment = now()
+    attempt_ran(harness, job_id, 1, moment - timedelta(minutes=10), None)
+    gpus = [
+        GpuSample(index=index, memory_used_bytes=used, memory_total_bytes=80 * GIB, utilization=90.0)
+        for index, used in ((0, 41 * GIB), (1, 45 * GIB))
+    ]
+    harness.app.state.machine_metrics.record(f"local/{TWO.host}", MachineSample(gpus=gpus), moment)
+    found = usage(harness, job_id)
+    assert (found["gpus"], found["planned_bytes"]) == ([0, 1], 50 * GIB)
+    assert (found["memory"]["used_bytes"], found["memory"]["over"]) == (45 * GIB, False)
 
 
 def test_time_left_and_the_finish_come_from_the_step_rate(harness: Harness) -> None:

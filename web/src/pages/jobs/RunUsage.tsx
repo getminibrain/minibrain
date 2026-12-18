@@ -212,7 +212,9 @@ function measuredNote(usage: JobUsage): string {
         .join(" ");
     const others = usage.memory?.others_bytes ?? 0;
     const beside = others > 0 ? `; ${bytes(others)} live models hold there is left out` : "";
-    return `Measured by the machine on ${where}${beside}.`;
+    const fullest = usage.gpus.length > 1 ? "the fullest of " : "";
+    const each = usage.gpus.length > 1 ? ", against the plan for each GPU" : "";
+    return `Measured by the machine on ${fullest}${where}${beside}${each}.`;
 }
 
 function memoryRows(usage: JobUsage) {

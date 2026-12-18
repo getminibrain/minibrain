@@ -1182,7 +1182,10 @@ class MemoryPoint(BaseModel):
 
 class RunMemory(BaseModel):
     used_bytes: int | None = Field(
-        description="Measured now by the machine on the GPUs the run holds, less what others hold there."
+        description=(
+            "Measured now by the machine on the fullest GPU the run holds, less what others hold there; the plan is "
+            "per GPU too."
+        )
     )
     peak_bytes: int | None = Field(description="The highest measure in the history.")
     others_bytes: int = Field(description="Memory live models and other jobs hold on the same GPUs, taken off.")

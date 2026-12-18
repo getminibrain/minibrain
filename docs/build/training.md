@@ -140,8 +140,9 @@ A training job's page has two panels once the run starts:
 - **Compute**: the pool, machine and GPU (such as "gpu-a10 · gpu-01 · GPU 2"), elapsed time, time left, finish time,
   GPU-hours and cost. Elapsed time counts every attempt and leaves out time paused.
 - **GPU memory**: use now against the plan, such as "31.2 GB of 34.0 GB planned", with a chart of the last hour,
-  measured about every 15 seconds. Above the plan it turns amber: the run may run out of memory. Apple GPUs and CPUs
-  report no memory per GPU, so they have no chart.
+  measured about every 15 seconds. Above the plan it turns amber: the run may run out of memory. A run on several
+  GPUs shows its fullest GPU, since the plan is per GPU. Apple GPUs and CPUs report no memory per GPU, so they have
+  no chart.
 
 Cost is GPU-hours times the pool's price per GPU-hour, set under **Settings › Compute › Compute prices**. With no
 price, GPU-hours stand alone. `GET /api/jobs/{job_id}/usage` returns the same figures.

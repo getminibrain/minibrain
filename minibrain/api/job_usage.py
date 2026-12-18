@@ -86,19 +86,25 @@ def held_gpus(job: Job, device: str | None, devices: int) -> list[int]:
     return list(range(devices))
 
 
-def held_used(sample: MachineSample, gpus: list[int]) -> int | None:
+def fullest_gpu(sample: MachineSample, gpus: list[int], others: dict[int, int]) -> int | None:
     found = {gpu.index: gpu.memory_used_bytes for gpu in sample.gpus}
-    known = [value for value in (found.get(index) for index in gpus) if value is not None]
-    return sum(known) if len(known) == len(gpus) else None
+    used = [(index, found.get(index)) for index in gpus]
+    if any(value is None for _, value in used):
+        return None
+    return max(max(0, (value or 0) - others.get(index, 0)) for index, value in used)
 
 
-def others_bytes(session: Session, book: GpuBook, job: Job, node: str, gpus: list[int]) -> int:
+def others_on(session: Session, book: GpuBook, job: Job, node: str, gpus: list[int]) -> dict[int, int]:
     if not isinstance(job.gpu, dict):
-        return 0
+        return {}
     own = job_holder(job.id, job.kind)
     with book.lock:
         holds = book.holds(session, node)
-    return sum(hold.bytes for hold in holds if hold.device in gpus and hold.holder != own)
+    found: dict[int, int] = {}
+    for hold in holds:
+        if hold.device in gpus and hold.holder != own:
+            found[hold.device] = found.get(hold.device, 0) + hold.bytes
+    return found
 
 
 def plan_peak(session: Session, job: Job) -> int | None:
@@ -115,18 +121,18 @@ class Watched:
 def memory_of(
     session: Session, book: GpuBook, metrics: MetricsHistory, job: Job, watched: Watched, planned: int | None
 ) -> RunMemory:
-    others = others_bytes(session, book, job, watched.node, watched.gpus)
+    others = others_on(session, book, job, watched.node, watched.gpus)
     history: list[MemoryPoint] = []
     for point in metrics.history(watched.node):
-        used = held_used(point.sample, watched.gpus) if point.at >= watched.since else None
+        used = fullest_gpu(point.sample, watched.gpus, others) if point.at >= watched.since else None
         if used is not None:
-            history.append(MemoryPoint(at=point.at, used_bytes=max(0, used - others)))
+            history.append(MemoryPoint(at=point.at, used_bytes=used))
     fresh = metrics.latest(watched.node) is not None and bool(history)
     used_now = history[-1].used_bytes if fresh else None
     return RunMemory(
         used_bytes=used_now,
         peak_bytes=max((point.used_bytes for point in history), default=None),
-        others_bytes=others,
+        others_bytes=sum(others.values()),
         over=used_now is not None and planned is not None and used_now > planned,
         history=history,
     )
