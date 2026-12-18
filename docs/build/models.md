@@ -184,7 +184,9 @@ when, and its model card and AI bill of materials carry both. Every way to downl
 | The API | `"accept_license": true` in the body, or `409` and nothing downloads |
 
 MCP tools and `minibrain run` never download a base. Admins also set, under **Settings › Models**, the Model sources
-policy (approved publishers, any, or imports only) and the Licences policy ([Policies](../operate/policies.md)).
+policy (approved publishers, any, or imports only) and the Licences policy ([Policies](../operate/policies.md)). Under
+approved publishers, a catalogue model's GGUF variants count as their model's publisher, even when another account
+packaged them, such as Unsloth's quantisations of Qwen.
 
 ## After it is on the install
 
