@@ -169,7 +169,8 @@ from the same host and address replaces the older one.
 A call with a body to `/v1`, `/internal` or `/mcp` without a known credential (an API key, a machine credential, an
 engine token or the gateway token) answers 401 before its body is read, whatever its method, and `/api` refuses one
 without a session or key the same way, through the front door too. Sign-in, setup, password reset and join requests, open to anyone, read at most 64 KiB, and so does a call with a revoked or expired credential, which its route then refuses. A pending join request's key counts only on the join routes, and an engine token only on engine routes. Bodies are
-capped at 8 MiB on `/v1`, 16 MiB on `/internal` (32 MiB for a gateway's request logs) and 16 MiB elsewhere,
+capped at 8 MiB on `/v1`, 16 MiB on `/internal` (32 MiB for a gateway's request logs), 32 MiB on
+`/api/playground` and 16 MiB elsewhere,
 uploads aside, and each process reads at most 4 bodies over 1 MiB at once: a fifth waits up to 5 seconds, then
 answers 503.
 
@@ -200,7 +201,7 @@ The **Network** policy governs every outbound call made for people's work: Open 
 
 | Destination | Sends | When |
 |---|---|---|
-| Hugging Face or your mirror | Download requests for base model files | A model is downloaded or retried |
+| Hugging Face or your mirror | Download requests for base model files, and for the names model the personal data check uses | A model or the names model is downloaded or retried |
 | S3 | Requests for model files | A model is imported from S3 |
 | `getminibrain.com/catalog.json` | One `GET` | An Admin checks for catalogue updates, or **Check every day** is on |
 | Your buckets and databases | Queries and reads | A connection is added, tested or used |
@@ -219,6 +220,11 @@ the Hugging Face look-up, the connection check and catalogue updates work this w
 Not governed by the Network policy, because an Admin configured them: artifact storage in a bucket, the SIEM, the
 OpenTelemetry collector, Vault or AWS KMS holding the master key, and the OIDC provider. With Offline, nothing else
 leaves the install.
+
+Commands someone runs on a machine reach their own destinations, outside the Network policy, and none with
+`MINIBRAIN_OFFLINE=1`. `minibrain version` and `minibrain upgrade` read the latest release and its changelog on
+GitHub (`github.com`, `raw.githubusercontent.com`), and an upgrade downloads the release there and its dependencies
+from PyPI. `minibrain check` asks whether `huggingface.co` and `pypi.org` answer.
 
 Training, scoring and export jobs and the engines run with the Hugging Face Hub offline (`HF_HUB_OFFLINE=1`) and
 transformers' Hub kernels off (`USE_HUB_KERNELS=NO`), whatever the policy: they read only files already on the

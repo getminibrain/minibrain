@@ -19,6 +19,9 @@ Saving a provider wraps and unwraps a test key first (**Test key** runs the same
 fails. Files wrapped under the old provider stay readable while its settings stay in place. Vault and KMS are called
 whatever the network policy says: an Admin chose them.
 
+While the provider cannot be reached, minibrain writes nothing unencrypted: an upload fails, saving a connection
+answers 503 with the reason, and files wrapped by that provider do not open until it answers again.
+
 ## Local key file
 
 One base64 256-bit key per line. The last line is the current key; the others stay readable. The coordinator makes the

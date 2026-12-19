@@ -36,8 +36,9 @@ answers the questions a security review asks, each with the page that holds the 
 | What leaves the network? | Only the calls the Network policy allows: Open, Allowlist or Offline. Every destination is listed ([What leaves your network](network.md#what-leaves-your-network)) |
 | Does it send data to its developers? | Anonymous usage counts once a day, on by default, off with one setting. Never prompts, data or names ([Usage statistics](usage-statistics.md)) |
 | Does it run with no internet access? | Yes ([Air-gapped installs](../install/air-gapped.md)) |
+| Can a web page reach it under another name? | Not once `server.hosts` lists the names people and tools use: a request for any other name gets 421, so a page that points a name of its own at minibrain's address (DNS rebinding) reaches nothing. Empty by default ([Names minibrain answers to](accounts.md#names-minibrain-answers-to)) |
 | Can outbound calls go through our proxy? | Yes: `MINIBRAIN_OUTBOUND_PROXY` carries reference models, upstream routes and downloads, once the policies allow each destination ([Through a proxy](network.md#through-a-proxy)) |
-| What does the browser enforce? | Every response carries a Content Security Policy: scripts, styles, fonts and requests come from minibrain itself, no other site can frame its pages or keep a handle on its window, and pages may not use the camera, microphone, location, payments or USB devices. Answers from `/api`, `/v1` and `/mcp` carry `Cache-Control: no-store`, so neither the browser nor a proxy keeps a copy. Over HTTPS, including through a [listed proxy](accounts.md#client-addresses-behind-a-proxy), responses also set Strict-Transport-Security for a year |
+| What does the browser enforce? | Every response carries a Content Security Policy: scripts, styles, fonts and requests come from minibrain itself, no other site can frame its pages or keep a handle on its window, and pages may not use the camera, microphone, location, payments, or USB, serial or HID devices. Answers from `/api`, `/v1` and `/mcp` carry `Cache-Control: no-store`, so neither the browser nor a proxy keeps a copy. Over HTTPS, including through a [listed proxy](accounts.md#client-addresses-behind-a-proxy), responses also set Strict-Transport-Security for a year |
 
 ## Evidence
 
@@ -65,6 +66,10 @@ Each role, key and machine is trusted with a set part of the install, and the se
 - What a machine reports never places a model or picks the pool it runs in. Removing an approved machine ends its
   credential, its engines' tokens and its certificates; rotating a pool token ends the workers that joined with it
   ([How machines join](network.md#how-machines-join)).
+- Each engine and job runs in its own process and, on NVIDIA machines, sees only the GPUs placement gave it. With **GPU
+  sharing** on, several models and a training run can share one GPU: separate processes, but one GPU's memory and
+  compute, with no hardware partition. Keep it off, the default, where models must not share a GPU
+  ([GPU classes](../build/gpu-classes.md#rules)).
 - Physical access, side channels, and the inside of vLLM, SGLang, llama.cpp and MLX are outside this model. minibrain
   chooses their versions and flags, and what reaches them.
 
