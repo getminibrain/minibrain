@@ -121,7 +121,9 @@ hand on its published files; the stable version follows once it passes. A fix on
 8. **Check the website.** The Website job rebuilds getminibrain.com through its deploy hook: the docs version menu
    lists the release, and [/docs/changelog](https://getminibrain.com/docs/changelog) shows a stable release's entry.
    Without the `SITE_DEPLOY_HOOK` secret it only warns: rebuild by hand in Cloudflare (Workers & Pages ›
-   `getminibrain-com` › Deployments).
+   `getminibrain-com` › Deployments). When the release adds, moves or removes a docs page, push the matching
+   `src/data/docs-nav.mjs` change to getminibrain.com right after the release is published: the site builds `/docs`
+   from the latest release and fails while its navigation and that release's pages differ.
 
 9. **After a pre-release:** run the release smoke on the published release, then test by hand on the published files
    (the GPU box, Compose, the Helm chart). Fix on `main`, keep the changelog under `## Unreleased`, and go back to
@@ -235,11 +237,11 @@ GPUs to free). Run it from a checkout as `uv run --no-project --with httpx pytho
 | GitHub Releases | Marked as a pre-release: **Latest**, and `releases/latest` that `install.sh` and the site use, stay on the last stable release | Marked **Latest** |
 | GHCR | Only `0.3.0rc1` and `0.3.0rc1-cuda` | `0.3.0` and `0.3.0-cuda`; `latest` and `cuda` move to it |
 | PyPI | Uploaded, but `pip install minibrain` and `uv tool install minibrain` skip it unless asked for (`minibrain==0.3.0rc1`, `--pre`, `--prerelease allow`); the project page stays on the last stable release | Installed by default and shown on the project page |
-| getminibrain.com | `/docs` is always `main`; the version menu lists the newest pre-release while it is newer than the latest stable release | The menu lists it as the latest release, with the newest release of each of the last three minor lines; the pre-release drops off |
+| getminibrain.com | `/docs` stays on the latest stable release; the version menu lists the newest pre-release while it is newer than that release | The menu lists it as the latest release, with the newest release of each of the last three minor lines; the pre-release drops off |
 | Upgrade test | Starts from the last stable release | Moves to this release once it is out (step 9) |
 
-The site's version menu and changelog come from the GitHub Releases API and `main`'s `CHANGELOG.md` when the site
-builds (`scripts/docs.mjs` in the getminibrain.com repository), so a release shows there after the Website job's
+The site's docs and changelog come from the latest stable release and its version menu from the GitHub Releases API
+when the site builds (`scripts/docs.mjs` in the getminibrain.com repository), so a release shows there after the Website job's
 rebuild.
 
 ## One version everywhere
@@ -537,8 +539,8 @@ have these variants bundled. If a catalogue update cannot wait, the next simples
 ## Website
 
 getminibrain.com is a static site on Cloudflare Workers Builds, built from its own repository on every push. Its
-`/docs` is minibrain's `main`; its docs version menu and changelog are read from the GitHub Releases API and `main`'s
-`CHANGELOG.md` at build time. So a release shows there only after the site rebuilds, and the Website job asks for
+`/docs` and changelog are the latest stable release's `docs/` and `CHANGELOG.md` (`DOCS_REF`, `release` by default),
+and its docs version menu is read from the GitHub Releases API at build time. So a release shows there only after the site rebuilds, and the Website job asks for
 that on every published release, pre-releases included (the menu lists the newest one).
 
 One repository secret, `SITE_DEPLOY_HOOK`, holds the deploy hook URL: in Cloudflare, Workers & Pages ›

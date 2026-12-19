@@ -71,7 +71,8 @@ Settled once, the same on every page:
 One folder per section of the website's navigation: `get-started`, `install` (Install and run), `build`, `api` (Use the
 API), `operate` (security, observability, troubleshooting) and `reference`. Sub-groups such as Presets or Security live
 only in the site's navigation (`src/data/docs-nav.mjs` in getminibrain.com): a new page is added there too, and a moved
-page gets a redirect in the site's `public/_redirects`.
+page gets a redirect in the site's `public/_redirects`. The site builds `/docs` from the latest release, so both land
+there once the release that holds the page is out ([Releasing](../releasing.md) step 8).
 
 ## Shape
 
