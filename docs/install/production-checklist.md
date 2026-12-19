@@ -31,6 +31,9 @@ to build the layout are in [Deploy in production](production.md); this page chec
 - [ ] With sign-in through a reverse proxy, only that proxy reaches the coordinator's port, and nothing else connects
   from the addresses in `auth.proxy.addresses` ([Sign in through a reverse
   proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy)).
+- [ ] The names people and tools use in `server.hosts`, so a request for any other name is refused; needed when
+  `auth.proxy` trusts an address on the coordinator's machine ([Names minibrain answers
+  to](../operate/accounts.md#names-minibrain-answers-to)).
 - [ ] Only the ports each zone needs are open, and nothing else reaches the GPU machines ([Trust
   zones](../operate/network.md#trust-zones)).
 - [ ] The proxy in front of gateways and coordinators caps request bodies too: 8 MiB for `/v1`, 16 MiB for

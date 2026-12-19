@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from minibrain import policy, provision, shared_secrets
 from minibrain.auth.config import TRUSTED_PROXIES_ENV
+from minibrain.auth.hosts import HOSTS_ENV
 from minibrain.connections.spec import S3
 from minibrain.connections.store import config_of, list_connections, reference
 from minibrain.data.limits import load_limits
@@ -58,6 +59,9 @@ def exported_server() -> dict[str, Any]:
     given = os.environ.get(TRUSTED_PROXIES_ENV, "").strip()
     if given:
         section["trusted_proxies"] = [item.strip() for item in given.split(",") if item.strip()]
+    hosts = os.environ.get(HOSTS_ENV, "").strip()
+    if hosts:
+        section["hosts"] = [item.strip() for item in hosts.split(",") if item.strip()]
     return section
 
 

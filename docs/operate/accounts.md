@@ -307,8 +307,33 @@ auth:
 
 :::caution
 Anything else that connects from a listed address can set the headers too, so run minibrain where only the proxy
-reaches it.
+reaches it. A proxy on the same machine, listed as `127.0.0.1`, also needs [`server.hosts`](#names-minibrain-answers-to):
+without it, a web page open in a browser on that machine can reach minibrain under a name of its own and sign in as
+anyone.
 :::
 
 oauth2-proxy sends all four headers with `--pass-user-headers` (on by default). Its `keycloak-oidc` provider adds
 Keycloak roles to the groups as `role:<name>`, which `auth.roles` maps too.
+
+## Names minibrain answers to
+
+`server.hosts` lists the host names people and tools use to reach minibrain. A request for any other name gets `421
+Misdirected Request`, so a web page that points a name of its own at minibrain's address (DNS rebinding) reaches
+nothing:
+
+```yaml title="minibrain.yaml"
+server:
+  hosts: [minibrain.example.com, "*.minibrain.example.com"]
+```
+
+- `MINIBRAIN_SERVER_HOSTS`, comma-separated, does the same and wins over the file. An entry with a scheme, a port or a
+  path stops the start with the reason.
+- The port in the request is ignored. `*.minibrain.example.com` covers every name under `minibrain.example.com`, not
+  that name itself.
+- `localhost`, `127.0.0.1`, `::1` and an address written as numbers always pass, so health checks, Prometheus and the
+  CLI on the machine keep working. A rebinding page always reaches minibrain under its own name, never as an address.
+- Workers and gateways reach `/internal` under any name: those calls carry machine credentials.
+- The coordinator and every gateway read the list; give each the same one. List the name in
+  `auth.oidc.redirect_url` too, or single sign-on returns to a refused name; `minibrain config check` warns.
+- Empty, the default, every name passes. `minibrain check` and `minibrain config check` warn when `auth.proxy` trusts
+  an address on the machine and the list is empty.

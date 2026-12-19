@@ -75,7 +75,7 @@ from minibrain.api import (
     versions,
     whats_new,
 )
-from minibrain.api.access import Identify, SecurityHeaders, TrustedProxy
+from minibrain.api.access import Identify, KnownHost, SecurityHeaders, TrustedProxy
 from minibrain.api.audit import PeerAddress
 from minibrain.api.catalog import schedule_forever
 from minibrain.api.deps import local_node
@@ -89,6 +89,7 @@ from minibrain.auth.accounts import AccountError, SignInError, WrongPassword, en
 from minibrain.auth.config import load_auth
 from minibrain.auth.email_trust import audit_email_trust
 from minibrain.auth.first_run import SetupTokenError
+from minibrain.auth.hosts import load_hosts
 from minibrain.auth.oidc import OidcClient
 from minibrain.auth.passwords import PasswordError
 from minibrain.auth.throttle import ChecksBusy, TooManyAttempts
@@ -428,6 +429,7 @@ def create_app(
     app.add_middleware(Identify)
     app.add_middleware(PeerAddress)
     app.add_middleware(RequestContext)
+    app.add_middleware(KnownHost, hosts=load_hosts())
     app.add_middleware(SecurityHeaders)
     app.add_middleware(ApiTimer)
     app.add_middleware(TrustedProxy)

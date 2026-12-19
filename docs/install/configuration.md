@@ -56,6 +56,7 @@ auth:
 
 server:
   trusted_proxies: [10.0.0.9/32]      # TLS proxies whose X-Forwarded-For and -Proto count; never identity headers
+  hosts: [minibrain.example.com]      # the names minibrain answers to; any other gets 421
 
 logging:
   format: json                        # text or json
@@ -188,6 +189,7 @@ missing on this machine. Unknown keys are warnings. It exits `1` on an error, so
 | `MINIBRAIN_ADMIN_EMAIL`, `MINIBRAIN_ADMIN_PASSWORD_FILE` | The first admin, created on the first start ([First admin](first-admin.md)) |
 | `MINIBRAIN_OIDC_CLIENT_SECRET` | The single sign-on client secret ([Accounts and sign-in](../operate/accounts.md)) |
 | `MINIBRAIN_TRUSTED_PROXIES` | The TLS proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` count, comma-separated, in place of `server.trusted_proxies` ([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)) |
+| `MINIBRAIN_SERVER_HOSTS` | The host names minibrain answers to, comma-separated, in place of `server.hosts`; on the coordinator and every gateway ([Names minibrain answers to](../operate/accounts.md#names-minibrain-answers-to)) |
 | `MINIBRAIN_LOG_FORMAT` | `json` for one JSON object per log line ([Logs](../operate/logs.md)) |
 | `MINIBRAIN_METRICS_TOKEN`, `MINIBRAIN_METRICS_ADDRESSES` | Turn on `/metrics` for Prometheus ([Metrics](../operate/metrics.md)) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME` | Export to your OpenTelemetry collector ([OpenTelemetry](../operate/opentelemetry.md)) |

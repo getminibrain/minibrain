@@ -414,6 +414,7 @@ def engine(args: argparse.Namespace) -> None:
 def gateway(
     coordinator_url: str, host: str, port: int, front_door: bool, parent: int | None, zone: str | None = None
 ) -> None:
+    from minibrain.auth.config import AuthConfigError
     from minibrain.gateway.front_door import FRONT_DOOR_KEY_ENV
     from minibrain.gateway.standalone import create_gateway_app
     from minibrain.settings import load_settings
@@ -423,15 +424,18 @@ def gateway(
     key = os.environ.get(FRONT_DOOR_KEY_ENV) if front_door else None
     if front_door and not key:
         raise SystemExit(f"minibrain gateway: --front-door needs {FRONT_DOOR_KEY_ENV}; minibrain serve sets it")
-    app = create_gateway_app(
-        coordinator_url,
-        token,
-        settings.home / "gateway",
-        concurrency=settings.gateway_concurrency,
-        front_door=key,
-        zone=zone,
-        address=advertised_url(host, port),
-    )
+    try:
+        app = create_gateway_app(
+            coordinator_url,
+            token,
+            settings.home / "gateway",
+            concurrency=settings.gateway_concurrency,
+            front_door=key,
+            zone=zone,
+            address=advertised_url(host, port),
+        )
+    except AuthConfigError as error:
+        raise SystemExit(f"minibrain.yaml: {error}") from error
     server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, proxy_headers=False, access_log=parent is None))
     quiet_lifecycle()
     if parent is None:

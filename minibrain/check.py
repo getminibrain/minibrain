@@ -214,6 +214,16 @@ def serving_section(check: Check, node: NodeReport) -> None:
     }
 
 
+def hosts_section(check: Check) -> None:
+    from minibrain.auth.config import AuthConfigError, load_auth
+    from minibrain.auth.hosts import host_warnings, load_hosts
+
+    try:
+        check.warnings += host_warnings(load_auth(), load_hosts())
+    except AuthConfigError:
+        return
+
+
 def run_check() -> Check:
     check = Check()
     system_section(check)
@@ -224,6 +234,7 @@ def run_check() -> Check:
     disk_section(check)
     access_section(check)
     serving_section(check, node)
+    hosts_section(check)
     return check
 
 

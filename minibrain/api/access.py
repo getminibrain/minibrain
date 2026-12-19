@@ -15,9 +15,11 @@ from minibrain.auth.addresses import ip_of
 from minibrain.auth.clients import CLIENT_HEADER
 from minibrain.auth.config import AuthConfig
 from minibrain.auth.gate import Identity, RequestFacts, identify
+from minibrain.auth.hosts import KnownHosts
 from minibrain.auth.identity import CURRENT, Person, current_role
 from minibrain.auth.key_access import CURRENT_KEY, KEY_SIGN_IN, bearer_token, current_key
 from minibrain.auth.roles import LABELS, Role, allows
+from minibrain.body_gate import INTERNAL_PREFIX
 from minibrain.gateway.front_door import FRONT_DOOR_HEADER
 from minibrain.registry.models import KEY_IN_USE, SIGNED_IN
 
@@ -57,6 +59,9 @@ SECURITY_HEADERS = (
 TRANSPORT_SECURITY = (b"strict-transport-security", b"max-age=31536000")
 NOT_STORED = (b"cache-control", b"no-store")
 PRIVATE_PREFIXES = (API_PREFIX, "/v1/", "/mcp")
+MISDIRECTED = 421
+POLICY_VIOLATION = 1008
+UNKNOWN_HOST = "minibrain does not answer to this host name. An admin lists the names it answers to in server.hosts."
 
 
 def forwarded_client(value: str | None, auth: AuthConfig) -> str | None:
@@ -83,6 +88,25 @@ def through_front_door(scope: Scope, key: str) -> Scope:
     if peer:
         found["client"] = (peer, 0)
     return found
+
+
+class KnownHost:
+    def __init__(self, app: ASGIApp, hosts: KnownHosts) -> None:
+        self.app = app
+        self.hosts = hosts
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if (
+            scope["type"] not in ("http", "websocket")
+            or scope["path"].startswith(INTERNAL_PREFIX)
+            or self.hosts.allows(Headers(scope=scope).get("host"))
+        ):
+            await self.app(scope, receive, send)
+            return
+        if scope["type"] == "websocket":
+            await send({"type": "websocket.close", "code": POLICY_VIOLATION})
+            return
+        await JSONResponse({"detail": UNKNOWN_HOST}, status_code=MISDIRECTED)(scope, receive, send)
 
 
 class TrustedProxy:

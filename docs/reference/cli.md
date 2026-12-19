@@ -252,7 +252,8 @@ Ready
 Sixteen-bit weights count twice on the Apple GPU and on a CPU without bf16 support, which load them in 32-bit; a CPU
 with bf16 (AVX512-BF16, AMX or Arm BF16) loads them in bf16 and says `16-bit weights load in bf16 here`. One NVIDIA
 GPU counts 90% of its memory as usable. The last line is `Ready`, or `Blocked:` with the reasons. Under 20 GB free, or a service that
-does not answer, is a warning.
+does not answer, is a warning. So is `auth.proxy` trusting an address on this machine while `server.hosts` is empty
+([Names minibrain answers to](../operate/accounts.md#names-minibrain-answers-to)).
 
 On Linux, a machine that runs on the CPU names each graphics chip it has instead of saying `No GPU found`, and why it
 is not used:

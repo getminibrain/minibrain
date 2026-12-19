@@ -31,7 +31,7 @@ SECTIONS = (
     "server",
 )
 AUTH_KEYS = ("default_role", "roles", "admins", "proxy", "oidc")
-SERVER_KEYS = ("trusted_proxies",)
+SERVER_KEYS = ("trusted_proxies", "hosts")
 LOCKED_BY = {FILE: "set in minibrain.yaml", ENVIRONMENT: "set by the server's environment"}
 MAX_HOURLY_PRICE = 1_000_000
 
@@ -230,6 +230,7 @@ def policy_problems(config: dict[str, Any]) -> list[str]:
 
 def auth_problems(config: dict[str, Any]) -> list[str]:
     from minibrain.auth.config import AuthConfigError, load_auth
+    from minibrain.auth.hosts import host_warnings, load_hosts
 
     section = raw_section(config, "auth")
     warnings = unknown_keys("auth", section, AUTH_KEYS) + unknown_keys(
@@ -242,8 +243,10 @@ def auth_problems(config: dict[str, Any]) -> list[str]:
             raise ConfigError(f"auth.default_role: {error}") from error
     try:
         loaded = load_auth()
+        hosts = load_hosts()
     except AuthConfigError as error:
         raise ConfigError(str(error)) from error
+    warnings += [f"minibrain.yaml: {warning}" for warning in host_warnings(loaded, hosts)]
     if loaded.admins and not loaded.external:
         warnings.append(
             "minibrain.yaml: auth.admins applies to people who sign in with single sign-on or a proxy; "
