@@ -133,9 +133,9 @@ another page owns is listed here and links there. No message yet? See [Where to 
 
 | ID | [Agents (MCP)](../api/mcp.md#troubleshooting) |
 |---|---|
-| [MB-MCP-01](../api/mcp.md#mb-mcp-01) | `This API key calls models on /v1 only` |
+| [MB-MCP-01](../api/mcp.md#mb-mcp-01) | `This API key calls models on /v1 only. …` |
 | [MB-MCP-02](../api/mcp.md#mb-mcp-02) | `… needs a Builder key; a Builder or Admin creates one under API keys` |
-| [MB-MCP-03](../api/mcp.md#mb-mcp-03) | `… needs an API key for all models` |
+| [MB-MCP-03](../api/mcp.md#mb-mcp-03) | `… needs an API key for all models; …` |
 | [MB-MCP-04](../api/mcp.md#mb-mcp-04) | `… is not on this install; an admin downloads it in Discover` |
 | [MB-MCP-05](../api/mcp.md#mb-mcp-05) | Tools are missing |
 | [MB-MCP-06](../get-started/mcp-quickstart.md#mb-mcp-06) | The agent cannot reach `127.0.0.1:8000` |
