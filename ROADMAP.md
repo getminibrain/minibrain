@@ -70,7 +70,8 @@ run starts.
   after, under a spend cap. Compute, billing and data stay in your account; minibrain never rents or resells GPUs.
 - Improve: automatic retraining when enough feedback arrives, and review only where the model is unsure.
 - Agents: evaluate and train multi-turn tool use.
-- Models and serving: more import and export formats, batch jobs, dedicated instances for busy models, AMD GPUs.
+- Models and serving: more import and export formats, batch jobs, dedicated instances for busy models, GPU partitions (NVIDIA MIG) so models sharing a GPU are isolated in hardware,
+  AMD GPUs.
 - Infrastructure: separate services, Kubernetes and Slurm launchers, upgrades without downtime.
 - Security and compliance: a FIPS mode, hardened images, more sign-in options, compliance mappings, teams.
 - Operations: notifications by email and webhook, global search, guided setup.
