@@ -41,7 +41,7 @@ laptop. Needs Linux or a Mac with Apple silicon, and internet access for the dow
    <img class="dark:sl-hidden" src="../assets/screenshots/version-headline-light.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
    <img class="light:sl-hidden" src="../assets/screenshots/version-headline-dark.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
 
-7. Click **Deploy**, then **Deploy v1**. The status under the model's name reads **Deployed · v1 on local**.
+7. Click **Deploy**, then **Deploy v1**. The status under the model's name reads **Deployed v1 on local**.
 
    <img class="dark:sl-hidden" src="../assets/screenshots/deploy-light.webp" alt="The Deploy dialog: version v1, the automatic pool and one replica, with Deploy v1 ringed">
    <img class="light:sl-hidden" src="../assets/screenshots/deploy-dark.webp" alt="The Deploy dialog: version v1, the automatic pool and one replica, with Deploy v1 ringed">

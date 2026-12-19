@@ -124,7 +124,7 @@ version; with nothing live, every scored version passes ([The deploy rule](../bu
    ([GPU classes](../build/gpu-classes.md)).
 3. Click **Deploy v1**.
 
-The status under the model's name reads **Deployed · v1 on local**. `support-triage` now answers with v1, and every
+The status under the model's name reads **Deployed v1 on local**. `support-triage` now answers with v1, and every
 version stays callable by number, such as `support-triage@0` ([Deployments](../build/deployments.md)).
 
 ## Create an API key
