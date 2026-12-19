@@ -13,8 +13,8 @@ are, and what minibrain sends outside your network.
 - Admins set what leaves the network under **Settings › Network**. The Network policy is Open by default.
 :::
 
-<img class="dark:sl-hidden" src="../assets/screenshots/security-light.webp" alt="Settings › Network: the Network policy at Open, Allowed hosts, Engine TLS on, and the hosts this install reaches with whether each is allowed">
-<img class="light:sl-hidden" src="../assets/screenshots/security-dark.webp" alt="Settings › Network: the Network policy at Open, Allowed hosts, Engine TLS on, and the hosts this install reaches with whether each is allowed">
+<img class="dark:sl-hidden" src="../assets/screenshots/security-light.webp" alt="Settings › Network: the Network policy at Open, Allowed hosts, Engine TLS on, the gateway limits with Wait for a model to load at 5 minutes, and the hosts this install reaches with whether each is allowed">
+<img class="light:sl-hidden" src="../assets/screenshots/security-dark.webp" alt="Settings › Network: the Network policy at Open, Allowed hosts, Engine TLS on, the gateway limits with Wait for a model to load at 5 minutes, and the hosts this install reaches with whether each is allowed">
 
 ## Trust zones
 
