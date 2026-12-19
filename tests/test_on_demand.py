@@ -112,6 +112,11 @@ def loads(harness: Harness) -> list[tuple[str, float | None]]:
         ]
 
 
+def loading(harness: Harness) -> bool:
+    with harness.sessions() as session:
+        return session.scalar(select(Deployment.load_asked_at)) is not None
+
+
 def ask_coordinator(client: TestClient, headers: dict[str, str]) -> Callable[[str, str | None], Demanded]:
     def ask(base: str, pool: str | None) -> Demanded:
         found = client.post("/internal/gateway/demand", json={"base": base, "pool": pool}, headers=headers).json()
@@ -345,12 +350,10 @@ def test_requests_held_together_share_one_load(harness: Harness, clock: FrozenCl
     engine_host, started = placed_model(harness)
     unloaded(harness, engine_host, clock)
     config = harness.app.state.gateway_config
-    asks: list[str] = []
-    real = ask_coordinator(harness.client, harness.gateway_headers)
     backend = DemandBackend(
         lambda: config.current().engines,
         harness.settings.secret("gateway_token"),
-        lambda base, pool: asks.append(base) or real(base, pool),
+        ask_coordinator(harness.client, harness.gateway_headers),
         http=engine,
         holds=lambda key, pool: hold_of(config.current(), key, pool),
     )
@@ -367,8 +370,8 @@ def test_requests_held_together_share_one_load(harness: Harness, clock: FrozenCl
     ]
     for caller in callers:
         caller.start()
-    deadline = time.monotonic() + 10
-    while not asks and time.monotonic() < deadline:
+    deadline = time.monotonic() + 30
+    while not loading(harness) and time.monotonic() < deadline:
         time.sleep(0.05)
     reconcile(engine_host)
     announce(harness)
