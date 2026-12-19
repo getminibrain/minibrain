@@ -59,8 +59,8 @@ A pool is a named group of machines. `minibrain serve` is the pool `local`; othe
 - Each engine takes a port from its worker's `--engine-ports`. When no machine of the pool has one free, the status
   reads "Waiting for a free port on gpu-01": undeploy a model there or widen the range. The model starts on its own
   once a port frees.
-- A model that is not deployed still answers the Playground and `NAME@N`: it loads on first call, takes only a free
-  GPU, and unloads after 15 idle minutes ([Try a base model](playground.md#try-a-base-model)).
+- A model that is not deployed still answers the Playground and `NAME@N`: it loads on first call, takes only free GPU
+  memory, never a live model's, and unloads after 15 idle minutes ([Try a base model](playground.md#try-a-base-model)).
 - Picking a pool, rather than **Automatic**, pins the model, not only the deployed version. **Pool** in **Deploy**
   shows the pinned pool, or **Automatic** with where an unpinned model runs; picking **Automatic** removes the pin and
   keeps the model where it runs. While it is deployed there, every version tried in the Playground, in a base model's

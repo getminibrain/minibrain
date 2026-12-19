@@ -6,7 +6,8 @@ sidebar:
 ---
 
 A deployment's GPU class decides how much GPU memory each of its copies gets and whether it unloads to make room for
-other models and jobs. You pick it in the **Deploy** dialog.
+other models and jobs. You pick it under **GPU class** in the **Deploy** dialog; on a deployed model, open **Deploy**
+again and pick another to change it.
 
 | Class | Gets | Sized | Unloaded to make room | Use it for |
 |---|---|---|---|---|
@@ -14,10 +15,11 @@ other models and jobs. You pick it in the **Deploy** dialog.
 | Fixed | A reservation on a shared GPU | The GB you set, at least its minimum | Never | Steady traffic on a GPU shared with others |
 | On demand | A place on any GPU with room | Its minimum | Yes, least recently used first | Models called now and then |
 
-The minimum is the model's weights × 1.2 + 0.5 GB plus the KV cache of one request at the deployment's longest request.
-The KV cache per token comes from the model's config: layers × 2 × KV heads × head size × 2 bytes. The longest request,
-prompt and answer, is the model's context unless you lower it; a longer request is refused with an error that names
-the limit. When the minimum fits no GPU of the pool, the dialog offers the longest request that fits.
+The minimum is the model's weights × 1.2 + 0.5 GB plus the KV cache of one request at the deployment's longest request,
+and at least 2 GB. The KV cache per token comes from the model's config: layers × 2 × KV heads × head size × 2 bytes, or
+4 bytes for an fp32 model. The longest request, prompt and answer, is the model's context unless you lower it; a longer
+request is refused with an error that names the limit. When the minimum fits no GPU of the pool, the dialog offers the
+longest request that fits.
 
 The dialog says what a size holds, from the version's training or evaluation data when it has some: for example
 "12.0 GB: about 40 requests of a typical 210 tokens at once, or 1 of the longest 32,768. More wait in a queue." SGLang
@@ -25,15 +27,19 @@ and vLLM admit requests into the KV cache by their real length and queue the res
 `--mem-fraction-static` or `--gpu-memory-utilization` set to the reservation and `--context-length` or
 `--max-model-len` set to the longest request. llama.cpp takes the longest request as its context.
 
+API: `POST /api/models/{name}/versions/{number}/promote` and `POST /api/models/{name}/deploy` take `gpu_class`
+(`always_on`, `fixed` or `on_demand`), `memory_gb` for Fixed and `longest_request`. Left out, a deployed model keeps
+its class and size, and a new one takes the pool's default.
+
 ## Rules
 
 - Models on one base share one engine, and the engine takes the strongest class among them: Always on, then Fixed,
   then On demand. The model page says which model set it.
 - No overbooking: an Always on or Fixed deploy that does not fit beside the pool's other Always on and Fixed
   reservations is refused, with what holds the pool. Only On demand models wait and swap.
-- Training, scoring, judging and export jobs reserve their plan's peak, take free memory or unload On demand models,
-  least recently used first, and never take memory from Always on or Fixed. Otherwise they wait, and say what holds
-  each GPU.
+- A training run reserves its memory plan, and a scoring, judging or export job the model's weights × 1.2 + 0.5 GB.
+  Jobs take free memory or unload On demand models, least recently used first, and never take memory from Always on
+  or Fixed. Otherwise they wait, and say what holds each GPU.
 - An On demand model unloads another On demand model only when that one was used less recently.
 - A new deployment is Always on when its pool has a free GPU for it, otherwise On demand; the dialog says why.
 - GPU sharing (`gpu_sharing`, off by default) is the Admin's switch: off, Fixed is not offered and On demand models take
