@@ -3,15 +3,16 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from minibrain import provision
 from minibrain.api.access import admin, builder, viewer
 from minibrain.api.audit_targets import actor_names
-from minibrain.api.deps import EngineWaitsDep, LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep
+from minibrain.api.deps import EngineWaitsDep, GpusDep, LocalNodeDep, MetricsDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.engine_failures import EngineLog, failure_of, log_lines, tail_lines
 from minibrain.api.job_facts import TRAIN_START
+from minibrain.api.job_waits import job_wait
 from minibrain.api.schemas import EngineFailureInfo, ServedModel
 from minibrain.api.served import served_models
 from minibrain.auth.engine_certificates import revoke_machine as revoke_certificates
@@ -20,8 +21,9 @@ from minibrain.auth.join_requests import approval_events, live_approvals, revoke
 from minibrain.jobs.metrics import latest_data
 from minibrain.models.engine_waits import EngineWaits
 from minibrain.models.full_versions import base_key_of
-from minibrain.models.gpu_book import model_gpus
-from minibrain.models.hardware import LOCAL_POOL, NodeReport, needed_bytes
+from minibrain.models.gpu_book import AFTER, HOLDER, RESERVED, GpuBook, fresh_rows, model_gpus, reserved
+from minibrain.models.gpus import GRANT_NODE, GpuClass, Grant, shared, slot_copy, slot_model
+from minibrain.models.hardware import LOCAL_POOL, NodeReport, needed_bytes, usable
 from minibrain.models.machine_metrics import (
     DiskSample,
     GpuSample,
@@ -31,7 +33,9 @@ from minibrain.models.machine_metrics import (
     largest_free,
     measured_memory,
 )
+from minibrain.models.on_demand import LOAD_ACTION, UNLOAD_ACTION, unloaded_places
 from minibrain.models.placement import weights_of
+from minibrain.models.ram import job_holder
 from minibrain.models.room import Free, pool_room
 from minibrain.registry.compute import (
     ACTIVE,
@@ -60,6 +64,7 @@ from minibrain.registry.models import (
     now,
 )
 from minibrain.registry.models import BaseModel as BaseRow
+from minibrain.registry.models import Model as ModelTable
 from minibrain.registry.pool_settings import (
     ANY,
     DESCRIPTION_LIMIT,
@@ -78,6 +83,9 @@ router = APIRouter(prefix="/api/compute")
 MAX_HOURLY_PRICE = 1_000_000
 RECENT_PER_NODE = 5
 RECENT_SCAN = 500
+QUEUED_SHOWN = 10
+DECISIONS_SCAN = 200
+DECISIONS_SHOWN = 10
 Joined = Literal["coordinator", "local", "token", "approval"]
 PoolName = Annotated[str, StringConstraints(min_length=1, max_length=200)]
 HourlyPrice = Annotated[float, Field(ge=0, le=MAX_HOURLY_PRICE)]
@@ -86,6 +94,38 @@ HourlyPrice = Annotated[float, Field(ge=0, le=MAX_HOURLY_PRICE)]
 class GpuInfo(BaseModel):
     name: str
     memory_bytes: int
+
+
+class GpuHolder(BaseModel):
+    label: str = Field(description="The model, with its copy when it runs more than one, or the job.")
+    kind: Literal["engine", "job"]
+    gpu_class: GpuClass | None = Field(description="The engine's GPU class; null for a job.")
+    bytes: int = Field(description="GPU memory placement gave it.")
+    model: str | None = Field(default=None, description="The API name to link to, for an engine.")
+    job_id: int | None = Field(default=None, description="The job, for a job.")
+    job_kind: str | None = Field(default=None, description="The job's kind, for a job.")
+    unloading: bool = Field(default=False, description="It is being unloaded to make room.")
+    starting: bool = Field(default=False, description="Reserved, waiting for others to unload before it starts.")
+
+
+class GpuUse(BaseModel):
+    index: int
+    name: str
+    total_bytes: int
+    usable_bytes: int = Field(description="What placement gives out: 90% of the GPU.")
+    free_bytes: int = Field(description="Usable memory no engine or job holds.")
+    holders: list[GpuHolder]
+
+
+class PoolWaitLine(BaseModel):
+    what: str = Field(description="The model or job that waits.")
+    reason: str = Field(description="Why, in a sentence.")
+
+
+class PoolDecision(BaseModel):
+    at: datetime
+    text: str = Field(description="An automatic decision placement made, such as unloading an on-demand model.")
+    host: str | None
 
 
 class NodeJob(BaseModel):
@@ -192,6 +232,9 @@ class NodeInfo(BaseModel):
     engine_gpus: dict[str, list[list[int]]] = Field(
         default={}, description="By base model, the GPU indexes each of its engine copies here holds, copy 1 first."
     )
+    gpu_use: list[GpuUse] = Field(
+        default=[], description="On NVIDIA machines, each GPU with what holds it and what is free."
+    )
     joined: Joined = Field(
         description="How it joined: the coordinator itself, the local token, a pool token or approval."
     )
@@ -250,6 +293,10 @@ class PoolInfo(BaseModel):
     )
     workloads: list[Workload] = Field(
         default=["serving", "training"], description="What the pool is used for; both means any work."
+    )
+    waits: list[PoolWaitLine] = Field(default=[], description="Models and GPU jobs waiting for memory in this pool.")
+    decisions: list[PoolDecision] = Field(
+        default=[], description="The latest automatic decisions in this pool, newest first."
     )
 
 
@@ -426,6 +473,122 @@ def joined_by(item: PoolNode, pool: str, approved: set[tuple[str, str]]) -> Join
     return "approval" if (pool, item.host) in approved else "token"
 
 
+Served = dict[tuple[str, str], list[ServedModel]]
+
+
+def engine_label(session: Session, served: Served, pool: str, slot: str) -> str:
+    names = served.get((pool, slot_model(slot)), [])
+    label = names[0].name if names else base_name(session, slot_model(slot))
+    label += f" +{len(names) - 1}" if len(names) > 1 else ""
+    copy = slot_copy(slot)
+    return f"{label}, copy {copy}" if copy > 1 else label
+
+
+def slot_holder(
+    session: Session, served: Served, pool: str, slot: str, data: dict, gone: set[tuple[str, str]]
+) -> GpuHolder:
+    grant = Grant.from_dict(data)
+    if reserved(slot):
+        number = slot.removeprefix(RESERVED)
+        label = str(data.get(HOLDER) or "a job")
+        label = label[:1].upper() + label[1:]
+        job_id = int(number) if number.isdigit() else None
+        return GpuHolder(label=label, kind="job", gpu_class=None, bytes=grant.bytes, job_id=job_id, starting=True)
+    names = served.get((pool, slot_model(slot)), [])
+    return GpuHolder(
+        label=engine_label(session, served, pool, slot),
+        kind="engine",
+        gpu_class=grant.gpu_class,
+        bytes=grant.bytes,
+        model=names[0].model if names else slot_model(slot),
+        unloading=(slot_model(slot), pool) in gone,
+        starting=bool(data.get(AFTER)),
+    )
+
+
+def gpu_uses(session: Session, item: PoolNode, served: Served, pool: str) -> list[GpuUse]:
+    report = item.report
+    if not shared(report):
+        return []
+    found: dict[int, list[GpuHolder]] = {index: [] for index in range(len(report.gpus))}
+    gone = unloaded_places(session)
+    for slot, data in fresh_rows(session, item.id, now()).items():
+        holder = slot_holder(session, served, pool, slot, data, gone)
+        for device in Grant.from_dict(data).devices:
+            found.setdefault(device, []).append(holder)
+    running = select(Job.id, Job.kind, Job.gpu, Job.model_name).where(Job.status == JobStatus.RUNNING)
+    for job_id, kind, gpu, model_name in session.execute(running):
+        if not isinstance(gpu, dict) or gpu.get(GRANT_NODE) != item.id:
+            continue
+        grant = Grant.from_dict(gpu)
+        label = job_holder(job_id, kind).capitalize() + (f" · {model_name}" if model_name else "")
+        for device in grant.devices:
+            holder = GpuHolder(label=label, kind="job", gpu_class=None, bytes=grant.bytes, job_id=job_id, job_kind=kind)
+            found.setdefault(device, []).append(holder)
+    uses: list[GpuUse] = []
+    for index, gpu in enumerate(report.gpus):
+        held = found.get(index, [])
+        room = usable(gpu.memory_bytes) - sum(holder.bytes for holder in held)
+        uses.append(
+            GpuUse(
+                index=index,
+                name=gpu.name,
+                total_bytes=gpu.memory_bytes,
+                usable_bytes=usable(gpu.memory_bytes),
+                free_bytes=max(0, room),
+                holders=held,
+            )
+        )
+    return uses
+
+
+def pool_waits(session: Session, book: GpuBook, pool: Pool, served: Served) -> list[PoolWaitLine]:
+    found: list[PoolWaitLine] = []
+    for item in pool.nodes:
+        for key, text in book.node_waits(item.id).items():
+            found.append(PoolWaitLine(what=engine_label(session, served, pool.name, key), reason=text))
+    queued = (
+        select(Job)
+        .where(Job.status == JobStatus.QUEUED, Job.needs_gpu.is_(True), or_(Job.pool.is_(None), Job.pool == pool.name))
+        .order_by(Job.priority.desc(), Job.id)
+        .limit(QUEUED_SHOWN)
+    )
+    for job in session.scalars(queued):
+        wait = job_wait(session, book, job)
+        here = next((row for row in wait.pools if row.pool == pool.name), None) if wait is not None else None
+        if here is not None and here.state in ("short", "waits"):
+            label = job_holder(job.id, job.kind).capitalize() + (f" · {job.model_name}" if job.model_name else "")
+            found.append(PoolWaitLine(what=label, reason=here.reason))
+    return found
+
+
+def display_name(session: Session, name: str) -> str:
+    found = session.scalar(select(ModelTable.name).where(ModelTable.slug == name))
+    return found or base_name(session, name)
+
+
+def decision_text(session: Session, event: AuditEvent) -> str:
+    detail = event.detail or {}
+    name = display_name(session, str(detail.get("model") or event.target))
+    reason = str(detail.get("reason") or "")
+    if event.action == UNLOAD_ACTION:
+        return f"Unloaded {name}, {reason}" if reason else f"Unloaded {name}"
+    seconds = detail.get("seconds")
+    took = f" in {float(seconds):.0f} s" if isinstance(seconds, int | float) else ""
+    if detail.get("outcome") == "failed":
+        return f"Could not load {name} on request: {reason}"
+    return f"Loaded {name} on request{took}"
+
+
+def pool_decisions(session: Session, pool: str) -> list[PoolDecision]:
+    query = select(AuditEvent).where(AuditEvent.action.in_((UNLOAD_ACTION, LOAD_ACTION)))
+    query = query.order_by(AuditEvent.id.desc()).limit(DECISIONS_SCAN)
+    found = [event for event in session.scalars(query) if (event.detail or {}).get("pool") == pool]
+    return [
+        PoolDecision(at=event.at, text=decision_text(session, event), host=None) for event in found[:DECISIONS_SHOWN]
+    ]
+
+
 def node_info(
     item: PoolNode,
     jobs: list[NodeJob],
@@ -436,6 +599,7 @@ def node_info(
     approval: MachineApproval | None,
     waiting: list[WaitingModel] | None = None,
     engine_gpus: dict[str, list[list[int]]] | None = None,
+    gpu_use: list[GpuUse] | None = None,
 ) -> NodeInfo:
     fields = {key: value for key, value in item.report.as_dict().items() if key != "host"}
     fields |= {
@@ -455,6 +619,7 @@ def node_info(
         "address": item.address,
         "waiting": waiting or [],
         "engine_gpus": engine_gpus or {},
+        "gpu_use": gpu_use or [],
     }
     return NodeInfo.model_validate(fields)
 
@@ -484,6 +649,7 @@ def pool_info(
     approvals: dict[tuple[str, str], MachineApproval],
     workloads: frozenset[str],
     waits: EngineWaits | None = None,
+    book: GpuBook | None = None,
 ) -> PoolInfo:
     engines = [replica_info(session, replica, served) for replica in pool.engines]
     nodes: list[NodeInfo] = []
@@ -497,7 +663,8 @@ def pool_info(
         waiting = [WaitingModel(base_model=key, name=base_name(session, key)) for key in held]
         held_gpus = model_gpus(session, item.id, now())
         running, ended = jobs.get(item.id, []), recent.get(item.id, [])
-        nodes.append(node_info(item, running, ended, sample, disks, joined, approval, waiting, held_gpus))
+        uses = gpu_uses(session, item, served, pool.name)
+        nodes.append(node_info(item, running, ended, sample, disks, joined, approval, waiting, held_gpus, uses))
         here = [engine for engine in engines if engine.host == item.host]
         free = free_of(item, sample[0] if sample else None, here, jobs.get(item.id, []))
         if item.online and item.state == ACTIVE and free is not None:
@@ -512,6 +679,8 @@ def pool_info(
         room=PoolRoom.model_validate(room.__dict__) if room is not None else None,
         deployed=deployed_on(pool.name, served),
         workloads=listed(workloads),
+        waits=pool_waits(session, book, pool, served) if book is not None else [],
+        decisions=pool_decisions(session, pool.name),
     )
 
 
@@ -527,7 +696,9 @@ def machine_approvals(session: Session, live: dict[tuple[str, str], str]) -> dic
 
 
 @router.get("/pools", dependencies=[Depends(viewer)], summary="List compute pools")
-def list_pools(session: SessionDep, node: LocalNodeDep, metrics: MetricsDep, waits: EngineWaitsDep) -> list[PoolInfo]:
+def list_pools(
+    session: SessionDep, node: LocalNodeDep, metrics: MetricsDep, waits: EngineWaitsDep, book: GpusDep
+) -> list[PoolInfo]:
     jobs = running_jobs(session)
     recent = recent_jobs(session)
     served = served_models(session)
@@ -536,7 +707,9 @@ def list_pools(session: SessionDep, node: LocalNodeDep, metrics: MetricsDep, wai
     approvals = machine_approvals(session, live)
     uses = all_workloads(session)
     return [
-        pool_info(session, pool, jobs, recent, served, metrics, approved, approvals, uses.get(pool.name, ANY), waits)
+        pool_info(
+            session, pool, jobs, recent, served, metrics, approved, approvals, uses.get(pool.name, ANY), waits, book
+        )
         for pool in pools(session, node)
     ]
 

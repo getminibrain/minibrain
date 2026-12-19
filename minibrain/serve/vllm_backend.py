@@ -10,7 +10,7 @@ import httpx
 
 from minibrain.base_models import BaseModelSpec
 from minibrain.child_env import only_runtime
-from minibrain.models.gpus import COUNT_ENV, FRACTION_ENV, memory_flags
+from minibrain.models.gpus import CONTEXT_ENV, COUNT_ENV, FRACTION_ENV, memory_flags
 from minibrain.serve.backend import CompletionRequest
 from minibrain.serve.dialects import (
     ALWAYS,
@@ -87,6 +87,7 @@ def launch_command(spec: BaseModelSpec, socket: Path) -> list[str]:
         "--max-loras",
         str(MAX_LORAS_PER_BATCH),
         *memory_flags("--gpu-memory-utilization", FRACTION_ENV),
+        *memory_flags("--max-model-len", CONTEXT_ENV),
         *memory_flags("--tensor-parallel-size", COUNT_ENV),
         *parser_flags(spec),
         *tokenizer_flags("--tokenizer", spec),

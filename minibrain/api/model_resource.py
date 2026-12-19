@@ -21,25 +21,42 @@ from minibrain.api.jobs import canceller
 from minibrain.api.key_reach import shown_models
 from minibrain.api.model_rows import all_rows
 from minibrain.api.models import deploy_custom, read_custom, update_custom
+from minibrain.api.placing import gpu_asked, largest_slot
 from minibrain.api.schemas import (
     BaseModelDetail,
     BaseRemoval,
     DeployRequest,
+    EngineClass,
     FitInfo,
     GgufSuggestion,
+    GpuSizing,
     ModelDetail,
     ModelRow,
     ModelUpdate,
     Placement,
+    PoolGpu,
     PoolPlacement,
+    TypicalRequest,
 )
 from minibrain.auth.identity import current_actor, current_role
 from minibrain.auth.roles import LABELS, Role, allows
 from minibrain.base_models import ExpertLayout
-from minibrain.models.deployments import owner_key, pinned_pool, served_base
+from minibrain.models.deployments import owner_key, owner_row, pinned_pool, served_base, served_name
+from minibrain.models.full_versions import base_key_of
+from minibrain.models.gpu_admission import FIXED_OFF, default_class
+from minibrain.models.gpus import ALWAYS_ON
 from minibrain.models.offload import experts_pool_fit
 from minibrain.models.placement import RUNS, Asked, PoolOption, automatic, pool_options
-from minibrain.registry.models import BaseModel, CatalogVariant, Model
+from minibrain.models.serving_memory import (
+    SHARE_FLOOR,
+    class_of,
+    deployments_by_engine,
+    model_memory,
+    strongest,
+    typical_request,
+)
+from minibrain.policy import load as load_policy
+from minibrain.registry.models import BaseModel, CatalogVariant, Model, Version, VersionStatus
 from minibrain.registry.service import no_model
 from minibrain.settings import Settings
 from minibrain.tasks.rebase import Target, gguf_targets
@@ -177,9 +194,9 @@ def deploy_model(
     node: LocalNodeDep,
 ) -> AnyModelDetail:
     model = find(session, name)
-    asked = Asked(body.pool, body.replicas, settings.local_serving)
+    asked = Asked(body.pool, body.replicas, settings.local_serving, gpu_asked(body))
     if isinstance(model, Model):
-        stopping = deploy_custom(session, model, body.deployed, node, asked)
+        stopping = deploy_custom(session, settings, model, body.deployed, node, asked)
     else:
         stopping = deploy_base(session, settings, model, body.deployed, node, asked)
     if stopping:
@@ -198,7 +215,12 @@ def deploy_model(
     "base asks how it fits on another base, such as the base of a rebuilt version about to go live. " + NAME_HELP,
 )
 def placement(
-    name: str, session: SessionDep, settings: SettingsDep, node: LocalNodeDep, base: str | None = None
+    name: str,
+    session: SessionDep,
+    settings: SettingsDep,
+    node: LocalNodeDep,
+    base: str | None = None,
+    version: int | None = None,
 ) -> Placement:
     model = find(session, name)
     deployment = model.deployment
@@ -206,7 +228,9 @@ def placement(
     options = pool_options(session, node, key, owner_key(model), settings.local_serving)
     chosen = automatic(options)
     ggufs = gguf_targets(session, key)
+    sharing = bool(load_policy(session)["gpu_sharing"])
     return Placement(
+        sizing=gpu_sizing(session, settings, model, key, version, sharing),
         pool=deployment.pool if deployment is not None else None,
         moving_from=deployment.moving_from if deployment is not None else None,
         automatic=chosen.name if chosen is not None else None,
@@ -221,10 +245,68 @@ def placement(
                 free_bytes=option.free_bytes,
                 room=option.room,
                 refused=option.refused,
+                gpu=pool_gpu(session, settings, model, key, option, sharing),
                 gguf_variant=gguf_suggestion(ggufs, option),
             )
             for option in options
         ],
+    )
+
+
+def sized_version(model: Model | BaseModel, number: int | None) -> Version | None:
+    if not isinstance(model, Model):
+        return None
+    wanted = number if number is not None else model.current_version
+    ready = [item for item in model.versions if item.status == VersionStatus.READY]
+    found = next((item for item in ready if item.number == wanted), None)
+    return found or max(ready, key=lambda item: item.number, default=None)
+
+
+def engine_class(session: Session, key: str, model: Model | BaseModel) -> EngineClass | None:
+    rows = deployments_by_engine(session).get(key, [])
+    setter = strongest(rows)
+    if setter is None or len(rows) < 2:
+        return None
+    owner = owner_row(setter)
+    return EngineClass(gpu_class=class_of(setter), set_by=owner.name, set_by_key=served_name(owner))
+
+
+def gpu_sizing(
+    session: Session, settings: Settings, model: Model | BaseModel, key: str, number: int | None, sharing: bool
+) -> GpuSizing:
+    memory = model_memory(session, settings, key)
+    found = typical_request(session, settings, sized_version(model, number), base_key_of(session, key))
+    deployment = model.deployment
+    return GpuSizing(
+        gpu_class=class_of(deployment) if deployment is not None else None,
+        memory_gb=deployment.memory_gb if deployment is not None else None,
+        longest_request=deployment.longest_request if deployment is not None else None,
+        sharing=sharing,
+        context_tokens=memory.longest_default,
+        serving_bytes=memory.serving,
+        kv_bytes_per_token=memory.kv_per_token,
+        floor_bytes=SHARE_FLOOR,
+        typical=TypicalRequest(median_tokens=found.median, high_tokens=found.high, rows=found.rows, source=found.source)
+        if found is not None
+        else None,
+        engine=engine_class(session, key, model),
+    )
+
+
+def pool_gpu(
+    session: Session, settings: Settings, model: Model | BaseModel, key: str, option: PoolOption, sharing: bool
+) -> PoolGpu | None:
+    if option.refused is not None or option.fit["level"] == "insufficient":
+        return None
+    deployment = model.deployment
+    copies = deployment.replicas if deployment is not None and deployment.pool == option.name else 1
+    chosen, reason = default_class(session, settings, option.name, key, model.name, copies, deployment)
+    return PoolGpu(
+        default_class=chosen,
+        default_reason=reason,
+        always_on=None if chosen == ALWAYS_ON else reason,
+        fixed=None if sharing else FIXED_OFF,
+        largest_bytes=largest_slot(session, option.name),
     )
 
 

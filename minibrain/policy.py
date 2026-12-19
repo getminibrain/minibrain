@@ -291,10 +291,10 @@ FIELDS: tuple[Field, ...] = (
         "bool",
         False,
         detail=(
-            "Off by default: every engine and every training, scoring, judging or export job takes a whole idle GPU "
-            "and waits for one when none is idle. On, an engine takes only what its model needs to serve and a small "
-            "KV cache, and an engine or job shares the GPU with the most room when its model fits in what is left, so "
-            "you can train the next version beside the live one on one GPU."
+            "Off by default: Always on and On demand models take whole GPUs, Fixed is not offered, and every "
+            "training, scoring, judging or export job takes a whole GPU. On, a Fixed model reserves the size set on a "
+            "shared GPU, On demand models pack onto any GPU with room at their smallest size, and a training run "
+            "reserves its plan beside them, so the next version trains beside the live one on one GPU."
         ),
     ),
     Field(

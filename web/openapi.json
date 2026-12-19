@@ -6889,6 +6889,22 @@
               ],
               "title": "Base"
             }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
           }
         ],
         "responses": {
@@ -25076,6 +25092,51 @@
       },
       "DeployRequest": {
         "properties": {
+          "gpu_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "always_on",
+                  "fixed",
+                  "on_demand"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Class",
+            "description": "always_on: whole GPUs, never unloaded. fixed: a reservation of memory_gb on a shared GPU, never unloaded; needs GPU sharing. on_demand: packed at its minimum size and unloaded, least recently used first, when a model or job needs room. Left out, a deployed model keeps its class and a new one takes the pool's default."
+          },
+          "memory_gb": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 4096.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Gb",
+            "description": "The GB each copy of a fixed deployment reserves, at least its minimum: weights x 1.2 + 0.5 GB plus the KV cache of one request at longest_request. Left out it keeps the current size; null or out on a new deployment means the minimum."
+          },
+          "longest_request": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10485760.0,
+                "minimum": 512.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longest Request",
+            "description": "The longest request, prompt and answer, in tokens, that fixed and on-demand engines take; a longer one is refused. Left out it keeps the current value; null means the model's context."
+          },
           "deployed": {
             "type": "boolean",
             "title": "Deployed"
@@ -25312,6 +25373,34 @@
             ],
             "title": "Load Seconds",
             "description": "How long its last load on request took to be ready, in seconds."
+          },
+          "gpu_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "always_on",
+                  "fixed",
+                  "on_demand"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Class",
+            "description": "Its GPU class while deployed."
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngineClass"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it shares an engine with other models on its base: that engine's class."
           }
         },
         "type": "object",
@@ -26044,6 +26133,37 @@
           "values"
         ],
         "title": "EncryptionUpdate"
+      },
+      "EngineClass": {
+        "properties": {
+          "gpu_class": {
+            "type": "string",
+            "enum": [
+              "always_on",
+              "fixed",
+              "on_demand"
+            ],
+            "title": "Gpu Class",
+            "description": "The class of the engine this model shares with other models on its base."
+          },
+          "set_by": {
+            "type": "string",
+            "title": "Set By",
+            "description": "The name of the deployed model whose class it is."
+          },
+          "set_by_key": {
+            "type": "string",
+            "title": "Set By Key",
+            "description": "That model's API name."
+          }
+        },
+        "type": "object",
+        "required": [
+          "gpu_class",
+          "set_by",
+          "set_by_key"
+        ],
+        "title": "EngineClass"
       },
       "EngineFailureInfo": {
         "properties": {
@@ -28635,6 +28755,101 @@
         ],
         "title": "GoldenSetRef"
       },
+      "GpuHolder": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The model, with its copy when it runs more than one, or the job."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "engine",
+              "job"
+            ],
+            "title": "Kind"
+          },
+          "gpu_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "always_on",
+                  "fixed",
+                  "on_demand"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Class",
+            "description": "The engine's GPU class; null for a job."
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes",
+            "description": "GPU memory placement gave it."
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "The API name to link to, for an engine."
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id",
+            "description": "The job, for a job."
+          },
+          "job_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Kind",
+            "description": "The job's kind, for a job."
+          },
+          "unloading": {
+            "type": "boolean",
+            "title": "Unloading",
+            "description": "It is being unloaded to make room.",
+            "default": false
+          },
+          "starting": {
+            "type": "boolean",
+            "title": "Starting",
+            "description": "Reserved, waiting for others to unload before it starts.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "kind",
+          "gpu_class",
+          "bytes"
+        ],
+        "title": "GpuHolder"
+      },
       "GpuInfo": {
         "properties": {
           "name": {
@@ -28704,6 +28919,154 @@
           "index"
         ],
         "title": "GpuSample"
+      },
+      "GpuSizing": {
+        "properties": {
+          "gpu_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "always_on",
+                  "fixed",
+                  "on_demand"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Class",
+            "description": "The deployment's class; null when not deployed."
+          },
+          "memory_gb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Gb",
+            "description": "What a fixed deployment reserves per copy; null for the minimum."
+          },
+          "longest_request": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longest Request",
+            "description": "The longest request in tokens; null for the model's context."
+          },
+          "sharing": {
+            "type": "boolean",
+            "title": "Sharing",
+            "description": "Whether the gpu_sharing policy is on, so Fixed and packing are offered."
+          },
+          "context_tokens": {
+            "type": "integer",
+            "title": "Context Tokens",
+            "description": "The model's context: the default and the most longest_request can be."
+          },
+          "serving_bytes": {
+            "type": "integer",
+            "title": "Serving Bytes",
+            "description": "Weights x 1.2 + 0.5 GB: what the engine needs before its KV cache."
+          },
+          "kv_bytes_per_token": {
+            "type": "integer",
+            "title": "Kv Bytes Per Token",
+            "description": "KV cache bytes per token from the model's config: layers x 2 x KV heads x head size x 2 bytes."
+          },
+          "floor_bytes": {
+            "type": "integer",
+            "title": "Floor Bytes",
+            "description": "The least any shared engine reserves."
+          },
+          "typical": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TypicalRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Prompt and answer lengths of the version's training or evaluation data; null without one."
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngineClass"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When models on one base share an engine: its class and the model that set it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "gpu_class",
+          "memory_gb",
+          "longest_request",
+          "sharing",
+          "context_tokens",
+          "serving_bytes",
+          "kv_bytes_per_token",
+          "floor_bytes",
+          "typical"
+        ],
+        "title": "GpuSizing"
+      },
+      "GpuUse": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "total_bytes": {
+            "type": "integer",
+            "title": "Total Bytes"
+          },
+          "usable_bytes": {
+            "type": "integer",
+            "title": "Usable Bytes",
+            "description": "What placement gives out: 90% of the GPU."
+          },
+          "free_bytes": {
+            "type": "integer",
+            "title": "Free Bytes",
+            "description": "Usable memory no engine or job holds."
+          },
+          "holders": {
+            "items": {
+              "$ref": "#/components/schemas/GpuHolder"
+            },
+            "type": "array",
+            "title": "Holders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "name",
+          "total_bytes",
+          "usable_bytes",
+          "free_bytes",
+          "holders"
+        ],
+        "title": "GpuUse"
       },
       "GraderConfig": {
         "properties": {
@@ -38321,6 +38684,15 @@
             "description": "By base model, the GPU indexes each of its engine copies here holds, copy 1 first.",
             "default": {}
           },
+          "gpu_use": {
+            "items": {
+              "$ref": "#/components/schemas/GpuUse"
+            },
+            "type": "array",
+            "title": "Gpu Use",
+            "description": "On NVIDIA machines, each GPU with what holds it and what is free.",
+            "default": []
+          },
           "joined": {
             "type": "string",
             "enum": [
@@ -39235,6 +39607,17 @@
       },
       "Placement": {
         "properties": {
+          "sizing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GpuSizing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What a GPU class reserves for this model."
+          },
           "pool": {
             "anyOf": [
               {
@@ -39751,6 +40134,102 @@
         ],
         "title": "PoolChoice"
       },
+      "PoolDecision": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "An automatic decision placement made, such as unloading an on-demand model."
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "text",
+          "host"
+        ],
+        "title": "PoolDecision"
+      },
+      "PoolGpu": {
+        "properties": {
+          "default_class": {
+            "type": "string",
+            "enum": [
+              "always_on",
+              "fixed",
+              "on_demand"
+            ],
+            "title": "Default Class",
+            "description": "The class a new deployment takes here."
+          },
+          "default_reason": {
+            "type": "string",
+            "title": "Default Reason",
+            "description": "Why that class, in a sentence."
+          },
+          "always_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Always On",
+            "description": "Why Always on does not fit here; null when it does."
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed",
+            "description": "Why Fixed is not offered here; null when it is."
+          },
+          "largest_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Largest Bytes",
+            "description": "The most one copy can reserve here: the largest usable GPU, or a machine's memory budget on Macs and CPU-only machines; null when no machine has reported."
+          }
+        },
+        "type": "object",
+        "required": [
+          "default_class",
+          "default_reason",
+          "always_on",
+          "fixed",
+          "largest_bytes"
+        ],
+        "title": "PoolGpu"
+      },
       "PoolInfo": {
         "properties": {
           "name": {
@@ -39822,6 +40301,24 @@
               "serving",
               "training"
             ]
+          },
+          "waits": {
+            "items": {
+              "$ref": "#/components/schemas/PoolWaitLine"
+            },
+            "type": "array",
+            "title": "Waits",
+            "description": "Models and GPU jobs waiting for memory in this pool.",
+            "default": []
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/PoolDecision"
+            },
+            "type": "array",
+            "title": "Decisions",
+            "description": "The latest automatic decisions in this pool, newest first.",
+            "default": []
           }
         },
         "type": "object",
@@ -39890,6 +40387,17 @@
             ],
             "title": "Refused",
             "description": "Why nothing new deploys here: the pool is not used for serving, or no worker serves pool local."
+          },
+          "gpu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PoolGpu"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which GPU classes fit the pool and the class a new deployment takes there."
           },
           "gguf_variant": {
             "anyOf": [
@@ -40318,6 +40826,26 @@
           "reason"
         ],
         "title": "PoolWait"
+      },
+      "PoolWaitLine": {
+        "properties": {
+          "what": {
+            "type": "string",
+            "title": "What",
+            "description": "The model or job that waits."
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Why, in a sentence."
+          }
+        },
+        "type": "object",
+        "required": [
+          "what",
+          "reason"
+        ],
+        "title": "PoolWaitLine"
       },
       "PreferencePairs": {
         "properties": {
@@ -40982,6 +41510,51 @@
       },
       "PromoteRequest": {
         "properties": {
+          "gpu_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "always_on",
+                  "fixed",
+                  "on_demand"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu Class",
+            "description": "always_on: whole GPUs, never unloaded. fixed: a reservation of memory_gb on a shared GPU, never unloaded; needs GPU sharing. on_demand: packed at its minimum size and unloaded, least recently used first, when a model or job needs room. Left out, a deployed model keeps its class and a new one takes the pool's default."
+          },
+          "memory_gb": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 4096.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Gb",
+            "description": "The GB each copy of a fixed deployment reserves, at least its minimum: weights x 1.2 + 0.5 GB plus the KV cache of one request at longest_request. Left out it keeps the current size; null or out on a new deployment means the minimum."
+          },
+          "longest_request": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10485760.0,
+                "minimum": 512.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longest Request",
+            "description": "The longest request, prompt and answer, in tokens, that fixed and on-demand engines take; a longer one is refused. Left out it keeps the current value; null means the model's context."
+          },
           "pool": {
             "anyOf": [
               {
@@ -50245,6 +50818,38 @@
           "content"
         ],
         "title": "TurnSpec"
+      },
+      "TypicalRequest": {
+        "properties": {
+          "median_tokens": {
+            "type": "integer",
+            "title": "Median Tokens",
+            "description": "Half the rows are shorter, prompt and answer, in the base's tokens."
+          },
+          "high_tokens": {
+            "type": "integer",
+            "title": "High Tokens",
+            "description": "95% of the rows are shorter."
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows",
+            "description": "Rows measured."
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "The dataset or test examples measured, such as Demo travel intents v1."
+          }
+        },
+        "type": "object",
+        "required": [
+          "median_tokens",
+          "high_tokens",
+          "rows",
+          "source"
+        ],
+        "title": "TypicalRequest"
       },
       "UnloadBody": {
         "properties": {

@@ -9,8 +9,8 @@ from minibrain.api.schemas import JobWait, PoolState, PoolWait, ServedModel, Wai
 from minibrain.api.served import served_models
 from minibrain.jobs.checkpoints import place_of
 from minibrain.ml.planner import gigabytes
-from minibrain.models.gpu_book import GpuBook, choose_for, engine_holder, job_holds, job_need, roomiest
-from minibrain.models.gpus import Hold, holders_of, room_bytes, shared, slot_model, taken_bytes
+from minibrain.models.gpu_book import GpuBook, engine_holder, job_fit, job_holds, job_need, roomiest
+from minibrain.models.gpus import WHOLE, Hold, holders_of, room_bytes, shared, slot_model, taken_bytes
 from minibrain.models.hardware import LOCAL_POOL, NodeReport
 from minibrain.models.ram import holders_text, job_ram, models_in_ram, ram_free, ram_holds
 from minibrain.models.train_facts import TRAINER_ROLE
@@ -82,7 +82,7 @@ def engine_name(served: Served, pool: str, key: str) -> str:
 def named_holds(asked: Asked, pool: str, node: str) -> list[Hold]:
     grants = sorted(asked.book.engine_grants(asked.session, node).items())
     engines = [
-        hold for slot, grant in grants for hold in grant.holds(engine_name(asked.served, pool, slot_model(slot)))
+        hold for slot, grant in grants for hold in grant.holds(engine_name(asked.served, pool, slot_model(slot)), slot)
     ]
     return engines + job_holds(asked.session, node)
 
@@ -116,7 +116,8 @@ def machine_room(asked: Asked, pool: str, host: str) -> Room:
     taken = taken_bytes(report, holds)
     room = [free if sharing or taken[index] == 0 else 0 for index, free in enumerate(room_bytes(report, holds))]
     device = roomiest(room)
-    fits = choose_for(report, holds, need, sharing) is not None
+    yielding = asked.book.yielding(asked.session, asked.book.sizes(asked.session), "", WHOLE, holds)
+    fits = job_fit(report, holds, need, sharing, False, yielding) is not None
     return Room(fits, max(0, room[device]), need.peak, "" if fits else holders_of(device, holds), need.devices)
 
 

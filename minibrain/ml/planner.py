@@ -532,10 +532,13 @@ def full_update_bytes(base: Base, optimizer: str, element: int) -> dict[str, int
     return {"gradients": int(base.params * element), "optimizer": int(base.params * states)}
 
 
+def kv_bytes_per_token(shape: Shape, element: int) -> int:
+    return shape.layers * 2 * shape.kv_dim * element
+
+
 def generation_bytes(base: Base, seq: int, element: int) -> int:
-    shape = base.shape
-    cache = EFFECTIVE_BATCH * seq * shape.layers * 2 * shape.kv_dim * element
-    return int((cache + EFFECTIVE_BATCH * shape.vocab * 4) * FRAGMENTATION)
+    cache = EFFECTIVE_BATCH * seq * kv_bytes_per_token(base.shape, element)
+    return int((cache + EFFECTIVE_BATCH * base.shape.vocab * 4) * FRAGMENTATION)
 
 
 def trainable_parts(base: Base, strategy: str, settings: "Settings", optimizer: str, element: int) -> dict[str, int]:

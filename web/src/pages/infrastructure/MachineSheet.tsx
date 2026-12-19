@@ -36,6 +36,7 @@ import { count, plural } from "~/lib/format";
 import { kindNoun } from "~/lib/jobs";
 import { jobHref, modelPageHref } from "~/lib/modelLinks";
 import { bytes, exactTime, relativeTime } from "~/lib/time";
+import { GpuMemory } from "./GpuMemory";
 import { MachineActions } from "./MachineActions";
 import { LiveMetrics } from "./MachineLive";
 import {
@@ -795,6 +796,7 @@ function MachineBody({
             </Header>
             <Problems row={row} problems={problems} />
             <Hardware row={row} info={info} gateway={gateway} />
+            <GpuMemory node={row.node} pool={row.pool} />
             <Models row={row} />
             <Usage row={row} />
             <Jobs node={row.node} />

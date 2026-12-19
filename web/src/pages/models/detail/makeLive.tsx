@@ -22,6 +22,7 @@ import { useCan } from "~/lib/access";
 import { deployReady } from "~/lib/deployReady";
 import { percent, points } from "~/lib/format";
 import { useResetWhenOpened } from "~/lib/resetWhenOpened";
+import { GpuClassRows, NO_CHOICE, gpuBody, gpuChanged, gpuPlan } from "./gpuClass";
 import { ModelAvatar, baseNameOf, isDeployed } from "./header";
 import {
     PoolRow,
@@ -160,9 +161,15 @@ export function DeployVersionDialog({
     const [picked, setPicked] = useState<number | null>(null);
     const movingTo = versions.find((item) => item.number === (picked ?? number))?.base_model;
     const rebased = Boolean(movingTo && movingTo !== row.base_model);
-    const placement = usePlacement(row.key, open, rebased ? (movingTo ?? null) : null);
+    const placement = usePlacement(
+        row.key,
+        open,
+        rebased ? (movingTo ?? null) : null,
+        picked ?? number,
+    );
     const [pool, setPool] = useState<string | null>(null);
     const [replicas, setReplicas] = useState<number | null>(null);
+    const [gpu, setGpu] = useState(NO_CHOICE);
     const chosen = picked ?? number;
     const poolValue = pool ?? initialPool(placement.data);
     const target = resolvedPool(placement.data, poolValue);
@@ -174,20 +181,25 @@ export function DeployVersionDialog({
     const moving = Boolean(
         deployed && target && placement.data?.pool && target !== placement.data.pool,
     );
-    const rescaling = deployed && !moving && replicaValue !== (row.deployment.replicas ?? 1);
+    const resizing = deployed && !moving && gpuChanged(placement.data, target, gpu);
+    const rescaling =
+        deployed && !moving && (replicaValue !== (row.deployment.replicas ?? 1) || resizing);
     const already =
         Boolean(version && live && live.number === version.number) && !moving && !rescaling;
+    const blockedGpu = gpuPlan(placement.data, target, gpu)?.blocked ?? null;
     const close = (next: boolean) => {
         if (!next) {
             setPicked(null);
             setPool(null);
             setReplicas(null);
+            setGpu(NO_CHOICE);
         }
         onOpenChange(next);
     };
     const choosePool = (next: string) => {
         setPool(next);
         setReplicas(null);
+        setGpu(NO_CHOICE);
     };
     const promote = useMutation({
         mutationFn: (number: number) =>
@@ -197,6 +209,7 @@ export function DeployVersionDialog({
                     body: {
                         pool: poolValue,
                         replicas: askedReplicas(placement.data, target, replicas, replicaValue),
+                        ...gpuBody(placement.data, target, gpu),
                     },
                 }),
             ),
@@ -267,6 +280,13 @@ export function DeployVersionDialog({
                         onChange={setReplicas}
                         newTab
                     />
+                    <GpuClassRows
+                        placement={placement.data}
+                        target={target}
+                        choice={gpu}
+                        onChange={setGpu}
+                        modelKey={row.key}
+                    />
                 </FormRows>
                 {already && version && (
                     <p className="rounded-md border bg-muted px-3 py-2">
@@ -291,7 +311,13 @@ export function DeployVersionDialog({
                         Cancel
                     </Button>
                     <Button
-                        disabled={!version || !target || already || Boolean(blocked)}
+                        disabled={
+                            !version ||
+                            !target ||
+                            already ||
+                            Boolean(blocked) ||
+                            Boolean(blockedGpu)
+                        }
                         loading={promote.isPending}
                         onClick={() => version && promote.mutate(version.number)}
                     >

@@ -26,8 +26,20 @@ export function isLiveRow(row: ModelRow): boolean {
     return row.deployment.state !== "not_deployed";
 }
 
-export function setDeployed(row: ModelRow, deployed: boolean, pool?: string, replicas?: number) {
-    const body = { deployed, pool, replicas };
+type GpuFields = {
+    gpu_class?: "always_on" | "fixed" | "on_demand";
+    memory_gb?: number | null;
+    longest_request?: number | null;
+};
+
+export function setDeployed(
+    row: ModelRow,
+    deployed: boolean,
+    pool?: string,
+    replicas?: number,
+    gpu: GpuFields = {},
+) {
+    const body = { deployed, pool, replicas, ...gpu };
     return unwrap(
         api.POST("/api/models/{name}/deploy", { params: { path: { name: row.key } }, body }),
     );

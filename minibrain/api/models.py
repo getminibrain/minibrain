@@ -412,11 +412,13 @@ DEMO_FILE = "demo_travel_intents.jsonl"
 DEMO_PRESET = "classify"
 
 
-def deploy_custom(session: Session, model: Model, deployed: bool, local: NodeReport, asked: Asked) -> bool:
+def deploy_custom(
+    session: Session, settings: Settings, model: Model, deployed: bool, local: NodeReport, asked: Asked
+) -> bool:
     if not deployed:
         return undeploy_custom(session, model, current_actor()) is not None
     cancel_stop(session, model.teardown, model.name)
-    facts = place_custom(session, model, local, asked)
+    facts = place_custom(session, model, local, asked, settings)
     if facts is not None:
         audit_deploy(session, model, facts)
     model.updated_at = now()

@@ -13,15 +13,23 @@ from minibrain.ml import strategies
 from minibrain.ml.devices import cap_to_grant
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.gpus import (
+    ALWAYS_ON,
     BUDGET_ENV,
-    CEILING_ENV,
+    FIXED,
     FRACTION_ENV,
+    ON_DEMAND,
+    STATIC_ENV,
+    WHOLE,
+    EngineSize,
     Grant,
     Hold,
     NoGpuError,
+    Yielding,
     choose,
     choose_engine,
     copy_slot,
+    engine_fit,
+    job_fit,
     usable,
 )
 from minibrain.models.hardware import GIB, VISIBLE_DEVICES, Gpu, NodeReport
@@ -33,6 +41,7 @@ from tests.test_compute import RACK
 from tests.test_deploy_pools import deploy, host, join, reconcile
 from tests.test_flow import SLUG, add_version, create_with_dataset, finish
 from tests.test_policies import set_policy
+from tests.test_switch_base import GGUF, add_gguf
 
 TWO_GPUS = replace(RACK, gpus=[Gpu("NVIDIA H100 80GB HBM3", 80 * GIB)] * 2, usable_bytes=160 * GIB)
 L4 = replace(RACK, host="gpu-l4", gpus=[Gpu("NVIDIA L4", 24 * GIB)], usable_bytes=24 * GIB)
@@ -52,32 +61,57 @@ def held_on(harness: Harness, node: NodeReport) -> tuple[HeldEngines, GpuBook]:
 
 
 def test_engines_and_jobs_take_whole_idle_gpus_by_default() -> None:
-    first = choose_engine(TWO_GPUS, [], 10 * GIB, 20 * GIB, sharing=False)
+    first = choose_engine(TWO_GPUS, [], 10 * GIB)
     assert first is not None and (first.device, first.bytes, first.beside_bytes) == (0, usable(80 * GIB), 0)
-    second = choose_engine(TWO_GPUS, first.holds("a"), 10 * GIB, 20 * GIB, sharing=False)
+    second = choose_engine(TWO_GPUS, first.holds("a"), 10 * GIB)
     assert second is not None and (second.device, second.bytes) == (1, usable(80 * GIB))
     both = [*first.holds("a"), *second.holds("b")]
-    assert choose_engine(TWO_GPUS, both, 10 * GIB, 20 * GIB, sharing=False) is None
+    assert choose_engine(TWO_GPUS, both, 10 * GIB) is None
     job = choose(TWO_GPUS, [Hold("a", 0, 10 * GIB)], 30 * GIB, sharing=False)
     assert job is not None and (job.device, job.bytes, job.beside_bytes) == (1, 80 * GIB, 0)
     assert choose(TWO_GPUS, [Hold("a", 0, 10 * GIB), Hold("b", 1, 10 * GIB)], 10 * GIB, sharing=False) is None
 
 
-def test_with_sharing_on_an_engine_takes_its_share_so_more_work_fits_beside_it() -> None:
-    first = choose_engine(TWO_GPUS, [], 10 * GIB, 20 * GIB, sharing=True)
+def test_fixed_and_on_demand_engines_pack_onto_a_shared_gpu_and_always_on_takes_a_whole_one() -> None:
+    fixed = EngineSize(FIXED, False, 20 * GIB, 8192)
+    first = choose_engine(TWO_GPUS, [], 10 * GIB, fixed)
     assert first is not None and (first.device, first.bytes, first.beside_bytes) == (0, 20 * GIB, 0)
-    assert first.fraction == first.ceiling == 0.25
-    second = choose_engine(TWO_GPUS, first.holds("a"), 10 * GIB, 20 * GIB, sharing=True)
-    assert second is not None and (second.device, second.bytes) == (1, 20 * GIB)
-    third = choose_engine(TWO_GPUS, [*first.holds("a"), *second.holds("b")], 10 * GIB, 20 * GIB, sharing=True)
-    assert third is not None and (third.device, third.bytes, third.beside_bytes) == (0, 20 * GIB, 20 * GIB)
-    assert third.fraction == 0.25 and third.ceiling == 0.5
-    crowded = [Hold("x", 0, 60 * GIB), Hold("y", 1, 70 * GIB)]
-    cramped = choose_engine(TWO_GPUS, crowded, 10 * GIB, 20 * GIB, sharing=True)
-    assert cramped is not None and (cramped.device, cramped.bytes) == (0, usable(80 * GIB) - 60 * GIB)
-    job = choose(TWO_GPUS, first.holds("a"), 30 * GIB, sharing=True)
-    assert job is not None and (job.device, job.bytes) == (1, 80 * GIB)
-    assert choose(TWO_GPUS, [Hold("a", 0, 70 * GIB), Hold("b", 1, 70 * GIB)], 10 * GIB, sharing=True) is None
+    assert (first.fraction, first.static, first.context, first.gpu_class) == (0.25, 0.25, 8192, FIXED)
+    held = first.holds("a", "a")
+    second = choose_engine(TWO_GPUS, held, 10 * GIB, EngineSize(ON_DEMAND, False, 12 * GIB, 4096))
+    assert second is not None and (second.device, second.bytes, second.beside_bytes) == (0, 12 * GIB, 20 * GIB)
+    assert second.fraction == 0.15 and second.static == 0.2
+    always = choose_engine(TWO_GPUS, [*held, *second.holds("b", "b")], 10 * GIB, WHOLE)
+    assert always is not None and (always.device, always.bytes, always.gpu_class) == (1, usable(80 * GIB), ALWAYS_ON)
+    assert always.context is None
+    crowded = [*held, *always.holds("c", "c")]
+    assert choose_engine(TWO_GPUS, crowded, 10 * GIB, EngineSize(FIXED, False, 60 * GIB, 8192)) is None
+
+
+def test_jobs_never_take_memory_on_a_gpu_held_by_an_always_on_or_fixed_engine() -> None:
+    always = Hold("always", 0, usable(80 * GIB), ALWAYS_ON, "always")
+    fixed = Hold("fixed", 1, 10 * GIB, FIXED, "fixed")
+    assert choose(TWO_GPUS, [always, fixed], 30 * GIB, sharing=False) is None
+    beside = choose(TWO_GPUS, [always, fixed], 30 * GIB, sharing=True, reserve=True)
+    assert beside is not None and (beside.device, beside.bytes, beside.beside_bytes) == (1, 30 * GIB, 10 * GIB)
+    assert choose(TWO_GPUS, [always, fixed], 70 * GIB, sharing=True) is None
+
+
+def test_on_demand_engines_unload_least_recently_used_first_and_never_for_older_ones() -> None:
+    old = Hold("old", 0, 30 * GIB, ON_DEMAND, "old")
+    recent = Hold("recent", 0, 30 * GIB, ON_DEMAND, "recent")
+    fixed = Hold("fixed", 1, 60 * GIB, FIXED, "fixed")
+    holds = [old, recent, fixed]
+    used = {"old": 1.0, "recent": 5.0, "fixed": 9.0}
+    size = EngineSize(ON_DEMAND, False, 20 * GIB, 4096)
+    assert engine_fit(TWO_GPUS, holds, 10 * GIB, size) is None
+    newer = engine_fit(TWO_GPUS, holds, 10 * GIB, size, yielding=Yielding(used, 3.0))
+    assert newer is not None and newer.slots == ["old"] and newer.grant.device == 0
+    assert engine_fit(TWO_GPUS, holds, 10 * GIB, size, yielding=Yielding(used, 0.5)) is None
+    whole = engine_fit(TWO_GPUS, holds, 10 * GIB, WHOLE, yielding=Yielding(used))
+    assert whole is not None and whole.slots == ["old", "recent"] and whole.grant.bytes == usable(80 * GIB)
+    job = job_fit(TWO_GPUS, holds, 40 * GIB, True, True, Yielding(used))
+    assert job is not None and job.slots == ["old"] and job.grant.bytes == 40 * GIB
 
 
 def test_copies_of_one_model_never_share_a_gpu(harness: Harness) -> None:
@@ -85,12 +119,12 @@ def test_copies_of_one_model_never_share_a_gpu(harness: Harness) -> None:
     held, book = held_on(harness, TWO_GPUS)
     machine = f"local/{TWO_GPUS.host}"
     with harness.sessions() as session:
-        book.reported(session, machine, "w-other", {OTHER.key: Grant(0, 60 * GIB, 80 * GIB)})
+        book.reported(session, machine, "w-other", {OTHER.key: Grant(0, 60 * GIB, 80 * GIB, gpu_class=ON_DEMAND)})
     first = held.grant(QWEN3_0_6B.key)
     second = held.grant(copy_slot(QWEN3_0_6B.key, 2))
     assert isinstance(first, Grant) and isinstance(second, Grant)
-    assert (first.devices, second.devices) == ((1,), (0,))
-    assert second.bytes == first.bytes < usable(80 * GIB) and second.beside_bytes == 60 * GIB
+    assert (first.devices, second.devices) == ((0,), (1,))
+    assert second.bytes == first.bytes < usable(80 * GIB) and first.beside_bytes == 60 * GIB
     with pytest.raises(NoGpuError, match="Waiting for a GPU"):
         held.grant(copy_slot(QWEN3_0_6B.key, 3))
 
@@ -102,7 +136,7 @@ def test_two_engines_on_a_two_gpu_machine_get_different_devices(harness: Harness
     envs = [grant.engine_env({}) for grant in grants if isinstance(grant, Grant)]
     assert [env[VISIBLE_DEVICES] for env in envs] == ["0", "1"]
     for env in envs:
-        assert float(env[FRACTION_ENV]) > 0 and env[CEILING_ENV] == env[FRACTION_ENV]
+        assert float(env[FRACTION_ENV]) > 0 and env[STATIC_ENV] == env[FRACTION_ENV]
     machine = f"local/{TWO_GPUS.host}"
     assert sorted(grants_of(book, machine)) == sorted([QWEN3_0_6B.key, OTHER.key])
     held.release(QWEN3_0_6B.key)
@@ -139,16 +173,25 @@ def test_apple_and_cpu_machines_start_engines_as_before(harness: Harness) -> Non
     assert grants_of(book, f"local/{MAC.host}") == {}
 
 
-def test_engine_commands_carry_the_memory_fraction(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_engine_commands_carry_the_memory_share_and_the_longest_request(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     (tmp_path / "config.json").write_text("{}")
     spec = replace(QWEN3_0_6B, path=str(tmp_path))
-    assert "--mem-fraction-static" not in sglang_backend.launch_command(spec, 9000)
-    monkeypatch.setenv(FRACTION_ENV, "0.25")
-    monkeypatch.setenv(CEILING_ENV, "0.60")
+    plain = sglang_backend.launch_command(spec, 9000)
+    assert "--mem-fraction-static" not in plain and "--context-length" not in plain
+    assert "--max-model-len" not in vllm_backend.launch_command(spec, tmp_path / "vllm.sock")
+    shared = Grant(0, 12 * GIB, 80 * GIB, 20 * GIB, gpu_class=FIXED, context=32768)
+    for name, value in shared.engine_env({}).items():
+        monkeypatch.setenv(name, value)
     sglang = sglang_backend.launch_command(spec, 9000)
-    assert sglang[sglang.index("--mem-fraction-static") + 1] == "0.60"
+    assert sglang[sglang.index("--mem-fraction-static") + 1] == "0.2000"
+    assert sglang[sglang.index("--context-length") + 1] == "32768"
+    assert "--max-running-requests" not in sglang
     vllm = vllm_backend.launch_command(spec, tmp_path / "vllm.sock")
-    assert vllm[vllm.index("--gpu-memory-utilization") + 1] == "0.25"
+    assert vllm[vllm.index("--gpu-memory-utilization") + 1] == "0.1500"
+    assert vllm[vllm.index("--max-model-len") + 1] == "32768"
+    assert "--max-num-seqs" not in vllm
 
 
 def test_granted_devices_follow_the_devices_the_machine_was_given(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -187,8 +230,9 @@ def claim_on(harness: Harness, node: NodeReport, pool: str = "local") -> dict[st
     return harness.internal("/check-in", body).json()["job"]
 
 
-def test_training_waits_while_a_live_engine_holds_the_only_gpu(harness: Harness) -> None:
+def test_training_waits_while_an_always_on_engine_holds_the_only_gpu(harness: Harness) -> None:
     create_with_dataset(harness)
+    assert deploy(harness, gpu_class="always_on").status_code == 200
     add_version(harness, "lora")
     job_id = train_job(harness).id
     engine = HeldEngines(harness.app.state.gpus, SMALL_GPU)
@@ -196,7 +240,7 @@ def test_training_waits_while_a_live_engine_holds_the_only_gpu(harness: Harness)
     assert claim_on(harness, SMALL_GPU) is None
     local = harness.client.get(f"/api/jobs/{job_id}").json()["wait"]["pools"][0]
     assert local["pool"] == "local" and local["reason"].startswith("Needs ")
-    assert f"0.0 GB free (the engine for {QWEN3_0_6B.key} holds" in local["reason"]
+    assert "0.0 GB free (live model Support Triage holds 2.7 GB, Always on)" in local["reason"]
     engine.release(QWEN3_0_6B.key)
     claim = claim_on(harness, SMALL_GPU)
     assert claim is not None and claim["job_id"] == job_id
@@ -205,6 +249,28 @@ def test_training_waits_while_a_live_engine_holds_the_only_gpu(harness: Harness)
     assert shown["wait"] is None and shown["status"] == "running"
     with pytest.raises(NoGpuError, match=f"training job {job_id} holds 3.0 GB"):
         engine.grant(QWEN3_0_6B.key)
+
+
+def test_a_gpu_job_unloads_an_on_demand_engine_and_starts_once_it_is_gone(harness: Harness) -> None:
+    create_with_dataset(harness)
+    add_gguf(harness)
+    assert deploy(harness, name=GGUF, gpu_class="on_demand").status_code == 200
+    add_version(harness, "lora")
+    job_id = train_job(harness).id
+    engine = HeldEngines(harness.app.state.gpus, SMALL_GPU)
+    assert isinstance(engine.grant(GGUF), Grant)
+    assert claim_on(harness, SMALL_GPU) is None
+    rows = {row["key"]: row for row in harness.client.get("/api/models").json()}
+    deployment = rows[GGUF]["deployment"]
+    assert deployment["unloaded_at"] is not None
+    reason = f"the least recently used on-demand model, to run training job {job_id}"
+    assert deployment["unload_reason"] == reason
+    assert claim_on(harness, SMALL_GPU) is None
+    engine.release(GGUF)
+    claim = claim_on(harness, SMALL_GPU)
+    assert claim is not None and claim["job_id"] == job_id and claim["gpu"]["device"] == 0
+    with pytest.raises(NoGpuError, match=f"training job {job_id} holds 3.0 GB"):
+        engine.grant(GGUF)
 
 
 def test_jobs_on_apple_or_cpu_machines_get_no_gpu(harness: Harness) -> None:
@@ -248,7 +314,7 @@ def test_training_runs_beside_a_live_model_in_the_room_its_engine_leaves(harness
     create_with_dataset(harness)
     add_version(harness, "lora")
     job = train_job(harness)
-    planned = dict(job.params) | {"recipe": dict(job.params["recipe"]) | {"plan": {"peak_bytes": 20 * GIB}}}
+    planned = dict(job.params) | {"recipe": dict(job.params["recipe"]) | {"plan": {"peak_bytes": 12 * GIB}}}
     with harness.sessions() as session:
         session.execute(update(Job).where(Job.id == job.id).values(params=planned))
         session.commit()
@@ -259,7 +325,7 @@ def test_training_runs_beside_a_live_model_in_the_room_its_engine_leaves(harness
     claim = claim_on(harness, L4)
     assert claim is not None and claim["job_id"] == job.id
     assert claim["gpu"]["beside_bytes"] == grant.bytes
-    assert claim["gpu"]["bytes"] == usable(24 * GIB) - grant.bytes
+    assert 0 < claim["gpu"]["bytes"] <= usable(24 * GIB) - grant.bytes
 
 
 def test_a_gpu_job_is_held_to_the_memory_it_was_given(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -274,12 +340,13 @@ def test_a_gpu_job_is_held_to_the_memory_it_was_given(monkeypatch: pytest.Monkey
     assert capped == [(0.25, 0)]
 
 
-def serve_live_version(harness: Harness, pool: str, node: NodeReport) -> Any:
+def serve_live_version(harness: Harness, pool: str, node: NodeReport, gpu_class: str = "always_on") -> Any:
     body = join(harness, pool, node)
     create_with_dataset(harness)
     add_version(harness, "prompt")
     finish(harness, "eval", accuracy=0.8)
-    promoted = harness.client.post(f"/api/models/{SLUG}/versions/1/promote", json={"pool": pool})
+    asked = {"pool": pool, "gpu_class": gpu_class}
+    promoted = harness.client.post(f"/api/models/{SLUG}/versions/1/promote", json=asked)
     assert promoted.status_code == 200, promoted.text
     engine_host, started = host(harness, body)
 
@@ -321,7 +388,7 @@ def test_the_training_plan_names_the_live_model_a_run_would_wait_for(harness: Ha
 
 def test_the_training_plan_says_when_a_run_fits_beside_a_live_model_or_plans_again(harness: Harness) -> None:
     assert set_policy(harness, "gpu_sharing", True) == 200
-    serve_live_version(harness, "rack", L4)
+    serve_live_version(harness, "rack", L4, "fixed")
     live = planned_on(harness, "rack")["live_models"]
     assert live is not None and live["beside"] == "fits"
     assert live["room_bytes"] == usable(24 * GIB) - live["held_bytes"] > 0

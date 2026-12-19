@@ -18,6 +18,7 @@ from minibrain.api.schemas import (
     Deployment,
     DeploymentState,
     DeploymentWait,
+    EngineClass,
     EngineFailureInfo,
     Health,
     ImportOrigin,
@@ -33,12 +34,14 @@ from minibrain.api.views import avatar_of, cost_info, refusal_of, serve_only_inf
 from minibrain.artifacts import ArtifactStore
 from minibrain.data.demo_data import is_demo
 from minibrain.jobs.side import is_side
-from minibrain.models.deployments import is_deployed, moving_to, served_name, serving_base, serving_pool
+from minibrain.models.deployments import is_deployed, moving_to, owner_row, served_name, serving_base, serving_pool
 from minibrain.models.engine_waits import PORTS, EngineWait, wait_fix, wait_label
+from minibrain.models.gpus import GpuClass
 from minibrain.models.hardware import LOCAL_POOL, needed_bytes
 from minibrain.models.health import CANT_RUN, NO_MEMORY, content_hash
 from minibrain.models.on_demand import is_loading
 from minibrain.models.registry import base_publisher, files_present
+from minibrain.models.serving_memory import class_of, deployments_by_engine, strongest
 from minibrain.registry.compute import engines_by_base, replica_host
 from minibrain.registry.engine_failures import failure_index
 from minibrain.registry.models import (
@@ -352,6 +355,7 @@ class Placed:
     loading: bool = False
     last_request_at: datetime | None = None
     load_seconds: float | None = None
+    gpu_class: GpuClass | None = None
 
 
 def placed(row: Model | BaseModel, health: EngineHealth) -> Placed | None:
@@ -368,6 +372,7 @@ def placed(row: Model | BaseModel, health: EngineHealth) -> Placed | None:
         is_loading(found),
         found.last_request_at,
         health.load_seconds(served_name(row)),
+        class_of(found),
     )
 
 
@@ -428,6 +433,7 @@ def deployment(
         loading=where.loading and state == "starting",
         last_request_at=where.last_request_at,
         load_seconds=where.load_seconds,
+        gpu_class=where.gpu_class,
     )
 
 
@@ -760,15 +766,35 @@ def all_rows(
         + (custom_keys.get(slugs.get(row.key), 0) if row.kind == "custom" else base_keys.get(row.key, 0))
         for row in rows
     }
+    engines = shared_engines(session)
     rows = [
         row.model_copy(
             update=facts.get(row_id(row), {})
             | {"key_count": counts[row_id(row)]}
             | ({"data_sent": sent.get(row.key, [])} if row.kind == "custom" else {})
+            | engine_update(row, engines.get(row.key))
         )
         for row in rows
     ]
     return sorted(rows, key=lambda row: row.updated_at, reverse=True)
+
+
+def shared_engines(session: Session) -> dict[str, EngineClass]:
+    found: dict[str, EngineClass] = {}
+    for rows in deployments_by_engine(session).values():
+        setter = strongest(rows)
+        if setter is None or len(rows) < 2:
+            continue
+        owner = owner_row(setter)
+        engine = EngineClass(gpu_class=class_of(setter), set_by=owner.name, set_by_key=served_name(owner))
+        found |= {served_name(owner_row(row)): engine for row in rows}
+    return found
+
+
+def engine_update(row: ModelRow, engine: EngineClass | None) -> dict[str, Any]:
+    if engine is None:
+        return {}
+    return {"deployment": row.deployment.model_copy(update={"engine": engine})}
 
 
 def model_job(session: Session, base_model_id: str) -> Job | None:

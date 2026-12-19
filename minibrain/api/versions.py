@@ -10,7 +10,7 @@ from minibrain.api.access import builder, viewer
 from minibrain.api.deps import LocalNodeDep, QueueDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.document_access import reads_kept, require_every_document
 from minibrain.api.jobs import canceller, retry
-from minibrain.api.placing import audit_deploy, place_custom
+from minibrain.api.placing import audit_deploy, gpu_asked, place_custom
 from minibrain.api.schemas import (
     AnswerSide,
     AnswerSource,
@@ -538,8 +538,8 @@ def promote_version(
         adopt_rebuilt(session, model, version, current_actor(), previous if was_deployed else None)
     model.current_version = version.number
     given = (body.pool, body.replicas) if body is not None else (None, None)
-    asked = Asked(*given, local_serving=settings.local_serving)
-    facts = place_custom(session, model, node, asked)
+    asked = Asked(*given, local_serving=settings.local_serving, gpu=gpu_asked(body))
+    facts = place_custom(session, model, node, asked, settings)
     version.live_at = version.live_at or now()
     model.first_live_at = model.first_live_at or version.live_at
     if (previous, was_deployed) != (number, True):

@@ -24,6 +24,9 @@ NOTE_LENGTH = 200
 MetricName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z_][\w.]*$", max_length=80)]
 
 
+GpuClass = Literal["always_on", "fixed", "on_demand"]
+
+
 class ContractInfo(BaseModel):
     kind: Literal["text", "json"]
     json_schema: dict[str, Any] | None = None
@@ -2451,6 +2454,10 @@ class Deployment(BaseModel):
     load_seconds: float | None = Field(
         default=None, description="How long its last load on request took to be ready, in seconds."
     )
+    gpu_class: GpuClass | None = Field(default=None, description="Its GPU class while deployed.")
+    engine: "EngineClass | None" = Field(
+        default=None, description="When it shares an engine with other models on its base: that engine's class."
+    )
 
 
 class Usage(BaseModel):
@@ -2767,9 +2774,29 @@ class ImportCheck(BaseModel):
 
 
 AUTO_HELP = "A compute pool, or auto for the pool where it fits (this machine first)."
+GPU_CLASS_HELP = (
+    "always_on: whole GPUs, never unloaded. fixed: a reservation of memory_gb on a shared GPU, never unloaded; needs "
+    "GPU sharing. on_demand: packed at its minimum size and unloaded, least recently used first, when a model or job "
+    "needs room. Left out, a deployed model keeps its class and a new one takes the pool's default."
+)
+MEMORY_HELP = (
+    "The GB each copy of a fixed deployment reserves, at least its minimum: weights x 1.2 + 0.5 GB plus the KV cache "
+    "of one request at longest_request. Left out it keeps the current size; null or out on a new deployment means "
+    "the minimum."
+)
+LONGEST_HELP = (
+    "The longest request, prompt and answer, in tokens, that fixed and on-demand engines take; a longer one is "
+    "refused. Left out it keeps the current value; null means the model's context."
+)
 
 
-class DeployRequest(BaseModel):
+class GpuAsk(BaseModel):
+    gpu_class: GpuClass | None = Field(default=None, description=GPU_CLASS_HELP)
+    memory_gb: float | None = Field(default=None, gt=0, le=4096, description=MEMORY_HELP)
+    longest_request: int | None = Field(default=None, ge=512, le=10_485_760, description=LONGEST_HELP)
+
+
+class DeployRequest(GpuAsk):
     deployed: bool
     pool: str | None = Field(
         default=None, description=f"{AUTO_HELP} Left out, a deployed model stays on its pool and a new one is auto."
@@ -2777,7 +2804,7 @@ class DeployRequest(BaseModel):
     replicas: int | None = Field(default=None, ge=1, le=16, description="Engine replicas to keep in the pool.")
 
 
-class PromoteRequest(BaseModel):
+class PromoteRequest(GpuAsk):
     pool: str | None = Field(default=None, description=f"{AUTO_HELP} Left out, it keeps the deployed pool.")
     replicas: int | None = Field(default=None, ge=1, le=16, description="Engine replicas to keep in the pool.")
 
@@ -2845,6 +2872,9 @@ class PoolPlacement(BaseModel):
         default=None,
         description="Why nothing new deploys here: the pool is not used for serving, or no worker serves pool local.",
     )
+    gpu: "PoolGpu | None" = Field(
+        default=None, description="Which GPU classes fit the pool and the class a new deployment takes there."
+    )
     gguf_variant: GgufSuggestion | None = Field(
         default=None,
         description="When the base is not GGUF and either no online machine of the pool has a GPU or the base is too "
@@ -2853,7 +2883,51 @@ class PoolPlacement(BaseModel):
     )
 
 
+class PoolGpu(BaseModel):
+    default_class: GpuClass = Field(description="The class a new deployment takes here.")
+    default_reason: str = Field(description="Why that class, in a sentence.")
+    always_on: str | None = Field(description="Why Always on does not fit here; null when it does.")
+    fixed: str | None = Field(description="Why Fixed is not offered here; null when it is.")
+    largest_bytes: int | None = Field(
+        description="The most one copy can reserve here: the largest usable GPU, or a machine's memory budget on Macs "
+        "and CPU-only machines; null when no machine has reported."
+    )
+
+
+class TypicalRequest(BaseModel):
+    median_tokens: int = Field(description="Half the rows are shorter, prompt and answer, in the base's tokens.")
+    high_tokens: int = Field(description="95% of the rows are shorter.")
+    rows: int = Field(description="Rows measured.")
+    source: str = Field(description="The dataset or test examples measured, such as Demo travel intents v1.")
+
+
+class EngineClass(BaseModel):
+    gpu_class: GpuClass = Field(description="The class of the engine this model shares with other models on its base.")
+    set_by: str = Field(description="The name of the deployed model whose class it is.")
+    set_by_key: str = Field(description="That model's API name.")
+
+
+class GpuSizing(BaseModel):
+    gpu_class: GpuClass | None = Field(description="The deployment's class; null when not deployed.")
+    memory_gb: float | None = Field(description="What a fixed deployment reserves per copy; null for the minimum.")
+    longest_request: int | None = Field(description="The longest request in tokens; null for the model's context.")
+    sharing: bool = Field(description="Whether the gpu_sharing policy is on, so Fixed and packing are offered.")
+    context_tokens: int = Field(description="The model's context: the default and the most longest_request can be.")
+    serving_bytes: int = Field(description="Weights x 1.2 + 0.5 GB: what the engine needs before its KV cache.")
+    kv_bytes_per_token: int = Field(
+        description="KV cache bytes per token from the model's config: layers x 2 x KV heads x head size x 2 bytes."
+    )
+    floor_bytes: int = Field(description="The least any shared engine reserves.")
+    typical: TypicalRequest | None = Field(
+        description="Prompt and answer lengths of the version's training or evaluation data; null without one."
+    )
+    engine: EngineClass | None = Field(
+        default=None, description="When models on one base share an engine: its class and the model that set it."
+    )
+
+
 class Placement(BaseModel):
+    sizing: GpuSizing | None = Field(default=None, description="What a GPU class reserves for this model.")
     pool: str | None = Field(description="The pool it is deployed on, or null when not deployed.")
     moving_from: str | None = Field(default=None, description="The pool that serves it until the move to pool ends.")
     automatic: str | None = Field(description="The pool auto picks now, or null when it fits nowhere.")

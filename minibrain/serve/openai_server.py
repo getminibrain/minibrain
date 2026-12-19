@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import secrets
 import threading
 import time
@@ -28,6 +29,16 @@ type Command[L] = Callable[[BaseModelSpec, L], list[str]]
 
 def bearer(key: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {key}"}
+
+
+TOO_LONG = re.compile(r"context length|maximum model length|max_model_len|maximum context|longer than the model", re.I)
+
+
+def too_long_text(engine: str, message: str) -> str:
+    return (
+        f"the request is longer than the longest request this deployment takes; shorten it, lower max_tokens or "
+        f"raise its Longest request ({engine}: {message})"
+    )
 
 
 def error_message(response: httpx.Response) -> str:
@@ -226,6 +237,8 @@ class OpenAIServerBackend[L]:
         if response.status_code != 400:
             return
         message = error_message(response)
+        if TOO_LONG.search(message):
+            raise UnsupportedParameterError("messages", too_long_text(self.engine, message))
         if request.constraint is not None:
             raise OutputFormatError(f"{self.engine} refused it ({message})")
         for name in request.sampling.names():

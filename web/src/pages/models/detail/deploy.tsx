@@ -38,6 +38,7 @@ import { busyTearingDown, setDeployed } from "~/lib/teardown";
 import { RebaseButton } from "../../rebases/RebaseButton";
 import { ConfirmAction, type Confirmation, useModelsRefresh } from "../dialogs";
 import { AddDataButton } from "./addData";
+import { GpuClassRows, NO_CHOICE, gpuBody, gpuChanged, gpuPlan } from "./gpuClass";
 import {
     DeploymentStatus,
     deployBlock,
@@ -96,23 +97,29 @@ export function DeployBaseDialog({
     const placement = usePlacement(row.key, open);
     const [pool, setPool] = useState<string | null>(null);
     const [replicas, setReplicas] = useState<number | null>(null);
+    const [gpu, setGpu] = useState(NO_CHOICE);
     const poolValue = pool ?? initialPool(placement.data);
     const target = resolvedPool(placement.data, poolValue);
     const replicaValue =
         replicas ?? startingReplicas(placement.data, target, row.deployment.replicas);
     const deployed = isDeployed(row);
     const moving = Boolean(deployed && target && target !== placement.data?.pool);
-    const rescaling = deployed && !moving && replicaValue !== (row.deployment.replicas ?? 1);
+    const resizing = deployed && !moving && gpuChanged(placement.data, target, gpu);
+    const rescaling =
+        deployed && !moving && (replicaValue !== (row.deployment.replicas ?? 1) || resizing);
+    const blockedGpu = gpuPlan(placement.data, target, gpu)?.blocked ?? null;
     const close = (next: boolean) => {
         if (!next) {
             setPool(null);
             setReplicas(null);
+            setGpu(NO_CHOICE);
         }
         onOpenChange(next);
     };
     const choosePool = (next: string) => {
         setPool(next);
         setReplicas(null);
+        setGpu(NO_CHOICE);
     };
     const deploy = useMutation({
         mutationFn: () =>
@@ -121,6 +128,7 @@ export function DeployBaseDialog({
                 true,
                 poolValue,
                 askedReplicas(placement.data, target, replicas, replicaValue),
+                gpuBody(placement.data, target, gpu),
             ),
         onSuccess: async () => {
             await after();
@@ -166,6 +174,13 @@ export function DeployBaseDialog({
                         onChange={setReplicas}
                         newTab
                     />
+                    <GpuClassRows
+                        placement={placement.data}
+                        target={target}
+                        choice={gpu}
+                        onChange={setGpu}
+                        modelKey={row.key}
+                    />
                 </FormRows>
                 <ErrorLine error={deploy.error ?? placement.error} />
                 <DialogFooter>
@@ -187,15 +202,17 @@ export function DeployBaseDialog({
                         <Button onClick={() => close(false)}>Done</Button>
                     ) : (
                         <Button
-                            disabled={!target}
+                            disabled={!target || Boolean(blockedGpu)}
                             loading={deploy.isPending}
                             onClick={() => deploy.mutate()}
                         >
                             {moving
                                 ? `Move to ${target}`
-                                : rescaling
-                                  ? `Run ${replicasText(replicaValue)}`
-                                  : `Deploy ${row.name}`}
+                                : resizing
+                                  ? "Apply GPU class"
+                                  : rescaling
+                                    ? `Run ${replicasText(replicaValue)}`
+                                    : `Deploy ${row.name}`}
                         </Button>
                     )}
                 </DialogFooter>

@@ -1,11 +1,47 @@
 ---
 title: GPU classes
-description: Always on, Fixed and On demand deployments, and what happens when an On demand model unloads and loads.
+description: Always on, Fixed or On demand decides how much GPU memory a deployment gets, whether it unloads to make room, and how it loads again.
 sidebar:
-  order: 18
+  order: 19
 ---
 
-Each deployment has a GPU class: Always on, Fixed or On demand.
+A deployment's GPU class decides how much GPU memory each of its copies gets and whether it unloads to make room for
+other models and jobs. You pick it in the **Deploy** dialog.
+
+| Class | Gets | Sized | Unloaded to make room | Use it for |
+|---|---|---|---|---|
+| Always on | Whole GPUs, several with tensor parallelism when the model needs them | The whole GPU | Never | Models that must answer fast at any time |
+| Fixed | A reservation on a shared GPU | The GB you set, at least its minimum | Never | Steady traffic on a GPU shared with others |
+| On demand | A place on any GPU with room | Its minimum | Yes, least recently used first | Models called now and then |
+
+The minimum is the model's weights × 1.2 + 0.5 GB plus the KV cache of one request at the deployment's longest request.
+The KV cache per token comes from the model's config: layers × 2 × KV heads × head size × 2 bytes. The longest request,
+prompt and answer, is the model's context unless you lower it; a longer request is refused with an error that names
+the limit. When the minimum fits no GPU of the pool, the dialog offers the longest request that fits.
+
+The dialog says what a size holds, from the version's training or evaluation data when it has some: for example
+"12.0 GB: about 40 requests of a typical 210 tokens at once, or 1 of the longest 32,768. More wait in a queue." SGLang
+and vLLM admit requests into the KV cache by their real length and queue the rest; they start with
+`--mem-fraction-static` or `--gpu-memory-utilization` set to the reservation and `--context-length` or
+`--max-model-len` set to the longest request. llama.cpp takes the longest request as its context.
+
+## Rules
+
+- Models on one base share one engine, and the engine takes the strongest class among them: Always on, then Fixed,
+  then On demand. The model page says which model set it.
+- No overbooking: an Always on or Fixed deploy that does not fit beside the pool's other Always on and Fixed
+  reservations is refused, with what holds the pool. Only On demand models wait and swap.
+- Training, scoring, judging and export jobs reserve their plan's peak, take free memory or unload On demand models,
+  least recently used first, and never take memory from Always on or Fixed. Otherwise they wait, and say what holds
+  each GPU.
+- An On demand model unloads another On demand model only when that one was used less recently.
+- A new deployment is Always on when its pool has a free GPU for it, otherwise On demand; the dialog says why.
+- GPU sharing (`gpu_sharing`, off by default) is the Admin's switch: off, Fixed is not offered and On demand models take
+  and swap whole GPUs; on, Fixed is offered and On demand models pack onto shared GPUs
+  ([Share GPUs](../install/gpus.md#share-gpus)).
+- Copies of one deployment never share a GPU.
+- On Macs and CPU-only machines the same classes apply to the machine's memory budget: Always on and Fixed reserve
+  their memory and are never unloaded ([RAM on a machine with no GPU](../install/gpus.md#ram-on-a-machine-with-no-gpu)).
 
 ## When an On demand model loads
 
@@ -33,3 +69,23 @@ unloaded model, or a GPU job. Always on and Fixed models are never unloaded.
 
 The OpenAI SDKs retry a 503 and honour `Retry-After`. A client timeout shorter than the wait ends the call before the
 gateway does: the OpenAI Python SDK waits 10 minutes by default.
+
+## Where to see it
+
+**Infrastructure › Machines › machine** shows each GPU as a bar of what holds it, with each model's class and GB, each
+job's GB and the free GB; under the bars, what waits in the pool with the reason, and the latest unloads and loads,
+each one line such as "Unloaded Ops classifier, the least recently used on-demand model, to load Travel desk".
+
+## Example
+
+A machine with two 48 GB GPUs gives out 43.2 GB of each, with GPU sharing on.
+
+| Deployed | Class | Lands on | Holds |
+|---|---|---|---|
+| Support triage, 8B | Always on | GPU 0, whole | 43.2 GB |
+| Travel desk, 4B | Fixed, 16 GB | GPU 1 | 16.0 GB |
+| Ops classifier, 0.6B | On demand | GPU 1, beside Travel desk | 6.6 GB, its minimum |
+
+GPU 1 has 20.6 GB free. A training run that plans 24 GB does not fit there and never touches GPU 0, so it unloads Ops
+classifier, the least recently used on-demand model, and starts with 27.2 GB free. Ops classifier loads again on its
+next request, once the run leaves it room.

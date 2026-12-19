@@ -2,7 +2,7 @@
 title: Monitoring
 description: "Watch live models in the UI: traffic, latency and errors, single requests, live scores, Health, notifications and jobs."
 sidebar:
-  order: 19
+  order: 20
 ---
 
 minibrain logs every `/v1` call and builds its monitoring pages from those logs. To send the same figures to your own

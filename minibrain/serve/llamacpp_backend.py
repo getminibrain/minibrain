@@ -9,7 +9,7 @@ from typing import Any
 
 from minibrain.base_models import BaseModelSpec
 from minibrain.ml.completion import Completion
-from minibrain.models.gpus import FRACTION_ENV
+from minibrain.models.gpus import CONTEXT_ENV, FRACTION_ENV
 from minibrain.models.hardware import DISCRETE_GPUS, FITS_SHARE, NodeReport
 from minibrain.models.offload import engine_offload
 from minibrain.serve.backend import (
@@ -52,6 +52,11 @@ def granted_share(environ: Mapping[str, str]) -> float:
         return float(environ[FRACTION_ENV])
     except (KeyError, ValueError):
         return FITS_SHARE
+
+
+def context_tokens(environ: Mapping[str, str]) -> int:
+    found = environ.get(CONTEXT_ENV, "")
+    return int(found) if found.isdigit() and int(found) > 0 else CONTEXT_TOKENS
 
 
 def cpu_tensors(spec: BaseModelSpec, node: NodeReport | None, environ: Mapping[str, str]) -> tuple[str, ...]:
@@ -139,7 +144,10 @@ class LlamaCppBackend:
 
             with tensors_on_cpu(cpu_tensors(spec, self.node, self.environ)) as table:
                 self.models[spec.key] = Llama(
-                    model_path=str(gguf_path(spec)), n_ctx=CONTEXT_TOKENS, n_gpu_layers=-1, verbose=False
+                    model_path=str(gguf_path(spec)),
+                    n_ctx=context_tokens(self.environ),
+                    n_gpu_layers=-1,
+                    verbose=False,
                 )
             self.tables[spec.key] = table
         return self.models[spec.key]

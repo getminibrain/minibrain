@@ -8052,6 +8052,21 @@ export interface components {
         };
         /** DeployRequest */
         DeployRequest: {
+            /**
+             * Gpu Class
+             * @description always_on: whole GPUs, never unloaded. fixed: a reservation of memory_gb on a shared GPU, never unloaded; needs GPU sharing. on_demand: packed at its minimum size and unloaded, least recently used first, when a model or job needs room. Left out, a deployed model keeps its class and a new one takes the pool's default.
+             */
+            gpu_class?: ("always_on" | "fixed" | "on_demand") | null;
+            /**
+             * Memory Gb
+             * @description The GB each copy of a fixed deployment reserves, at least its minimum: weights x 1.2 + 0.5 GB plus the KV cache of one request at longest_request. Left out it keeps the current size; null or out on a new deployment means the minimum.
+             */
+            memory_gb?: number | null;
+            /**
+             * Longest Request
+             * @description The longest request, prompt and answer, in tokens, that fixed and on-demand engines take; a longer one is refused. Left out it keeps the current value; null means the model's context.
+             */
+            longest_request?: number | null;
             /** Deployed */
             deployed: boolean;
             /**
@@ -8149,6 +8164,13 @@ export interface components {
              * @description How long its last load on request took to be ready, in seconds.
              */
             load_seconds?: number | null;
+            /**
+             * Gpu Class
+             * @description Its GPU class while deployed.
+             */
+            gpu_class?: ("always_on" | "fixed" | "on_demand") | null;
+            /** @description When it shares an engine with other models on its base: that engine's class. */
+            engine?: components["schemas"]["EngineClass"] | null;
         };
         /** DeploymentWait */
         DeploymentWait: {
@@ -8441,6 +8463,25 @@ export interface components {
             values: {
                 [key: string]: unknown;
             };
+        };
+        /** EngineClass */
+        EngineClass: {
+            /**
+             * Gpu Class
+             * @description The class of the engine this model shares with other models on its base.
+             * @enum {string}
+             */
+            gpu_class: "always_on" | "fixed" | "on_demand";
+            /**
+             * Set By
+             * @description The name of the deployed model whose class it is.
+             */
+            set_by: string;
+            /**
+             * Set By Key
+             * @description That model's API name.
+             */
+            set_by_key: string;
         };
         /** EngineFailureInfo */
         EngineFailureInfo: {
@@ -9459,6 +9500,56 @@ export interface components {
             /** Examples */
             examples: number;
         };
+        /** GpuHolder */
+        GpuHolder: {
+            /**
+             * Label
+             * @description The model, with its copy when it runs more than one, or the job.
+             */
+            label: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "engine" | "job";
+            /**
+             * Gpu Class
+             * @description The engine's GPU class; null for a job.
+             */
+            gpu_class: ("always_on" | "fixed" | "on_demand") | null;
+            /**
+             * Bytes
+             * @description GPU memory placement gave it.
+             */
+            bytes: number;
+            /**
+             * Model
+             * @description The API name to link to, for an engine.
+             */
+            model?: string | null;
+            /**
+             * Job Id
+             * @description The job, for a job.
+             */
+            job_id?: number | null;
+            /**
+             * Job Kind
+             * @description The job's kind, for a job.
+             */
+            job_kind?: string | null;
+            /**
+             * Unloading
+             * @description It is being unloaded to make room.
+             * @default false
+             */
+            unloading?: boolean;
+            /**
+             * Starting
+             * @description Reserved, waiting for others to unload before it starts.
+             * @default false
+             */
+            starting?: boolean;
+        };
         /** GpuInfo */
         GpuInfo: {
             /** Name */
@@ -9479,6 +9570,74 @@ export interface components {
              * @description Busy share in percent.
              */
             utilization?: number | null;
+        };
+        /** GpuSizing */
+        GpuSizing: {
+            /**
+             * Gpu Class
+             * @description The deployment's class; null when not deployed.
+             */
+            gpu_class: ("always_on" | "fixed" | "on_demand") | null;
+            /**
+             * Memory Gb
+             * @description What a fixed deployment reserves per copy; null for the minimum.
+             */
+            memory_gb: number | null;
+            /**
+             * Longest Request
+             * @description The longest request in tokens; null for the model's context.
+             */
+            longest_request: number | null;
+            /**
+             * Sharing
+             * @description Whether the gpu_sharing policy is on, so Fixed and packing are offered.
+             */
+            sharing: boolean;
+            /**
+             * Context Tokens
+             * @description The model's context: the default and the most longest_request can be.
+             */
+            context_tokens: number;
+            /**
+             * Serving Bytes
+             * @description Weights x 1.2 + 0.5 GB: what the engine needs before its KV cache.
+             */
+            serving_bytes: number;
+            /**
+             * Kv Bytes Per Token
+             * @description KV cache bytes per token from the model's config: layers x 2 x KV heads x head size x 2 bytes.
+             */
+            kv_bytes_per_token: number;
+            /**
+             * Floor Bytes
+             * @description The least any shared engine reserves.
+             */
+            floor_bytes: number;
+            /** @description Prompt and answer lengths of the version's training or evaluation data; null without one. */
+            typical: components["schemas"]["TypicalRequest"] | null;
+            /** @description When models on one base share an engine: its class and the model that set it. */
+            engine?: components["schemas"]["EngineClass"] | null;
+        };
+        /** GpuUse */
+        GpuUse: {
+            /** Index */
+            index: number;
+            /** Name */
+            name: string;
+            /** Total Bytes */
+            total_bytes: number;
+            /**
+             * Usable Bytes
+             * @description What placement gives out: 90% of the GPU.
+             */
+            usable_bytes: number;
+            /**
+             * Free Bytes
+             * @description Usable memory no engine or job holds.
+             */
+            free_bytes: number;
+            /** Holders */
+            holders: components["schemas"]["GpuHolder"][];
         };
         /** GraderConfig */
         GraderConfig: {
@@ -12890,6 +13049,12 @@ export interface components {
                 [key: string]: number[][];
             };
             /**
+             * Gpu Use
+             * @description On NVIDIA machines, each GPU with what holds it and what is free.
+             * @default []
+             */
+            gpu_use?: components["schemas"]["GpuUse"][];
+            /**
              * Joined
              * @description How it joined: the coordinator itself, the local token, a pool token or approval.
              * @enum {string}
@@ -13236,6 +13401,8 @@ export interface components {
         };
         /** Placement */
         Placement: {
+            /** @description What a GPU class reserves for this model. */
+            sizing?: components["schemas"]["GpuSizing"] | null;
             /**
              * Pool
              * @description The pool it is deployed on, or null when not deployed.
@@ -13434,6 +13601,50 @@ export interface components {
              */
             description?: string | null;
         };
+        /** PoolDecision */
+        PoolDecision: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Text
+             * @description An automatic decision placement made, such as unloading an on-demand model.
+             */
+            text: string;
+            /** Host */
+            host: string | null;
+        };
+        /** PoolGpu */
+        PoolGpu: {
+            /**
+             * Default Class
+             * @description The class a new deployment takes here.
+             * @enum {string}
+             */
+            default_class: "always_on" | "fixed" | "on_demand";
+            /**
+             * Default Reason
+             * @description Why that class, in a sentence.
+             */
+            default_reason: string;
+            /**
+             * Always On
+             * @description Why Always on does not fit here; null when it does.
+             */
+            always_on: string | null;
+            /**
+             * Fixed
+             * @description Why Fixed is not offered here; null when it is.
+             */
+            fixed: string | null;
+            /**
+             * Largest Bytes
+             * @description The most one copy can reserve here: the largest usable GPU, or a machine's memory budget on Macs and CPU-only machines; null when no machine has reported.
+             */
+            largest_bytes: number | null;
+        };
         /** PoolInfo */
         PoolInfo: {
             /** Name */
@@ -13466,6 +13677,18 @@ export interface components {
              *     ]
              */
             workloads?: ("serving" | "training")[];
+            /**
+             * Waits
+             * @description Models and GPU jobs waiting for memory in this pool.
+             * @default []
+             */
+            waits?: components["schemas"]["PoolWaitLine"][];
+            /**
+             * Decisions
+             * @description The latest automatic decisions in this pool, newest first.
+             * @default []
+             */
+            decisions?: components["schemas"]["PoolDecision"][];
         };
         /** PoolPlacement */
         PoolPlacement: {
@@ -13494,6 +13717,8 @@ export interface components {
              * @description Why nothing new deploys here: the pool is not used for serving, or no worker serves pool local.
              */
             refused?: string | null;
+            /** @description Which GPU classes fit the pool and the class a new deployment takes there. */
+            gpu?: components["schemas"]["PoolGpu"] | null;
             /** @description When the base is not GGUF and either no online machine of the pool has a GPU or the base is too large for the pool's GPUs: the base's GGUF variant in the catalogue that runs there with llama.cpp. llama.cpp serves base models and prompt-only versions, not trained weights. Null otherwise. */
             gguf_variant?: components["schemas"]["GgufSuggestion"] | null;
         };
@@ -13654,6 +13879,19 @@ export interface components {
             /**
              * Reason
              * @description Why the job waits in this pool, or that it would start here next.
+             */
+            reason: string;
+        };
+        /** PoolWaitLine */
+        PoolWaitLine: {
+            /**
+             * What
+             * @description The model or job that waits.
+             */
+            what: string;
+            /**
+             * Reason
+             * @description Why, in a sentence.
              */
             reason: string;
         };
@@ -13910,6 +14148,21 @@ export interface components {
         };
         /** PromoteRequest */
         PromoteRequest: {
+            /**
+             * Gpu Class
+             * @description always_on: whole GPUs, never unloaded. fixed: a reservation of memory_gb on a shared GPU, never unloaded; needs GPU sharing. on_demand: packed at its minimum size and unloaded, least recently used first, when a model or job needs room. Left out, a deployed model keeps its class and a new one takes the pool's default.
+             */
+            gpu_class?: ("always_on" | "fixed" | "on_demand") | null;
+            /**
+             * Memory Gb
+             * @description The GB each copy of a fixed deployment reserves, at least its minimum: weights x 1.2 + 0.5 GB plus the KV cache of one request at longest_request. Left out it keeps the current size; null or out on a new deployment means the minimum.
+             */
+            memory_gb?: number | null;
+            /**
+             * Longest Request
+             * @description The longest request, prompt and answer, in tokens, that fixed and on-demand engines take; a longer one is refused. Left out it keeps the current value; null means the model's context.
+             */
+            longest_request?: number | null;
             /**
              * Pool
              * @description A compute pool, or auto for the pool where it fits (this machine first). Left out, it keeps the deployed pool.
@@ -17222,6 +17475,29 @@ export interface components {
             role: "user" | "assistant";
             /** Content */
             content: string;
+        };
+        /** TypicalRequest */
+        TypicalRequest: {
+            /**
+             * Median Tokens
+             * @description Half the rows are shorter, prompt and answer, in the base's tokens.
+             */
+            median_tokens: number;
+            /**
+             * High Tokens
+             * @description 95% of the rows are shorter.
+             */
+            high_tokens: number;
+            /**
+             * Rows
+             * @description Rows measured.
+             */
+            rows: number;
+            /**
+             * Source
+             * @description The dataset or test examples measured, such as Demo travel intents v1.
+             */
+            source: string;
         };
         /** UnloadBody */
         UnloadBody: {
@@ -22571,6 +22847,7 @@ export interface operations {
         parameters: {
             query?: {
                 base?: string | null;
+                version?: number | null;
             };
             header?: never;
             path: {

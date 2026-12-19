@@ -69,26 +69,10 @@ Training and serving use the first device PyTorch has: CUDA (NVIDIA, or AMD thro
 ## Engines and jobs on one machine
 
 On a machine with NVIDIA GPUs, the coordinator gives each engine and each training, scoring, judging or export job its
-own GPUs, and the worker starts it on exactly those, so two never load onto the same memory:
-
-- Each takes the first idle GPU its model fits on, counting 90% of each GPU's memory as usable.
-- A model larger than one GPU takes the fewest idle GPUs that hold it together, 2, 4 or 8 of them on one machine:
-  SGLang and vLLM split an engine with tensor parallelism, and a training run shards its weights across them, in beta
-  ([Models larger than one GPU](#models-larger-than-one-gpu)).
-- With too few idle GPUs, a job stays queued and an engine waits. Each says how many GPUs it needs, which GPU holds
-  what, and starts when they free.
-- Engines of live models come first. An engine loaded only to try a model, in the Playground or as a version that is
-  not live, stops when a live model on the machine waits for a GPU
-  ([Try a base model](../build/playground.md#try-a-base-model)).
-- minibrain sets `CUDA_VISIBLE_DEVICES` for each engine and job, so each sees only its own GPUs. A worker that is
-  itself started with `CUDA_VISIBLE_DEVICES` or `--gpus device=0,1` hands out only those GPUs
-  ([One worker per machine](machines.md#one-worker-per-machine)).
-- Every coordinator reads and writes the GPUs it gave out in the database, so coordinators sharing one Postgres never
-  give the same GPU twice ([More than one coordinator](production.md#more-than-one-coordinator)).
-
-A deployed model's replicas are placed per GPU, or per group of GPUs when it needs several, so a machine with 8 GPUs
-runs up to 8 copies of a busy model ([Replicas](../build/deployments.md#replicas)). Apple silicon, CPUs, and AMD and
-Intel GPUs run one copy per machine and do not split engines and jobs this way.
+own GPUs or a share of one, counting 90% of each GPU as usable, and the worker starts it with `CUDA_VISIBLE_DEVICES`
+naming only those. How much a deployment gets, what unloads to make room and what waits follow its
+[GPU class](../build/gpu-classes.md). Every coordinator keeps what it gave out in the database, so coordinators sharing
+one Postgres never give the same memory twice ([More than one coordinator](production.md#more-than-one-coordinator)).
 
 ### Models larger than one GPU
 
@@ -123,22 +107,12 @@ system and minibrain itself. A Mac budgets its unified memory the same way ([App
 
 ### Share GPUs
 
-**Settings › Compute › GPU sharing** lets engines and jobs share an NVIDIA GPU, so the next version trains beside the
-live one on a single GPU. An Admin turns it on there. `policy.gpu_sharing: true` in `minibrain.yaml` or
-`MINIBRAIN_POLICY_GPU_SHARING=true` turns it on and locks it.
+**Settings › Compute › GPU sharing**, off by default, lets Fixed and On demand models share a GPU and training runs
+reserve their plan beside them ([GPU classes](../build/gpu-classes.md#rules)). An Admin turns it on there;
+`policy.gpu_sharing: true` in `minibrain.yaml` or `MINIBRAIN_POLICY_GPU_SHARING=true` turns it on and locks it.
 
 <img class="dark:sl-hidden" src="../assets/screenshots/settings-compute-light.webp" alt="The GPUs panel of Settings › Compute: GPU sharing, off, lets engines and jobs share an NVIDIA GPU">
 <img class="light:sl-hidden" src="../assets/screenshots/settings-compute-dark.webp" alt="The GPUs panel of Settings › Compute: GPU sharing, off, lets engines and jobs share an NVIDIA GPU">
-
-- An engine or job takes an idle GPU first; with none, it shares the GPU with the most room, if its model fits there.
-  Copies of one deployment never share a GPU: each takes a GPU no other copy holds. A model split across several GPUs
-  never shares: it always takes whole idle GPUs.
-- An engine takes a share of its GPU, not all of it: what its model needs to serve plus a KV cache, the memory that
-  holds the prompts it is answering, of a quarter of its weights, at least 2 GB. SGLang and vLLM start sized to that
-  share, so another engine or a training run fits beside it. With sharing off, an engine takes its whole GPU for its
-  KV cache.
-- A job takes what is left of its GPU, plans its training within it, and is held to it by PyTorch: a job that runs
-  over fails itself, not the live model beside it.
 
 ## Apple silicon
 

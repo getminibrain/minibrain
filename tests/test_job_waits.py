@@ -65,7 +65,7 @@ def test_a_live_model_holding_the_gpu_is_named_with_what_the_run_needs(harness: 
     local = wait["pools"][0]
     assert (local["pool"], local["machines"], local["free_bytes"], local["ahead"]) == ("local", 1, 0, 0)
     assert local["needs_bytes"] > 0 and local["state"] == "short"
-    holds = f"(live model Support Triage holds {held.bytes / GIB:.1f} GB)"
+    holds = f"(live model Support Triage holds {held.bytes / GIB:.1f} GB, Always on)"
     needs = f"{local['needs_bytes'] / GIB:.1f} GB"
     assert local["reason"] == f"Needs {needs}, 0.0 GB free {holds}"
     assert wait["line"] == {"before": "Pool ", "pool": "local", "after": f": needs {needs}, 0.0 GB free {holds}"}

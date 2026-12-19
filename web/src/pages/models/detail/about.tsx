@@ -16,6 +16,7 @@ import { datasetHref } from "~/pages/data/catalogue";
 import { useEdit } from "./aboutEdit";
 import { AddDataLink } from "./addData";
 import { Clipped, Fact, Mono, Muted, Row, parametersText } from "./facts";
+import { gpuClassText } from "./gpuClass";
 import { baseNameOf, isDeployed } from "./header";
 import { liveOf, versionLabel } from "./makeLive";
 import { useTrafficRange } from "./usage";
@@ -238,6 +239,11 @@ export function About({
                     <Muted>Not deployed</Muted>
                 )}
             </Fact>
+            {isDeployed(row) && (
+                <Fact label="GPU class">
+                    <Clipped text={gpuClassText(row)} />
+                </Fact>
+            )}
             <Fact label="API name">
                 <Mono value={row.key} label="Copy API name" />
             </Fact>
@@ -298,6 +304,11 @@ export function BaseAbout({ row, base }: { row: ModelRow; base: BaseModelDetail 
                     <Muted>Not deployed</Muted>
                 )}
             </Fact>
+            {isDeployed(row) && (
+                <Fact label="GPU class">
+                    <Clipped text={gpuClassText(row)} />
+                </Fact>
+            )}
             <Fact label="Memory to serve">
                 <Clipped text={base?.needed_bytes ? bytes(base.needed_bytes) : "–"} />
             </Fact>

@@ -276,6 +276,9 @@ class EngineHost:
         items = {str(item.get("slot") or item["model"]): item for item in found["engines"]}
         wanted = set(items)
         with self.lock:
+            for key in sorted(wanted & self.running.keys()):
+                if self.resized(key, items[key]):
+                    self.restart(key, items[key], str(found["engine_token"]))
             for key in sorted(wanted - self.running.keys()):
                 if items[key].get("waiting"):
                     self.wait(key, str(items[key]["waiting"]))
@@ -294,6 +297,18 @@ class EngineHost:
                 self.waits.pop(key)
             for key in self.blocked.keys() - wanted:
                 self.blocked.pop(key)
+
+    def resized(self, key: str, item: dict[str, Any]) -> bool:
+        gpu = item.get("gpu")
+        return bool(gpu) and not item.get("waiting") and gpu != self.config.engine_gpus.get(key)
+
+    def restart(self, key: str, item: dict[str, Any], token: str) -> None:
+        log.info("restarting the engine for %s on its new GPU share", key)
+        self.running.pop(key).shutdown()
+        self.held.pop(key, None)
+        self.config.engine_gpus.pop(key, None)
+        self.say(f"Engine for {engine_label(key)} restarting on its new GPU share")
+        self.begin(key, item, token)
 
     def stop_all(self) -> None:
         with self.lock:

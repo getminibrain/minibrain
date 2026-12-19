@@ -417,13 +417,21 @@ export function usePromptLayout(slug: string, number: number) {
     });
 }
 
-export function usePlacement(name: string, enabled: boolean, base: string | null = null) {
+export function usePlacement(
+    name: string,
+    enabled: boolean,
+    base: string | null = null,
+    version: number | null = null,
+) {
     return useQuery({
-        queryKey: [...keys.placement(name), base ?? ""],
+        queryKey: [...keys.placement(name), base ?? "", version ?? ""],
         queryFn: () =>
             unwrap(
                 api.GET("/api/models/{name}/placement", {
-                    params: { path: { name }, query: { base: base ?? undefined } },
+                    params: {
+                        path: { name },
+                        query: { base: base ?? undefined, version: version ?? undefined },
+                    },
                 }),
             ),
         enabled,

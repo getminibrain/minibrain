@@ -12,6 +12,7 @@ from minibrain.api.access import viewer
 from minibrain.api.deps import SessionDep
 from minibrain.api.request_logs import aware
 from minibrain.auth.accounts import users_by_handle
+from minibrain.models.gpus import CLASS_LABELS
 from minibrain.registry.models import (
     SYSTEM_ACTOR,
     AuditEvent,
@@ -288,7 +289,9 @@ def imported(owner: Owner, event: AuditEvent) -> Said:
 
 
 def deployed(owner: Owner, event: AuditEvent) -> Said:
-    return Said(f"deployed {owner.key}", ActivityLink(kind="monitoring", label=owner.key, key=owner.key), "success")
+    found = CLASS_LABELS.get(str((event.detail or {}).get("gpu_class")))
+    text = f"deployed {owner.key}" + (f" as {found}" if found else "")
+    return Said(text, ActivityLink(kind="monitoring", label=owner.key, key=owner.key), "success")
 
 
 def undeployed(owner: Owner, event: AuditEvent) -> Said:

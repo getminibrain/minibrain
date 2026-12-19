@@ -184,10 +184,20 @@ def resolve_pool(
 
 
 @dataclass(frozen=True)
+class GpuAsked:
+    gpu_class: str | None = None
+    memory_gb: float | None = None
+    longest_request: int | None = None
+    memory_given: bool = False
+    longest_given: bool = False
+
+
+@dataclass(frozen=True)
 class Asked:
     pool: str | None = None
     replicas: int | None = None
     local_serving: bool = True
+    gpu: GpuAsked = GpuAsked()
 
 
 def engine_hosts(session: Session, pool: str) -> dict[str, str]:

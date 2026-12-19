@@ -387,7 +387,7 @@ def deploy_base(
         raise ConflictError(f"{model.name} is an embedding model: it runs inside minibrain for model indexes")
     require_usable(session, settings, model.id)
     cancel_stop(session, model.teardown, model.name)
-    place_base(session, model, local, asked)
+    place_base(session, model, local, asked, settings)
     model.updated_at = now()
     return False
 

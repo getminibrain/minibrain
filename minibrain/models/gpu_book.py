@@ -1,3 +1,4 @@
+import math
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -11,27 +12,40 @@ from sqlalchemy.orm import Session, sessionmaker
 from minibrain.ml.planner import HEADROOM, Base, Machine, Need, smallest_need
 from minibrain.ml.planner import Settings as PlanSettings
 from minibrain.models.gpus import (
+    ALWAYS_ON,
+    ALWAYS_ON_WHOLE,
+    CLASS_RANK,
+    FIXED,
     GRANT_NODE,
+    NO_ONE,
+    ON_DEMAND,
+    SHARING_OFF,
+    WHOLE,
+    EngineSize,
+    Fit,
     Grant,
     Hold,
     NoGpuError,
+    Yielding,
     choose,
-    choose_engine,
     choose_whole,
+    engine_fit,
     engine_gpus,
+    fit_whole,
     gpu_states,
     gpus_for,
     largest_usable,
     room_bytes,
-    serving_bytes,
     shared,
     slot_copy,
     slot_model,
     waiting_text,
 )
+from minibrain.models.gpus import job_fit as gpu_job_fit
 from minibrain.models.hardware import FIXED_OVERHEAD, NodeReport, needed_bytes, split_need
 from minibrain.models.offload import least_gpu
-from minibrain.models.placement import layout_of, weights_of
+from minibrain.models.on_demand import unload as unload_place
+from minibrain.models.placement import engine_hosts, layout_of, weights_of
 from minibrain.models.ram import (
     RamHold,
     engine_holder,
@@ -50,13 +64,56 @@ from minibrain.models.ram import (
     training_peak,
 )
 from minibrain.models.ram import job_holds as ram_job_holds
+from minibrain.models.serving_memory import Sizes
 from minibrain.policy import load as load_policy
+from minibrain.registry.compute import node_id
 from minibrain.registry.models import EngineGrant, Job, JobKind, JobStatus, Node, now
 from minibrain.settings import Settings
 
 FRESH_SECONDS = 60.0
 FRESH = timedelta(seconds=FRESH_SECONDS)
 Placed = Grant | str | None
+EXPERTS_IN_RAM = "It keeps experts in RAM, so it takes its GPU whole."
+ON_DEMAND_WHOLE = "With GPU sharing off, on-demand models take whole GPUs."
+RESERVED = "~job-"
+AFTER = "after"
+HOLDER = "holder"
+LEAST_USED = "the least recently used on-demand model"
+
+
+@dataclass(frozen=True)
+class Wanted:
+    least: int
+    count: int
+    size: EngineSize
+    why: str | None
+
+
+def fits_size(grant: Grant, size: EngineSize) -> bool:
+    if grant.gpu_class is not None and grant.gpu_class != size.gpu_class:
+        return False
+    if size.whole:
+        return grant.whole
+    return grant.bytes == size.bytes and grant.context == size.longest
+
+
+def reservation(job_id: int) -> str:
+    return f"{RESERVED}{job_id}"
+
+
+def reserved(slot: str) -> bool:
+    return slot.startswith(RESERVED)
+
+
+def names_text(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+@dataclass(frozen=True)
+class Room:
+    machine: str | None
+    unload: list[str]
+    reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -108,8 +165,21 @@ def job_least(session: Session, job: Job, report: NodeReport) -> int:
 
 def choose_for(report: NodeReport, holds: list[Hold], need: Need, sharing: bool) -> Grant | None:
     if need.devices > 1:
-        return choose_whole(report, holds, need.peak, need.devices, engine=False)
+        return choose_whole(report, holds, need.peak, need.devices)
     return choose(report, holds, need.peak, sharing)
+
+
+def job_fit(
+    report: NodeReport, holds: list[Hold], need: Need, sharing: bool, reserve: bool, yielding: Yielding
+) -> Fit | None:
+    if need.devices > 1:
+        found = fit_whole(report, holds, need.peak, need.devices, (), yielding)
+        if found is None:
+            return None
+        chosen, victims = found
+        total = min(report.gpus[index].memory_bytes for index in chosen)
+        return Fit(Grant(chosen[0], total, total, 0, chosen), victims)
+    return gpu_job_fit(report, holds, need.peak, sharing, reserve, yielding)
 
 
 def training_least(base: Base, settings: PlanSettings, seq: int, report: NodeReport) -> Need | None:
@@ -123,9 +193,25 @@ def roomiest(room: list[int]) -> int:
     return max(range(len(room)), key=lambda index: (room[index], -index))
 
 
-def fresh_grants(session: Session, node: str, moment: datetime) -> dict[str, Grant]:
+def fresh_rows(session: Session, node: str, moment: datetime) -> dict[str, dict[str, Any]]:
     query = select(EngineGrant).where(EngineGrant.node_id == node, EngineGrant.updated_at >= moment - FRESH)
-    return {row.slot: Grant.from_dict(row.grant) for row in session.scalars(query.order_by(EngineGrant.slot))}
+    return {row.slot: dict(row.grant) for row in session.scalars(query.order_by(EngineGrant.slot))}
+
+
+def fresh_grants(session: Session, node: str, moment: datetime) -> dict[str, Grant]:
+    return {
+        slot: Grant.from_dict(data) for slot, data in fresh_rows(session, node, moment).items() if not reserved(slot)
+    }
+
+
+def reserved_holds(session: Session, node: str, moment: datetime, skip: str | None = None) -> list[Hold]:
+    rows = fresh_rows(session, node, moment).items()
+    return [
+        hold
+        for slot, data in rows
+        if reserved(slot) and slot != skip
+        for hold in Grant.from_dict(data).holds(str(data.get(HOLDER) or "a job"))
+    ]
 
 
 def model_gpus(session: Session, node: str, moment: datetime) -> dict[str, list[list[int]]]:
@@ -162,10 +248,15 @@ class GpuBook:
     def engine_grants(self, session: Session, node: str) -> dict[str, Grant]:
         return fresh_grants(session, node, self.wall())
 
-    def holds(self, session: Session, node: str) -> list[Hold]:
+    def holds(self, session: Session, node: str, skip: str | None = None) -> list[Hold]:
         grants = sorted(self.engine_grants(session, node).items())
-        engines = [hold for slot, grant in grants for hold in grant.holds(engine_holder(slot_model(slot)))]
-        return engines + job_holds(session, node)
+        engines = [
+            hold
+            for slot, grant in grants
+            if slot != skip
+            for hold in grant.holds(engine_holder(slot_model(slot)), slot)
+        ]
+        return engines + job_holds(session, node) + reserved_holds(session, node, self.wall(), skip)
 
     def lock_node(self, session: Session, node: str) -> None:
         session.execute(select(Node.id).where(Node.id == node).with_for_update())
@@ -190,37 +281,132 @@ class GpuBook:
     def sharing(self, session: Session) -> bool:
         return bool(load_policy(session)["gpu_sharing"])
 
-    def engine_grant(self, session: Session, report: NodeReport, node: str, key: str) -> Grant | None:
+    def sizes(self, session: Session) -> Sizes:
+        return Sizes(session, self.settings, self.sharing(session))
+
+    def wanted(self, session: Session, report: NodeReport, key: str, sizes: Sizes) -> Wanted:
+        weights = weights_of(session, key)[0]
+        layout = layout_of(session, key)
+        size = sizes.of(key)
+        if layout is not None:
+            return Wanted(least_gpu(layout), 1, EngineSize(size.gpu_class, True), EXPERTS_IN_RAM)
+        least = needed_bytes(weights)
+        count = engine_gpus(report, weights)
+        if count > 1:
+            return Wanted(least, count, EngineSize(size.gpu_class, True), None)
+        if not size.whole:
+            return Wanted(least, 1, size, None)
+        why = ALWAYS_ON_WHOLE if size.gpu_class == ALWAYS_ON else ON_DEMAND_WHOLE
+        return Wanted(least, 1, size, f"{SHARING_OFF} {why}" if not sizes.sharing else why)
+
+    def yielding(self, session: Session, sizes: Sizes, slot: str, size: EngineSize, holds: list[Hold]) -> Yielding:
+        stamps = {
+            hold.slot: sizes.used(slot_model(hold.slot))
+            for hold in holds
+            if hold.slot and hold.gpu_class == ON_DEMAND and sizes.rows.get(slot_model(hold.slot))
+        }
+        if size.gpu_class != ON_DEMAND:
+            return Yielding(stamps)
+        return Yielding(stamps, sizes.used(slot_model(slot)))
+
+    def unload(self, session: Session, node: str, fit: Fit, sizes: Sizes, purpose: str) -> list[str]:
+        pool = node.partition("/")[0]
+        names: list[str] = []
+        for key in sorted({slot_model(slot) for slot in fit.slots}):
+            unload_place(session, (key, pool), f"{LEAST_USED}, to {purpose}")
+            names.append(sizes.label(key))
+        session.flush()
+        return names
+
+    def place_engine(
+        self, session: Session, report: NodeReport, node: str, slot: str, sizes: Sizes, worker: str, moment: datetime
+    ) -> Placed:
+        key = slot_model(slot)
+        asked = self.wanted(session, report, key, sizes)
+        own = fresh_rows(session, node, moment).get(slot)
+        rows = self.grant_rows(session, node)
+        pending = [victim for victim in (own or {}).get(AFTER) or [] if victim in rows]
+        if own is not None and pending:
+            fit = Fit(Grant.from_dict(own), tuple(Hold("", 0, 0, ON_DEMAND, victim) for victim in pending))
+            names = self.unload(session, node, fit, sizes, f"load {sizes.label(key)}")
+            self.reserve(session, node, slot, worker, own, moment)
+            return f"Waiting for {names_text(names)} to unload on {report.host}"
+        holds = self.holds(session, node, skip=slot)
+        copies = self.copy_devices(session, node, key, skip=slot)
+        fit = engine_fit(report, holds, asked.least, asked.size, asked.count, copies)
+        if fit is None:
+            yielding = self.yielding(session, sizes, slot, asked.size, holds)
+            fit = engine_fit(report, holds, asked.least, asked.size, asked.count, copies, yielding)
+        if fit is None:
+            held = f"{report.host}: {gpu_states(report, holds)}"
+            each = split_need(asked.least, asked.count) if asked.size.whole else asked.size.bytes
+            raise NoGpuError(waiting_text(engine_holder(key), each, report, holds, asked.why, asked.count), held)
+        if fit.unload:
+            names = self.unload(session, node, fit, sizes, f"load {sizes.label(key)}")
+            self.reserve(session, node, slot, worker, fit.grant.as_dict() | {AFTER: fit.slots}, moment)
+            return f"Waiting for {names_text(names)} to unload on {report.host}"
+        self.reserve(session, node, slot, worker, fit.grant.as_dict(), moment)
+        return fit.grant
+
+    def reserve(
+        self, session: Session, node: str, slot: str, worker: str, data: dict[str, Any], moment: datetime
+    ) -> None:
+        row = session.get(EngineGrant, (node, slot))
+        if row is None:
+            row = EngineGrant(node_id=node, slot=slot)
+            session.add(row)
+        row.worker, row.grant, row.reported, row.updated_at = worker, data, False, moment
+        session.flush()
+
+    def engine_grant(
+        self, session: Session, report: NodeReport, node: str, slot: str, sizes: Sizes | None = None
+    ) -> Grant | None:
         if not shared(report):
             return None
         with self.lock:
-            weights = weights_of(session, key)[0]
-            layout = layout_of(session, key)
-            holds = self.holds(session, node)
-            least = needed_bytes(weights) if layout is None else least_gpu(layout)
-            count = engine_gpus(report, weights) if layout is None else 1
-            sharing = self.sharing(session) and count == 1
-            copies = self.copy_devices(session, node, key)
-            grant = choose_engine(report, holds, least, serving_bytes(weights), sharing, count, copies)
-            if grant is None:
-                held = f"{report.host}: {gpu_states(report, holds)}"
-                each = split_need(least, count)
-                raise NoGpuError(waiting_text(engine_holder(key), each, report, holds, sharing, count), held)
-            return grant
+            found = self.place_engine(session, report, node, slot, sizes or self.sizes(session), "", self.wall())
+            if isinstance(found, str):
+                raise NoGpuError(found)
+            return found
 
-    def copy_devices(self, session: Session, node: str, key: str) -> set[int]:
+    def resized(
+        self, session: Session, report: NodeReport, node: str, slot: str, running: Grant, sizes: Sizes, worker: str
+    ) -> Placed:
+        asked = self.wanted(session, report, slot_model(slot), sizes)
+        if fits_size(running, asked.size):
+            return running
+        holds = self.holds(session, node, skip=slot)
+        copies = self.copy_devices(session, node, slot_model(slot), skip=slot)
+        fit = engine_fit(report, holds, asked.least, asked.size, asked.count, copies)
+        if fit is None:
+            return running
+        self.reserve(session, node, slot, worker, fit.grant.as_dict(), self.wall())
+        return fit.grant
+
+    def copy_devices(self, session: Session, node: str, key: str, skip: str | None = None) -> set[int]:
         grants = self.engine_grants(session, node).items()
-        return {device for slot, grant in grants if slot_model(slot) == key for device in grant.devices}
+        return {
+            device for slot, grant in grants if slot_model(slot) == key and slot != skip for device in grant.devices
+        }
 
     def ram_engines(self, node: str) -> list[str]:
         with self.lock:
             keys, stamped = self.in_ram.get(node, ([], 0.0))
             return list(keys) if self.fresh(stamped) else []
 
+    def ram_need(self, session: Session, key: str, report: NodeReport, sizes: Sizes) -> int:
+        need = engine_ram(session, key, report)
+        size = sizes.of(key)
+        return max(need, size.bytes) if size.gpu_class == FIXED else need
+
     def ram_fitting(
         self, session: Session, jobs: Sequence[Job], report: NodeReport, machine: str, pool: str, moment: datetime
     ) -> tuple[Job | None, list[tuple[Job, str]]]:
-        free = ram_free(report, ram_holds(session, report, machine, self.ram_engines(machine)))
+        engines = self.ram_engines(machine)
+        holds = ram_holds(session, report, machine, engines)
+        free = ram_free(report, holds)
+        sizes = self.sizes(session)
+        loose = [key for key in engines if sizes.of(key).gpu_class == ON_DEMAND]
         refused: list[tuple[Job, str]] = []
         for job in jobs:
             need = job_ram(session, job, report)
@@ -230,19 +416,50 @@ class GpuBook:
                 others = [found for found in pool_reports(session, pool, moment) if found.host != report.host]
                 if not fits_some_machine(others, need):
                     refused.append((job, too_large_text(job_holder(job.id, job.kind).capitalize(), need, report)))
+                continue
+            purpose = f"run {job_holder(job.id, job.kind)}"
+            self.ram_yield_for(session, report, machine, sizes, loose, need - free, purpose)
         return None, refused
+
+    def ram_yield_for(
+        self,
+        session: Session,
+        report: NodeReport,
+        machine: str,
+        sizes: Sizes,
+        loose: list[str],
+        short: int,
+        purpose: str,
+    ) -> None:
+        freed = 0
+        chosen: list[str] = []
+        for key in sorted((key for key in loose if sizes.rows.get(key)), key=sizes.used):
+            if freed >= short:
+                break
+            chosen.append(key)
+            freed += engine_ram(session, key, report)
+        if freed < short:
+            return
+        pool = machine.partition("/")[0]
+        for key in chosen:
+            unload_place(session, (key, pool), f"{LEAST_USED}, to {purpose}")
+        session.flush()
 
     def hosted_in_ram(self, session: Session, report: NodeReport, node: str, wanted: list[str]) -> dict[str, Placed]:
         with self.lock:
             before = self.ram_engines(node)
-            order = [key for key in wanted if key in before] + [key for key in wanted if key not in before]
+            sizes = self.sizes(session)
+            order = sorted(
+                wanted,
+                key=lambda key: (-CLASS_RANK[sizes.of(key).gpu_class], -sizes.used(key), key not in before, key),
+            )
             holds = ram_job_holds(session, report, node)
             budget = ram_budget(report)
             waits = self.waits[node] = {}
             found: dict[str, Placed] = {}
             admitted: list[str] = []
             for key in order:
-                need = engine_ram(session, key, report)
+                need = self.ram_need(session, key, report, sizes)
                 if need > budget:
                     found[key] = too_large_text(engine_holder(key).capitalize(), need, report)
                 elif need + sum(hold.bytes for hold in holds) > budget:
@@ -253,6 +470,15 @@ class GpuBook:
                     found[key] = None
                 if isinstance(found[key], str):
                     waits[key] = (str(found[key]), self.clock())
+            loaded = [key for key in admitted if key not in before]
+            pushed = [key for key in before if key in wanted and key not in admitted and sizes.rows.get(key)]
+            if loaded and pushed:
+                names = names_text([sizes.label(key) for key in loaded])
+                pool = node.partition("/")[0]
+                for key in pushed:
+                    if sizes.of(key).gpu_class == ON_DEMAND:
+                        unload_place(session, (key, pool), f"{LEAST_USED}, to load {names}")
+            session.commit()
             self.in_ram[node] = (admitted, self.clock())
             return {key: found[key] for key in wanted}
 
@@ -266,32 +492,35 @@ class GpuBook:
             self.lock_node(session, node)
             moment = self.wall()
             for slot, row in self.grant_rows(session, node).items():
-                if row.updated_at < moment - FRESH or (not row.reported and slot not in wanted):
+                dropped = not row.reported and slot not in wanted and not reserved(slot)
+                if row.updated_at < moment - FRESH or dropped:
                     session.delete(row)
             session.flush()
+            rows = fresh_rows(session, node, moment)
             running = self.engine_grants(session, node)
             waits = self.waits[node] = {}
             short = self.short[node] = {}
-            for slot in wanted:
-                if slot in running:
-                    found[slot] = running[slot]
+            sizes = self.sizes(session)
+            ranked = sorted(wanted, key=lambda slot: -CLASS_RANK[sizes.of(slot_model(slot)).gpu_class])
+            for slot in ranked:
+                if slot in running and not rows.get(slot, {}).get(AFTER):
+                    found[slot] = self.resized(session, report, node, slot, running[slot], sizes, worker)
                     continue
                 key = slot_model(slot)
                 try:
-                    grant = self.engine_grant(session, report, node, key)
+                    found[slot] = self.place_engine(session, report, node, slot, sizes, worker, moment)
                 except NoGpuError as error:
                     found[slot] = str(error)
                     waits[key] = (error.held, self.clock())
                     short[key] = self.clock()
-                    continue
-                if grant is not None:
-                    row = EngineGrant(node_id=node, slot=slot, worker=worker, grant=grant.as_dict(), reported=False)
-                    row.updated_at = moment
-                    session.add(row)
-                    session.flush()
-                found[slot] = grant
+                if isinstance(found[slot], str) and key not in waits:
+                    waits[key] = (str(found[slot]), self.clock())
             session.commit()
-        return found
+        return {slot: found[slot] for slot in wanted}
+
+    def node_waits(self, node: str) -> dict[str, str]:
+        with self.lock:
+            return {key: text for key, (text, stamped) in self.waits.get(node, {}).items() if self.fresh(stamped)}
 
     def engines_waiting(self, node: str) -> list[str]:
         with self.lock:
@@ -328,7 +557,88 @@ class GpuBook:
             return None
         return EngineRoom(held, max(0, room[device]), grant is None)
 
+    def room_for(self, session: Session, pool: str, slot: str) -> Room:
+        key = slot_model(slot)
+        sizes = self.sizes(session)
+        best: Room | None = None
+        reasons: list[str] = []
+        for host in sorted(engine_hosts(session, pool)):
+            node = node_id(pool, host)
+            found = session.get(Node, node)
+            if found is None or not found.hardware:
+                continue
+            report = NodeReport.from_dict(found.hardware | {"host": host})
+            if models_in_ram(report):
+                room = self.ram_room(session, report, node, key, sizes)
+                if room is not None and not room.unload:
+                    return room
+                if room is not None and (best is None or len(room.unload) < len(best.unload)):
+                    best = room
+                continue
+            if not shared(report):
+                return Room(node, [], None)
+            asked = self.wanted(session, report, key, sizes)
+            holds = self.holds(session, node, skip=slot)
+            copies = self.copy_devices(session, node, key, skip=slot)
+            fit = engine_fit(report, holds, asked.least, asked.size, asked.count, copies)
+            if fit is not None:
+                return Room(node, [], None)
+            yielding = self.yielding(session, sizes, slot, asked.size, holds)
+            fit = engine_fit(report, holds, asked.least, asked.size, asked.count, copies, yielding)
+            if fit is not None and (best is None or len(fit.slots) < len(best.unload)):
+                best = Room(node, fit.slots, None)
+            elif fit is None:
+                each = split_need(asked.least, asked.count) if asked.size.whole else asked.size.bytes
+                reasons.append(waiting_text(engine_holder(key), each, report, holds, asked.why, asked.count))
+        return best or Room(None, [], " ".join(reasons) or f"No machine in pool {pool} serves models")
+
+    def ram_room(self, session: Session, report: NodeReport, node: str, key: str, sizes: Sizes) -> Room | None:
+        engines = [item for item in self.ram_engines(node) if item != key]
+        need = self.ram_need(session, key, report, sizes)
+        free = ram_free(report, ram_holds(session, report, node, engines))
+        if need <= free:
+            return Room(node, [])
+        loose = [item for item in engines if sizes.of(item).gpu_class == ON_DEMAND and sizes.rows.get(item)]
+        mine = sizes.used(key) if sizes.of(key).gpu_class == ON_DEMAND else math.inf
+        chosen: list[str] = []
+        for item in sorted((item for item in loose if sizes.used(item) < mine), key=sizes.used):
+            if free >= need:
+                break
+            chosen.append(item)
+            free += engine_ram(session, item, report)
+        return Room(node, chosen) if free >= need else None
+
     def job_grant(self, session: Session, job: Job, report: NodeReport, node: str) -> Grant | None:
         with self.lock:
+            moment = self.wall()
             need = job_need(session, job, report)
-            return choose_for(report, self.holds(session, node), need, self.sharing(session))
+            sharing = self.sharing(session)
+            slot = reservation(job.id)
+            own = fresh_rows(session, node, moment).get(slot)
+            rows = self.grant_rows(session, node)
+            pending = [victim for victim in (own or {}).get(AFTER) or [] if victim in rows]
+            sizes = self.sizes(session)
+            label = job_holder(job.id, job.kind)
+            if own is not None and pending:
+                victims = tuple(Hold("", 0, 0, ON_DEMAND, victim) for victim in pending)
+                self.unload(session, node, Fit(Grant.from_dict(own), victims), sizes, f"run {label}")
+                self.reserve(session, node, slot, "", own, moment)
+                return None
+            holds = self.holds(session, node, skip=slot)
+            reserve = job.kind == JobKind.TRAIN
+            fit = job_fit(report, holds, need, sharing, reserve, NO_ONE)
+            if fit is None:
+                yielding = self.yielding(session, sizes, slot, WHOLE, holds)
+                fit = job_fit(report, holds, need, sharing, reserve, yielding)
+            if fit is None:
+                return None
+            if fit.unload:
+                self.unload(session, node, fit, sizes, f"run {label}")
+                data = fit.grant.as_dict() | {AFTER: fit.slots, HOLDER: label}
+                self.reserve(session, node, slot, "", data, moment)
+                return None
+            if own is not None:
+                found = session.get(EngineGrant, (node, slot))
+                if found is not None:
+                    session.delete(found)
+            return fit.grant

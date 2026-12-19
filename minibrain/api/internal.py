@@ -181,9 +181,14 @@ class EngineGpu(pydantic.BaseModel):
     total_bytes: int = Field(gt=0)
     beside_bytes: int = Field(default=0, ge=0)
     devices: list[Annotated[int, Field(ge=0)]] = Field(default_factory=list, max_length=MAX_GPUS)
+    gpu_class: Literal["always_on", "fixed", "on_demand"] | None = None
+    context: int | None = Field(default=None, ge=1)
 
     def grant(self) -> Grant:
-        return Grant(self.device, self.bytes, self.total_bytes, self.beside_bytes, tuple(self.devices))
+        devices = tuple(self.devices)
+        return Grant(
+            self.device, self.bytes, self.total_bytes, self.beside_bytes, devices, self.gpu_class, self.context
+        )
 
 
 class WorkerBody(pydantic.BaseModel):

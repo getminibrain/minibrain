@@ -19,7 +19,9 @@ Needs: the Builder role, and a ready version that meets the model's [deploy rule
 2. **Pool**: leave **Automatic**, or pick one. Each pool says whether the model fits: "Runs · 2.2 of 24 GB",
    "Too small", "No machine online".
 3. **Replicas**: 1 unless you need more.
-4. Click **Deploy vN**.
+4. **GPU class**: Always on, Fixed or On demand; the dialog picks one for the pool and says why, and for Fixed and On
+   demand what the memory holds ([GPU classes](gpu-classes.md)).
+5. Click **Deploy vN**.
 
 The model's status, under its name, reads **Deployed vN on local** once it answers. A version with no score deploys
 too, unless the deploy rule needs one.
