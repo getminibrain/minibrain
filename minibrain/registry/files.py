@@ -12,7 +12,7 @@ from sqlalchemy import event, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, SessionTransaction
 
-from minibrain.artifacts import CHUNK, ArtifactError, ArtifactStore, Packing, Recent, plain_name
+from minibrain.artifacts import CHUNK, ArtifactError, ArtifactStore, Packing, Recent, plain_name, read_to_end
 from minibrain.encryption.keys import keys_for
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
@@ -148,6 +148,7 @@ def read_packed(store: ArtifactStore, artifact: Artifact) -> list[PackedFile]:
                 if content is not None:
                     size, sha256 = digest(content)
                     found.append(PackedFile(path=member.name.removeprefix("./"), size=size, sha256=sha256))
+        read_to_end(stream)
         return sorted(found, key=lambda item: item.path)
 
 

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Protocol, cast
 
 from minibrain.encryption import duck
-from minibrain.encryption.envelope import HEADER, Sink, is_sealed, read_exact
+from minibrain.encryption.envelope import EnvelopeError, Sink, read_exact
 from minibrain.encryption.sealed import KeySource, artifact_context, open_reader, seal_stream, sealed_copy
 
 CHUNK = 1 << 20
@@ -129,6 +129,104 @@ class StreamReader:
         return data
 
 
+class Checked(io.RawIOBase):
+    def __init__(self, inner: BinaryIO, artifact_id: str) -> None:
+        super().__init__()
+        self.inner = inner
+        self.artifact_id = artifact_id
+        self.size = inner.seek(0, io.SEEK_END)
+        self.digest = hashlib.sha256()
+        self.hashed = 0
+        self.at = 0
+        self.matched = False
+        self.failure: str | None = None
+        self.lock = threading.Lock()
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self.at
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        with self.lock:
+            base = {io.SEEK_SET: 0, io.SEEK_CUR: self.at, io.SEEK_END: self.size}[whence]
+            if base + offset < 0:
+                raise ValueError("negative seek position")
+            self.at = base + offset
+            return self.at
+
+    def piece(self, start: int, end: int) -> bytes:
+        self.inner.seek(start)
+        try:
+            data = read_exact(self.inner, end - start)
+        except EnvelopeError as error:
+            raise EnvelopeError(f"artifact {self.artifact_id}: {error}") from error
+        if len(data) != end - start:
+            raise ArtifactError(f"artifact {self.artifact_id} changed in storage while it was read")
+        return data
+
+    def take(self, data: bytes) -> None:
+        self.digest.update(data)
+        self.hashed += len(data)
+        if self.hashed < self.size or self.matched:
+            return
+        found = self.digest.hexdigest()
+        if found != self.artifact_id:
+            self.failure = f"artifact {self.artifact_id} was changed in storage: its content hashes to {found}"
+            raise ArtifactError(self.failure)
+        self.matched = True
+
+    def hash_until(self, target: int) -> None:
+        while self.hashed < target:
+            self.take(self.piece(self.hashed, min(target, self.hashed + CHUNK)))
+
+    def read(self, size: int | None = -1, /) -> bytes:
+        if size == 0:
+            return b""
+        with self.lock:
+            if self.failure is not None:
+                raise ArtifactError(self.failure)
+            start = min(self.at, self.size)
+            end = self.size if size is None or size < 0 else min(self.size, start + size)
+            self.hash_until(start)
+            data = self.piece(start, end)
+            self.take(data[self.hashed - start :])
+            self.at = start + len(data)
+            return data
+
+    def readall(self) -> bytes:
+        return self.read(-1)
+
+    def readinto(self, buffer: Any) -> int:
+        data = self.read(len(buffer))
+        buffer[: len(data)] = data
+        return len(data)
+
+    def close(self) -> None:
+        if not self.closed:
+            self.inner.close()
+        super().close()
+
+
+def read_to_end(stream: Readable) -> None:
+    while stream.read(CHUNK):
+        continue
+
+
+def following(stream: BinaryIO, first: bytes) -> Iterator[bytes]:
+    with stream:
+        chunk, at = first, len(first)
+        while chunk:
+            yield chunk
+            stream.seek(at)
+            chunk = stream.read(CHUNK)
+            at += len(chunk)
+
+
 def staged_context(relative: str) -> bytes:
     return f"minibrain.staging.{relative.split('/', 1)[0]}".encode()
 
@@ -141,11 +239,6 @@ def plain_copy(stream: Readable, sink: Sink) -> tuple[str, int]:
         sink.write(chunk)
         size += len(chunk)
     return digest.hexdigest(), size
-
-
-def sealed_file(path: Path) -> bool:
-    with path.open("rb") as stream:
-        return is_sealed(read_exact(stream, HEADER))
 
 
 def settle(staging: Path, target: Path) -> None:
@@ -280,7 +373,11 @@ class ArtifactStore:
         raise ArtifactError(f"artifact {artifact_id} not found")
 
     def open(self, artifact_id: str) -> BinaryIO:
-        return open_reader(self.raw(artifact_id), self.keys, artifact_context(artifact_id))
+        try:
+            plain = open_reader(self.raw(artifact_id), self.keys, artifact_context(artifact_id))
+        except EnvelopeError as error:
+            raise EnvelopeError(f"artifact {artifact_id}: {error}") from error
+        return cast(BinaryIO, Checked(plain, artifact_id))
 
     def plain_size(self, artifact_id: str) -> int:
         return self.sizes.get(artifact_id, partial(self.measured, artifact_id))
@@ -337,15 +434,13 @@ class ArtifactStore:
         return duck.staged_url(self, relative)
 
     def chunks(self, artifact_id: str) -> Iterator[bytes]:
-        at = 0
-        with self.open(artifact_id) as stream:
-            while True:
-                stream.seek(at)
-                chunk = stream.read(CHUNK)
-                if not chunk:
-                    return
-                at += len(chunk)
-                yield chunk
+        stream = self.open(artifact_id)
+        try:
+            first = stream.read(CHUNK)
+        except BaseException:
+            stream.close()
+            raise
+        return following(stream, first)
 
     def delete(self, artifact_id: str) -> None:
         self.sizes.forget(artifact_id)
@@ -354,36 +449,15 @@ class ArtifactStore:
             self.remote.delete(artifact_id)
         shutil.rmtree(self.cache / artifact_id, ignore_errors=True)
 
-    def fetch(self, artifact_id: str, target: Path) -> Path:
-        if self.local(artifact_id):
-            return self.path(artifact_id)
-        if self.remote is None or not self.remote.has(artifact_id):
-            raise ArtifactError(f"artifact {artifact_id} not found")
-        self.remote.download(artifact_id, target)
-        return target
-
     def unpacked(self, artifact_id: str, packing: str, name: str, staging: Path) -> None:
-        source = self.fetch(artifact_id, staging / ".download")
-        sealed = sealed_file(source)
-        if packing == Packing.FILE and not sealed:
-            if source.parent == staging:
-                os.replace(source, staging / name)
-            else:
-                shutil.copyfile(source, staging / name)
-        elif packing == Packing.FILE:
-            with (
-                open_reader(source.open("rb"), self.keys, artifact_context(artifact_id)) as stream,
-                (staging / name).open("wb") as target_file,
-            ):
-                shutil.copyfileobj(stream, target_file, CHUNK)
-        else:
-            with (
-                open_reader(source.open("rb"), self.keys, artifact_context(artifact_id)) as stream,
-                tarfile.open(fileobj=stream) as archive,
-            ):
+        with self.open(artifact_id) as stream:
+            if packing == Packing.FILE:
+                with (staging / name).open("wb") as target:
+                    shutil.copyfileobj(stream, target, CHUNK)
+                return
+            with tarfile.open(fileobj=stream, mode="r:") as archive:
                 archive.extractall(staging / "tree", filter="data")
-        if source.parent == staging:
-            source.unlink(missing_ok=True)
+            read_to_end(stream)
 
     def materialize(self, artifact_id: str, packing: str, name: str) -> Path:
         if packing == Packing.FILE and not plain_name(name):

@@ -73,6 +73,9 @@ written to disk; a verify job gets its links and keys on standard input.
   the file unreadable.
 - The wrapped key is bound to its file: a header copied onto another file does not open it.
 - Files without the header are read as plaintext, so files from before encryption stay readable.
+- Every read checks the file's SHA-256 against its ID, encrypted or not, so a file swapped for another or stripped of
+  its encryption fails with an error that names the artifact. The hash is taken as the bytes stream: the error comes in
+  place of the file's last bytes, and nothing is cached or sent whole before the check passes.
 
 Content hashes stay over the plaintext: an artifact's ID is the SHA-256 of its plain bytes. Identical files are stored
 once, and model cards and AI-BOMs keep hashes you can check against your own copies. The hash reveals only what the
@@ -125,3 +128,5 @@ Apple M1 Pro, `cryptography` 50.0.2 on OpenSSL 4.0.3, a 1 GiB file of random byt
 | AES-256-GCM alone, in memory, 1 MiB chunks | | 4,349 MiB/s encrypt, 2,104 MiB/s decrypt |
 
 Memory stays flat: chunks are processed one at a time, and random reads keep at most 8 decrypted chunks per open file.
+A query that starts at the end of a file, as DuckDB does with a dataset version's Parquet file, hashes the whole file
+first, so each query on a dataset version reads it twice.

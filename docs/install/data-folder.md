@@ -45,7 +45,8 @@ without it. Postgres is for more than one coordinator
 
 With local storage, base models and artifacts stay in the home folder. For S3-compatible storage, set the bucket under
 **Settings › Storage**, or in the `storage:` section of `minibrain.yaml` ([Configuration](configuration.md)). Keep
-versioning on in the bucket, so a restore can find objects deleted after a backup.
+versioning on in the bucket, so a restore can find objects deleted after a backup. Use a bucket or prefix that only
+minibrain's access key can write to: a file changed by anyone else fails its SHA-256 check and stops whatever reads it.
 
 The endpoint may be on this machine or your network, such as MinIO, but never a link-local address such as a cloud
 metadata service (169.254.169.254), however it is written: minibrain resolves the name on each connection and connects
