@@ -108,7 +108,7 @@ more is refused. Change replicas on a live model under **Deployment › Replicas
 | Apple silicon, CPU, AMD or Intel GPUs | One |
 
 - Replicas spread over the pool's machines first, one each, then take further GPUs of the same machines.
-- A model larger than one GPU takes 2, 4 or 8 GPUs of one machine per replica, split with tensor parallelism; that
+- A model larger than one GPU takes 2, 4, 8 or 16 GPUs of one machine per replica, split with tensor parallelism; that
   needs SGLang or vLLM there ([Models larger than one GPU](../install/gpus.md#models-larger-than-one-gpu)).
 - A replica whose GPUs are busy waits for them, and the model's status says what holds them.
 

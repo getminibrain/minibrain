@@ -94,7 +94,7 @@ Bases of any size run on one machine. How depends on the model and the machine's
 | Model | How it runs |
 |---|---|
 | Fits one GPU | On one GPU. On NVIDIA GPUs each replica takes its own ([Replicas](deployments.md#replicas)) |
-| Larger than one GPU | Split across 2, 4 or 8 NVIDIA GPUs of one machine with tensor parallelism, by SGLang or vLLM, which must be installed there ([Models larger than one GPU](../install/gpus.md#models-larger-than-one-gpu)) |
+| Larger than one GPU | Split across 2, 4, 8 or 16 NVIDIA GPUs of one machine with tensor parallelism, by SGLang or vLLM, which must be installed there ([Models larger than one GPU](../install/gpus.md#models-larger-than-one-gpu)) |
 | A GGUF mixture of experts larger than its GPU | On one GPU with llama.cpp, with the experts that do not fit there in RAM ([Experts in RAM](deployments.md#experts-in-ram)) |
 
 - Discover, **Add model** and **Deploy** say how many GPUs a model takes and the memory on each.
