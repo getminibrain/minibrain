@@ -926,6 +926,7 @@ const SCREENS = [
         async show(page) {
             await page.getByRole("button", { name: "Deploy", exact: true }).click();
             const dialog = page.getByRole("dialog");
+            await dialog.getByText("GPU class", { exact: true }).waitFor();
             await ring(dialog.getByRole("button", { name: /^Deploy v\d+/ }));
             return aroundDialog(page, dialog);
         },

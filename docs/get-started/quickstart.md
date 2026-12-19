@@ -43,8 +43,8 @@ laptop. Needs Linux or a Mac with Apple silicon, and internet access for the dow
 
 7. Click **Deploy**, then **Deploy v1**. The status under the model's name reads **Deployed v1 on local**.
 
-   <img class="dark:sl-hidden" src="../assets/screenshots/deploy-light.webp" alt="The Deploy dialog: version v1, the automatic pool and one replica, with Deploy v1 ringed">
-   <img class="light:sl-hidden" src="../assets/screenshots/deploy-dark.webp" alt="The Deploy dialog: version v1, the automatic pool and one replica, with Deploy v1 ringed">
+   <img class="dark:sl-hidden" src="../assets/screenshots/deploy-light.webp" alt="The Deploy dialog: version v1, the automatic pool, one replica and GPU class Always on, with Deploy v1 ringed">
+   <img class="light:sl-hidden" src="../assets/screenshots/deploy-dark.webp" alt="The Deploy dialog: version v1, the automatic pool, one replica and GPU class Always on, with Deploy v1 ringed">
 
 8. Click **Use**, then **Connect**:
 
