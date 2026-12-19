@@ -92,7 +92,8 @@ open-weight reference model, such as gpt-oss-120b, Qwen or DeepSeek, added as an
 
 1. Open **Data › Add › Upstream route calls**, pick the route and the range, and set **Answers** to **Keep the inputs,
    answer them again**. It is preset when the route goes to OpenAI, Anthropic, Google or Claude on Amazon Bedrock.
-   Click **Add calls**. The source's `output` column is empty, and the source shows **Answers: Left out**.
+   Click **Add calls**. The source's `output` column is empty, and the source's **Answers** reads **Left out, to label
+   again**.
 2. Click **Create dataset** on the source. `input` maps to the input and the empty `output` to the answer. The dataset
    reads **Inputs only**, and its first version is saved without answers.
 3. Add a model on the dataset (**Models › Add model**). A **Labels** model takes the labels you type, since the data
@@ -118,7 +119,7 @@ Claude on Amazon Bedrock, since those answers then become training data.
 
 | Field | Default | What to give |
 |---|---|---|
-| **Route** | none | The upstream route |
+| **Route** | the first route | The upstream route |
 | **From**, **To** | the first call, now | The range of calls |
 | **Answers** | **Keep the inputs, answer them again** when the route goes to OpenAI, Anthropic, Google or Claude on Amazon Bedrock, else **Keep the reference model's answers** | Whether to copy the answers ([Re-answer logged inputs](#re-answer-logged-inputs)) |
 | **Name** | the route's name followed by "calls", or "inputs" without the answers | The source's name |
