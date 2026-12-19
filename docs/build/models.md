@@ -16,8 +16,8 @@ experts.
   experts in RAM instead ([Models larger than one GPU](#models-larger-than-one-gpu)).
 :::
 
-<img class="dark:sl-hidden" src="../assets/screenshots/discover-light.webp" alt="Discover listing 92 catalogue models, Qwen3.5 9B first, each with its formats, parameters, context length and the memory to run and to train it on the local pool, beside the filters">
-<img class="light:sl-hidden" src="../assets/screenshots/discover-dark.webp" alt="Discover listing 92 catalogue models, Qwen3.5 9B first, each with its formats, parameters, context length and the memory to run and to train it on the local pool, beside the filters">
+<img class="dark:sl-hidden" src="../assets/screenshots/discover-light.webp" alt="Discover listing 93 catalogue models, Qwen3.5 9B first, each with its formats, parameters, context length and the memory to run and to train it on the local pool, beside the filters">
+<img class="light:sl-hidden" src="../assets/screenshots/discover-dark.webp" alt="Discover listing 93 catalogue models, Qwen3.5 9B first, each with its formats, parameters, context length and the memory to run and to train it on the local pool, beside the filters">
 
 ## Browse the catalogue
 

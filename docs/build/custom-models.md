@@ -85,7 +85,7 @@ A custom model's tabs are **Overview**, **Versions**, [**Evaluation**](evaluatio
 | Section | Shows |
 |---|---|
 | **Usage** | Requests, p95 latency, errors and cost per 1M tokens over 24h, 7d or 30d |
-| **About** | Task, live version and score, model card, target, base, data, API name, tags and description. The pencils edit tags and description |
+| **About** | Task, live version and score, model card, target, base, data, replicas and [GPU class](gpu-classes.md) while deployed, API name, tags and description. The pencils edit tags and description |
 | **Current setup** | What the next version uses: labels, instructions, graders, deploy rule, splits, feedback, test examples, safety and pool, with the SHA-256 of the live weights |
 | **Activity**, **Versions** | The five latest events and the five newest versions, the live one always among them |
 
