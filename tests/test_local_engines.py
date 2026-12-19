@@ -38,7 +38,8 @@ def test_the_worker_on_the_coordinators_machine_starts_the_engines_placed_there(
 def ask_engine(harness: Harness, key: str = QWEN3_0_6B.key) -> dict[str, Any]:
     response = harness.client.post("/internal/gateway/demand", json={"base": key}, headers=harness.gateway_headers)
     assert response.status_code == 200, response.text
-    return response.json()
+    found = response.json()
+    return {"starts": found["starts"], "reason": found["reason"]}
 
 
 def test_a_call_to_a_model_with_no_engine_asks_the_local_worker_for_one(harness: Harness) -> None:

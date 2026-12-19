@@ -225,11 +225,17 @@ def trained(model: Model) -> bool:
     return any(v.trained and v.status == VersionStatus.READY for v in model.versions)
 
 
+def unloaded_text(where: str, pool: str) -> str:
+    return f"Unloaded: {where}{pool_part(pool)} · loads on the next request"
+
+
 def settled(session: Session, model: Model, found: Deployment) -> ModelStatus:
     live = live_version(model)
     pool = serving_pool(found)
-    serving = replicas_text(replica_count(session, serving_base(model), pool))
     where = f"v{live.number}" if live is not None else "base weights"
+    if found.unloaded_at is not None:
+        return neutral(unloaded_text(where, pool), None)
+    serving = replicas_text(replica_count(session, serving_base(model), pool))
     return ModelStatus(tone="success", text=f"Live: {where}{pool_part(pool)} · {serving}", action=None)
 
 
@@ -340,6 +346,8 @@ def base_status(session: Session, settings: Settings, base: BaseRow) -> ModelSta
     if found is None:
         return neutral("Not deployed", StatusAction(kind="deploy", label="Deploy"))
     pool = serving_pool(found)
+    if found.unloaded_at is not None:
+        return neutral(unloaded_text(base.name, pool), StatusAction(kind="create_custom", label="Add a model on it"))
     count = replica_count(session, base.id, pool)
     return ModelStatus(
         tone="success",

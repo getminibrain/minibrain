@@ -18,6 +18,7 @@ import type { Tone } from "~/components/models/StatusText";
 import { useCan } from "~/lib/access";
 import { modelPageHref } from "~/lib/modelLinks";
 import { modelsHref } from "~/lib/modelsSearch";
+import { LOADING, unloadedDetail, unloadedText } from "~/lib/onDemand";
 import { beingDeleted, busyTearingDown, setDeployed } from "~/lib/teardown";
 import type { Confirmation } from "../dialogs";
 import { TAB_LABELS, tabsFor } from "./tabs";
@@ -109,10 +110,17 @@ function deploymentShown(row: ModelRow): Shown {
                 : {
                       tone: "info",
                       state: "working",
-                      label: `Deploying${version}`,
+                      label: `${row.deployment.loading ? LOADING : "Deploying"}${version}`,
                       pool,
                       joiner: " on ",
                   };
+        case "unloaded":
+            return {
+                tone: "neutral",
+                state: "ready",
+                label: unloadedText(row),
+                tip: unloadedDetail(row),
+            };
         case "unhealthy":
             return {
                 tone: "destructive",

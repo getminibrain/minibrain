@@ -13,6 +13,7 @@ from minibrain.models.deployments import (
     served_base,
 )
 from minibrain.models.hardware import NodeReport
+from minibrain.models.on_demand import replaced
 from minibrain.models.placement import AUTO, Asked, replica_count, resolve_pool
 from minibrain.registry.models import AuditEvent, BaseModel, Deployment, Model
 
@@ -51,6 +52,7 @@ def place_custom(session: Session, model: Model, local: NodeReport, asked: Asked
     found, before, pool, replicas = placed(session, model, local, asked)
     facts = changes(before, pool, replicas, found.replicas)
     place(found, before, pool, replicas)
+    replaced(found)
     return facts
 
 
@@ -66,3 +68,4 @@ def place_base(session: Session, base: BaseModel, local: NodeReport, asked: Aske
         detail = {"name": base.name} | facts
         session.add(AuditEvent(actor=current_actor(), action="model.deploy", target=base.id, detail=detail))
     place(found, before, pool, replicas)
+    replaced(found)

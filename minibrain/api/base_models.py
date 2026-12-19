@@ -49,6 +49,7 @@ from minibrain.models.engine_waits import EngineWait, EngineWaits
 from minibrain.models.hardware import NodeReport, pool_fit
 from minibrain.models.health import CORRUPT, LOAD_PROBLEMS, content_hash, file_states, set_health
 from minibrain.models.inspect import inspect_location, source_type_of
+from minibrain.models.on_demand import load_seconds
 from minibrain.models.placement import Asked, PoolEngines, pool_engines
 from minibrain.models.registry import (
     missing_bases,
@@ -86,6 +87,7 @@ class PoolHealth:
         self.sessions = sessions
         self.waits = waits
         self.found: dict[str, PoolEngines] = {}
+        self.loads: dict[str, float] | None = None
 
     def __call__(self, key: str, pool: str) -> str | None:
         if pool not in self.found:
@@ -95,6 +97,12 @@ class PoolHealth:
 
     def wait(self, key: str, pool: str) -> EngineWait | None:
         return self.waits.of(pool, key)
+
+    def load_seconds(self, name: str) -> float | None:
+        if self.loads is None:
+            with self.sessions() as session:
+                self.loads = load_seconds(session)
+        return self.loads.get(name)
 
 
 def health_for(request: Request) -> EngineHealth:

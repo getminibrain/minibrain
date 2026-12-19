@@ -163,7 +163,7 @@ Most refusals are an OpenAI `error` object, with the field at fault in `param`:
 | 422 | The answer does not match `response_format` or the model's JSON schema | [Structured output](structured-output.md#how-the-answer-is-checked) |
 | 429 | An upstream route's provider is rate-limiting (`upstream_rate_limited`) | Wait as `Retry-After` says |
 | 502 | An upstream route's provider failed or refused the key (`upstream_…`) | Read the message; fix the route's key |
-| 503 | The gateway is answering as many calls as it takes, or reading 4 bodies over 1 MiB at once and this one waited 5 seconds (`overloaded`), an engine is starting, or a safety model cannot check the call | Retry after `Retry-After` |
+| 503 | The gateway is answering as many calls as it takes, or reading 4 bodies over 1 MiB at once and this one waited 5 seconds (`overloaded`), an engine is starting, an On demand model did not load in time or failed to load (`model_load_timeout`, `model_load_failed`), or a safety model cannot check the call | Retry after `Retry-After` |
 
 minibrain itself does not rate-limit keys.
 
@@ -178,6 +178,9 @@ minibrain itself does not rate-limit keys.
   a 503 at once, with `Retry-After: 5`.
 - A call to a model whose engine is starting or fetching weights waits up to 5 seconds, then gets a 503 with
   `Retry-After: 10`. The engine keeps starting.
+- A call to an On demand model that placement unloaded waits while it loads, up to the **Wait for a model to load**
+  policy, then gets a 503 with `Retry-After: 30` and `code: model_load_timeout`
+  ([When an On demand model loads](../build/gpu-classes.md#when-an-on-demand-model-loads)).
 - `NAME@N` for a version that is not live starts its engine on first call, on the pool **Automatic** would pick
   ([Pools](../build/deployments.md#pools)). Calls get the same 503 until it is up. It stops after 15 idle minutes.
 - A 503 names the kind of reason in plain words and the request ID, such as "no engine serves support-triage@2

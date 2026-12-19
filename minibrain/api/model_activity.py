@@ -347,6 +347,24 @@ def labelled(owner: Owner, event: AuditEvent) -> Said:
     return Said(f"sent {rows} rows without answers to {name} for labelling")
 
 
+def unloaded(owner: Owner, event: AuditEvent) -> Said:
+    reason = detail_text(event, "reason")
+    return Said(f"unloaded {owner.key} to free its GPUs", None, "neutral", detail=reason)
+
+
+def loaded(owner: Owner, event: AuditEvent) -> Said:
+    detail = event.detail or {}
+    reason = detail_text(event, "reason")
+    seconds = detail.get("seconds")
+    took = f" in {float(seconds):.0f} s" if isinstance(seconds, int | float) else ""
+    outcome = detail.get("outcome")
+    if outcome == "failed":
+        return Said(f"could not load {owner.key} on request", None, "failed", detail=reason)
+    if outcome == "cancelled":
+        return Said(f"stopped loading {owner.key} before it was ready", None, "neutral", detail=reason)
+    return Said(f"loaded {owner.key} on request{took}", None, "success", detail=reason)
+
+
 def reference_removed(owner: Owner, event: AuditEvent) -> Said:
     return Said(f"removed the score of {detail_text(event, 'reference') or 'a reference model'}")
 
@@ -359,6 +377,8 @@ SENTENCES: dict[str, Callable[[Owner, AuditEvent], Said]] = {
     "model.deploy": deployed,
     "model.undeploy": undeployed,
     "model.undeploy_finished": fixed("finished undeploying"),
+    "model.unload": unloaded,
+    "model.load": loaded,
     "model.delete": deleted,
     "model.instructions": fixed("changed the instructions"),
     "model.graders": fixed("changed the graders"),

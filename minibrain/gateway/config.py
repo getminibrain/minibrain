@@ -39,8 +39,10 @@ from minibrain.models.full_versions import engine_spec
 from minibrain.models.handover import advance_moves
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.health import served_problem
+from minibrain.models.on_demand import Place, copies_wanted, draining_places, hold_places, place_of, unloaded_places
 from minibrain.models.registry import missing_files
 from minibrain.models.safety import guard_specs, install_safety, model_safety
+from minibrain.models.trial_placements import trials
 from minibrain.policy import Policy
 from minibrain.policy import load as load_policy
 from minibrain.registry.compute import live_engines
@@ -181,6 +183,8 @@ class GatewayConfig:
     upstream: dict[str, Upstream] = field(default_factory=dict)
     telemetry: dict[str, Any] = field(default_factory=dict)
     limits: dict[str, Any] = field(default_factory=dict)
+    holds: dict[str, dict[str, float]] = field(default_factory=dict)
+    unloaded: dict[str, list[str]] = field(default_factory=dict)
     built_at: float = 0.0
 
     def to_json(self) -> str:
@@ -208,6 +212,8 @@ class GatewayConfig:
             upstream={name: Upstream(**found) for name, found in data.get("upstream", {}).items()},
             telemetry=dict(data.get("telemetry", {})),
             limits=dict(data.get("limits", {})),
+            holds={key: dict(found) for key, found in data.get("holds", {}).items()},
+            unloaded={key: list(found) for key, found in data.get("unloaded", {}).items()},
             built_at=float(data.get("built_at") or 0.0),
         )
 
@@ -327,8 +333,14 @@ def build_config(
             routes[base.id] = replace(
                 base_route(base), request_bodies=default, safety=guarded, pool=serving_pool(found)
             )
+    ready = ready_places(engines)
+    drains = draining_places(session)
     wanted = {
-        served_name(owner_row(found)): (found.replicas, moving_to(found))
+        served_name(owner_row(found)): (
+            copies_wanted(found, place_of(found) in ready),
+            copies_wanted(found, place_of(found) in ready, place_of(found) in drains),
+            moving_to(found),
+        )
         for found in session.scalars(select(Deployment))
     }
     bases: dict[str, dict[str, Any]] = {}
@@ -344,13 +356,8 @@ def build_config(
         problem = served_problem(base, missing_files(settings, base)) if base is not None else None
         if problem is not None:
             problems[key] = problem
-    placements: dict[str, dict[str, int]] = {}
-    for name, (count, target) in wanted.items():
-        route = routes.get(name)
-        if route is not None and route.pool is not None:
-            pools_of = placements.setdefault(route.base_model, {})
-            for pool in {route.pool, target or route.pool}:
-                pools_of[pool] = max(pools_of.get(pool, 0), count)
+    serving = placed(routes, {name: (count, target) for name, (count, _, target) in wanted.items()})
+    placements = placed(routes, {name: (kept, target) for name, (_, kept, target) in wanted.items()})
     upstream = upstream_routes(session, policy, set(routes))
     models: dict[str, list[str]] = {}
     for route in routes.values():
@@ -359,12 +366,13 @@ def build_config(
         models.setdefault(forward.owner, []).append(forward.name)
     models = {owner: sorted(names, key=lambda name: ("@" in name, name)) for owner, names in models.items()}
     keys = grants_of_people_with_a_role(session, auth)
+    asleep = sleeping(session, serving)
     config = GatewayConfig(
         version="",
         routes=routes,
         keys=keys,
         models=models,
-        engines=engines,
+        engines=awake(engines, asleep),
         bases=bases,
         problems=problems,
         guards=guard_specs(session, settings),
@@ -375,8 +383,60 @@ def build_config(
         upstream=upstream,
         telemetry=shared_values(policy.values, lambda token, context: unseal(settings, token, context)),
         limits={STALE_HOURS: policy[STALE_POLICY], STREAM_MINUTES: policy[STREAM_POLICY]},
+        holds=hold_places(session, float(policy[HOLD_POLICY]) * 60),
+        unloaded=unloaded_pools(asleep),
     )
     return replace(config, version=hash_of(config.stable_json()))
+
+
+def placed(routes: dict[str, Route], wanted: dict[str, tuple[int, str | None]]) -> dict[str, dict[str, int]]:
+    placements: dict[str, dict[str, int]] = {}
+    for name, (count, target) in wanted.items():
+        route = routes.get(name)
+        if count and route is not None and route.pool is not None:
+            pools_of = placements.setdefault(route.base_model, {})
+            for pool in {route.pool, target or route.pool}:
+                pools_of[pool] = max(pools_of.get(pool, 0), count)
+    return placements
+
+
+def ready_places(engines: Replicas) -> set[Place]:
+    return {(key, entry.get("pool", LOCAL_POOL)) for key, found in engines.items() for entry in found if ready(entry)}
+
+
+def ready(entry: dict[str, str]) -> bool:
+    return entry.get("state", "ready") == "ready"
+
+
+def sleeping(session: Session, placements: dict[str, dict[str, int]]) -> set[Place]:
+    tried = trials(session)
+    return {
+        (key, pool)
+        for key, pool in unloaded_places(session)
+        if pool not in placements.get(key, {}) and tried.get(key) != pool
+    }
+
+
+def awake(engines: Replicas, asleep: set[Place]) -> Replicas:
+    found = {
+        key: [entry for entry in entries if (key, entry.get("pool", LOCAL_POOL)) not in asleep]
+        for key, entries in engines.items()
+    }
+    return {key: entries for key, entries in found.items() if entries}
+
+
+def unloaded_pools(asleep: set[Place]) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {}
+    for key, pool in sorted(asleep):
+        found.setdefault(key, []).append(pool)
+    return found
+
+
+def hold_of(config: "GatewayConfig", key: str, pool: str | None) -> float | None:
+    found = config.holds.get(key, {})
+    if pool is not None:
+        return found.get(pool)
+    return max(found.values(), default=None)
 
 
 def upstream_routes(session: Session, policy: Policy, taken: set[str]) -> dict[str, Upstream]:
@@ -470,6 +530,7 @@ def gateway_id(kind: str) -> str:
 REPORT_SECONDS = 10.0
 STALE_POLICY = "gateway_stale_hours"
 STREAM_POLICY = "stream_minutes"
+HOLD_POLICY = "load_hold_minutes"
 STREAM_MINUTES = "stream_minutes"
 STALE_HOURS = "stale_hours"
 DEFAULT_STALE_HOURS = 24.0

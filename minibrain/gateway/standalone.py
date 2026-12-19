@@ -25,6 +25,7 @@ from minibrain.gateway.config import (
     GatewayConfig,
     RemoteConfig,
     gateway_id,
+    hold_of,
     served_bases,
     stream_minutes,
 )
@@ -104,7 +105,13 @@ def create_gateway_app(
         if response.status_code != 200:
             return Demanded(False)
         found = response.json()
-        return Demanded(bool(found.get("starts")), found.get("reason"))
+        return Demanded(
+            bool(found.get("starts")),
+            found.get("reason"),
+            found.get("waiting_for"),
+            found.get("failure"),
+            found.get("held_by"),
+        )
 
     identity = {"id": gateway_id("gateway"), "host": socket.gethostname(), "address": address, "zone": zone}
     reported: dict[str, Any] = {"version": "", "at": 0.0}
@@ -157,6 +164,7 @@ def create_gateway_app(
         ask,
         trust=lambda: source.current().engine_tls,
         zone=zone,
+        holds=lambda key, pool: hold_of(source.current(), key, pool),
     )
     app.state.backend = serving
     app.state.metrics_access = load_metrics_access()

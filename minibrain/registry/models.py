@@ -829,9 +829,30 @@ class Deployment(Base):
     gpu_class: Mapped[str] = mapped_column(default="always_on", server_default="always_on")
     memory_gb: Mapped[float | None] = mapped_column(default=None)
     longest_request: Mapped[int | None] = mapped_column(default=None)
+    last_request_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    unloaded_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    unload_reason: Mapped[str | None] = mapped_column(default=None)
+    load_asked_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
 
     model: Mapped[Model | None] = relationship(back_populates="deployment")
     base_model: Mapped[BaseModel | None] = relationship(back_populates="deployment")
+
+
+class DeploymentLoad(Base):
+    __tablename__ = "deployment_loads"
+    __table_args__ = (Index("ix_deployment_loads_model", "model", "id"), {"sqlite_autoincrement": True})
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    model_id: Mapped[int | None] = mapped_column(ForeignKey("models.id", ondelete="SET NULL"), default=None)
+    base_model_id: Mapped[str | None] = mapped_column(ForeignKey("base_models.id", ondelete="SET NULL"), default=None)
+    model: Mapped[str]
+    engine_key: Mapped[str]
+    pool: Mapped[str]
+    asked_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    ready_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
+    seconds: Mapped[float | None] = mapped_column(default=None)
+    outcome: Mapped[str]
+    reason: Mapped[str | None] = mapped_column(default=None)
 
 
 class ReservedName(Base):
@@ -1058,6 +1079,7 @@ class EngineReplica(Base):
     log_artifact_id: Mapped[str | None] = mapped_column(default=None)
     failed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, default=None)
     restart_requested: Mapped[bool] = mapped_column(default=False, server_default=false())
+    in_flight: Mapped[int] = mapped_column(default=0, server_default="0")
 
 
 class EngineGrant(Base):

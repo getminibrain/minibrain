@@ -69,6 +69,7 @@ A model's **Monitoring** tab covers that model alone, over 24 hours, 7 days or 3
 | **Live score** | Live answers scored by day against the live version's held-out score ([Live scoring](#live-scoring)) |
 | **Failure modes** | Low-scoring live answers in groups ([Failure modes](#failure-modes)) |
 | **Recent requests** | The last 20 calls |
+| **Loads on request** | For an On demand model, each load with its time to ready ([When an On demand model loads](gpu-classes.md#when-an-on-demand-model-loads)) |
 | **Latency** | p50, p95 and p99 over time |
 | **Errors** | The error rate against the model's usual rate, and each failing status with a link to its calls |
 | **By version** | Requests, share, latency, error rate and cost per version; calls to `NAME@N` show here too |

@@ -49,6 +49,7 @@ from minibrain.models.engine_waits import WaitReason
 from minibrain.models.gpus import Grant, slot_model
 from minibrain.models.hardware import LOCAL_POOL, NodeReport
 from minibrain.models.machine_metrics import MachineSample, MetricsHistory
+from minibrain.models.on_demand import latest_load_ask
 from minibrain.models.placement import desired_engines
 from minibrain.models.registry import check_job
 from minibrain.models.trials import GIVES_WAY, trial_keys
@@ -245,6 +246,7 @@ class CheckInReply(pydantic.BaseModel):
     engines: list[HostedEngine] | None
     engine_token: str | None = None
     engine_tls: bool = False
+    unloaded: list[str] = []
     job: ClaimResponse | None = None
 
 
@@ -425,9 +427,26 @@ def claim_once(session: Session, queue: SqlJobQueue, settings: Settings, worker:
     return None
 
 
-async def idle_until(deadline: float) -> None:
+def load_asked(sessions: sessionmaker[Session]) -> datetime | None:
+    with sessions() as session:
+        return latest_load_ask(session)
+
+
+class LoadWatch:
+    def __init__(self, sessions: sessionmaker[Session], since: datetime | None) -> None:
+        self.sessions = sessions
+        self.since = since
+
+    async def asked(self) -> bool:
+        found = await to_thread.run_sync(partial(load_asked, self.sessions))
+        return found is not None and (self.since is None or found > self.since)
+
+
+async def idle_until(deadline: float, loads: LoadWatch | None = None) -> None:
     while not STOPPING.is_set() and (left := deadline - time.monotonic()) > 0:
         await anyio.sleep(min(CLAIM_POLL_SECONDS, left))
+        if loads is not None and await loads.asked():
+            return
 
 
 def wanted_engines(
@@ -438,7 +457,9 @@ def wanted_engines(
         return CheckInReply(engines=None)
     config = request.app.state.gateway_config.current()
     demand = request.app.state.demand
-    demand.adopt([slot_model(slot) for slot in body.running], worker.pool, config.placements)
+    demand.adopt(
+        [slot_model(slot) for slot in body.running], worker.pool, set(config.placements) | set(config.unloaded)
+    )
     tried = trial_keys(session, config, demand.placed(worker.pool), worker.pool)
     placements = {key: found for key, found in config.placements.items() if key not in config.problems}
     placements |= {key: {worker.pool: 1} for key in tried}
@@ -458,7 +479,8 @@ def wanted_engines(
     held = {key: reason for key, reason in body.waiting.items() if key in live + trials}
     waits.reported(worker.pool, worker.host, held)
     tls = bool(load_policy(session)["engine_tls"])
-    return CheckInReply(engines=engines, engine_token=engine_token(settings, caller), engine_tls=tls)
+    unloaded = sorted(key for key, pools in config.unloaded.items() if worker.pool in pools)
+    return CheckInReply(engines=engines, engine_token=engine_token(settings, caller), engine_tls=tls, unloaded=unloaded)
 
 
 def claim_in_own_session(
@@ -469,11 +491,16 @@ def claim_in_own_session(
 
 
 async def job_for(
-    sessions: sessionmaker[Session], queue: SqlJobQueue, settings: Settings, body: CheckIn, state: str
+    sessions: sessionmaker[Session],
+    queue: SqlJobQueue,
+    settings: Settings,
+    body: CheckIn,
+    state: str,
+    loads: LoadWatch | None = None,
 ) -> ClaimResponse | None:
     deadline = time.monotonic() + max(0.0, min(body.wait, MAX_CHECK_IN_WAIT_SECONDS))
     if not body.job or state == DRAINING:
-        await idle_until(deadline if body.job else 0.0)
+        await idle_until(deadline if body.job else 0.0, loads)
         return None
     worker = body.worker.info()
     worker.kinds = [kind for kind in worker.kinds if kind not in COORDINATOR_KINDS]
@@ -482,6 +509,8 @@ async def job_for(
         if found is not None or STOPPING.is_set() or time.monotonic() >= deadline:
             return found
         await anyio.sleep(CLAIM_POLL_SECONDS)
+        if loads is not None and await loads.asked():
+            return None
 
 
 @router.post("/check-in")
@@ -495,9 +524,12 @@ async def check_in(
     metrics: MetricsDep,
 ) -> CheckInReply:
     state = await to_thread.run_sync(partial(checked_in, session, request, caller, queue, metrics, body.worker))
+    since = await to_thread.run_sync(partial(latest_load_ask, session))
     reply = await to_thread.run_sync(partial(wanted_engines, session, request, caller, settings, body))
     session.close()
-    reply.job = await job_for(request.app.state.sessions, queue, settings, body, state)
+    sessions = request.app.state.sessions
+    loads = LoadWatch(sessions, since) if body.worker.serves else None
+    reply.job = await job_for(sessions, queue, settings, body, state, loads)
     return reply
 
 

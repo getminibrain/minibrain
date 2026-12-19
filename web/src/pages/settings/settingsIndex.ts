@@ -1054,6 +1054,15 @@ export const NETWORK = {
             "streaming",
             "deadline",
         ]),
+        loadHoldMinutes: policy("load_hold_minutes", [
+            "on demand",
+            "load",
+            "cold start",
+            "hold",
+            "unloaded",
+            "503",
+            "retry-after",
+        ]),
     }),
     destinations: section("Destinations", {
         list: onSection(

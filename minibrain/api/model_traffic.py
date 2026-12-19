@@ -2,7 +2,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
@@ -16,18 +16,20 @@ from minibrain.api.overview import Partition, aligned, bucket_of, failed, intege
 from minibrain.api.request_logs import CLIENT_ERROR, aware
 from minibrain.models.deployments import is_deployed, pools_of, serving_base
 from minibrain.registry.compute import live_engines
-from minibrain.registry.models import ApiKey, AuditEvent, Model, RequestLog, now
+from minibrain.registry.models import ApiKey, AuditEvent, DeploymentLoad, Model, RequestLog, now
 from minibrain.registry.models import BaseModel as BaseRow
 from minibrain.registry.service import no_model
 
 router = APIRouter(prefix="/api")
 
 TrafficRange = Literal["24h", "7d", "30d"]
+LoadOutcome = Literal["ready", "failed", "cancelled"]
 HOUR = 3600
 DAY = 24 * HOUR
 USUAL_DAYS = 30
 USUAL_MINIMUM = 20
 CALLERS = 10
+LOADS_SHOWN = 50
 STATUS_LABELS = {
     400: "Bad request",
     401: "Unauthorized",
@@ -102,6 +104,14 @@ class TrafficReplica(BaseModel):
     state: str
 
 
+class TrafficLoad(BaseModel):
+    asked_at: datetime
+    seconds: float | None
+    outcome: LoadOutcome
+    reason: str | None
+    pool: str
+
+
 class ModelTrafficReport(BaseModel):
     range: TrafficRange
     since: datetime
@@ -117,6 +127,7 @@ class ModelTrafficReport(BaseModel):
     errors: list[TrafficStatus]
     callers: list[TrafficCaller]
     replicas: list[TrafficReplica]
+    loads: list[TrafficLoad]
 
 
 @dataclass(frozen=True)
@@ -313,6 +324,21 @@ def replicas_of(session: Session, base: str, pools: set[str]) -> list[TrafficRep
     ]
 
 
+def loads_of(session: Session, name: str, start: datetime) -> list[TrafficLoad]:
+    query = select(DeploymentLoad).where(DeploymentLoad.model == name, DeploymentLoad.asked_at >= start)
+    found = session.scalars(query.order_by(DeploymentLoad.id.desc()).limit(LOADS_SHOWN))
+    return [
+        TrafficLoad(
+            asked_at=row.asked_at,
+            seconds=row.seconds,
+            outcome=cast(LoadOutcome, row.outcome),
+            reason=row.reason,
+            pool=row.pool,
+        )
+        for row in found
+    ]
+
+
 def version_order(version: int | None) -> tuple[bool, int]:
     return version is None, -(version or 0)
 
@@ -353,6 +379,7 @@ def traffic_report(session: Session, name: str, span: TrafficRange) -> ModelTraf
         errors=errors_of(session, where),
         callers=callers_of(session, where),
         replicas=replicas_of(session, subject.serving_base, subject.pools) if subject.deployed else [],
+        loads=loads_of(session, subject.target, start),
     )
 
 
@@ -361,7 +388,7 @@ def traffic_report(session: Session, name: str, span: TrafficRange) -> ModelTraf
     dependencies=[Depends(viewer)],
     summary="Chart a model's requests by version",
     description="Requests, errors, latency and device time per bucket and per version for the range, with what "
-    "changed in it, the errors by status, the busiest keys and the replicas serving it.",
+    "changed in it, the errors by status, the busiest keys, the replicas serving it and its loads on request.",
 )
 def read_model_traffic(
     name: str, session: SessionDep, span: Annotated[TrafficRange, Query(alias="range")] = "30d"

@@ -42,6 +42,12 @@ class EngineUnavailableError(Exception):
         self.public = public or NO_ENGINE
 
 
+class ModelLoadError(EngineUnavailableError):
+    def __init__(self, message: str, public: str, code: str, retry_after: int | None = None) -> None:
+        super().__init__(message, retry_after, public)
+        self.code = code
+
+
 class AdapterNotSupportedError(Exception):
     pass
 

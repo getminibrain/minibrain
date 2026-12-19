@@ -8,6 +8,7 @@ import {
 } from "~/components/models/StatusText";
 import { durationText } from "~/lib/jobs";
 import { jobHref } from "~/lib/modelLinks";
+import { LOADING, UNLOADED } from "~/lib/onDemand";
 import { isDeployed } from "./header";
 
 export function isCancelled(version: VersionInfo): boolean {
@@ -94,7 +95,10 @@ function versionStatus(row: ModelRow, version: VersionInfo): ShownStatus {
         }
         return row.deployment.waiting
             ? { tone: "warning", label: "Waiting for a machine", waiting: true }
-            : { tone: "info", label: "Deploying", active: true };
+            : { tone: "info", label: row.deployment.loading ? LOADING : "Deploying", active: true };
+    }
+    if (version.current && row.deployment.state === "unloaded") {
+        return { tone: "neutral", state: "ready", label: UNLOADED };
     }
     if (version.current && isDeployed(row)) {
         return { tone: "success", state: "live", label: "Deployed" };
@@ -153,7 +157,9 @@ function versionStatus(row: ModelRow, version: VersionInfo): ShownStatus {
 const STATUS_ORDER = [
     "Down",
     "Deployed",
+    UNLOADED,
     "Deploying",
+    LOADING,
     "Waiting for a machine",
     "Waiting for a free port",
     "Training",

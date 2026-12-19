@@ -26,6 +26,7 @@ from minibrain.serve.backend import (
     CompletionRequest,
     EngineUnavailableError,
     Event,
+    ModelLoadError,
     OutputFormatError,
     ServingBackend,
     close_events,
@@ -36,6 +37,7 @@ from minibrain.serve.structured import JSON_OBJECT, Constraint, schema_problem, 
 from minibrain.tasks.contracts import JSON, TEXT, Contract
 from minibrain.tasks.prompting import PromptError, Prompting
 from minibrain.tasks.sources import Source
+from minibrain.telemetry.call import current_call
 
 log = logging.getLogger("minibrain.gateway")
 
@@ -408,11 +410,21 @@ def complete(backend: ServingBackend, request: CompletionRequest, requested: boo
         return backend.complete(replace(request, constraint=None))
 
 
-def unavailable(error: Exception) -> Unavailable:
+def unavailable(error: Exception) -> Unavailable | OpenAIError:
     cause = error if isinstance(error, EngineUnavailableError) else error.__cause__
     retry = cause.retry_after if isinstance(cause, EngineUnavailableError) else None
     headers = {"Retry-After": str(retry)} if retry is not None else None
+    if isinstance(cause, ModelLoadError):
+        return load_error(cause, headers)
     return Unavailable(str(error), str(getattr(error, "public", "") or NO_ENGINE), headers)
+
+
+def load_error(cause: ModelLoadError, headers: dict[str, str] | None) -> OpenAIError:
+    call = current_call()
+    request_id = call.request_id if call is not None else ""
+    log.warning("answered 503 to request %s: %s", request_id, cause)
+    message = f"{cause.public} (request {request_id})" if request_id else cause.public
+    return OpenAIError(503, message, None, cause.code, "server_error", headers)
 
 
 def completed(backend: ServingBackend, request: CompletionRequest, requested: bool) -> Completion:

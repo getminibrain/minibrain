@@ -33,10 +33,11 @@ from minibrain.api.views import avatar_of, cost_info, refusal_of, serve_only_inf
 from minibrain.artifacts import ArtifactStore
 from minibrain.data.demo_data import is_demo
 from minibrain.jobs.side import is_side
-from minibrain.models.deployments import is_deployed, moving_to, serving_base, serving_pool
+from minibrain.models.deployments import is_deployed, moving_to, served_name, serving_base, serving_pool
 from minibrain.models.engine_waits import PORTS, EngineWait, wait_fix, wait_label
 from minibrain.models.hardware import LOCAL_POOL, needed_bytes
 from minibrain.models.health import CANT_RUN, NO_MEMORY, content_hash
+from minibrain.models.on_demand import is_loading
 from minibrain.models.registry import base_publisher, files_present
 from minibrain.registry.compute import engines_by_base, replica_host
 from minibrain.registry.engine_failures import failure_index
@@ -87,6 +88,7 @@ TRANSFER_LABELS: dict[str, str] = {
 STATE_LABELS = {
     "running": "Running",
     "starting": "Starting",
+    "unloaded": "Unloaded",
     "unhealthy": "Unhealthy",
     "stopping": "Stopping",
     "stop_failed": "Stop failed",
@@ -96,6 +98,7 @@ FETCHING_LABEL = "Fetching weights"
 WAITING = "waiting"
 LOAD_STATES = frozenset({CANT_RUN, NO_MEMORY})
 WAITING_LABEL = "Waiting for a machine"
+LOADING_LABEL = "Loading"
 SAFETENSORS = "safetensors"
 USAGE_DAYS = 7
 FAILED_STATUS = 500
@@ -105,6 +108,8 @@ class EngineHealth(Protocol):
     def __call__(self, key: str, pool: str) -> str | None: ...
 
     def wait(self, key: str, pool: str) -> EngineWait | None: ...
+
+    def load_seconds(self, name: str) -> float | None: ...
 
 
 def running_progress(job: Job) -> float | None:
@@ -342,13 +347,28 @@ class Placed:
     replicas: int
     moving_to: str | None = None
     move_failure: str | None = None
+    unloaded_at: datetime | None = None
+    unload_reason: str | None = None
+    loading: bool = False
+    last_request_at: datetime | None = None
+    load_seconds: float | None = None
 
 
-def placed(row: Model | BaseModel) -> Placed | None:
+def placed(row: Model | BaseModel, health: EngineHealth) -> Placed | None:
     found = row.deployment
     if found is None:
         return None
-    return Placed(serving_pool(found), found.replicas, moving_to(found), found.move_failure)
+    return Placed(
+        serving_pool(found),
+        found.replicas,
+        moving_to(found),
+        found.move_failure,
+        found.unloaded_at,
+        found.unload_reason,
+        is_loading(found),
+        found.last_request_at,
+        health.load_seconds(served_name(row)),
+    )
 
 
 def served_health(health: EngineHealth, key: str, row: Model | BaseModel) -> str | None:
@@ -385,22 +405,29 @@ def deployment(
         return Deployment(state=halted, label=f"{label_prefix} · {label}" if label_prefix else label)
     if not deployed:
         return Deployment(state="not_deployed", label="Not deployed")
+    where = where or Placed(LOCAL_POOL, 1)
     state: DeploymentState = "running" if health == "running" else "unhealthy" if health == "unhealthy" else "starting"
+    if where.unloaded_at is not None:
+        state = "unloaded"
     label = {FETCHING: FETCHING_LABEL, WAITING: WAITING_LABEL}.get(health or "", STATE_LABELS[state])
     blocked = wait if state == "starting" and health != FETCHING else None
-    label = blocked.label if blocked is not None else label
-    where = where or Placed(LOCAL_POOL, 1)
+    label = blocked.label if blocked is not None else LOADING_LABEL if where.loading and state == "starting" else label
     return Deployment(
         state=state,
         label=f"{label_prefix} · {label}" if label_prefix else label,
         versions=versions,
         pool=where.pool,
         replicas=where.replicas,
-        waiting=health == WAITING,
+        waiting=health == WAITING and state == "starting",
         moving_to=where.moving_to,
         move_failure=where.move_failure,
-        failure=failure if state != "running" else None,
+        failure=failure if state not in ("running", "unloaded") else None,
         waiting_for=blocked,
+        unloaded_at=where.unloaded_at,
+        unload_reason=where.unload_reason,
+        loading=where.loading and state == "starting",
+        last_request_at=where.last_request_at,
+        load_seconds=where.load_seconds,
     )
 
 
@@ -463,7 +490,7 @@ def custom_row(
             served,
             [current] if is_deployed(model) and current is not None else [],
             found,
-            placed(model),
+            placed(model, health),
             failure,
             wait,
         ),
@@ -545,7 +572,14 @@ def base_row(
         availability=availability,
         activity=activity,
         deployment=deployment(
-            "", is_deployed(model), served, [], teardown, placed(model), failure, served_wait(health, model.id, model)
+            "",
+            is_deployed(model),
+            served,
+            [],
+            teardown,
+            placed(model, health),
+            failure,
+            served_wait(health, model.id, model),
         ),
         updated_at=updated,
         can_test=availability.state == "available" and problem is None,

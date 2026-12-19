@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from minibrain.models.on_demand import record_requests
 from minibrain.registry.models import ApiKey, AuditEvent, Model, RequestLog, ReservedName, UpstreamRoute
 
 FLUSH_SECONDS = 2.0
@@ -188,6 +189,7 @@ def database_sink(sessions: sessionmaker[Session]) -> Sink:
                 key = session.get(ApiKey, key_id)
                 if key is not None:
                     key.last_used_at = at
+            record_requests(session, [(entry.model_id, entry.model, entry.at) for entry in entries])
             session.commit()
 
     return write

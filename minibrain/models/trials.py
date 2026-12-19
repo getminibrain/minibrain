@@ -137,6 +137,9 @@ class Standings:
             return Standing(LOADING, best.pool, fetching=best.state == FETCHING, kept=kept)
         if best is not None and best.state == FAILED:
             return Standing(UNAVAILABLE, best.pool, failed_text(best), kept=kept)
+        unloaded = self.config.unloaded.get(key, [])
+        if unloaded and (pool is None or pool in unloaded):
+            return Standing(LOADS, pool or unloaded[0], kept=True, size_bytes=weights_of(self.session, key)[0] or None)
         where = pool or placed_pool(self.config, key) or trial_pool(self.session, key) or self.demand.pool_of(key)
         if where is not None:
             return self.pending(key, where, kept)

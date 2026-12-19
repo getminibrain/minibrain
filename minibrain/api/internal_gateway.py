@@ -34,21 +34,25 @@ from minibrain.auth.join_tokens import (
 from minibrain.data.feedback import Submission, record
 from minibrain.gateway.config import LocalConfig
 from minibrain.gateway.logs import CHAT_KIND, LogEntry, database_sink
-from minibrain.models.deployments import engine_key
+from minibrain.models.deployments import engine_key, serving_pool
+from minibrain.models.engine_waits import PORTS
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.health import record_load_failure, record_loaded
 from minibrain.models.machine_metrics import MachineSample
+from minibrain.models.on_demand import became_ready, gpu_holder, load
 from minibrain.models.trial_placements import placed_in
+from minibrain.models.trials import GPU, MACHINE, UNAVAILABLE
 from minibrain.models.usage import touch
 from minibrain.policy import load as load_policy
 from minibrain.registry.compute import (
     EngineReport,
     GatewayReport,
+    live_engines,
     node_id,
     record_engine,
     record_gateway,
 )
-from minibrain.registry.engine_failures import FAILED, clear_failure, note_failure, reason_of, take_restart
+from minibrain.registry.engine_failures import FAILED, clear_failure, label_of, note_failure, reason_of, take_restart
 from minibrain.registry.files import ArtifactKind
 from minibrain.registry.models import Artifact, Version
 from minibrain.retrieval.service import Plan, access_of, hit_dict
@@ -161,6 +165,7 @@ class EngineBody(BaseModel):
     metrics: MachineSample | None = None
     tail: list[str] = Field(default=[], max_length=TAIL_LINES)
     log: str | None = Field(default=None, max_length=LOG_LIMIT)
+    in_flight: int = Field(default=0, ge=0, le=1_000_000)
 
 
 class EngineRegistered(BaseModel):
@@ -216,6 +221,7 @@ def register_engine(
         record_loaded(session, body.base_model)
         touch(session, body.base_model)
         clear_failure(session, store, replica)
+        became_ready(session, body.base_model, body.pool)
     restart = take_restart(replica)
     session.commit()
     pool = caller.pool if caller is not None else body.pool
@@ -329,10 +335,37 @@ class DemandBody(BaseModel):
 class DemandAnswer(BaseModel):
     starts: bool
     reason: str | None = None
+    waiting_for: str | None = None
+    failure: str | None = None
+    held_by: str | None = None
+
+
+def failed_label(session: Session, key: str, pool: str) -> str | None:
+    found = [item for item in live_engines(session) if (item.base_model, item.pool) == (key, pool)]
+    if not found or any(item.state != FAILED for item in found):
+        return None
+    return label_of(found[0].reason)
+
+
+def loading_answer(request: Request, session: Session, key: str, pool: str) -> DemandAnswer:
+    found = standings(request, session).of(key, pool)
+    if found.state == UNAVAILABLE:
+        return DemandAnswer(starts=False, reason=found.reason, failure=failed_label(session, key, pool))
+    if request.app.state.engine_waits.of(pool, key) is not None:
+        return DemandAnswer(starts=True, waiting_for=PORTS)
+    if found.waiting_for == GPU:
+        return DemandAnswer(starts=True, reason=found.reason, waiting_for=GPU, held_by=gpu_holder(session, pool))
+    if found.waiting_for == MACHINE:
+        return DemandAnswer(starts=True, reason=found.reason, waiting_for=MACHINE)
+    return DemandAnswer(starts=True)
 
 
 @router.post("/demand", dependencies=GatewayOnly)
 def demand(body: DemandBody, request: Request, session: SessionDep) -> DemandAnswer:
+    asked = load(session, body.base, body.pool)
+    if asked:
+        session.commit()
+        return loading_answer(request, session, body.base, serving_pool(asked[0]))
     found = standings(request, session).asked(body.base, body.pool).demanded(body.base)
     session.commit()
     return DemandAnswer(starts=found.starts, reason=found.reason)

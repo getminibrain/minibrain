@@ -42,6 +42,7 @@ from minibrain.registry.models import (
     AuditChainBreak,
     AuditEvent,
     BaseModelStatus,
+    Deployment,
     EngineReplica,
     Job,
     JobKind,
@@ -393,14 +394,21 @@ def live_subject(row: Owner) -> str:
     return f"{row.name} v{live.number}" if live is not None else row.name
 
 
+def loading_calmly(found: Deployment, replica: EngineReplica | None) -> bool:
+    asked = found.load_asked_at
+    return asked is not None and (replica is None or replica.failed_at is None or replica.failed_at < asked)
+
+
 def down_models(session: Session, failures: Failures, waits: EngineWaits | None = None) -> list[Problem]:
     running = {(replica.pool, replica.base_model) for replica in live_engines(session) if replica.state != FAILED}
     problems = []
     for row, found in deployed_rows(session, BaseRow.status == BaseModelStatus.AVAILABLE):
         base, pool = served_base(row), serving_pool(found)
-        if row.teardown is not None or (pool, base) in running:
+        if row.teardown is not None or (pool, base) in running or found.unloaded_at is not None:
             continue
         replica = last_failure(failures, base, pool, found.created_at)
+        if loading_calmly(found, replica):
+            continue
         info = failure_info(replica) if replica is not None else None
         subject = live_subject(row)
         wait = waits.of(pool, base) if waits is not None else None

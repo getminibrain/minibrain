@@ -6,6 +6,7 @@ import { costText } from "~/lib/cost";
 import { deployReady } from "~/lib/deployReady";
 import { percent, pointsSize } from "~/lib/format";
 import { modelDataHref, modelPageHref } from "~/lib/modelLinks";
+import { UNLOADED, loadsNext, unloadedDetail } from "~/lib/onDemand";
 import { gpuPerMillionTokens, gpuTime } from "~/lib/traffic";
 
 export type Replica = components["schemas"]["ServingReplica"];
@@ -35,6 +36,7 @@ export type StatusKind =
     | "setup"
     | "starting"
     | "on"
+    | "unloaded"
     | "off";
 
 export type JobLink = { id: number; kind: string };
@@ -379,6 +381,16 @@ function deployedLine(row: ModelRow): StatusLine {
     if (row.deployment.state === "starting") {
         return startingLine(row);
     }
+    if (row.deployment.state === "unloaded") {
+        return {
+            kind: "unloaded",
+            text: `${versioned(row, UNLOADED)} · ${loadsNext(row)}`,
+            tone: "neutral",
+            state: "ready",
+            detail: unloadedDetail(row),
+            row,
+        };
+    }
     if (isDeployed(row)) {
         return {
             kind: "on",
@@ -402,6 +414,9 @@ type LiveState = {
 export function liveState(row: ModelRow): LiveState {
     if (row.deployment.state === "unhealthy") {
         return { tone: "destructive", text: "Down" };
+    }
+    if (row.deployment.state === "unloaded") {
+        return { tone: "neutral", text: UNLOADED, state: "ready" };
     }
     if (row.deployment.state !== "starting") {
         return { tone: "success", text: "Deployed", state: "live" };

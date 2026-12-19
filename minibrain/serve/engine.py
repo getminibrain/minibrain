@@ -322,6 +322,14 @@ class LogShipper:
         return found | ({"log": text} if text is not None else {})
 
 
+def rested(stop: threading.Event, nudge: threading.Event | None) -> bool:
+    if nudge is None:
+        return stop.wait(ANNOUNCE_SECONDS)
+    nudge.wait(ANNOUNCE_SECONDS)
+    nudge.clear()
+    return stop.is_set()
+
+
 class Announcer:
     def __init__(
         self,
@@ -347,7 +355,13 @@ class Announcer:
         response.raise_for_status()
         self.answered(response.json())
 
-    def forever(self, ready: threading.Event, stop: threading.Event, failed: threading.Event | None = None) -> None:
+    def forever(
+        self,
+        ready: threading.Event,
+        stop: threading.Event,
+        failed: threading.Event | None = None,
+        nudge: threading.Event | None = None,
+    ) -> None:
         while True:
             try:
                 self.announce("failed" if failed and failed.is_set() else "ready" if ready.is_set() else self.phase())
@@ -364,7 +378,7 @@ class Announcer:
                     self.tick()
                 except Exception:
                     log.warning("could not check this machine's model copies against the coordinator")
-            if stop.wait(ANNOUNCE_SECONDS):
+            if rested(stop, nudge):
                 return
 
     def farewell(self) -> None:
@@ -536,6 +550,7 @@ def create_engine_app(
     fetch = weights_first(fetch, materialize, held)
     ready = threading.Event()
     failed = threading.Event()
+    nudge = threading.Event()
     flights = Flights()
     progress = Progress()
     phase = {"now": FETCHING if fetch is not None else LOADING}
@@ -594,11 +609,13 @@ def create_engine_app(
     def announced() -> dict[str, Any]:
         measured = {"metrics": sampler.body()} if sampler is not None else {}
         output = shipper.body() if current["failure"] is not None else {}
-        return {"engine": current["engine"]} | (current["failure"] or {}) | measured | output
+        busy = {"in_flight": flights.total}
+        return {"engine": current["engine"]} | (current["failure"] or {}) | measured | output | busy
 
     def fail(failure: dict[str, str]) -> None:
         current["failure"] = failure
         failed.set()
+        nudge.set()
 
     def recovered() -> None:
         if current["failure"] is not None and current["failure"].get("code") == START_TIMEOUT:
@@ -644,6 +661,7 @@ def create_engine_app(
                 watchdog.cancel()
             recovered()
         ready.set()
+        nudge.set()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -670,13 +688,14 @@ def create_engine_app(
                 lambda: phase["now"],
                 learn,
             )
-            threading.Thread(target=announcer.forever, args=(ready, stop, failed), daemon=True).start()
+            threading.Thread(target=announcer.forever, args=(ready, stop, failed, nudge), daemon=True).start()
         if refused is None and fetch is None and current["backend"] is not None:
             ready.set()
         elif refused is None and current["failure"] is None:
             threading.Thread(target=prepare, args=(hardware,), daemon=True).start()
         yield
         stop.set()
+        nudge.set()
         if announcer is not None:
             announcer.farewell()
         closing = getattr(current["backend"], "close", None)

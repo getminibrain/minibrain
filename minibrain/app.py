@@ -128,6 +128,7 @@ from minibrain.models.engine_waits import EngineWaits
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.health import report_problems
 from minibrain.models.machine_metrics import MetricsHistory, Sampler, sample_forever
+from minibrain.models.on_demand import settle_forever
 from minibrain.models.placement import PlacementError
 from minibrain.models.registry import missing_files
 from minibrain.models.trial_placements import keep as keep_trial
@@ -285,6 +286,7 @@ def background_loops(app: FastAPI, stop: threading.Event) -> list[Loop]:
         (rekey_forever, (app.state.sessions, app.state.store, keys_for(app.state.settings), stop, leader)),
         (app.state.siem.forever, (stop, leader)),
         (app.state.teardowns.forever, (stop, leader)),
+        (settle_forever, (app.state.sessions, stop, leader)),
         (app.state.usage.forever, (stop, leader)),
         (LocalConfig.refresh_forever, (app.state.gateway_config, stop)),
         (LogBuffer.flush_forever, (app.state.request_logs, stop)),

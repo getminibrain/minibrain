@@ -114,6 +114,20 @@ FIELDS: tuple[Field, ...] = (
         unit="minutes",
     ),
     Field(
+        "load_hold_minutes",
+        "Wait for a model to load",
+        "Calls to an unloaded On demand model wait this long for it.",
+        "int",
+        5,
+        maximum=60,
+        minimum=1,
+        detail=(
+            "A call to an On demand model that is not loaded waits while it loads, then gets its answer. Past this "
+            "long it gets a 503 with Retry-After that says what it waits for, such as a GPU an Always on model holds."
+        ),
+        unit="minutes",
+    ),
+    Field(
         "reference_models",
         "Reference models",
         "Score, label and route calls with OpenAI, Anthropic or Google.",

@@ -27,11 +27,12 @@ from minibrain.gateway.front_door import FRONT_DOOR_KEY_ENV
 from minibrain.gateway.standalone import create_gateway_app
 from minibrain.jobs.device_time import device_time
 from minibrain.ml.completion import Completion
-from minibrain.models.deployments import deployed_rows, served_base, serving_pool
+from minibrain.models import on_demand
+from minibrain.models.deployments import deployed_rows, served_base, served_name, serving_pool
 from minibrain.models.hardware import LOCAL_POOL, NodeReport, report
 from minibrain.models.machine_metrics import MachineSample, Sampler
 from minibrain.registry.compute import ACTIVE, EngineReport, record_engine
-from minibrain.registry.models import Job, JobKind, JobStatus, Node, RequestLog, now
+from minibrain.registry.models import Deployment, Job, JobKind, JobStatus, Node, RequestLog, now
 from minibrain.retrieval.embedders import SHARED, EmbedderSpec
 from minibrain.retrieval.search import query_terms
 from minibrain.serve.backend import CompletionRequest
@@ -58,6 +59,7 @@ ENGINE_SECONDS = 5.0
 ENGINE = "sglang"
 BUSY_HOURS_SWING = 0.12
 COORDINATOR_START_SECONDS = 60.0
+E2E_ROOM = "Placement needed its GPUs for another model"
 
 
 class DiskUsage(NamedTuple):
@@ -170,7 +172,34 @@ def fake_embeddings() -> None:
 
 
 def deployed_places(session: Session) -> list[tuple[str, str]]:
-    return sorted({(served_base(row), serving_pool(found)) for row, found in deployed_rows(session)})
+    found = deployed_rows(session)
+    return sorted({(served_base(row), serving_pool(item)) for row, item in found if item.unloaded_at is None})
+
+
+class OnDemandBody(BaseModel):
+    model: str
+
+
+def on_demand_hooks(app: FastAPI) -> None:
+    def deployment_of(session: Session, name: str) -> Deployment:
+        found = next(item for row, item in deployed_rows(session) if served_name(row) == name)
+        for _, item in deployed_rows(session):
+            if on_demand.place_of(item) == on_demand.place_of(found):
+                item.gpu_class = on_demand.ON_DEMAND
+        return found
+
+    @app.post("/e2e/unload", status_code=204, include_in_schema=False)
+    def unloaded(body: OnDemandBody) -> None:
+        with app.state.sessions() as session:
+            on_demand.unload(session, on_demand.place_of(deployment_of(session, body.model)), E2E_ROOM)
+            session.commit()
+
+    @app.post("/e2e/load", status_code=204, include_in_schema=False)
+    def loaded(body: OnDemandBody) -> None:
+        with app.state.sessions() as session:
+            key, pool = on_demand.place_of(deployment_of(session, body.model))
+            on_demand.load(session, key, pool)
+            session.commit()
 
 
 def engine_host(session: Session, pool: str, local_host: str) -> str | None:
@@ -286,6 +315,7 @@ def main() -> None:
         inner, settings.secret("gateway_token"), home / "gateway", backend=FakeServing(), front_door=key
     )
     backdate(app, gateway)
+    on_demand_hooks(app)
     stop = threading.Event()
     coordinator = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=inner_port, log_level="warning"))
     threading.Thread(target=coordinator.run, daemon=True).start()

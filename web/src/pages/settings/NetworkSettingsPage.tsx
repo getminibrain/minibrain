@@ -134,7 +134,7 @@ export function NetworkSettingsPage() {
                     <PolicySection
                         icon={IconRouter}
                         section={NETWORK.gateways}
-                        description="How long gateways answer without a coordinator, and the longest a call runs."
+                        description="How long gateways answer without a coordinator, the longest a call runs, and how long a call waits for an On demand model to load."
                         byName={byName}
                     />
                 )}

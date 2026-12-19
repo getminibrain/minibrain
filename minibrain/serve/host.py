@@ -19,6 +19,8 @@ from minibrain.worker import CoordinatorClient, WorkerConfig
 
 ENGINE_KEY_ENV = "MINIBRAIN_ENGINE_TOKEN"
 DEFAULT_PORTS_RANGE = range(8300, 8400)
+NOT_PLACED = "it is no longer placed on this machine"
+UNLOADED = "unloaded to free its GPUs; it loads again on the next request"
 
 log = logging.getLogger("minibrain.host")
 
@@ -280,12 +282,14 @@ class EngineHost:
                     self.blocked.pop(key, None)
                 else:
                     self.begin(key, items[key], str(found["engine_token"]))
+            unloaded = set(found.get("unloaded") or [])
             for key in sorted(self.running.keys() - wanted):
-                log.info("stopping the engine for %s; it is no longer placed here", key)
+                why = UNLOADED if slot_model(key) in unloaded else NOT_PLACED
+                log.info("stopping the engine for %s: %s", key, why)
                 self.running.pop(key).shutdown()
                 self.held.pop(key, None)
                 self.config.engine_gpus.pop(key, None)
-                self.say(f"Engine for {engine_label(key)} stopped: it is no longer placed on this machine")
+                self.say(f"Engine for {engine_label(key)} stopped: {why}")
             for key in self.waits.keys() - wanted:
                 self.waits.pop(key)
             for key in self.blocked.keys() - wanted:

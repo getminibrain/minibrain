@@ -2360,7 +2360,7 @@ class JobLogPurged(BaseModel):
 
 AvailabilityState = Literal["available", "downloading", "importing", "missing", "not_downloaded", "none"]
 ActivityState = Literal["running", "queued", "paused", "failed", "ready", "needs_examples", "idle"]
-DeploymentState = Literal["running", "starting", "unhealthy", "stopping", "stop_failed", "not_deployed"]
+DeploymentState = Literal["running", "starting", "unhealthy", "stopping", "stop_failed", "not_deployed", "unloaded"]
 
 
 class Availability(BaseModel):
@@ -2441,6 +2441,15 @@ class Deployment(BaseModel):
     )
     waiting_for: DeploymentWait | None = Field(
         default=None, description="Why a machine of its pool has not started it yet, while it is starting."
+    )
+    unloaded_at: datetime | None = Field(
+        default=None, description="When placement took its GPUs for other work; it loads on the next request."
+    )
+    unload_reason: str | None = Field(default=None, description="Why placement unloaded it, while it is unloaded.")
+    loading: bool = Field(default=False, description="A request asked for it while unloaded and it is loading now.")
+    last_request_at: datetime | None = Field(default=None, description="When a request last reached it.")
+    load_seconds: float | None = Field(
+        default=None, description="How long its last load on request took to be ready, in seconds."
     )
 
 

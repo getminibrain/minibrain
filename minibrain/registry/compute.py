@@ -39,6 +39,7 @@ class EngineReport:
     state: str
     hardware: dict[str, Any] = field(default_factory=dict)
     managed: bool = False
+    in_flight: int = 0
 
 
 @dataclass(frozen=True)
@@ -141,6 +142,7 @@ def record_engine(session: Session, report: EngineReport) -> EngineReplica:
     replica.url = report.url
     replica.state = report.state
     replica.managed = report.managed
+    replica.in_flight = report.in_flight
     replica.seen_at = now()
     session.add(replica)
     return replica

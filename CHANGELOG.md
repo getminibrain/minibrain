@@ -8,6 +8,11 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Added
 
+- On demand models load on the next request: when placement takes an On demand model's GPUs for other work, it
+  reads **Unloaded · loads on the next request**, never down, and the next call waits while it loads, streamed or
+  not, up to the **Wait for a model to load** policy (5 minutes); past it the call gets a 503 with `Retry-After`
+  that says what the load waits for. Activity has a line for each unload and load, and Monitoring lists each load
+  with its time to ready.
 - Models larger than one GPU: a model that does not fit one NVIDIA GPU splits across 2, 4 or 8 GPUs of one machine
   with tensor parallelism, on SGLang (`--tp-size`) or vLLM (`--tensor-parallel-size`). Discover, Add model and Deploy
   say how many GPUs it takes.

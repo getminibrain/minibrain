@@ -993,7 +993,7 @@ export interface paths {
         };
         /**
          * Chart a model's requests by version
-         * @description Requests, errors, latency and device time per bucket and per version for the range, with what changed in it, the errors by status, the busiest keys and the replicas serving it.
+         * @description Requests, errors, latency and device time per bucket and per version for the range, with what changed in it, the errors by status, the busiest keys, the replicas serving it and its loads on request.
          */
         get: operations["read_model_traffic_api_models__name__traffic_get"];
         put?: never;
@@ -8087,7 +8087,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "running" | "starting" | "unhealthy" | "stopping" | "stop_failed" | "not_deployed";
+            state: "running" | "starting" | "unhealthy" | "stopping" | "stop_failed" | "not_deployed" | "unloaded";
             /** Label */
             label: string;
             /** Versions */
@@ -8123,6 +8123,32 @@ export interface components {
             failure?: components["schemas"]["EngineFailureInfo"] | null;
             /** @description Why a machine of its pool has not started it yet, while it is starting. */
             waiting_for?: components["schemas"]["DeploymentWait"] | null;
+            /**
+             * Unloaded At
+             * @description When placement took its GPUs for other work; it loads on the next request.
+             */
+            unloaded_at?: string | null;
+            /**
+             * Unload Reason
+             * @description Why placement unloaded it, while it is unloaded.
+             */
+            unload_reason?: string | null;
+            /**
+             * Loading
+             * @description A request asked for it while unloaded and it is loading now.
+             * @default false
+             */
+            loading?: boolean;
+            /**
+             * Last Request At
+             * @description When a request last reached it.
+             */
+            last_request_at?: string | null;
+            /**
+             * Load Seconds
+             * @description How long its last load on request took to be ready, in seconds.
+             */
+            load_seconds?: number | null;
         };
         /** DeploymentWait */
         DeploymentWait: {
@@ -12590,6 +12616,8 @@ export interface components {
             callers: components["schemas"]["TrafficCaller"][];
             /** Replicas */
             replicas: components["schemas"]["TrafficReplica"][];
+            /** Loads */
+            loads: components["schemas"]["TrafficLoad"][];
         };
         /** ModelUpdate */
         ModelUpdate: {
@@ -16681,6 +16709,25 @@ export interface components {
             requests: number;
             /** Errors */
             errors: number;
+        };
+        /** TrafficLoad */
+        TrafficLoad: {
+            /**
+             * Asked At
+             * Format: date-time
+             */
+            asked_at: string;
+            /** Seconds */
+            seconds: number | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "ready" | "failed" | "cancelled";
+            /** Reason */
+            reason: string | null;
+            /** Pool */
+            pool: string;
         };
         /** TrafficMarker */
         TrafficMarker: {

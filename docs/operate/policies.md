@@ -58,6 +58,7 @@ In the order of the Settings sidebar:
 | Allowed hosts (`allowed_hosts`) | Network | Empty | The hosts reached when Network is Allowlist |
 | Engine TLS (`engine_tls`) | Network | On | Gateway calls to engines on other machines ([Engine TLS](network.md#engine-tls)) |
 | Longest call (`stream_minutes`) | Network | 60 minutes; 1 to 1,440 | Every gateway and the Playground: an answer running longer ends with an error event (`answer_too_long`), its place freed and its generation stopped ([Busy and starting models](../api/overview.md#busy-and-starting-models)) |
+| Wait for a model to load (`load_hold_minutes`) | Network | 5 minutes; 1 to 60 | Every gateway: how long a call to an unloaded On demand model waits for it to load before a 503 ([When an On demand model loads](../build/gpu-classes.md#when-an-on-demand-model-loads)) |
 | Gateway without coordinator (`gateway_stale_hours`) | Network | 24 hours; 1 to 720 | Standalone gateways: past it without hearing from a coordinator, from the time it last answered or the saved configuration's, `/v1` and `/readyz` answer 503 ([How serving works](../reference/how-serving-works.md)) |
 | Master key (`encryption`, `vault_*`, `hsm_*`, `kms_*`) | Encryption | Local key file | Files the coordinator stores ([Encryption at rest](encryption.md), [Key providers](key-providers.md)) |
 | SIEM export (`siem_protocol`, `siem_host`, `siem_port`, `siem_ca_bundle`) | Audit log | Off | [Send events to a SIEM](audit.md#send-events-to-a-siem) |

@@ -2959,7 +2959,7 @@
           "Monitoring"
         ],
         "summary": "Chart a model's requests by version",
-        "description": "Requests, errors, latency and device time per bucket and per version for the range, with what changed in it, the errors by status, the busiest keys and the replicas serving it.",
+        "description": "Requests, errors, latency and device time per bucket and per version for the range, with what changed in it, the errors by status, the busiest keys, the replicas serving it and its loads on request.",
         "operationId": "read_model_traffic_api_models__name__traffic_get",
         "parameters": [
           {
@@ -25171,7 +25171,8 @@
               "unhealthy",
               "stopping",
               "stop_failed",
-              "not_deployed"
+              "not_deployed",
+              "unloaded"
             ],
             "title": "State"
           },
@@ -25255,6 +25256,62 @@
               }
             ],
             "description": "Why a machine of its pool has not started it yet, while it is starting."
+          },
+          "unloaded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unloaded At",
+            "description": "When placement took its GPUs for other work; it loads on the next request."
+          },
+          "unload_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unload Reason",
+            "description": "Why placement unloaded it, while it is unloaded."
+          },
+          "loading": {
+            "type": "boolean",
+            "title": "Loading",
+            "description": "A request asked for it while unloaded and it is loading now.",
+            "default": false
+          },
+          "last_request_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Request At",
+            "description": "When a request last reached it."
+          },
+          "load_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Seconds",
+            "description": "How long its last load on request took to be ready, in seconds."
           }
         },
         "type": "object",
@@ -37551,6 +37608,13 @@
             },
             "type": "array",
             "title": "Replicas"
+          },
+          "loads": {
+            "items": {
+              "$ref": "#/components/schemas/TrafficLoad"
+            },
+            "type": "array",
+            "title": "Loads"
           }
         },
         "type": "object",
@@ -37568,7 +37632,8 @@
           "markers",
           "errors",
           "callers",
-          "replicas"
+          "replicas",
+          "loads"
         ],
         "title": "ModelTrafficReport"
       },
@@ -48495,6 +48560,59 @@
           "errors"
         ],
         "title": "TrafficDay"
+      },
+      "TrafficLoad": {
+        "properties": {
+          "asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asked At"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Outcome"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "pool": {
+            "type": "string",
+            "title": "Pool"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asked_at",
+          "seconds",
+          "outcome",
+          "reason",
+          "pool"
+        ],
+        "title": "TrafficLoad"
       },
       "TrafficMarker": {
         "properties": {

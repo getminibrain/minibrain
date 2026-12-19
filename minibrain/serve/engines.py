@@ -4,6 +4,7 @@ import socket
 import threading
 import time
 from collections.abc import Callable, Iterable, Iterator
+from concurrent.futures import Future
 from contextlib import ExitStack
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass
@@ -17,7 +18,13 @@ from minibrain.gateway.balance import Balancer, sticky_key
 from minibrain.ml.completion import Completion, Piece
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.releases import refusal
-from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, OutputFormatError
+from minibrain.serve.backend import (
+    CompletionRequest,
+    EngineUnavailableError,
+    Event,
+    ModelLoadError,
+    OutputFormatError,
+)
 from minibrain.serve.sampling import UnsupportedParameterError
 from minibrain.serve.tls import EngineTrust, Identities, TrustedClient, address_problem, untrusted_reason
 from minibrain.telemetry.trace import forwarded
@@ -39,6 +46,18 @@ KEEP_EVERY = 60.0
 PROBE_SECONDS = 5.0
 FAILED_STATUS = 500
 DEFAULT_PORTS = {"https": 443, "http": 80}
+FAILED_STATE = "failed"
+HOLD_POLL_SECONDS = 0.5
+REASK_SECONDS = 5.0
+HOLD_RETRY_SECONDS = 30
+LOAD_TIMEOUT = "model_load_timeout"
+LOAD_FAILED = "model_load_failed"
+STILL_LOADING = "it is still loading"
+WAITS = {
+    "gpu": "it is waiting for a GPU",
+    "machine": "no machine that serves it is online",
+    "ports": "its machine has no free engine port",
+}
 
 log = logging.getLogger("minibrain.engines")
 
@@ -285,8 +304,8 @@ class EngineBackend:
         history = request.messages or [{"role": "user", "content": request.prompt or ""}]
         key = sticky_key(base, request.adapter.name if request.adapter else None, history)
         started = self.clock()
-        deadline = started + STARTUP_SECONDS
         patience = START_WAIT.get()
+        deadline = started + max(STARTUP_SECONDS, patience or 0.0)
         tried: set[str] = set()
         unreached: set[str] = set()
         slow: set[str] = set()
@@ -302,7 +321,7 @@ class EngineBackend:
                 late = too_slow(base, replicas, slow)
                 if late is not None:
                     raise EngineUnavailableError(late, public=cannot_reach(base))
-                if waiting is not None and self.clock() - started > FETCH_WAIT_SECONDS:
+                if waiting is not None and self.clock() - started > max(FETCH_WAIT_SECONDS, patience or 0.0):
                     raise starting(base, waiting)
                 stranded = unreachable(base, replicas, unreached)
                 if stranded is not None and self.clock() - started > UNREACHABLE_SECONDS:
@@ -487,6 +506,72 @@ class Demand:
 class Demanded:
     starts: bool
     reason: str | None = None
+    waiting_for: str | None = None
+    failure: str | None = None
+    held_by: str | None = None
+
+    def why(self) -> str:
+        found = WAITS.get(self.waiting_for or "")
+        if found is None:
+            return STILL_LOADING
+        return f"{found} held by {self.held_by}" if self.waiting_for == "gpu" and self.held_by else found
+
+
+Ask = Callable[[str, str | None], Demanded]
+Holds = Callable[[str, str | None], float | None]
+
+
+def no_hold(_base: str, _pool: str | None) -> float | None:
+    return None
+
+
+def minutes_text(seconds: float) -> str:
+    minutes = seconds / 60
+    return f"{minutes:g} minute{'' if minutes == 1 else 's'}"
+
+
+def hold_timeout(name: str, hold: float, found: Demanded | None) -> ModelLoadError:
+    why = found.why() if found is not None else STILL_LOADING
+    public = f"{name} did not finish loading within {minutes_text(hold)}: {why}; try again in {HOLD_RETRY_SECONDS} s"
+    detail = f"{public} ({found.reason})" if found is not None and found.reason else public
+    return ModelLoadError(detail, public, LOAD_TIMEOUT, HOLD_RETRY_SECONDS)
+
+
+def start_failed(name: str, found: Demanded) -> ModelLoadError:
+    public = f"{name} could not load: {(found.failure or 'its engine failed').lower()}"
+    return ModelLoadError(found.reason or public, public, LOAD_FAILED)
+
+
+def refused(name: str, base: str, pool: str | None, found: Demanded) -> EngineUnavailableError:
+    if found.failure is not None:
+        return start_failed(name, found)
+    return EngineUnavailableError(found.reason or nothing_serves(base, pool), public=not_served(base))
+
+
+class Wakes:
+    def __init__(self, ask: Ask) -> None:
+        self.ask = ask
+        self.lock = threading.Lock()
+        self.pending: dict[tuple[str, str | None], Future[Demanded]] = {}
+
+    def __call__(self, base: str, pool: str | None) -> Demanded:
+        place = (base, pool)
+        mine: Future[Demanded] = Future()
+        with self.lock:
+            shared = self.pending.setdefault(place, mine)
+        if shared is not mine:
+            return shared.result()
+        try:
+            found = self.ask(base, pool)
+        except BaseException as error:
+            mine.set_exception(error)
+            raise
+        else:
+            mine.set_result(found)
+            return found
+        finally:
+            with self.lock:
+                self.pending.pop(place, None)
 
 
 class DemandBackend(EngineBackend):
@@ -494,18 +579,60 @@ class DemandBackend(EngineBackend):
         self,
         engines: Engines,
         gateway_token: str,
-        ask: Callable[[str, str | None], Demanded],
+        ask: Ask,
         http: HttpClient | None = None,
         trust: Trust = dict,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
         zone: str | None = None,
+        holds: Holds = no_hold,
     ) -> None:
         super().__init__(engines, gateway_token, http, trust=trust, clock=clock, sleep=sleep, zone=zone)
         self.ask = ask
+        self.wakes = Wakes(lambda base, pool: self.ask(base, pool))
+        self.holds = holds
+
+    def serving(self, base: str, pool: str | None) -> bool:
+        return any(entry.get("state") != FAILED_STATE for entry in self.replicas(base, pool))
+
+    def held(self, request: CompletionRequest, stream: bool, hold: float) -> tuple[Any, ExitStack]:
+        base, pool, name = request.base.key, request.pool, request.route or request.base.key
+        deadline = self.clock() + hold
+        if not self.serving(base, pool):
+            self.wait_for_copy(request, deadline, hold)
+        token = START_WAIT.set(max(deadline - self.clock(), 0.0))
+        try:
+            return EngineBackend.opened(self, request, stream)
+        except ModelLoadError:
+            raise
+        except EngineUnavailableError as error:
+            if error.retry_after is not None and self.clock() >= deadline:
+                raise hold_timeout(name, hold, None) from error
+            found = self.wakes(base, pool)
+            if found.failure is not None:
+                raise start_failed(name, found) from error
+            raise
+        finally:
+            START_WAIT.reset(token)
+
+    def wait_for_copy(self, request: CompletionRequest, deadline: float, hold: float) -> None:
+        base, pool, name = request.base.key, request.pool, request.route or request.base.key
+        found = self.wakes(base, pool)
+        asked = self.clock()
+        while not self.serving(base, pool):
+            if not found.starts:
+                raise refused(name, base, pool, found)
+            if self.clock() >= deadline:
+                raise hold_timeout(name, hold, found)
+            self.sleep(min(HOLD_POLL_SECONDS, max(deadline - self.clock(), 0.0)))
+            if self.clock() - asked >= REASK_SECONDS:
+                found, asked = self.wakes(base, pool), self.clock()
 
     def opened(self, request: CompletionRequest, stream: bool) -> tuple[Any, ExitStack]:
         base, pool = request.base.key, request.pool
+        hold = self.holds(base, pool)
+        if hold is not None:
+            return self.held(request, stream, hold)
         if not self.replicas(base, pool):
             found = self.ask(base, pool)
             if not found.starts:

@@ -29,6 +29,7 @@ import {
 import { count } from "~/lib/format";
 import { durationText } from "~/lib/jobs";
 import { jobHref, modelPageHref, modelVersionHref } from "~/lib/modelLinks";
+import { LOADING, UNLOADED, unloadedDetail, unloadedText } from "~/lib/onDemand";
 import { RETRY_LABELS, REVIEW_LABEL, needsReview, retryTeardown } from "~/lib/teardown";
 import { type StatusLine, baseTransferLine, variantLine } from "../list/model";
 import { isDeployed } from "./header";
@@ -363,9 +364,18 @@ export function deploymentEntry(
                 key,
                 tone: "info",
                 active: true,
-                ...placed(row, "Deploying", " on ", version),
+                ...placed(row, row.deployment.loading ? LOADING : "Deploying", " on ", version),
             };
         }
+        case "unloaded":
+            return {
+                key,
+                tone: "neutral",
+                state: "ready",
+                ...said(unloadedText(row)),
+                short: UNLOADED,
+                tip: unloadedDetail(row),
+            };
         case "unhealthy":
             return failure
                 ? {

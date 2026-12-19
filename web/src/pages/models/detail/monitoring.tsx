@@ -4,6 +4,7 @@ import {
     IconHistory,
     IconKey,
     IconLogs,
+    IconPlayerPlay,
     IconStopwatch,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
@@ -29,11 +30,12 @@ import { useModel, useModelPage } from "~/api/queries";
 import { EngineFailureDetail } from "~/components/EngineFailure";
 import { SectionError } from "~/components/ErrorState";
 import { MetricFigure } from "~/components/NeedsTraffic";
+import { PoolLink } from "~/components/PoolLink";
 import { ErrorLine, PanelSection, PanelSections } from "~/components/Section";
 import { When } from "~/components/When";
 import { LineChart } from "~/components/charts/LineChart";
 import { axisDuration, axisShare } from "~/components/charts/axis";
-import { StatusText } from "~/components/models/StatusText";
+import { type StatusDotState, StatusText } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
 import {
     REQUEST_BODIES_ID,
@@ -41,6 +43,7 @@ import {
     modelVersionHref,
     requestLogHref,
 } from "~/lib/modelLinks";
+import { loadTime } from "~/lib/onDemand";
 import { modelLabel } from "~/lib/requests";
 import { exactTime } from "~/lib/time";
 import {
@@ -434,6 +437,66 @@ function CallersSection({
     );
 }
 
+const LOAD_OUTCOMES: Record<TrafficReport["loads"][number]["outcome"], string> = {
+    ready: "Ready",
+    failed: "Failed",
+    cancelled: "Unloaded again",
+};
+
+const LOAD_STATES: Record<TrafficReport["loads"][number]["outcome"], StatusDotState> = {
+    ready: "ready",
+    failed: "failed",
+    cancelled: "stopped",
+};
+
+function LoadsSection({ report }: { report: TrafficReport }) {
+    return (
+        <PanelSection
+            icon={IconPlayerPlay}
+            title="Loads on request"
+            description="Each time a request loaded this On demand model, and how long it took to be ready."
+            flush
+        >
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="pl-panel">Asked</TableHead>
+                        <TableHead>Pool</TableHead>
+                        <TableHead className="text-right">Time to ready</TableHead>
+                        <TableHead className="pr-panel">Outcome</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {report.loads.map((item) => (
+                        <TableRow key={item.asked_at}>
+                            <TableCell className="pl-panel">
+                                <When value={item.asked_at} />
+                            </TableCell>
+                            <TableCell>
+                                <PoolLink name={item.pool} />
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">
+                                {item.outcome === "ready" && item.seconds !== null
+                                    ? loadTime(item.seconds)
+                                    : "–"}
+                            </TableCell>
+                            <TableCell className="pr-panel">
+                                <StatusText
+                                    tone={item.outcome === "failed" ? "destructive" : "neutral"}
+                                    state={LOAD_STATES[item.outcome]}
+                                    detail={item.reason}
+                                >
+                                    {LOAD_OUTCOMES[item.outcome]}
+                                </StatusText>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </PanelSection>
+    );
+}
+
 function useLatestRequests(slug: string) {
     return useQuery({
         queryKey: ["requests", "latest", slug, RECENT_ROWS],
@@ -602,6 +665,7 @@ export function MonitoringTab({ row, versions }: { row: ModelRow; versions: Vers
                     </>
                 )}
                 <RecentRequests row={row} />
+                {report && report.loads.length > 0 && <LoadsSection report={report} />}
                 {report && !empty && (
                     <>
                         <LatencySection row={row} report={report} range={range} />
