@@ -128,8 +128,9 @@ pools:
   restarted pod keeps its name, approval and model copies.
 - Workers advertise their pod IP. Gateways reach the engines there on ports 8300 to 8399, one per engine; workers
   reach the coordinator through the Service `minibrain-coordinator`.
-- Each engine or job takes a whole GPU, so a pod with `gpus: 2` runs two models, or a model and a training run, side
-  by side ([Engines and jobs on one machine](gpus.md#engines-and-jobs-on-one-machine)).
+- With GPU sharing off, the default, each engine or job takes a whole GPU, so a pod with `gpus: 2` runs two models,
+  or a model and a training run, side by side. With it on, Fixed and On demand models and jobs share a GPU
+  ([GPU classes](../build/gpu-classes.md)).
 - To shrink a pool, drain the machines with the highest numbers first, as a StatefulSet removes pods from the highest
   ordinal down, then remove them ([Drain and remove a machine](machine-health.md#drain-and-remove-a-machine)).
 - For zones, give each zone its own pool entry, with a node selector for the zone and `--zone` in `extraArgs`

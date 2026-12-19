@@ -36,8 +36,9 @@ to build the layout are in [Deploy in production](production.md); this page chec
   to](../operate/accounts.md#names-minibrain-answers-to)).
 - [ ] Only the ports each zone needs are open, and nothing else reaches the GPU machines ([Trust
   zones](../operate/network.md#trust-zones)).
-- [ ] The proxy in front of gateways and coordinators caps request bodies too: 8 MiB for `/v1`, 16 MiB for
-  `/internal`, more only for uploads ([Errors](../api/overview.md#errors)).
+- [ ] The proxy in front of gateways and coordinators caps request bodies too, no lower than minibrain: 8 MiB for
+  `/v1`, 32 MiB for the Playground and a gateway's request logs, 16 MiB for the rest, more only for uploads
+  ([Bodies are read only for known callers](../operate/network.md#bodies-are-read-only-for-known-callers)).
 - [ ] **Engine TLS** stays on under **Settings › Network**, unless a service mesh with mutual TLS carries the traffic
   between gateways and GPU machines ([Engine TLS](../operate/network.md#engine-tls)).
 - [ ] GPU machines and coordinator machines have no other interactive accounts: engine servers listen on the machine

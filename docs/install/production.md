@@ -77,6 +77,10 @@ stranger's wrong passwords lock an account for everybody
 only for a proxy that signs people in
 ([Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy)).
 
+List the names people, workers and apps use, such as `minibrain.example.com`, in `server.hosts` on every coordinator
+and gateway: a request for any other name gets 421, so a web page cannot reach minibrain under a name of its own
+([Names minibrain answers to](../operate/accounts.md#names-minibrain-answers-to)).
+
 ### 3. Create the first admin
 
 Create it in one of three ways ([First admin](first-admin.md)):

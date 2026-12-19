@@ -6,8 +6,9 @@ sidebar:
 ---
 
 **Infrastructure › Machines** lists every machine with its status, and **Home › Health** warns about the ones that
-need you. Click a machine for its sheet: problems with **How to fix**, hardware, what runs there, live usage,
-versions, how it joined and, for Admins, **Drain** and **Remove from pool**.
+need you. Click a machine for its sheet: problems with **How to fix**, hardware, **GPU memory** by what holds each GPU
+([GPU classes](../build/gpu-classes.md#where-to-see-it)), what runs there, live usage, versions, how it joined and,
+for Admins, **Drain** and **Remove from pool**.
 
 :::note[At a glance]
 - Find a message under [Troubleshooting](#troubleshooting) or [When the worker stops](#when-the-worker-stops).
@@ -271,7 +272,8 @@ this approval is for gpu-01 only, not gpu-02
 ### MB-MACH-19
 
 ```text
-5 machines from this address already wait for approval
+5 machines from this network (…) already wait for approval
+50 machines already wait for approval
 ```
 
 **Fix:** Approve or deny the waiting requests.

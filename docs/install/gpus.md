@@ -76,9 +76,9 @@ one Postgres never give the same memory twice ([More than one coordinator](produ
 
 ### Models larger than one GPU
 
-A model whose weights × 1.2 + 0.5 GB do not fit 90% of the machine's largest GPU splits across 2, 4 or 8 GPUs of one
-machine: each GPU then holds about its share of the weights plus 0.5 GB. Discover, **Add model** and **Deploy** say how
-many GPUs it takes and why.
+A model whose weights × 1.2 + 0.5 GB do not fit 90% of the machine's largest GPU splits across the fewest of 2, 4, 8
+or 16 GPUs of one machine that hold it: each GPU then holds about its share of the weights plus 0.5 GB. Discover,
+**Add model** and **Deploy** say how many GPUs it takes and why.
 
 - Serving the split model needs SGLang or vLLM on the machine ([SGLang and vLLM](#sglang-and-vllm)): minibrain starts
   SGLang with `--tp-size N` and vLLM with `--tensor-parallel-size N`. A machine with only `transformers` serves a model
