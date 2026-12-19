@@ -6,8 +6,8 @@ sidebar:
 ---
 
 Every long task is a job: training, scoring, downloads, imports, exports and the rest. The coordinator keeps each job in
-its database and workers run it. A job is stored before it runs, so the API answers with its ID at once, and **Jobs**
-lists every one ([Jobs](../build/monitoring.md#jobs)).
+its database, and a worker or the coordinator itself runs it. A job is stored before it runs, so the API answers with
+its ID at once, and **Jobs** lists every one ([Jobs](../build/monitoring.md#jobs)).
 
 <img class="dark:sl-hidden" src="../assets/screenshots/jobs-light.webp" alt="Jobs: training, scoring and download jobs for Travel desk and Banking support with their status, pool and time">
 <img class="light:sl-hidden" src="../assets/screenshots/jobs-dark.webp" alt="Jobs: training, scoring and download jobs for Travel desk and Banking support with their status, pool and time">
@@ -32,10 +32,12 @@ lists every one ([Jobs](../build/monitoring.md#jobs)).
 | `index_sync` | Index sync | Syncs a model's retrieval index with its sources | 2 | 6 hours |
 | `names_model` | Names model | Downloads the spaCy model Presidio finds names and places with, for personal data checks ([Personal data](../build/data.md#personal-data)) | 3 | 2 hours |
 
-- `train`, `eval`, `judge`, `general` and `export` take a GPU on NVIDIA machines
-  ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
-- Training and scoring run only in pools used for training; downloads, imports, checks, repairs and exports run in
-  any pool ([Pool use](../build/deployments.md#pool-use)).
+- Workers run `train`, `eval`, `judge`, `general` and `export`. The coordinator runs every other kind itself, so
+  downloads, imports, checks, repairs, syncs, SQL, reference scoring and labelling need no GPU machine.
+- `train`, `eval`, `judge`, `general` and `export` need GPU memory on NVIDIA machines: they wait for it, or unload On
+  demand models, and never take it from Always on or Fixed ones ([GPU classes](../build/gpu-classes.md#rules)).
+- `train`, `eval`, `judge` and `general` run only in pools used for training; `export` runs in any pool
+  ([Pool use](../build/deployments.md#pool-use)).
 
 ## States
 
@@ -46,6 +48,7 @@ stateDiagram-v2
     queued --> cancelled: cancel
     running --> succeeded: complete
     running --> queued: lease expired or a failure worth retrying, attempts left
+    running --> queued: handed back by a worker or coordinator that stops cleanly
     running --> failed: not worth retrying, or attempts used up
     running --> cancelled: cancel
     queued --> paused: pause (training)
@@ -62,8 +65,10 @@ stateDiagram-v2
 
 - A free worker asks for work in its check-in and waits up to 10 seconds for a job it can run. It gets a 60-second
   lease and renews it every 15 seconds; each renewal carries progress and brings back a cancel or a pause.
-- A lease that runs out, because the worker stopped or lost the coordinator, puts the job back in the queue while it
-  has attempts left. A worker that reports after its lease ran out is turned away, so two workers never finish the
+- A worker or coordinator that stops cleanly, as on a restart, hands its running job back: it is queued again at once,
+  from its last checkpoint when it has one, and the stop does not count as an attempt.
+- A lease that runs out, because the worker was killed or lost the coordinator, puts the job back in the queue while
+  it has attempts left. A worker that reports after its lease ran out is turned away, so two workers never finish the
   same job.
 - Results count only when the coordinator records them, all at once.
 
@@ -83,7 +88,8 @@ stateDiagram-v2
 
 | Cause | Runs again |
 |---|---|
-| The worker crashed, restarted or stopped responding | Yes |
+| The worker or coordinator stopped cleanly, as on a restart | Yes, at once, and the attempt does not count |
+| The worker crashed or stopped responding | Yes |
 | Out of memory, an engine that died, the network, a full disk | Yes |
 | Bad input or settings, a schema that does not match, a policy refusal | No |
 | The same error twice in a row | No |

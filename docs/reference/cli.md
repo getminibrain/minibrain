@@ -65,6 +65,7 @@ minibrain serve
 
 ```text
 minibrain v0.2.1 · serve on http://127.0.0.1:8000 · home /home/me/.minibrain
+minibrain sends anonymous usage counts once a day. Turn them off with MINIBRAIN_TELEMETRY=0, telemetry: false in minibrain.yaml or the switch under Settings, Observability.
 
 ------------------------------------------------------------------------------
   minibrain has no admin account yet. Create it with this one-time setup link:
@@ -76,8 +77,9 @@ Thank you for using minibrain!
 Ideas or problems: https://github.com/getminibrain/minibrain/discussions
 ```
 
-While usage statistics are on, the second line says so and how to turn them off
-([Usage statistics](../operate/usage-statistics.md)).
+The second line shows while usage statistics are on, the default
+([Usage statistics](../operate/usage-statistics.md)). With `MINIBRAIN_OFFLINE=1` it says instead that nothing is sent
+or downloaded.
 
 | Option | Default | Does |
 |---|---|---|
@@ -608,7 +610,7 @@ minibrain backup --output /backups/minibrain.tar.gz
 
 ```text
 minibrain v0.2.1 · backup · home /home/me/.minibrain
-Backed up minibrain 0.2.1 (schema 0071, SQLite): 1 file, 1.1 MB, to /backups/minibrain.tar.gz
+Backed up minibrain 0.2.1 (schema 0073, SQLite): 1 file, 1.1 MB, to /backups/minibrain.tar.gz
 The master key is not in the archive: it is /home/me/.minibrain/keys/master.key, and a restore needs it.
 ```
 
@@ -649,7 +651,7 @@ minibrain restore /backups/minibrain.tar.gz
 
 ```text
 minibrain v0.2.1 · restore · home /home/me/.minibrain
-Restored the backup of minibrain 0.2.1 from 2026-12-10T16:33:29+00:00 (schema 0071, SQLite): 1 file into /home/me/.minibrain
+Restored the backup of minibrain 0.2.1 from 2026-12-10T16:33:29+00:00 (schema 0073, SQLite): 1 file into /home/me/.minibrain
 Audit chain verified: no sealed events. 3 newer events are not sealed yet.
 Secrets: 3 stored, 3 open with the master key
 Start the coordinator with minibrain serve; minibrain keys status checks every file.
@@ -706,7 +708,7 @@ minibrain version
 ```
 
 ```text
-minibrain 0.2.1
+minibrain 0.2.0
 0.2.1 is out: run minibrain upgrade --check to see what's new
 ```
 
@@ -736,15 +738,22 @@ minibrain upgrade --check
 ```
 
 ```text
-Installed: 0.2.1
+Installed: 0.2.0
 Latest:    0.2.1
 
-0.2.1 · 2026-12-20
-  - Upgrade from the command line: minibrain upgrade installs the latest release.
+0.2.1 · 2026-12-16
+  - Runs within the machine's memory: Engines and jobs count their memory
+    before they start: on a machine with no GPU or on a Mac, a job that does
+    not fit waits for room or is refused with what it needs, instead of being
+    killed. CPUs with bf16 load models at half the memory, and `minibrain
+    check` names a GPU it cannot use and says why.
+  …
 
 Release notes: https://github.com/getminibrain/minibrain/releases
 Run minibrain upgrade to install 0.2.1.
 ```
+
+On the latest release it prints one line, `minibrain 0.2.1 is the latest release.`
 
 What `minibrain upgrade` does depends on how minibrain was installed:
 

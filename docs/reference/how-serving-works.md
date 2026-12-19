@@ -81,17 +81,21 @@ machine and the weight format:
 The coordinator decides which GPUs each engine gets; the worker starts the engine on exactly those, with
 `CUDA_VISIBLE_DEVICES` naming them ([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
 
+- How much of a GPU an engine gets follows its deployment's GPU class: whole GPUs for Always on, a reservation for
+  Fixed, its minimum for On demand ([GPU classes](../build/gpu-classes.md)). With GPU sharing off, every engine takes
+  whole GPUs.
 - A model that fits one GPU takes one. A replica of it runs per GPU, so one machine can hold several copies, each its
-  own engine on its own port.
-- A larger model takes 2, 4 or 8 GPUs of one machine. SGLang starts with `--tp-size N` and vLLM with
+  own engine on its own port; copies of one deployment never share a GPU.
+- A larger model takes 2, 4, 8 or 16 GPUs of one machine. SGLang starts with `--tp-size N` and vLLM with
   `--tensor-parallel-size N`, splitting every layer over the N GPUs; the engine is still one replica with one address.
   Without SGLang or vLLM such a model does not fit the machine.
 - What the coordinator gave out is kept in the database, so every coordinator sharing it agrees. A worker that has not
   checked in for a minute gives its GPUs back.
+- An engine whose share changes, such as after a new GPU class or Fixed size, restarts on its new share.
 - A worker runs each engine as a process today. How it starts one on its GPUs is one small part of the worker, so a
   container or a Kubernetes pod can take its place later.
 
-### Engines on demand
+### Engines for trying
 
 A call to a version that is not deployed, a base in the Playground, or a safety model, asks the coordinator for an
 engine when no replica serves it anywhere.
@@ -99,9 +103,16 @@ engine when no replica serves it anywhere.
 - The coordinator places it where **Automatic** would ([Pools](../build/deployments.md#pools)); that pool's worker
   starts it. A `/v1` call gets a 503 after 5 seconds; the Playground and tests wait up to a minute for the engine to
   appear.
-- It takes only a free GPU, gives it up when a live model on the same machine waits for one, and stops after 15 idle
-  minutes.
+- It takes only free GPU memory, never a live model's, gives it up when a live model on the same machine waits for
+  room, and stops after 15 idle minutes.
 - A model deployed on another pool never starts on the coordinator's machine.
+
+### On demand models
+
+A deployed On demand model that placement unloaded loads again on its next call. The gateway asks the coordinator for
+the load and holds the call, and every call that arrives meanwhile, until a copy is ready, up to the **Wait for a model
+to load** policy (5 minutes by default); past it the call gets a 503 with `Retry-After: 30`
+([When an On demand model loads](../build/gpu-classes.md#when-an-on-demand-model-loads)).
 
 ### Which engines are tested
 
@@ -178,6 +189,7 @@ has the engine's log and, while the failed engine still runs, **Retry**, which r
 | Standalone gateways | Serve from their saved configuration; keep up to 10,000 request log entries and send them when the coordinator is back, in batches of at most 500 entries and about 16 MiB |
 | Upstream routes, `/v1/feedback`, retrieval | Need the coordinator: routes answer 502, feedback 503; a model that must search its documents answers 503 with `Retry-After`, one that may answer without them does |
 | Engines on other machines | Keep serving; an adapter not loaded yet waits |
+| On demand models that are unloaded | Cannot load: a call to one gets a 503 at once |
 | Workers on other machines | Keep running their jobs, retry the coordinator at most every 30 seconds, and send the jobs' events later |
 | Jobs the coordinator runs: downloads, imports, SQL, reference models | Stop with it and are retried |
 | Jobs on `minibrain serve`'s worker | Keep running, and send their events when the coordinator is back |

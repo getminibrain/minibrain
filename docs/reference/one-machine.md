@@ -78,7 +78,7 @@ minibrain: gateway exited with 1; restarting in 1s
 | A job | The run is retried, from its last checkpoint if it has one ([When an attempt fails](jobs.md#when-an-attempt-fails)) |
 | The database | The UI and new jobs stop. Models keep answering from the last configuration the gateway read |
 | File storage | New jobs, and models not loaded yet, wait |
-| `minibrain serve` | Everything it started stops. Start it again: queued jobs resume and running jobs are retried |
+| `minibrain serve` | Everything it started stops. Start it again: queued jobs resume, and running jobs start again from their last checkpoint; a clean stop does not count as an attempt |
 
 Stopping `minibrain serve` stops the worker, the gateway and the coordinator, in that order. If it is killed instead,
 each of them notices within 2 seconds and stops.

@@ -32,7 +32,7 @@ and in a distributed install.
 | **Gateway** | Answers `/v1`: checks the key and sends each call to a healthy engine of that model. On one machine, also the front door | UI and `/api` load never slows model answers, and it keeps answering while the coordinator restarts |
 | **Worker** | Starts engines and jobs on its machine's GPUs, one per GPU machine, and is their one link to the coordinator | It connects out, so GPU machines need no internet and hold none of your credentials |
 | **Engine** | Serves one base model and every fine-tune of it as an adapter, with SGLang, vLLM, MLX, `transformers` or llama.cpp | A crash stops that model only, and stopping it hands back its GPU |
-| **Job** | One training, scoring, download, import or data task. Exits when done | A failed run leaves everything else running |
+| **Job** | One training, scoring, export, download, import or data task. Exits when done | A failed run leaves everything else running |
 | **Supervisor** | `minibrain serve` on one machine: runs the other three and restarts any that stops | One command starts everything |
 
 Which command starts each part: [What minibrain serve starts](one-machine.md#what-minibrain-serve-starts) and
@@ -82,7 +82,7 @@ failed job runs again ([How jobs run](jobs.md)).
 | One source of truth | One coordinator and one database keep operations simple. Changes need the coordinator; high availability needs Postgres and two or more coordinators |
 | The same processes in both layouts | One machine runs exactly what a distributed install runs, so there is one gateway and one worker to build and test |
 | One agent per machine | The worker owns everything on its machine, as a node agent does in Kubernetes, Nomad or Slurm. A GPU machine connects out to the coordinator and the file store only and never holds database credentials or your keys |
-| Whole GPUs | An engine or a job holds a whole GPU, unless **Settings › Compute › GPU sharing** is on |
+| GPU classes | With **Settings › Compute › GPU sharing** off, the default, every engine and job holds whole GPUs. On, an Always on model still does, while Fixed and On demand models and training runs share a GPU ([GPU classes](../build/gpu-classes.md)) |
 | Zones | With `--zone` on workers and gateways, replicas spread across zones and each gateway prefers its own ([Zones](../install/machines.md#zones)). One install serves one region |
 | Files by content | Uploads, dataset versions, adapters, checkpoints, results and logs are stored once under their SHA-256 and never changed. Workers keep local copies and check each file's hash |
 | Jobs in the database | Leases and retries sit in one table, with no message broker, and work on SQLite. A job that loses its lease is stopped, and each attempt writes its own output |
