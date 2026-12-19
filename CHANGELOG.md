@@ -8,6 +8,13 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Added
 
+- GPU classes: each deployment picks one under **GPU class** in the **Deploy** dialog. **Always on** takes whole GPUs,
+  **Fixed** reserves the GB you set on a shared GPU, and **On demand** packs onto any GPU with room at its minimum: the
+  weights × 1.2 + 0.5 GB plus one request at the deployment's **Longest request**. Always on and Fixed are never
+  unloaded, and a deploy that does not fit beside the pool's reservations is refused instead of overbooked; jobs and
+  other models make room by unloading On demand models, least recently used first. A new deployment is Always on when
+  its pool has a free GPU for it, otherwise On demand. The machine sheet draws each GPU as a bar of what holds it,
+  with what waits and why, and the deploy API takes `gpu_class`, `memory_gb` and `longest_request`.
 - On demand models load on the next request: when placement takes an On demand model's GPUs for other work, it
   reads **Unloaded · loads on the next request**, never down, and the next call waits while it loads, streamed or
   not, up to the **Wait for a model to load** policy (5 minutes); past it the call gets a 503 with `Retry-After`
@@ -72,9 +79,15 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   the job; a clean stop now hands the job back, queued again at once.
 - Two sign-ins of one person at the same moment could fail one of them with a server error.
 - The Playground showed a label with underscores, such as `get_virtual_card`, in italics; labels show as plain text.
+- A response through the front door carried two request IDs in `X-Request-ID`, the coordinator's and the gateway's,
+  joined by a comma; it now carries one, the gateway's, which the coordinator logs too.
 
 ### Security
 
+- `server.hosts` (or `MINIBRAIN_SERVER_HOSTS`) lists the host names the coordinator and gateways answer to; a request
+  for any other name gets 421, so a web page that points a name of its own at minibrain (DNS rebinding) reaches
+  nothing. `minibrain check` and `minibrain config check` warn when `auth.proxy` trusts an address on the machine and
+  the list is empty.
 - `minibrain upgrade` runs the `install.sh` of the release it installs, and only once it matches that release's
   `SHA256SUMS`; with cosign installed, `SHA256SUMS` must also carry the release workflow's signature.
 - **Download diagnostics** also removes the HSM PIN, Vault credentials and the single sign-on client secret and
