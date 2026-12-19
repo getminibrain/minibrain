@@ -127,6 +127,65 @@ def test_flipped_bytes_reordered_and_cut_files_are_refused(ring: RingKeys) -> No
             opened(ring, broken)
 
 
+def flipped_at(blob: bytes, at: int) -> bytes:
+    changed = bytearray(blob)
+    changed[at] ^= 1
+    return bytes(changed)
+
+
+def changed_copies(ring: RingKeys, blob: bytes) -> dict[str, bytes]:
+    head, parts = blob[:HEADER], chunk_slices(blob)
+    other = chunk_slices(sealed_bytes(ring, os.urandom(4 * SMALL + 10)))
+    starts = [HEADER + index * (SMALL + TAG) for index in range(len(parts))]
+    found = {f"chunk {index} changed": flipped_at(blob, start + 1) for index, start in enumerate(starts)}
+    found |= {
+        f"chunk {index} tag changed": flipped_at(blob, start + len(parts[index]) - 1)
+        for index, start in enumerate(starts)
+    }
+    found |= {
+        "chunk size in the header changed": flipped_at(blob, len(envelope.MAGIC) + 7),
+        "nonce prefix in the header changed": flipped_at(blob, len(envelope.MAGIC) + 8),
+        "header of another file": sealed_bytes(ring, os.urandom(4 * SMALL + 10))[:HEADER] + blob[HEADER:],
+        "cut after a chunk": head + b"".join(parts[:-1]),
+        "cut inside a chunk": blob[:-5],
+        "cut to the header": head,
+        "chunks reordered": head + parts[1] + parts[0] + b"".join(parts[2:]),
+        "middle chunk dropped": head + parts[0] + b"".join(parts[2:]),
+        "chunk repeated": head + parts[0] + b"".join(parts),
+        "last chunk appended again": blob + parts[-1],
+        "chunk of another file appended": blob + other[0],
+        "chunk of another file swapped in": head + other[0] + b"".join(parts[1:]),
+        "bytes appended": blob + b"\0" * TAG,
+    }
+    return found
+
+
+def test_every_chunk_the_header_and_the_length_are_authenticated(ring: RingKeys) -> None:
+    data = os.urandom(4 * SMALL + 10)
+    blob = sealed_bytes(ring, data)
+    for case, broken in changed_copies(ring, blob).items():
+        with pytest.raises(EnvelopeError):
+            opened(ring, broken)
+            pytest.fail(f"{case} opened")
+    for case in ("cut after a chunk", "cut inside a chunk", "last chunk appended again", "bytes appended"):
+        with (
+            pytest.raises(EnvelopeError),
+            sealed.open_reader(io.BytesIO(changed_copies(ring, blob)[case]), ring, b"ctx") as stream,
+        ):
+            stream.seek(-1, io.SEEK_END)
+            stream.read(1)
+            pytest.fail(f"the end of a file {case} was read")
+    assert opened(ring, blob) == data
+
+
+def test_bytes_sealed_again_with_the_files_own_data_key_pass_the_encryption_alone(ring: RingKeys) -> None:
+    blob = sealed_bytes(ring, b"payroll " * 100, context=sealed.artifact_context("a" * 64))
+    header = envelope.parse_header(blob[:HEADER])
+    chunks = envelope.open_chunks(header, sealed.unwrap_any(ring, header, sealed.artifact_context("a" * 64)))
+    forged = blob[:HEADER] + chunks.seal(0, b"forged", final=True)
+    assert opened(ring, forged, context=sealed.artifact_context("a" * 64)) == b"forged"
+
+
 def test_a_file_moved_to_another_name_does_not_open(ring: RingKeys) -> None:
     blob = sealed_bytes(ring, b"payroll", context=sealed.artifact_context("a" * 64))
     with pytest.raises(EnvelopeError):

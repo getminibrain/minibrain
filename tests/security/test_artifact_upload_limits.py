@@ -8,7 +8,7 @@ import pytest
 
 from minibrain import body_limit, storage
 from minibrain.api import uploads
-from minibrain.artifacts import INCOMING, SIZES_KEPT, Recent
+from minibrain.artifacts import INCOMING, SIZES_KEPT, VERIFIED_KEPT, Recent
 from minibrain.registry.files import PACKED, PACKED_KEPT, store_for
 from minibrain.registry.models import Artifact
 from minibrain.worker import LEASE_HEADER
@@ -123,4 +123,4 @@ def test_remembered_artifact_sizes_and_file_lists_stay_bounded(harness: Harness)
     assert store.plain_size(stored) == 12 and stored in store.sizes.found
     store.delete(stored)
     assert stored not in store.sizes.found
-    assert PACKED.size == PACKED_KEPT and store.sizes.size == SIZES_KEPT
+    assert PACKED.size == PACKED_KEPT and store.sizes.size == SIZES_KEPT and store.verified.size == VERIFIED_KEPT

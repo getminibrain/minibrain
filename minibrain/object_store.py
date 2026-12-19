@@ -1,6 +1,6 @@
 import os
 import secrets
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Hashable, Iterator
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, BinaryIO
@@ -199,6 +199,13 @@ class BucketBlobs:
 
     def head(self, artifact_id: str) -> bytes:
         return bytes(self.fs.cat_file(self.key(artifact_id), start=0, end=HEADER))
+
+    def identity(self, stream: BinaryIO) -> Hashable | None:
+        details = getattr(stream, "details", None)
+        if not isinstance(details, dict) or not details.get("ETag"):
+            return None
+        version = details.get("VersionId") or ""
+        return (self.location, str(details["ETag"]), str(version), str(details.get("LastModified")), details["size"])
 
     def sign(self, artifact_id: str, seconds: int) -> str:
         return str(self.fs.sign(self.key(artifact_id), expiration=seconds))

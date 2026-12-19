@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Protocol, cast
 
 from minibrain.encryption import duck
-from minibrain.encryption.envelope import EnvelopeError, Sink, read_exact
+from minibrain.encryption.envelope import EnvelopeError, SealedReader, Sink, read_exact
 from minibrain.encryption.sealed import KeySource, artifact_context, open_reader, seal_stream, sealed_copy
 
 CHUNK = 1 << 20
@@ -23,6 +23,9 @@ STAGED_NAME = "staging.duckdb"
 INCOMING = ".incoming"
 MAX_NAME_BYTES = 255
 SIZES_KEPT = 4096
+VERIFIED_KEPT = 4096
+
+type Identity = Callable[[], Hashable | None]
 
 
 class Packing(StrEnum):
@@ -106,6 +109,8 @@ class RemoteBlobs(Protocol):
 
     def head(self, artifact_id: str) -> bytes: ...
 
+    def identity(self, stream: BinaryIO) -> Hashable | None: ...
+
     def rewrite_head(self, artifact_id: str, head: bytes) -> None: ...
 
     def sign(self, artifact_id: str, seconds: int) -> str: ...
@@ -129,11 +134,44 @@ class StreamReader:
         return data
 
 
-class Checked(io.RawIOBase):
+def file_identity(handle: BinaryIO) -> Hashable:
+    found = os.fstat(handle.fileno())
+    return (found.st_dev, found.st_ino, found.st_size, found.st_mtime_ns, found.st_ctime_ns)
+
+
+class Reading(io.RawIOBase):
     def __init__(self, inner: BinaryIO, artifact_id: str) -> None:
         super().__init__()
         self.inner = inner
         self.artifact_id = artifact_id
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def readall(self) -> bytes:
+        return self.read(-1)
+
+    def readinto(self, buffer: Any) -> int:
+        data = self.read(len(buffer))
+        buffer[: len(data)] = data
+        return len(data)
+
+    def named(self, error: EnvelopeError) -> EnvelopeError:
+        return EnvelopeError(f"artifact {self.artifact_id}: {error}")
+
+    def close(self) -> None:
+        if not self.closed:
+            self.inner.close()
+        super().close()
+
+
+class Checked(Reading):
+    def __init__(self, inner: BinaryIO, artifact_id: str, matched: Callable[[], None]) -> None:
+        super().__init__(inner, artifact_id)
+        self.on_match = matched
         self.size = inner.seek(0, io.SEEK_END)
         self.digest = hashlib.sha256()
         self.hashed = 0
@@ -142,11 +180,9 @@ class Checked(io.RawIOBase):
         self.failure: str | None = None
         self.lock = threading.Lock()
 
-    def readable(self) -> bool:
-        return True
-
-    def seekable(self) -> bool:
-        return True
+    @property
+    def sealed(self) -> bool:
+        return isinstance(self.inner, SealedReader)
 
     def tell(self) -> int:
         return self.at
@@ -164,12 +200,12 @@ class Checked(io.RawIOBase):
         try:
             data = read_exact(self.inner, end - start)
         except EnvelopeError as error:
-            raise EnvelopeError(f"artifact {self.artifact_id}: {error}") from error
+            raise self.named(error) from error
         if len(data) != end - start:
             raise ArtifactError(f"artifact {self.artifact_id} changed in storage while it was read")
         return data
 
-    def take(self, data: bytes) -> None:
+    def take(self, data: bytes | memoryview) -> None:
         self.digest.update(data)
         self.hashed += len(data)
         if self.hashed < self.size or self.matched:
@@ -179,10 +215,18 @@ class Checked(io.RawIOBase):
             self.failure = f"artifact {self.artifact_id} was changed in storage: its content hashes to {found}"
             raise ArtifactError(self.failure)
         self.matched = True
+        self.on_match()
 
     def hash_until(self, target: int) -> None:
         while self.hashed < target:
             self.take(self.piece(self.hashed, min(target, self.hashed + CHUNK)))
+
+    def check(self) -> None:
+        with self.lock:
+            if self.failure is not None:
+                raise ArtifactError(self.failure)
+            self.hash_until(self.size)
+            self.take(b"")
 
     def read(self, size: int | None = -1, /) -> bytes:
         if size == 0:
@@ -194,22 +238,30 @@ class Checked(io.RawIOBase):
             end = self.size if size is None or size < 0 else min(self.size, start + size)
             self.hash_until(start)
             data = self.piece(start, end)
-            self.take(data[self.hashed - start :])
+            self.take(memoryview(data)[self.hashed - start :])
             self.at = start + len(data)
             return data
 
-    def readall(self) -> bytes:
-        return self.read(-1)
 
-    def readinto(self, buffer: Any) -> int:
-        data = self.read(len(buffer))
-        buffer[: len(data)] = data
-        return len(data)
+class Unchanged(Reading):
+    def __init__(self, inner: BinaryIO, artifact_id: str, same: Callable[[], bool]) -> None:
+        super().__init__(inner, artifact_id)
+        self.same = same
 
-    def close(self) -> None:
-        if not self.closed:
-            self.inner.close()
-        super().close()
+    def tell(self) -> int:
+        return self.inner.tell()
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        return self.inner.seek(offset, whence)
+
+    def read(self, size: int | None = -1, /) -> bytes:
+        try:
+            data = self.inner.read(-1 if size is None else size)
+        except EnvelopeError as error:
+            raise self.named(error) from error
+        if not self.same():
+            raise ArtifactError(f"artifact {self.artifact_id} changed in storage while it was read")
+        return data
 
 
 def read_to_end(stream: Readable) -> None:
@@ -264,12 +316,19 @@ class Recent[K: Hashable, V]:
                 self.found.move_to_end(key)
                 return self.found[key]
         value = make()
+        self.put(key, value)
+        return value
+
+    def put(self, key: K, value: V) -> None:
         with self.lock:
             self.found[key] = value
             self.found.move_to_end(key)
             while len(self.found) > self.size:
                 self.found.popitem(last=False)
-        return value
+
+    def __contains__(self, key: object) -> bool:
+        with self.lock:
+            return key in self.found
 
     def forget(self, key: K) -> None:
         with self.lock:
@@ -288,6 +347,7 @@ class ArtifactStore:
         self.remote: RemoteBlobs | None = None
         self.writes_remote = False
         self.sizes: Recent[str, int] = Recent(SIZES_KEPT)
+        self.verified: Recent[tuple[str, Hashable], bool] = Recent(VERIFIED_KEPT)
 
     def sealing(self) -> bool:
         return self.keys is not None and self.keys.sealing()
@@ -365,19 +425,44 @@ class ArtifactStore:
             raise ArtifactError(f"could not pack {directory.name}: {packer.error}") from packer.error
         return stored
 
-    def raw(self, artifact_id: str) -> BinaryIO:
+    def located(self, artifact_id: str) -> tuple[BinaryIO, Identity]:
         if self.local(artifact_id):
-            return self.path(artifact_id).open("rb")
+            handle = self.path(artifact_id).open("rb")
+            return handle, partial(file_identity, handle)
         if self.remote is not None and self.remote.has(artifact_id):
-            return self.remote.open(artifact_id)
+            handle = self.remote.open(artifact_id)
+            found = self.remote.identity(handle)
+            return handle, lambda: found
         raise ArtifactError(f"artifact {artifact_id} not found")
 
+    def raw(self, artifact_id: str) -> BinaryIO:
+        return self.located(artifact_id)[0]
+
     def open(self, artifact_id: str) -> BinaryIO:
+        raw, identity = self.located(artifact_id)
+        seen = identity()
         try:
-            plain = open_reader(self.raw(artifact_id), self.keys, artifact_context(artifact_id))
+            plain = open_reader(raw, self.keys, artifact_context(artifact_id))
         except EnvelopeError as error:
             raise EnvelopeError(f"artifact {artifact_id}: {error}") from error
-        return cast(BinaryIO, Checked(plain, artifact_id))
+        if seen is not None and (artifact_id, seen) in self.verified:
+            return cast(BinaryIO, Unchanged(plain, artifact_id, lambda: identity() == seen))
+        return cast(BinaryIO, Checked(plain, artifact_id, partial(self.remember, artifact_id, identity, seen)))
+
+    def remember(self, artifact_id: str, identity: Identity, seen: Hashable | None) -> None:
+        if seen is not None and identity() == seen:
+            self.verified.put((artifact_id, seen), True)
+
+    def open_head(self, artifact_id: str) -> BinaryIO:
+        stream = self.open(artifact_id)
+        if isinstance(stream, Checked) and not stream.sealed:
+            try:
+                stream.check()
+                stream.seek(0)
+            except BaseException:
+                stream.close()
+                raise
+        return stream
 
     def plain_size(self, artifact_id: str) -> int:
         return self.sizes.get(artifact_id, partial(self.measured, artifact_id))

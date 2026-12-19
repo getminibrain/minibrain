@@ -73,13 +73,32 @@ written to disk; a verify job gets its links and keys on standard input.
   the file unreadable.
 - The wrapped key is bound to its file: a header copied onto another file does not open it.
 - Files without the header are read as plaintext, so files from before encryption stay readable.
-- Every read checks the file's SHA-256 against its ID, encrypted or not, so a file swapped for another or stripped of
-  its encryption fails with an error that names the artifact. The hash is taken as the bytes stream: the error comes in
-  place of the file's last bytes, and nothing is cached or sent whole before the check passes.
 
 Content hashes stay over the plaintext: an artifact's ID is the SHA-256 of its plain bytes. Identical files are stored
 once, and model cards and AI-BOMs keep hashes you can check against your own copies. The hash reveals only what the
 content-addressed file name already did.
+
+## What a read checks
+
+Every read of an encrypted file authenticates each chunk it reads, as above. On top of that, a file's SHA-256 is
+checked against its ID, encrypted or not, so a file swapped for another or stripped of its encryption fails with an
+error that names the artifact:
+
+- The first read of a file in a coordinator, worker or engine process hashes it as the bytes stream: the error comes
+  in place of the file's last bytes, and nothing is cached or sent whole before the check passes. A read that starts
+  further on, as DuckDB does at the end of a dataset version's Parquet file, hashes the bytes before it first.
+- Once a file passes, the process remembers it by what shows it has not changed since: in a folder, the file's inode,
+  size, and modification and change times; in a bucket, the object's ETag, version ID, last-modified time and size,
+  which every ranged read must still match. Later reads skip the hash while those stay the same. Any change, a new
+  object or a write in place, means the next read hashes the file again, and a read of a folder file that skipped the
+  hash fails if the file changes under it.
+- Up to 4,096 files are remembered, in memory only: after a restart, the first read hashes again.
+- Encrypted files are hashed too: their encryption refuses changed, reordered, dropped or added chunks, cut files,
+  changed headers and other files' headers, but not new bytes encrypted with the file's own data key, and a machine
+  that downloads base weights from a bucket is given those keys.
+- The chat template of a GGUF base model in a bucket is read from the file's header. An unencrypted GGUF is hashed
+  whole before its header is used. An encrypted one is checked only by its encryption, so that reading a template
+  does not download the whole model.
 
 ## FIPS-approved algorithms
 
@@ -124,9 +143,10 @@ Apple M1 Pro, `cryptography` 50.0.2 on OpenSSL 4.0.3, a 1 GiB file of random byt
 | Operation | Plaintext | Encrypted |
 |---|---|---|
 | Store: read, SHA-256, write | 1,009 MB/s | 712 MB/s |
-| Read: read, SHA-256 | 1,929 MB/s | 1,427 MB/s |
+| Read, first in a process: read, SHA-256 | 2,100 MB/s | 1,600 MB/s |
+| Read again, file unchanged | 16,900 MB/s | 4,700 MB/s |
 | AES-256-GCM alone, in memory, 1 MiB chunks | | 4,349 MiB/s encrypt, 2,104 MiB/s decrypt |
 
 Memory stays flat: chunks are processed one at a time, and random reads keep at most 8 decrypted chunks per open file.
-A query that starts at the end of a file, as DuckDB does with a dataset version's Parquet file, hashes the whole file
-first, so each query on a dataset version reads it twice.
+The first query on a dataset version in a process hashes its whole file first: a page of an 82 MB encrypted dataset
+version takes about 80 ms then, and 16 ms after.

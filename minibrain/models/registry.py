@@ -136,7 +136,7 @@ def read_chat_template(settings: Settings, model: BaseModel) -> str | None:
         entry = next((item for item in model.files if item.get("path") == weights and item.get("sha256")), None)
         if entry is None:
             return None
-        with store_for(settings).open(str(entry["sha256"])) as stream:
+        with store_for(settings).open_head(str(entry["sha256"])) as stream:
             return gguf_template(stream)
     except (OSError, ValueError, ArtifactError, EnvelopeError):
         return None
