@@ -35,8 +35,9 @@ Needs: the Builder role, and a model with a dataset of at least 10 rows.
 The version page opens on the run. **Train again**, in a version's menu on **Versions**, starts from that version's
 settings and data; **Train from vN** on a dataset version starts from that data.
 
-- **Train** is greyed out while the base downloads, when the model has no dataset, or when it has too few rows; the
-  tooltip says which. On a quantized base it opens on **Instructions only** ([Formats](models.md#formats)).
+- **Train** is greyed out while the base downloads or when the dataset has too few rows; the tooltip says which. While
+  the model has no dataset, **Add data** stands in its place and opens the model's **Data** page. On a quantized base
+  **Train** opens on **Instructions only** ([Formats](models.md#formats)).
 - A run that changes the answers apps rely on, such as the label set of a model that has been live, asks first:
   **Train it anyway**.
 - Training runs on workers: `minibrain serve` starts one in the pool `local`, and GPU machines join with
