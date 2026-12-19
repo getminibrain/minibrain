@@ -55,6 +55,8 @@ Every response carries `X-Request-ID` and `X-Trace-ID` headers, and every JSON l
 same values in `request_id` and `trace_id`.
 
 - Your own `X-Request-ID` is kept when it is 1 to 128 letters, digits, `.`, `_`, `:` or `-`; anything else is replaced.
+- Under `minibrain serve`, the gateway passes the UI and `/api` on to the coordinator with its own request ID, so the
+  response carries one `X-Request-ID` and both processes log it.
 - A W3C `traceparent` header, as OpenTelemetry clients send, joins your trace. Without a valid one, each request
   starts a new trace.
 - `response_id` (`chatcmpl-…`) is the ID the API returned, the span's `gen_ai.response.id` and the ID in

@@ -66,7 +66,7 @@ unloaded model, or a GPU job. Always on and Fixed models are never unloaded.
   `code: model_load_timeout`, that says what the load waits for. A load that fails answers 503 with
   `code: model_load_failed` and the reason.
 - The model's **Activity** has one line for each unload, with the reason, and one for each load, with its time to
-  ready. **Monitoring › Loads on request** lists every load with its time to ready and outcome.
+  ready. **Loads on request**, on the model's **Monitoring** tab, lists every load with its time to ready and outcome.
 
 ```json
 {"error": {"message": "support-triage did not finish loading within 5 minutes: it is waiting for a GPU held by an Always on model; try again in 30 s (request 4f0c…)",

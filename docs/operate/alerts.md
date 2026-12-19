@@ -113,7 +113,9 @@ coordinator.
 ## MinibrainModelWithoutReplica
 
 A model is live but no engine for it runs or starts in its pool, so its calls get 503. Home shows "… is down: no
-machine is running it" or "… is waiting for a free port on gpu-01".
+machine is running it" or "… is waiting for a free port on gpu-01". An On demand model that placement unloaded does
+not count: it reads **Unloaded · loads on the next request** and loads on its next call
+([GPU classes](../build/gpu-classes.md#when-an-on-demand-model-loads)).
 
 **Check:**
 
@@ -140,8 +142,9 @@ on a quiet model does not fire it.
 - **Monitoring › Overview** shows the error rate; **Monitoring › Requests**, filtered by the model and **Server error
   (5xx)**, lists the calls with their response IDs, which JSON logs carry too
   ([Follow a request](logs.md#follow-a-request)).
-- A 503 is a busy gateway (`overloaded`), an engine still starting, or no engine for the model
-  ([Errors](../api/overview.md#errors)). A 500 is an engine error.
+- A 503 is a busy gateway (`overloaded`), an engine still starting, no engine for the model, or an On demand model
+  that did not load within **Wait for a model to load** (`model_load_timeout`) ([Errors](../api/overview.md#errors)).
+  A 500 is an engine error.
 
 **Fix:**
 
@@ -159,12 +162,14 @@ so a model that writes long answers is slow by this measure.
 **Check:**
 
 - **Monitoring › Overview** shows p50 and p95 per model; **Monitoring › Requests** shows each call's latency and
-  tokens. Long answers point at `max_tokens`; slow short answers point at the engine.
+  tokens. Long answers point at `max_tokens`; slow short answers point at the engine. A call to an unloaded On demand
+  model waits for its load, which **Loads on request** on the model's **Monitoring** tab times.
 - **Infrastructure › Machines** shows GPU load and memory in the model's pool.
 
 **Fix:**
 
-- Add replicas, or move the model to faster GPUs ([Deployments](../build/deployments.md)).
+- Add replicas, move the model to faster GPUs, or deploy an On demand model Always on or Fixed so it never waits to
+  load ([Deployments](../build/deployments.md), [GPU classes](../build/gpu-classes.md)).
 - Have apps set `max_tokens` when they need short answers.
 - For a model whose answers are long by design, raise the threshold in your copy of the rules.
 

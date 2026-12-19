@@ -42,6 +42,7 @@ another page owns is listed here and links there. No message yet? See [Where to 
 | [MB-SIGN-07](#mb-sign-07) | `This account is turned off. Ask an admin to turn it back on.` |
 | [MB-SIGN-08](#mb-sign-08) | Single sign-on returns to the sign-in page with a message |
 | [MB-SIGN-09](#mb-sign-09) | `minibrain admin reset-password` says `has no local account` |
+| [MB-SIGN-10](#mb-sign-10) | HTTP 421 `minibrain does not answer to this host name. …` |
 
 | ID | [Machines and GPUs](#machines-and-gpus) |
 |---|---|
@@ -63,7 +64,7 @@ another page owns is listed here and links there. No message yet? See [Where to 
 | [MB-MACH-16](../install/machine-health.md#mb-mach-16) | `the local pool is the coordinator's own machine; …` |
 | [MB-MACH-17](../install/machine-health.md#mb-mach-17) | `an admin denied this machine`, `nobody approved this machine …` |
 | [MB-MACH-18](../install/machine-health.md#mb-mach-18) | `this approval is for gpu-01 only, not gpu-02` |
-| [MB-MACH-19](../install/machine-health.md#mb-mach-19) | `5 machines from this address already wait for approval` |
+| [MB-MACH-19](../install/machine-health.md#mb-mach-19) | `5 machines from this network (…) already wait for approval` |
 | [MB-MACH-20](../install/machine-health.md#mb-mach-20) | `another worker named gpu-01 joined pool gpu-a10 at the same moment; …` |
 | [MB-MACH-21](../install/machine-health.md#mb-mach-21) | `the coordinator at … answered 404 to POST /internal/worker/register: …` |
 | [MB-MACH-22](../install/machine-health.md#mb-mach-22) | `--gpus device=0,1 found 1 of 2 NVIDIA GPUs on this machine (…); …` |
@@ -126,6 +127,9 @@ another page owns is listed here and links there. No message yet? See [Where to 
 | [MB-SERVE-18](#mb-serve-18) | A custom model ignores your system message |
 | [MB-SERVE-19](#mb-serve-19) | A revoked key still answers for a moment |
 | [MB-SERVE-20](../build/monitoring.md#mb-serve-20) | `Qwen3-8B on gpu-01 · Weights missing` |
+| [MB-SERVE-21](#mb-serve-21) | HTTP 503 `… did not finish loading within 5 minutes: …` |
+| [MB-SERVE-22](#mb-serve-22) | HTTP 503 `… could not load: …` |
+| [MB-SERVE-23](#mb-serve-23) | `Pool gpu-a10 has no room left to reserve for …`, `Fixed needs GPU sharing, …` |
 
 | ID | [Agents (MCP)](../api/mcp.md#troubleshooting) |
 |---|---|
@@ -363,6 +367,19 @@ Single sign-on returns to the sign-in page with a message
 
 **Fix:** Reset it at the identity provider, or add a local Admin account with `minibrain admin create`.
 
+### MB-SIGN-10
+
+HTTP 421
+
+```text
+minibrain does not answer to this host name. An admin lists the names it answers to in server.hosts.
+```
+
+**Cause:** `server.hosts` is set and the browser or client used a name it does not list.
+
+**Fix:** Use a listed name, or add this one to `server.hosts` on the coordinator and every gateway
+([Names minibrain answers to](accounts.md#names-minibrain-answers-to)).
+
 ## Machines and GPUs
 
 `minibrain worker` stops with a line starting `minibrain worker:`. The line says why;
@@ -463,13 +480,15 @@ The CUDA image does not see the GPU
 
 ```text
 Waiting for an idle GPU on gpu-01 for training job 12: …
+Waiting for 2 idle GPUs on gpu-01 for …
 Waiting for a GPU on gpu-01 with 38 GB free …
 ```
 
-**Cause:** Every GPU is in use; with GPU sharing, none has that much room.
+**Cause:** Always on and Fixed models and other jobs hold the GPUs, and a job makes room only by unloading On demand
+models; with GPU sharing, no GPU has that much room. The message says what holds each GPU.
 
-**Fix:** It starts when a GPU frees up
-([Engines and jobs on one machine](../install/gpus.md#engines-and-jobs-on-one-machine)).
+**Fix:** It starts when a GPU frees up. To free one, deploy a model there as On demand or undeploy it
+([GPU classes](../build/gpu-classes.md#rules)).
 
 ### MB-MACH-27
 
@@ -912,6 +931,50 @@ A revoked key still answers for a moment
 **Cause:** Gateways pick up key changes within about a second.
 
 **Fix:** Nothing ([The request path](../reference/how-serving-works.md#the-request-path)).
+
+### MB-SERVE-21
+
+HTTP 503 with `Retry-After: 30`
+
+```text
+support-triage did not finish loading within 5 minutes: it is waiting for a GPU held by …; try again in 30 s (request …)
+```
+
+**Cause:** The model is On demand and was unloaded. The call waited for it to load, up to the **Wait for a model to
+load** policy, and the message says what the load waits for: a GPU, a machine or a free engine port. `code` is
+`model_load_timeout`.
+
+**Fix:** Retry. For a model that must answer at once, deploy it Always on or Fixed
+([When an On demand model loads](../build/gpu-classes.md#when-an-on-demand-model-loads)).
+
+### MB-SERVE-22
+
+HTTP 503
+
+```text
+support-triage could not load: …
+```
+
+**Cause:** The engine of an unloaded On demand model failed to start while the call waited. `code` is
+`model_load_failed`.
+
+**Fix:** Read the model's status and **View engine log**, then **Retry**
+([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)).
+
+### MB-SERVE-23
+
+HTTP 422 from **Deploy**
+
+```text
+Pool gpu-a10 has no room left to reserve for Support triage as Always on: GPU 0 of gpu-01 holds …. Pick On demand, fewer replicas or another pool.
+Fixed needs GPU sharing, which is off: …
+```
+
+**Cause:** Always on and Fixed models reserve their memory and are never overbooked: the first message names what
+holds each GPU. Fixed needs **GPU sharing** on.
+
+**Fix:** Pick On demand, fewer replicas or another pool, or have an Admin turn on **Settings › Compute › GPU sharing**
+([GPU classes](../build/gpu-classes.md#rules)).
 
 ## Request a feature or report a problem
 
