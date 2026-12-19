@@ -20,7 +20,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   not, up to the **Wait for a model to load** policy (5 minutes); past it the call gets a 503 with `Retry-After`
   that says what the load waits for. Activity has a line for each unload and load, and Monitoring lists each load
   with its time to ready.
-- Models larger than one GPU: a model that does not fit one NVIDIA GPU splits across 2, 4 or 8 GPUs of one machine
+- Models larger than one GPU: a model that does not fit one NVIDIA GPU splits across 2, 4, 8 or 16 GPUs of one machine
   with tensor parallelism, on SGLang (`--tp-size`) or vLLM (`--tensor-parallel-size`). Discover, Add model and Deploy
   say how many GPUs it takes.
 - Training on several GPUs, in beta: a run that fits no single GPU trains on the fewest of 2, 4 or 8 GPUs of one
