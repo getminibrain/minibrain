@@ -63,6 +63,7 @@ from minibrain.settings import DATABASE_SIDE_FILES, PRIVATE_FILE, Settings, priv
 
 ASIDE = ".before-restore-"
 SHOWN_CHARS = 400
+TAIL_BLOCK = 64 * 1024
 TRUST_POLICY = ("encryption", "vault_", "hsm_", "kms_", "network", "allowed_hosts", "default_role")
 READING = "Reading and checking the archive"
 CHECKING_KEY = "Checking the master key"
@@ -187,6 +188,11 @@ def compare(listed: dict[str, str], found: dict[str, str]) -> None:
             raise BackupError(f"the backup is not intact: {names[0]}{more} {label}")
 
 
+def drain(source: BinaryIO | Metered) -> None:
+    while source.read(TAIL_BLOCK):
+        continue
+
+
 def extract(source: BinaryIO | Metered, stage: Path, kind: str) -> tuple[Manifest, list[str]]:
     found: dict[str, str] = {}
     manifest: Manifest | None = None
@@ -212,6 +218,7 @@ def extract(source: BinaryIO | Metered, stage: Path, kind: str) -> tuple[Manifes
                     raise BackupError(f"{name} is in the backup twice")
                 else:
                     found[name] = save_member(archive, info, stage / name)
+        drain(source)
     except tarfile.TarError as error:
         raise BackupError(f"the backup cannot be read: {error}") from error
     if manifest is None:
