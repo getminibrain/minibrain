@@ -84,6 +84,9 @@ More: [Train a version](../build/training.md#what-a-run-does) and [How jobs run]
 
 A gateway keeps its last configuration on disk, so models keep answering while the coordinator restarts.
 
+An On demand model that was unloaded to make room loads again on the next call: the gateway holds the call until an
+engine is ready, up to 5 minutes by default ([GPU classes](../build/gpu-classes.md#when-an-on-demand-model-loads)).
+
 More: [How serving works](../reference/how-serving-works.md#the-request-path), and what happens when each part fails
 on [One machine](../reference/one-machine.md#when-something-stops) or
 [Distributed](../reference/distributed.md#when-a-part-fails).

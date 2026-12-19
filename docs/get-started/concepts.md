@@ -44,6 +44,7 @@ to the page that covers it.
 | Term | Meaning |
 |---|---|
 | [Deployment](../build/deployments.md) | A model's live version running on a pool, with a number of replicas |
+| [GPU class](../build/gpu-classes.md) | How a deployment holds GPU memory: Always on takes whole GPUs, Fixed reserves a size, On demand unloads to make room and loads on the next request |
 | [API key](../api/overview.md#create-an-api-key) | A key starting with `mb_` that names the models it may call |
 | [Feedback](../build/feedback.md) | A rating or correction of an answer. Once a reviewer accepts it, it joins the next training data |
 

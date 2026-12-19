@@ -76,7 +76,8 @@ The output decides the task and how it is scored:
 | Custom JSON | Answers held to your own JSON schema | [Evaluation](../build/evaluation.md) |
 
 No data yet: pick **No data yet** under **Dataset**. v0 is then not scored until you add test examples or a dataset
-([Start with no data](../build/evaluation.md#start-with-no-data)).
+([Start with no data](../build/evaluation.md#start-with-no-data)), and the model header shows **Add data** in place
+of **Train**.
 
 ## Read the baseline
 
@@ -119,10 +120,11 @@ version; with nothing live, every scored version passes ([The deploy rule](../bu
 ## Deploy
 
 1. Click **Deploy** in the model header. **Version** picks the best-scoring one: check it reads v1.
-2. Leave **Pool** on **Automatic** and **Replicas** at 1.
+2. Leave **Pool** on **Automatic**, **Replicas** at 1 and the **GPU class** it suggests
+   ([GPU classes](../build/gpu-classes.md)).
 3. Click **Deploy v1**.
 
-The status under the model's name reads **Deployed v1 on local**. `support-triage` now answers with v1, and every
+The status under the model's name reads **Deployed · v1 on local**. `support-triage` now answers with v1, and every
 version stays callable by number, such as `support-triage@0` ([Deployments](../build/deployments.md)).
 
 ## Create an API key
