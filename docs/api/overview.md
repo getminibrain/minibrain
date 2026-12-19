@@ -148,7 +148,7 @@ Most refusals are an OpenAI `error` object, with the field at fault in `param`:
            "param": "temperature", "code": "invalid_value"}}
 ```
 
-401, 403, 409 and most 503s are a plain `{"detail": "…"}` instead, such as
+401, 403, 409, 421 and most 503s are a plain `{"detail": "…"}` instead, such as
 `{"detail": "this API key does not cover support-triage"}`. The OpenAI SDKs raise both as their usual exceptions
 (`openai.BadRequestError`, `openai.AuthenticationError` and so on).
 
@@ -160,10 +160,11 @@ Most refusals are an OpenAI `error` object, with the field at fault in `param`:
 | 404 | No model has this name, or it is not deployed (`model_not_found`) | Deploy it, or call the version the message names |
 | 409 | The version was trained on base weights that changed since | Restore the base's files, or train a new version |
 | 413 | The body is over 8 MiB (`body_too_large`) | Send less |
+| 421 | The install answers only to the host names an Admin listed in `server.hosts`, and the request used another | Call the address the Admin gives ([Names minibrain answers to](../operate/accounts.md#names-minibrain-answers-to)) |
 | 422 | The answer does not match `response_format` or the model's JSON schema | [Structured output](structured-output.md#how-the-answer-is-checked) |
 | 429 | An upstream route's provider is rate-limiting (`upstream_rate_limited`) | Wait as `Retry-After` says |
-| 502 | An upstream route's provider failed or refused the key (`upstream_…`) | Read the message; fix the route's key |
-| 503 | The gateway is answering as many calls as it takes, or reading 4 bodies over 1 MiB at once and this one waited 5 seconds (`overloaded`), an engine is starting, an On demand model did not load in time or failed to load (`model_load_timeout`, `model_load_failed`), or a safety model cannot check the call | Retry after `Retry-After` |
+| 502 | An upstream route's provider failed or refused the key (`upstream_…`). A provider's own 4xx refusal keeps its status, with `upstream_refused` | Read the message; fix the route's key |
+| 503 | The gateway is answering as many calls as it takes, or reading 4 bodies over 1 MiB at once and this one waited 5 seconds (`overloaded`), an engine is starting, an On demand model did not load in time or failed to load (`model_load_timeout`, `model_load_failed`), a safety model cannot check the call, or a standalone gateway has gone longer than the **Gateway without coordinator** policy without hearing from a coordinator | Retry after `Retry-After` |
 
 minibrain itself does not rate-limit keys.
 
@@ -179,14 +180,17 @@ minibrain itself does not rate-limit keys.
 - A call to a model whose engine is starting or fetching weights waits up to 5 seconds, then gets a 503 with
   `Retry-After: 10`. The engine keeps starting.
 - A call to an On demand model that placement unloaded waits while it loads, up to the **Wait for a model to load**
-  policy, then gets a 503 with `Retry-After: 30` and `code: model_load_timeout`
-  ([When an On demand model loads](../build/gpu-classes.md#when-an-on-demand-model-loads)).
-- `NAME@N` for a version that is not live starts its engine on first call, on the pool **Automatic** would pick
-  ([Pools](../build/deployments.md#pools)). Calls get the same 503 until it is up. It stops after 15 idle minutes.
+  policy, then gets a 503 with `Retry-After: 30` and `code: model_load_timeout`. A load that fails gets a 503 with
+  `code: model_load_failed` and the reason ([When an On demand model loads](../build/gpu-classes.md#when-an-on-demand-model-loads)).
+- `NAME@N` for a version that is not live loads it on first call, in free GPU memory only: in the model's pool when one
+  is picked for its deployment, otherwise where **Automatic** places it ([Pools](../build/deployments.md#pools)). Calls
+  get the same 503 until it is up. It unloads after 15 idle minutes.
 - A 503 names the kind of reason in plain words and the request ID, such as "no engine serves support-triage@2
   right now (request 4f0c…)", "the engine for qwen3-8b cannot be reached right now" or "Qwen3 8B cannot be loaded: it
   ran out of memory". It never names an address, a machine, a pool or an engine's own error text: the full reason is in
   the gateway's log under that request ID, and on the model's page for Admins.
+- Every response carries `X-Request-ID`, the ID a 503 names; send your own to follow a call through the logs
+  ([Follow a request](../operate/logs.md#follow-a-request)).
 - The OpenAI SDKs retry a 503 twice and honour `Retry-After`. Raise `max_retries` for models that take longer than
   about half a minute to start.
 

@@ -259,7 +259,7 @@ a new key.
 ### MB-MCP-01
 
 ```text
-This API key calls models on /v1 only
+This API key calls models on /v1 only. Create one with MCP access under API keys, or ask an admin.
 ```
 
 **Fix:** Create a key with **Agents (MCP)** set.
@@ -267,7 +267,7 @@ This API key calls models on /v1 only
 ### MB-MCP-02
 
 ```text
-… needs a Builder key; a Builder or Admin creates one under API keys
+… needs a Builder key; a Builder or Admin creates one under API keys.
 ```
 
 **Fix:** The key, or the person who created it, is a Viewer.
@@ -283,7 +283,7 @@ This API key does not cover …
 ### MB-MCP-03
 
 ```text
-… needs an API key for all models
+… needs an API key for all models; a Builder or Admin creates one under API keys.
 ```
 
 **Fix:** `add_model` and `list_datasets` need a key on **All models**.

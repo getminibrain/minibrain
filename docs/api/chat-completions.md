@@ -114,7 +114,9 @@ reply = client.chat.completions.create(
 )
 ```
 
-GGUF models run with a 4,096-token context, shared by the prompt and the answer.
+GGUF models run with a 4,096-token context, shared by the prompt and the answer. With GPU sharing on, a Fixed or On
+demand deployment's **Longest request** sets the context instead, on llama.cpp, SGLang and vLLM
+([GPU classes](../build/gpu-classes.md)).
 
 ## Response
 
@@ -258,6 +260,7 @@ curl http://127.0.0.1:8000/v1/feedback \
 | Status | When | Do |
 |---|---|---|
 | 400 | A field is out of range, a message part is not text, the last message is not `user` or `tool`, or the engine cannot honour a field (`unsupported_parameter`) | Fix the field `param` names |
+| 400 | The prompt and answer are longer than the deployment's **Longest request** (`param: messages`, `unsupported_parameter`) | Shorten the conversation or lower `max_tokens`; a Builder can raise **Longest request** |
 | 422 | The answer does not match `response_format` or the model's schema | [Structured output](structured-output.md#how-the-answer-is-checked) |
 | 422 | Feedback without `input` on a model that does not keep inputs, a `correction` with `up`, or feedback for a base model or upstream route | Send `input`, or rate `down` |
 | 503 | Retrieval is required and the index cannot be searched; `Retry-After: 10` | Retry |

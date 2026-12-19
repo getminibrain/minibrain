@@ -60,7 +60,7 @@ so a key cannot manage keys, accounts, sign-ins or settings.
 | `POST /api/playground/chat/completions` | Viewer |
 | `POST /api/models/{name}/versions` | Builder: start a training run, or add a prompt-only version |
 | `POST /api/models/{name}/versions/{number}/promote` | Builder: make a version live |
-| `POST /api/models/{name}/deploy` | Builder: deploy or undeploy, move pools, change replicas |
+| `POST /api/models/{name}/deploy` | Builder: deploy or undeploy, move pools, change replicas or the GPU class |
 | `POST /api/models/{name}/rescore` | Builder |
 | `POST /api/jobs/{job_id}/pause`, `POST /api/jobs/{job_id}/resume` | Builder: pause or resume training |
 | `GET /api/models/{name}/model.yaml`, `POST /api/models/{name}/run` | Builder ([Config as code](../install/config-as-code.md)) |
@@ -203,8 +203,10 @@ curl -s http://127.0.0.1:8000/api/models/demo-travel-intents/versions/2/promote 
 }
 ```
 
-A version that fails the [deploy rule](../build/evaluation.md#the-deploy-rule), or is not `ready`, answers 409 with
-the reason. `POST /api/models/{name}/deploy` with `{"deployed": false}` undeploys the model.
+`gpu_class` (`always_on`, `fixed` or `on_demand`), `memory_gb` and `longest_request` set its
+[GPU class](../build/gpu-classes.md); left out, a deployed model keeps its class and a new one takes the pool's
+default. A version that fails the [deploy rule](../build/evaluation.md#the-deploy-rule), or is not `ready`, answers
+409 with the reason. `POST /api/models/{name}/deploy` with `{"deployed": false}` undeploys the model.
 
 ### The same in Python
 
@@ -260,6 +262,6 @@ validation answers 422 with a `detail` list naming each field.
 | 403 | The role is too low, the key does not cover the model or route, the key has no MCP access, or a session change has no `X-CSRF-Token` | Read the message: it names what is missing |
 | 404 | No model, version or job by that name or number | Check the name: `GET /api/models` lists them |
 | 409 | The version is not ready, fails the deploy rule, or the run does not fit any machine | Read the message; it gives the reason |
-| 422 | A field is missing or out of range | Fix the field the `detail` list names |
+| 422 | A field is missing or out of range, or a deploy does not fit its pool: no room for its GPU class, a size under its minimum, a longest request past the model's context | Fix the field the `detail` list names, or read the message |
 
 `/v1` errors: [API overview](overview.md#errors).
