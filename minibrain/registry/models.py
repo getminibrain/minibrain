@@ -826,6 +826,9 @@ class Deployment(Base):
     move_failure: Mapped[str | None] = mapped_column(default=None)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    gpu_class: Mapped[str] = mapped_column(default="always_on", server_default="always_on")
+    memory_gb: Mapped[float | None] = mapped_column(default=None)
+    longest_request: Mapped[int | None] = mapped_column(default=None)
 
     model: Mapped[Model | None] = relationship(back_populates="deployment")
     base_model: Mapped[BaseModel | None] = relationship(back_populates="deployment")
