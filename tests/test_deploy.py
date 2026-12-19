@@ -1,7 +1,7 @@
 import re
 import shutil
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import pytest
@@ -154,3 +154,85 @@ def test_a_tls_ingress_needs_the_controllers_addresses() -> None:
     refused = rendered(ingress)
     assert refused.returncode != 0 and "coordinator.ingress.trustedProxies" in refused.stderr
     assert rendered(ingress | {"coordinator.ingress.trustedProxies[0]": "10.244.0.0/16"}).returncode == 0
+
+
+def workloads(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [item for item in found if item["kind"] in ("StatefulSet", "Deployment")]
+
+
+@needs_helm
+@pytest.mark.parametrize("values", [{}, {"coordinator.persistence.enabled": "false", "tmp.medium": "Memory"}])
+def test_every_container_has_a_read_only_root_and_writes_only_to_its_volumes(values: dict[str, str]) -> None:
+    found = workloads(documents(values | {"config.logging.format": "json"}))
+    assert {item["spec"]["template"]["metadata"]["labels"]["app.kubernetes.io/component"] for item in found} == {
+        "coordinator",
+        "gateway",
+        "worker",
+    }
+    for item in found:
+        pod = item["spec"]["template"]["spec"]
+        volumes = {volume["name"]: volume for volume in pod["volumes"]}
+        assert volumes["tmp"]["emptyDir"] == ({"medium": "Memory"} if values else {})
+        [container] = pod["containers"]
+        assert container["securityContext"]["readOnlyRootFilesystem"] is True
+        mounts = {mount["name"]: mount for mount in container["volumeMounts"]}
+        assert PurePosixPath(mounts["tmp"]["mountPath"]).parts == ("/", "tmp")
+        assert PurePosixPath(mounts["data"]["mountPath"]).parts == ("/", "data")
+        assert all(mount.get("readOnly") for name, mount in mounts.items() if name not in ("data", "tmp", "shm"))
+        env = {entry["name"]: entry.get("value") for entry in container["env"]}
+        assert env["HOME"] == "/data/home" and env["PYTHONDONTWRITEBYTECODE"] == "1"
+        assert all(env[name].startswith("/data/home/") for name in ("XDG_CACHE_HOME", "TORCHINDUCTOR_CACHE_DIR"))
+
+
+def policies(values: dict[str, str]) -> dict[str, dict[str, Any]]:
+    found = documents(values)
+    return {item["metadata"]["name"]: item["spec"] for item in found if item["kind"] == "NetworkPolicy"}
+
+
+def peers(rule: dict[str, Any], key: str) -> list[str]:
+    return [
+        peer["podSelector"]["matchLabels"]["app.kubernetes.io/component"] if "podSelector" in peer else "listed"
+        for peer in rule.get(key, [])
+    ]
+
+
+def ports(rule: dict[str, Any]) -> list[tuple[int, int]]:
+    return [(port["port"], port.get("endPort", port["port"])) for port in rule.get("ports", [])]
+
+
+@needs_helm
+def test_the_network_policy_is_off_by_default_and_allows_only_the_documented_flows() -> None:
+    assert policies({}) == {}
+    found = policies(
+        {
+            "networkPolicy.enabled": "true",
+            "networkPolicy.clients[0].namespaceSelector.matchLabels.ingress": "true",
+            "networkPolicy.egress.coordinator[0].to[0].ipBlock.cidr": "10.20.0.0/16",
+            "networkPolicy.egress.coordinator[0].ports[0].port": "5432",
+            "networkPolicy.egress.workers[0].to[0].ipBlock.cidr": "10.30.0.5/32",
+            "networkPolicy.egress.workers[0].ports[0].port": "9000",
+        }
+    )
+    assert set(found) == {"t-minibrain-coordinator", "t-minibrain-gateway", "t-minibrain-worker"}
+    engines = (8300, 8399)
+    flows = {
+        name.removeprefix("t-minibrain-"): (
+            [(peers(rule, "from"), ports(rule)) for rule in spec["ingress"]],
+            [(peers(rule, "to"), ports(rule)) for rule in spec["egress"]],
+        )
+        for name, spec in found.items()
+    }
+    dns = ([], [(53, 53), (53, 53)])
+    assert flows["coordinator"] == (
+        [(["gateway", "worker", "listed"], [(8000, 8000)])],
+        [dns, (["gateway"], [(8100, 8100)]), (["listed"], [(5432, 5432)])],
+    )
+    assert flows["gateway"] == (
+        [(["coordinator", "listed"], [(8100, 8100)])],
+        [dns, (["coordinator"], [(8000, 8000)]), (["worker"], [engines])],
+    )
+    assert flows["worker"] == (
+        [(["gateway"], [engines])],
+        [dns, (["coordinator"], [(8000, 8000)]), (["listed"], [(9000, 9000)])],
+    )
+    assert all(spec["policyTypes"] == ["Ingress", "Egress"] for spec in found.values())

@@ -46,8 +46,8 @@ to build the layout are in [Deploy in production](production.md); this page chec
   network](../operate/network.md#what-leaves-your-network)).
 - [ ] Where the internet is reached only through a proxy, `MINIBRAIN_OUTBOUND_PROXY` set on the coordinator and on
   workers ([Through a proxy](../operate/network.md#through-a-proxy)).
-- [ ] On Kubernetes, a NetworkPolicy that allows only the flows between pods that minibrain needs
-  ([Ingress and TLS](kubernetes.md#ingress-and-tls)).
+- [ ] On Kubernetes, `networkPolicy.enabled`, with the ingress controller, Prometheus and each egress minibrain needs
+  listed ([Network policy](kubernetes.md#network-policy)).
 - [ ] Sign-in through your identity provider, and roles mapped from its groups ([Single sign-on with
   OIDC](../operate/accounts.md#single-sign-on-with-oidc), [Roles](../operate/accounts.md#roles)).
 - [ ] A cap on API key lifetime ([API key expiry](../operate/policies.md#api-key-expiry)).

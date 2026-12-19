@@ -67,9 +67,12 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            - name: tmp
+              mountPath: /tmp
             - name: shm
               mountPath: /dev/shm
       volumes:
+        {{- include "minibrain.tmpVolume" $ | nindent 8 }}
         - name: shm
           emptyDir:
             medium: Memory

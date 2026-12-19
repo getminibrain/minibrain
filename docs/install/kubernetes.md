@@ -73,6 +73,8 @@ The worker shows online in the pool `gpu`. Deploy a model there and call it thro
 | `coordinator.ingress`, `gateway.ingress` | off | Ingresses for the coordinator (path `/`) and the gateways (path `/v1`) |
 | `coordinator.ingress.trustedProxies` | empty | The addresses the ingress controller connects from, as CIDRs: `MINIBRAIN_TRUSTED_PROXIES` on the coordinator ([Ingress and TLS](#ingress-and-tls)) |
 | `metrics` | off | `/metrics`, ServiceMonitors and alert rules ([Metrics and alerts](#metrics-and-alerts)) |
+| `tmp.medium`, `tmp.sizeLimit` | empty: node disk, no limit | The `emptyDir` at `/tmp` in every pod; `Memory` keeps it in RAM. Uploads to the coordinator pass through it |
+| `networkPolicy` | off | NetworkPolicies that allow only the flows minibrain needs ([Network policy](#network-policy)) |
 
 `coordinator`, `gateway` and each pool also take `resources`, `nodeSelector`, `tolerations`, `affinity`,
 `podAnnotations` and `extraEnv`. `resources` is empty by default, since what a pod needs depends on its models: set
@@ -81,6 +83,15 @@ inside the cluster, with tokens on every call; use a service mesh with mutual TL
 trusted. Every pod runs as uid 1000 without privileges, a service account token or Service
 environment variables. The chart refuses to render a setting that cannot work, such as two coordinators on SQLite or
 a pool named `local`.
+
+Every container's root file system is read-only. A pod writes only to its volume at `/data` and to an `emptyDir` at
+`/tmp`:
+
+- `HOME` is `/data/home`, so the caches of Python libraries, PyTorch, Triton and CUDA land on the pod's volume, and a
+  worker keeps its compiled kernels across restarts. Hugging Face downloads go to `/data/huggingface`.
+- Python writes no bytecode files (`PYTHONDONTWRITEBYTECODE=1`); the image ships them compiled.
+- Engines and jobs start with the same `HOME` and `/tmp`. An SGLang or vLLM environment you mount for
+  `MINIBRAIN_SGLANG_PYTHON` or `MINIBRAIN_VLLM_PYTHON` can be read-only.
 
 ## Pools
 
@@ -174,9 +185,66 @@ two. Name the TLS Secret under `tls` and your controller's settings under `annot
   never a person.
   `config.auth.proxy.addresses` is only for a proxy that signs people in: read
   [Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy) first.
-- The chart has no NetworkPolicy. One you add must let gateway pods reach worker pods on 8300 to 8399, gateway and
-  worker pods reach the coordinator on 8000, and the coordinator reach gateway pods on 8100
-  ([Network and ports](../operate/network.md#trust-zones)).
+- With `networkPolicy.enabled`, add the controller's namespace to `networkPolicy.clients` ([Network
+  policy](#network-policy)).
+
+## Network policy
+
+`networkPolicy.enabled: true` adds one NetworkPolicy each for the coordinator, the gateways and the workers. It allows
+only the flows between the chart's pods ([Trust zones](../operate/network.md#trust-zones)), and DNS on port 53:
+
+| Pods | Accept | Reach |
+|---|---|---|
+| Coordinator | Gateways and workers on 8000 | Gateways on 8100 |
+| Gateways | The coordinator on 8100 | The coordinator on 8000; workers on 8300 to 8399 |
+| Workers | Gateways on 8300 to 8399 | The coordinator on 8000 |
+
+Everything else is refused, so name what lies outside the chart:
+
+```yaml title="my-values.yaml"
+networkPolicy:
+  enabled: true
+  clients:                            # reach the coordinator on 8000 and the gateways on 8100
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+  egress:
+    coordinator:
+      - to:                           # Postgres and the bucket
+          - ipBlock:
+              cidr: 10.20.0.0/24
+        ports:
+          - port: 5432
+          - port: 443
+      - to:                           # Hugging Face, the identity provider and reference models
+          - ipBlock:
+              cidr: 0.0.0.0/0
+              except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+        ports:
+          - port: 443
+    workers:
+      - to:                           # the bucket, on links the coordinator signs
+          - ipBlock:
+              cidr: 10.20.0.0/24
+        ports:
+          - port: 443
+    gateway: []
+```
+
+| Value | Does |
+|---|---|
+| `networkPolicy.clients` | NetworkPolicy peers that reach the coordinator on 8000 and the gateways on 8100: the ingress controller, Prometheus, and the apps that call `/v1` in the cluster. Empty, only the chart's own pods do |
+| `networkPolicy.egress.coordinator` | Egress rules for the coordinator: the database, the bucket, the key manager (Vault, KMS or an HSM), the identity provider, Hugging Face and the models of reference models and upstream routes |
+| `networkPolicy.egress.workers` | Egress rules for workers: the bucket when Storage is S3. Workers need no internet access |
+| `networkPolicy.egress.gateway` | Egress rules for gateways, such as an OpenTelemetry collector |
+
+- Your cluster's network plugin must enforce NetworkPolicies, as Calico and Cilium do.
+- Health probes and `kubectl port-forward` keep working: Kubernetes lets a node reach its own pods.
+- On an air-gapped cluster, list only what lies inside your network: the database, the bucket, the key manager and
+  the identity provider.
 
 ## Air-gapped clusters
 

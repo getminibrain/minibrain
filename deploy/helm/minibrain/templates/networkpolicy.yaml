@@ -1,0 +1,106 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $fullname := include "minibrain.fullname" . }}
+{{- $policy := .Values.networkPolicy }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-coordinator
+  labels:
+    {{- include "minibrain.labels" . | nindent 4 }}
+    app.kubernetes.io/component: coordinator
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "minibrain.componentLabels" (dict "root" . "component" "coordinator") | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        {{- include "minibrain.componentPeer" (dict "root" . "component" "gateway") | nindent 8 }}
+        {{- include "minibrain.componentPeer" (dict "root" . "component" "worker") | nindent 8 }}
+        {{- with $policy.clients }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      ports:
+        - port: 8000
+          protocol: TCP
+  egress:
+    {{- include "minibrain.dnsEgress" . | nindent 4 }}
+    - to:
+        {{- include "minibrain.componentPeer" (dict "root" . "component" "gateway") | nindent 8 }}
+      ports:
+        - port: 8100
+          protocol: TCP
+    {{- with $policy.egress.coordinator }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-gateway
+  labels:
+    {{- include "minibrain.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "minibrain.componentLabels" (dict "root" . "component" "gateway") | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        {{- include "minibrain.componentPeer" (dict "root" . "component" "coordinator") | nindent 8 }}
+        {{- with $policy.clients }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      ports:
+        - port: 8100
+          protocol: TCP
+  egress:
+    {{- include "minibrain.dnsEgress" . | nindent 4 }}
+    - to:
+        {{- include "minibrain.componentPeer" (dict "root" . "component" "coordinator") | nindent 8 }}
+      ports:
+        - port: 8000
+          protocol: TCP
+    - to:
+        {{- include "minibrain.componentPeer" (dict "root" . "component" "worker") | nindent 8 }}
+      ports:
+        {{- include "minibrain.enginePorts" . | nindent 8 }}
+    {{- with $policy.egress.gateway }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-worker
+  labels:
+    {{- include "minibrain.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "minibrain.componentLabels" (dict "root" . "component" "worker") | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        {{- include "minibrain.componentPeer" (dict "root" . "component" "gateway") | nindent 8 }}
+      ports:
+        {{- include "minibrain.enginePorts" . | nindent 8 }}
+  egress:
+    {{- include "minibrain.dnsEgress" . | nindent 4 }}
+    - to:
+        {{- include "minibrain.componentPeer" (dict "root" . "component" "coordinator") | nindent 8 }}
+      ports:
+        - port: 8000
+          protocol: TCP
+    {{- with $policy.egress.workers }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}

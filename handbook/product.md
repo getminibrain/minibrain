@@ -897,7 +897,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   Roadmap: v2
 - **Helm chart** · partial · admin
   Run the coordinator, gateways and GPU workers by pool on Kubernetes.
-  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN, MINIBRAIN_MASTER_KEY_FILE · Docs: install/kubernetes.md · Tests: tests/test_release.py::test_the_repository_versions_agree, tests/test_deploy.py::test_the_chart_ships_the_same_alert_rules, tests/test_deploy.py::test_coordinators_above_one_need_one_master_key, tests/test_deploy.py::test_monitoring_sees_pods_that_are_not_ready_and_a_gateway_outage, tests/test_deploy.py::test_pool_names_must_make_valid_and_distinct_kubernetes_names, tests/test_deploy.py::test_a_tls_ingress_needs_the_controllers_addresses · Roadmap: Before release
+  Config: MINIBRAIN_GATEWAY_TOKEN, MINIBRAIN_WORKER_TOKEN, MINIBRAIN_MASTER_KEY_FILE · Docs: install/kubernetes.md · Tests: tests/test_release.py::test_the_repository_versions_agree, tests/test_deploy.py::test_the_chart_ships_the_same_alert_rules, tests/test_deploy.py::test_coordinators_above_one_need_one_master_key, tests/test_deploy.py::test_monitoring_sees_pods_that_are_not_ready_and_a_gateway_outage, tests/test_deploy.py::test_pool_names_must_make_valid_and_distinct_kubernetes_names, tests/test_deploy.py::test_a_tls_ingress_needs_the_controllers_addresses, tests/test_deploy.py::test_every_container_has_a_read_only_root_and_writes_only_to_its_volumes, tests/test_deploy.py::test_the_network_policy_is_off_by_default_and_allows_only_the_documented_flows · Roadmap: Before release
 - **OpenShift** · planned · admin
   Install on OpenShift with its security constraints.
   Roadmap: v2

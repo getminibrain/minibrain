@@ -137,3 +137,28 @@ securityContext:
   {{- toYaml . | nindent 2 }}
 {{- end }}
 {{- end -}}
+
+{{- define "minibrain.componentLabels" -}}
+{{ include "minibrain.selectorLabels" .root }}
+app.kubernetes.io/component: {{ .component }}
+{{- end -}}
+
+{{- define "minibrain.componentPeer" -}}
+- podSelector:
+    matchLabels:
+      {{- include "minibrain.componentLabels" . | nindent 6 }}
+{{- end -}}
+
+{{- define "minibrain.enginePorts" -}}
+- port: 8300
+  endPort: 8399
+  protocol: TCP
+{{- end -}}
+
+{{- define "minibrain.dnsEgress" -}}
+- ports:
+    - port: 53
+      protocol: UDP
+    - port: 53
+      protocol: TCP
+{{- end -}}

@@ -6,7 +6,33 @@
       key: gateway-token
 {{- end -}}
 
-{{- define "minibrain.sharedEnv" -}}
+{{- define "minibrain.writableEnv" -}}
+- name: HOME
+  value: /data/home
+- name: XDG_CACHE_HOME
+  value: /data/home/.cache
+- name: TORCHINDUCTOR_CACHE_DIR
+  value: /data/home/.cache/torchinductor
+- name: CUDA_CACHE_PATH
+  value: /data/home/.nv/ComputeCache
+- name: PYTHONDONTWRITEBYTECODE
+  value: "1"
+{{- end -}}
+
+{{- define "minibrain.tmpVolume" -}}
+{{- $found := dict -}}
+{{- with .Values.tmp.medium -}}
+{{- $_ := set $found "medium" . -}}
+{{- end -}}
+{{- with .Values.tmp.sizeLimit -}}
+{{- $_ := set $found "sizeLimit" . -}}
+{{- end -}}
+- name: tmp
+  emptyDir: {{ toJson $found }}
+{{- end -}}
+
+{{- define "minibrain.sharedEnv" }}
+{{ include "minibrain.writableEnv" . }}
 {{- if .Values.config }}
 - name: MINIBRAIN_CONFIG
   value: /etc/minibrain/minibrain.yaml
@@ -112,6 +138,7 @@
   valueFrom:
     fieldRef:
       fieldPath: status.podIP
+{{ include "minibrain.writableEnv" .root }}
 {{- if .pool.joinTokenSecret }}
 - name: MINIBRAIN_JOIN_TOKEN
   valueFrom:
@@ -129,6 +156,8 @@
 {{- define "minibrain.coordinatorMounts" -}}
 - name: data
   mountPath: /data
+- name: tmp
+  mountPath: /tmp
 {{- if .Values.config }}
 - name: config
   mountPath: /etc/minibrain
@@ -152,6 +181,7 @@
 {{- end -}}
 
 {{- define "minibrain.coordinatorVolumes" -}}
+{{ include "minibrain.tmpVolume" . }}
 {{- if not .Values.coordinator.persistence.enabled }}
 - name: data
   emptyDir: {}
@@ -190,6 +220,8 @@
 {{- define "minibrain.gatewayMounts" -}}
 - name: data
   mountPath: /data
+- name: tmp
+  mountPath: /tmp
 {{- if .Values.config }}
 - name: config
   mountPath: /etc/minibrain
@@ -200,6 +232,7 @@
 {{- define "minibrain.gatewayVolumes" -}}
 - name: data
   emptyDir: {}
+{{ include "minibrain.tmpVolume" . }}
 {{- if .Values.config }}
 - name: config
   configMap:

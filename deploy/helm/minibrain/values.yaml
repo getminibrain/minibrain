@@ -27,9 +27,22 @@ podSecurityContext:
 
 securityContext:
   allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
   capabilities:
     drop:
       - ALL
+
+tmp:
+  medium: ""
+  sizeLimit: ""
+
+networkPolicy:
+  enabled: false
+  clients: []
+  egress:
+    coordinator: []
+    gateway: []
+    workers: []
 
 tokens:
   existingSecret: ""
