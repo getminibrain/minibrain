@@ -1,3 +1,4 @@
+import math
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,12 +20,14 @@ from minibrain.models.gpus import (
     FIXED,
     FRACTION_ENV,
     ON_DEMAND,
+    SHARE_ENV,
     STATIC_ENV,
     WHOLE,
     EngineSize,
     Grant,
     Hold,
     NoGpuError,
+    Share,
     Yielding,
     choose,
     choose_engine,
@@ -33,9 +36,10 @@ from minibrain.models.gpus import (
     job_fit,
     usable,
 )
-from minibrain.models.hardware import GIB, VISIBLE_DEVICES, Gpu, NodeReport
+from minibrain.models.hardware import GIB, VISIBLE_DEVICES, Gpu, NodeReport, engine_overhead
+from minibrain.models.serving_memory import ModelMemory
 from minibrain.registry.models import Job
-from minibrain.serve import sglang_backend, vllm_backend
+from minibrain.serve import gpu_memory, sglang_backend, vllm_backend
 from minibrain.worker import CoordinatorClient, job_env
 from tests.conftest import Harness, HeldEngines
 from tests.test_compute import RACK
@@ -185,12 +189,13 @@ def test_engine_commands_carry_the_memory_share_and_the_longest_request(
     shared = Grant(0, 12 * GIB, 80 * GIB, 20 * GIB, gpu_class=FIXED, context=32768)
     for name, value in shared.engine_env({}).items():
         monkeypatch.setenv(name, value)
+    monkeypatch.setattr(gpu_memory, "run_tool", lambda _command: None)
     sglang = sglang_backend.launch_command(spec, 9000)
-    assert sglang[sglang.index("--mem-fraction-static") + 1] == "0.2000"
+    assert sglang[sglang.index("--mem-fraction-static") + 1] == "0.1416"
     assert sglang[sglang.index("--context-length") + 1] == "32768"
     assert "--max-running-requests" not in sglang
     vllm = vllm_backend.launch_command(spec, tmp_path / "vllm.sock")
-    assert vllm[vllm.index("--gpu-memory-utilization") + 1] == "0.1500"
+    assert vllm[vllm.index("--gpu-memory-utilization") + 1] == "0.1062"
     assert vllm[vllm.index("--max-model-len") + 1] == "32768"
     assert "--max-num-seqs" not in vllm
 
@@ -457,3 +462,27 @@ def test_training_unloads_an_on_demand_model_for_its_planned_peak_before_squeezi
     claim = claim_on(harness, TWO_GPUS)
     assert claim is not None and claim["job_id"] == job.id
     assert (claim["gpu"]["device"], claim["gpu"]["bytes"]) == (1, int(18 * GIB / HEADROOM))
+
+
+def test_a_shared_engine_keeps_its_overhead_inside_its_reservation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / "config.json").write_text("{}")
+    (tmp_path / "model.safetensors").write_bytes(b"\0" * 4096)
+    spec = replace(QWEN3_0_6B, path=str(tmp_path))
+    grant = Grant(1, 12 * GIB, 80 * GIB, 20 * GIB, gpu_class=FIXED)
+    for name, value in grant.engine_env({}).items():
+        monkeypatch.setenv(name, value)
+    asked: list[list[str]] = []
+    monkeypatch.setattr(gpu_memory, "run_tool", lambda command: asked.append(command) or "40960\n")
+    kept = 12 * GIB - engine_overhead(4096)
+    sglang = sglang_backend.launch_command(spec, 9000)
+    assert sglang[sglang.index("--mem-fraction-static") + 1] == f"{math.floor(kept * 10000 / (40 * GIB)) / 10000:.4f}"
+    assert asked == [[*gpu_memory.FREE_QUERY, "-i", "1"]]
+    vllm = vllm_backend.launch_command(spec, tmp_path / "vllm.sock")
+    assert vllm[vllm.index("--gpu-memory-utilization") + 1] == f"{math.floor(kept * 10000 / (80 * GIB)) / 10000:.4f}"
+    whole = Grant(0, usable(80 * GIB), 80 * GIB, gpu_class=ALWAYS_ON).engine_env({})
+    assert SHARE_ENV not in whole and whole[STATIC_ENV] == whole[FRACTION_ENV] == "0.9000"
+    memory = ModelMemory(16 * GIB, 147_456, 40_960, 2 * GIB)
+    share = Share(memory.share_for(8192), 80 * GIB)
+    assert share.kept(memory.weights) == memory.weights + memory.adapters + 147_456 * 8192

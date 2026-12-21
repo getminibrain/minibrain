@@ -103,7 +103,7 @@ test("the Deploy dialog sizes a Fixed deployment and says what its memory holds"
     });
 
     await test.step("a size no GPU of the pool holds offers the longest request that fits", async () => {
-        await gpuOf(page, slug, 4 * GIB);
+        await gpuOf(page, slug, 8 * GIB);
         const dialog = await openDeploy(page, slug);
         await dialog.getByRole("combobox", { name: "GPU class" }).click();
         await page.getByRole("option", { name: /^On demand/ }).click();

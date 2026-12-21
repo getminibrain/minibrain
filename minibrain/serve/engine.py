@@ -410,24 +410,64 @@ def make_backend(
     return TransformersBackend(materialize)
 
 
+class EngineStoppingError(RuntimeError):
+    pass
+
+
+def close_backend(backend: Any) -> None:
+    closing = getattr(backend, "close", None)
+    if closing is not None:
+        with contextlib.suppress(Exception):
+            closing()
+
+
+def no_adoption(backend: EngineRuntime) -> None:
+    return None
+
+
 def load_backend(
-    spec: BaseModelSpec, node: NodeReport, requested: str | None, materialize: Callable[[dict[str, Any]], Path]
+    spec: BaseModelSpec,
+    node: NodeReport,
+    requested: str | None,
+    materialize: Callable[[dict[str, Any]], Path],
+    adopt: Callable[[EngineRuntime], None] = no_adoption,
 ) -> tuple[str, EngineRuntime]:
     engine = choose_engine(node, spec.format, requested)
     backend = make_backend(engine, materialize, node)
+    adopt(backend)
     try:
         backend.load(spec)
+    except EngineStoppingError:
+        raise
     except Exception:
         if requested not in (None, "auto") or engine == "transformers" or spec.format == "gguf":
             raise
         log.exception("%s could not load %s; falling back to transformers", engine, spec.key)
-        closing = getattr(backend, "close", None)
-        if closing is not None:
-            with contextlib.suppress(Exception):
-                closing()
+        close_backend(backend)
         engine, backend = "transformers", TransformersBackend(materialize)
+        adopt(backend)
         backend.load(spec)
     return engine, backend
+
+
+class Starting:
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.stopping = False
+        self.backends: list[Any] = []
+
+    def adopt(self, backend: EngineRuntime) -> None:
+        with self.lock:
+            if self.stopping:
+                close_backend(backend)
+                raise EngineStoppingError("this engine is stopping, so it does not load its model")
+            self.backends.append(backend)
+
+    def stop(self) -> list[Any]:
+        with self.lock:
+            self.stopping = True
+            found, self.backends = self.backends, []
+        return found
 
 
 def with_weights(spec: BaseModelSpec, materialize: Callable[[dict[str, Any]], Path]) -> BaseModelSpec:
@@ -552,6 +592,7 @@ def create_engine_app(
     failed = threading.Event()
     nudge = threading.Event()
     flights = Flights()
+    starting = Starting()
     progress = Progress()
     phase = {"now": FETCHING if fetch is not None else LOADING}
     shipper = LogShipper(log_file)
@@ -652,8 +693,14 @@ def create_engine_app(
             watchdog.daemon = True
             watchdog.start()
             try:
-                current["engine"], current["backend"] = load_backend(held["spec"], hardware, requested, materialize)
+                current["engine"], current["backend"] = load_backend(
+                    held["spec"], hardware, requested, materialize, starting.adopt
+                )
+            except EngineStoppingError:
+                return
             except Exception as error:
+                if starting.stopping:
+                    return
                 log.exception("could not load %s", spec.key)
                 fail(load_failure(error, spec, place_of(pool, hardware.host)))
                 return
@@ -696,11 +743,11 @@ def create_engine_app(
         yield
         stop.set()
         nudge.set()
+        loading = starting.stop()
         if announcer is not None:
             announcer.farewell()
-        closing = getattr(current["backend"], "close", None)
-        if closing is not None:
-            closing()
+        for found in {id(item): item for item in [*loading, current["backend"]] if item is not None}.values():
+            close_backend(found)
 
     app = FastAPI(
         title=f"minibrain engine {base}",

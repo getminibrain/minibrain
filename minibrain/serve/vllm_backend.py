@@ -10,7 +10,7 @@ import httpx
 
 from minibrain.base_models import BaseModelSpec
 from minibrain.child_env import only_runtime
-from minibrain.models.gpus import CONTEXT_ENV, COUNT_ENV, FRACTION_ENV, memory_flags
+from minibrain.models.gpus import CONTEXT_ENV, COUNT_ENV, MAX_LORA_RANK, MAX_LORAS_PER_BATCH, memory_flags
 from minibrain.serve.backend import CompletionRequest
 from minibrain.serve.dialects import (
     ALWAYS,
@@ -24,9 +24,8 @@ from minibrain.serve.dialects import (
     TOGGLE,
     TOGGLE_OPEN,
 )
+from minibrain.serve.gpu_memory import utilization_flags
 from minibrain.serve.openai_server import (
-    MAX_LORA_RANK,
-    MAX_LORAS_PER_BATCH,
     STARTUP_SECONDS,
     Command,
     OpenAIServerBackend,
@@ -86,7 +85,7 @@ def launch_command(spec: BaseModelSpec, socket: Path) -> list[str]:
         str(MAX_LORA_RANK),
         "--max-loras",
         str(MAX_LORAS_PER_BATCH),
-        *memory_flags("--gpu-memory-utilization", FRACTION_ENV),
+        *utilization_flags(local_dir(spec)),
         *memory_flags("--max-model-len", CONTEXT_ENV),
         *memory_flags("--tensor-parallel-size", COUNT_ENV),
         *parser_flags(spec),

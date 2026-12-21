@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 import secrets
@@ -21,10 +22,12 @@ from minibrain.serve.sampling import UnsupportedParameterError
 from minibrain.supervise import Supervisor
 
 STARTUP_SECONDS = 900.0
-MAX_LORA_RANK = 64
-MAX_LORAS_PER_BATCH = 8
+WARM_UP_SECONDS = 600.0
+WARM_UP_MESSAGES = [{"role": "user", "content": "Hello"}]
 
 type Command[L] = Callable[[BaseModelSpec, L], list[str]]
+
+log = logging.getLogger("minibrain.engine")
 
 
 def bearer(key: str) -> dict[str, str]:
@@ -128,6 +131,7 @@ class OpenAIServerBackend[L]:
         self.servers: dict[str, tuple[str, Supervisor]] = {}
         self.adapters: dict[str, set[str]] = {}
         self.lock = threading.Lock()
+        self.closed = threading.Event()
         self.key = secrets.token_urlsafe(32)
         self.http = httpx.Client(
             timeout=httpx.Timeout(300.0, connect=5.0),
@@ -151,22 +155,40 @@ class OpenAIServerBackend[L]:
     def wait_healthy(self, url: str) -> None:
         deadline = time.monotonic() + self.startup_seconds
         while time.monotonic() < deadline:
+            if self.closed.is_set():
+                raise EngineUnavailableError(f"{self.engine} stopped before it became healthy at {url}")
             try:
                 if self.http.get(f"{url}/health").status_code == 200:
                     return
             except httpx.TransportError:
                 pass
-            time.sleep(0.5)
+            self.closed.wait(0.5)
         raise EngineUnavailableError(f"{self.engine} did not become healthy at {url}")
+
+    def warm_up(self, spec: BaseModelSpec, url: str) -> None:
+        body = {"model": spec.key, "messages": WARM_UP_MESSAGES, "max_tokens": 1}
+        started = time.monotonic()
+        try:
+            response = self.http.post(f"{url}/v1/chat/completions", json=body, timeout=WARM_UP_SECONDS)
+        except httpx.HTTPError as error:
+            log.warning("%s warm-up call for %s failed: %s", self.engine, spec.key, error)
+            return
+        seconds = time.monotonic() - started
+        if response.status_code != 200:
+            log.warning("%s warm-up call for %s answered %d", self.engine, spec.key, response.status_code)
+            return
+        log.info("%s answered its first call for %s in %.1f s", self.engine, spec.key, seconds)
 
     def load(self, spec: BaseModelSpec) -> str:
         with self.lock:
+            if self.closed.is_set():
+                raise EngineUnavailableError(f"{self.engine} is stopping, so it does not start {spec.key}")
             found = self.servers.get(spec.key)
             if found is not None:
                 return found[0]
             where, url = self.listen(spec)
             command = self.launched(spec, where)
-            environment = with_interpreter_tools(self.environment(), command[0])
+            environment = with_interpreter_tools(self.server_environment(where), command[0])
             supervisor = Supervisor(
                 f"{self.device} {spec.key}", command, environment, prepare=partial(self.prepare, where)
             )
@@ -175,10 +197,14 @@ class OpenAIServerBackend[L]:
             self.adapters[spec.key] = set()
         try:
             self.wait_healthy(url)
+            self.warm_up(spec, url)
         except BaseException:
             self.stop_server(spec.key, supervisor)
             raise
         return url
+
+    def server_environment(self, where: L) -> dict[str, str]:
+        return self.environment()
 
     def stop_server(self, key: str, supervisor: Supervisor) -> None:
         with self.lock:
@@ -329,6 +355,9 @@ class OpenAIServerBackend[L]:
         ]
 
     def close(self) -> None:
-        for _, supervisor in self.servers.values():
+        with self.lock:
+            self.closed.set()
+            running = [supervisor for _, supervisor in self.servers.values()]
+        for supervisor in running:
             supervisor.shutdown()
         self.http.close()

@@ -10,6 +10,8 @@ from typing import Any
 GIB = 1024**3
 INFERENCE_OVERHEAD = 1.2
 FIXED_OVERHEAD = int(0.5 * GIB)
+ENGINE_OVERHEAD = int(3.5 * GIB)
+ENGINE_OVERHEAD_PER_WEIGHT = 16
 FITS_SHARE = 0.8
 LOCAL_POOL = "local"
 LOCAL_LABEL = "This machine"
@@ -251,6 +253,10 @@ def report() -> NodeReport:
 
 def needed_bytes(weights_bytes: int) -> int:
     return int(weights_bytes * INFERENCE_OVERHEAD) + FIXED_OVERHEAD
+
+
+def engine_overhead(weights_bytes: int) -> int:
+    return ENGINE_OVERHEAD + weights_bytes // ENGINE_OVERHEAD_PER_WEIGHT
 
 
 def usable(total: int) -> int:

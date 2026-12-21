@@ -2,7 +2,7 @@ import math
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -23,6 +23,7 @@ from minibrain.models.gpus import (
     WHOLE,
     EngineSize,
     Fit,
+    GpuClass,
     Grant,
     Hold,
     NoGpuError,
@@ -90,8 +91,6 @@ class Wanted:
 
 
 def fits_size(grant: Grant, size: EngineSize) -> bool:
-    if grant.gpu_class is not None and grant.gpu_class != size.gpu_class:
-        return False
     if size.whole:
         return grant.whole
     return grant.bytes == size.bytes and grant.context == size.longest
@@ -395,7 +394,7 @@ class GpuBook:
     ) -> Placed:
         asked = self.wanted(session, report, slot_model(slot), sizes)
         if fits_size(running, asked.size):
-            return running
+            return self.reclassed(session, node, slot, running, asked.size.gpu_class)
         holds = self.holds(session, node, skip=slot)
         copies = self.copy_devices(session, node, slot_model(slot), skip=slot)
         fit = engine_fit(report, holds, asked.least, asked.size, asked.count, copies)
@@ -403,6 +402,16 @@ class GpuBook:
             return running
         self.reserve(session, node, slot, worker, fit.grant.as_dict(), self.wall())
         return fit.grant
+
+    def reclassed(self, session: Session, node: str, slot: str, running: Grant, gpu_class: GpuClass) -> Grant:
+        if running.gpu_class == gpu_class:
+            return running
+        found = replace(running, gpu_class=gpu_class)
+        row = session.get(EngineGrant, (node, slot))
+        if row is not None:
+            row.grant = found.as_dict()
+            session.flush()
+        return found
 
     def copy_devices(self, session: Session, node: str, key: str, skip: str | None = None) -> set[int]:
         grants = self.engine_grants(session, node).items()

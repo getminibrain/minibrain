@@ -7,7 +7,8 @@ sidebar:
 
 A deployment's GPU class decides how much GPU memory each of its copies gets and whether it unloads to make room for
 other models and jobs. You pick it under **GPU class** in the **Deploy** dialog; on a deployed model, open **Deploy**
-again and pick another to change it.
+again and pick another to change it. A change that keeps its engine's GPUs and size, such as Always on to On demand
+with GPU sharing off, keeps the engine running; a new size or longest request restarts that engine only.
 
 | Class | Gets | Sized | Unloaded to make room | Use it for |
 |---|---|---|---|---|
@@ -15,17 +16,21 @@ again and pick another to change it.
 | Fixed | A reservation on a shared GPU | The GB you set, at least its minimum | Never | Steady traffic on a GPU shared with others |
 | On demand | A place on any GPU with room | Its minimum | Yes, least recently used first | Models called now and then |
 
-The minimum is the model's weights × 1.2 + 0.5 GB plus the KV cache of one request at the deployment's longest request,
-and at least 2 GB. The KV cache per token comes from the model's config: layers × 2 × KV heads × head size × 2 bytes, or
+The minimum is what an engine needs to hold one request at the deployment's longest request: the model's weights, the
+slots SGLang and vLLM keep for 8 adapters of rank 64, an engine overhead of 3.5 GB plus a sixteenth of the weights
+(the CUDA context, CUDA graphs and activations), and the KV cache of that request. What comes before the KV cache is
+never less than weights × 1.2 + 0.5 GB, and the whole never less than 2 GB. The KV cache per token comes from the model's config: layers × 2 × KV heads × head size × 2 bytes, or
 4 bytes for an fp32 model. The longest request, prompt and answer, is the model's context unless you lower it; a longer
 request is refused with an error that names the limit. When the minimum fits no GPU of the pool, the dialog offers the
 longest request that fits.
 
 The dialog says what a size holds, from the version's training or evaluation data when it has some: for example
 "12.0 GB: about 40 requests of a typical 210 tokens at once, or 1 of the longest 32,768. More wait in a queue." SGLang
-and vLLM admit requests into the KV cache by their real length and queue the rest; they start with
-`--mem-fraction-static` or `--gpu-memory-utilization` set to the reservation and `--context-length` or
-`--max-model-len` set to the longest request. llama.cpp takes the longest request as its context.
+and vLLM admit requests into the KV cache by their real length and queue the rest. They start sized to stay within the
+reservation, the engine overhead kept out of what they allocate up front: vLLM with `--gpu-memory-utilization` of
+(reservation − overhead) ÷ the GPU's memory, SGLang with `--mem-fraction-static` of (reservation − overhead) ÷ the GPU
+memory free when it starts, as `nvidia-smi` reports it, since SGLang sizes from the free memory; and `--context-length`
+or `--max-model-len` set to the longest request. llama.cpp takes the longest request as its context.
 
 API: `POST /api/models/{name}/versions/{number}/promote` and `POST /api/models/{name}/deploy` take `gpu_class`
 (`always_on`, `fixed` or `on_demand`), `memory_gb` for Fixed and `longest_request`. Left out, a deployed model keeps
@@ -92,8 +97,8 @@ A machine with two 48 GB GPUs gives out 43.2 GB of each, with GPU sharing on.
 |---|---|---|---|
 | Support triage, 8B | Always on | GPU 0, whole | 43.2 GB |
 | Travel desk, 4B | Fixed, 16 GB | GPU 1 | 16.0 GB |
-| Ops classifier, 0.6B | On demand | GPU 1, beside Travel desk | 6.6 GB, its minimum |
+| Ops classifier, 0.6B | On demand | GPU 1, beside Travel desk | 10.0 GB, its minimum |
 
-GPU 1 has 20.6 GB free. A training run that plans 24 GB does not fit there and never touches GPU 0, so it unloads Ops
+GPU 1 has 17.2 GB free. A training run that plans 24 GB does not fit there and never touches GPU 0, so it unloads Ops
 classifier, the least recently used on-demand model, and starts with 27.2 GB free. Ops classifier loads again on its
 next request, once the run leaves it room.

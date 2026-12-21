@@ -5,7 +5,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from typing import Protocol
 
 import psutil
@@ -14,6 +14,9 @@ RESTART_DELAYS = (1.0, 2.0, 5.0, 10.0, 30.0)
 HEALTHY_SECONDS = 60.0
 STOP_SECONDS = 30.0
 JOIN_SECONDS = 10.0
+REAP_SECONDS = 10.0
+OWNER_ENV = "MINIBRAIN_ENGINE_OWNER"
+SLOT_ENV = "MINIBRAIN_ENGINE_SLOT"
 
 
 def signal_group(process: subprocess.Popen[bytes], sent: signal.Signals) -> None:
@@ -21,15 +24,60 @@ def signal_group(process: subprocess.Popen[bytes], sent: signal.Signals) -> None
         os.killpg(process.pid, sent)
 
 
-def kill_tree(process: subprocess.Popen[bytes]) -> None:
+def descendants(process: subprocess.Popen[bytes]) -> list[psutil.Process]:
     try:
-        found = psutil.Process(process.pid).children(recursive=True)
+        return psutil.Process(process.pid).children(recursive=True)
     except psutil.Error:
-        found = []
+        return []
+
+
+def kill_tree(process: subprocess.Popen[bytes]) -> None:
+    found = descendants(process)
     signal_group(process, signal.SIGKILL)
     for child in found:
         with contextlib.suppress(psutil.Error):
             child.kill()
+
+
+def marks_of(process: psutil.Process) -> tuple[str, str] | None:
+    try:
+        found = process.environ()
+    except (psutil.Error, OSError):
+        return None
+    owner = found.get(OWNER_ENV)
+    return (owner, found.get(SLOT_ENV, "")) if owner is not None else None
+
+
+def strays(owner: str, keep: Collection[str]) -> list[tuple[psutil.Process, str]]:
+    mine = os.getpid()
+    found: list[tuple[psutil.Process, str]] = []
+    for process in psutil.process_iter():
+        if process.pid == mine:
+            continue
+        marks = marks_of(process)
+        if marks is not None and marks[0] == owner and marks[1] not in keep:
+            found.append((process, marks[1]))
+    return found
+
+
+def end_all(found: list[psutil.Process], grace: float = REAP_SECONDS) -> None:
+    for process in found:
+        with contextlib.suppress(psutil.Error):
+            process.terminate()
+    _, alive = psutil.wait_procs(found, timeout=grace)
+    for process in alive:
+        with contextlib.suppress(psutil.Error):
+            process.kill()
+    psutil.wait_procs(alive, timeout=grace)
+
+
+def reap(owner: str, keep: Collection[str], grace: float = REAP_SECONDS) -> dict[str, int]:
+    found = strays(owner, keep)
+    counts: dict[str, int] = {}
+    for _, slot in found:
+        counts[slot] = counts.get(slot, 0) + 1
+    end_all([process for process, _ in found], grace)
+    return counts
 
 
 def python_module(module: str, *arguments: str) -> list[str]:
@@ -114,11 +162,13 @@ class Supervisor:
         with self.lock:
             process = self.process
         if process is not None and process.poll() is None:
+            tree = descendants(process)
             signal_group(process, signal.SIGTERM)
             try:
                 process.wait(timeout=STOP_SECONDS)
             except subprocess.TimeoutExpired:
                 kill_tree(process)
                 process.wait()
+            end_all([child for child in tree if child.is_running()])
         if self.thread.is_alive() and self.thread is not threading.current_thread():
             self.thread.join(JOIN_SECONDS)

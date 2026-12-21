@@ -24,6 +24,7 @@ from minibrain.serve import select
 from minibrain.serve.backend import AdapterRef, CompletionRequest, EngineUnavailableError, TransformersBackend
 from minibrain.serve.engine import create_engine_app, load_backend
 from minibrain.serve.engines import FETCHING, EngineBackend
+from minibrain.serve.openai_server import WARM_UP_MESSAGES
 from minibrain.serve.select import NoEngineError, choose_engine, installed_engines
 from minibrain.serve.sglang_backend import SglangBackend
 from minibrain.serve.structured import TokenTrie
@@ -109,6 +110,10 @@ def test_sglang_runs_as_a_process_and_loads_adapters_on_demand(tmp_path: Path) -
     assert loads == [{"lora_name": "support@2", "lora_path": str(adapter_dir)}]
     chat = [call["body"] for call in calls if call["path"] == "/v1/chat/completions"]
     assert chat[0]["chat_template_kwargs"] == {"enable_thinking": False} and "lora_path" not in chat[0]
+    warm = [json.loads(line) for line in log.with_suffix(".warm.jsonl").read_text().splitlines()]
+    assert warm == [
+        {"path": "/v1/chat/completions", "body": {"model": "qwen3-0.6b", "messages": WARM_UP_MESSAGES, "max_tokens": 1}}
+    ]
     assert backend.status() == [{"base_model": "qwen3-0.6b", "device": "sglang", "adapters": ["support@2"]}]
 
 

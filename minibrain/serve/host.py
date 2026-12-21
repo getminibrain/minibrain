@@ -9,12 +9,12 @@ from urllib.parse import urlsplit
 
 from minibrain.console import Say, quiet
 from minibrain.models.engine_waits import PORTS
-from minibrain.models.gpus import Grant, on_gpus, slot_copy, slot_model
+from minibrain.models.gpus import Grant, launch_of, on_gpus, slot_copy, slot_model
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.runners import Processes, Runner, Running
 from minibrain.serve.engine_output import LOG_FOLDER, FailureReport, engine_runs, exits_of
 from minibrain.serve.engine_socket import EngineSocket
-from minibrain.supervise import python_module
+from minibrain.supervise import OWNER_ENV, SLOT_ENV, python_module, reap
 from minibrain.worker import CoordinatorClient, WorkerConfig
 
 ENGINE_KEY_ENV = "MINIBRAIN_ENGINE_TOKEN"
@@ -222,7 +222,18 @@ class EngineHost:
         exits = exits_of(key, self.config.pool, self.config.host, f"http://{self.advertise}:{port}", self.report)
         runs = engine_runs(self.config.home / LOG_FOLDER, exits)
         gpus = self.grants.get(slot)
-        return self.runner.engine(f"engine {slot}", command, {ENGINE_KEY_ENV: token} | env, gpus, runs)
+        marks = {OWNER_ENV: self.owner, SLOT_ENV: slot}
+        return self.runner.engine(f"engine {slot}", command, {ENGINE_KEY_ENV: token} | marks | env, gpus, runs)
+
+    @property
+    def owner(self) -> str:
+        return str(self.config.home.resolve())
+
+    def reap(self) -> None:
+        for slot, count in sorted(reap(self.owner, set(self.running)).items()):
+            noun = "process" if count == 1 else "processes"
+            log.warning("ended %d leftover engine %s of %s that outlived its engine", count, noun, slot or "an engine")
+            self.say(f"Ended {count} leftover engine {noun} of {engine_label(slot) if slot else 'an engine'}")
 
     def report(self, failure: FailureReport) -> None:
         log.warning("%s", failure.error)
@@ -275,40 +286,50 @@ class EngineHost:
         self.announce(bool(found.get("engine_tls")))
         items = {str(item.get("slot") or item["model"]): item for item in found["engines"]}
         wanted = set(items)
+        token = str(found.get("engine_token") or "")
         with self.lock:
+            relaunched = [key for key in sorted(wanted & self.running.keys()) if self.relaunched(key, items[key])]
             for key in sorted(wanted & self.running.keys()):
-                if self.resized(key, items[key]):
-                    self.restart(key, items[key], str(found["engine_token"]))
+                if key not in relaunched and self.changed(key, items[key]):
+                    self.config.engine_gpus[key] = dict(items[key]["gpu"])
+            for key in relaunched:
+                log.info("restarting the engine for %s on its new GPU share", key)
+                self.stop(key)
+                self.say(f"Engine for {engine_label(key)} restarting on its new GPU share")
+            unloaded = set(found.get("unloaded") or [])
+            for key in sorted(self.running.keys() - wanted):
+                why = UNLOADED if slot_model(key) in unloaded else NOT_PLACED
+                log.info("stopping the engine for %s: %s", key, why)
+                self.stop(key)
+                self.say(f"Engine for {engine_label(key)} stopped: {why}")
+            starting = [key for key in sorted(wanted - self.running.keys()) if not items[key].get("waiting")]
+            if starting:
+                self.reap()
             for key in sorted(wanted - self.running.keys()):
                 if items[key].get("waiting"):
                     self.wait(key, str(items[key]["waiting"]))
                     self.blocked.pop(key, None)
                 else:
-                    self.begin(key, items[key], str(found["engine_token"]))
-            unloaded = set(found.get("unloaded") or [])
-            for key in sorted(self.running.keys() - wanted):
-                why = UNLOADED if slot_model(key) in unloaded else NOT_PLACED
-                log.info("stopping the engine for %s: %s", key, why)
-                self.running.pop(key).shutdown()
-                self.held.pop(key, None)
-                self.config.engine_gpus.pop(key, None)
-                self.say(f"Engine for {engine_label(key)} stopped: {why}")
+                    self.begin(key, items[key], token)
             for key in self.waits.keys() - wanted:
                 self.waits.pop(key)
             for key in self.blocked.keys() - wanted:
                 self.blocked.pop(key)
 
-    def resized(self, key: str, item: dict[str, Any]) -> bool:
-        gpu = item.get("gpu")
-        return bool(gpu) and not item.get("waiting") and gpu != self.config.engine_gpus.get(key)
-
-    def restart(self, key: str, item: dict[str, Any], token: str) -> None:
-        log.info("restarting the engine for %s on its new GPU share", key)
+    def stop(self, key: str) -> None:
         self.running.pop(key).shutdown()
         self.held.pop(key, None)
         self.config.engine_gpus.pop(key, None)
-        self.say(f"Engine for {engine_label(key)} restarting on its new GPU share")
-        self.begin(key, item, token)
+
+    def changed(self, key: str, item: dict[str, Any]) -> bool:
+        gpu = item.get("gpu")
+        return bool(gpu) and not item.get("waiting") and gpu != self.config.engine_gpus.get(key)
+
+    def relaunched(self, key: str, item: dict[str, Any]) -> bool:
+        if not self.changed(key, item):
+            return False
+        running = self.config.engine_gpus.get(key)
+        return running is None or launch_of(Grant.from_dict(item["gpu"])) != launch_of(Grant.from_dict(running))
 
     def stop_all(self) -> None:
         with self.lock:
@@ -317,6 +338,8 @@ class EngineHost:
             supervisor.shutdown()
             self.config.engine_gpus.pop(key, None)
             self.say(f"Engine for {engine_label(key)} stopped")
+        with self.lock:
+            self.reap()
         if self.socket is not None:
             self.socket.stop()
             self.socket = None

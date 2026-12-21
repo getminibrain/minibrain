@@ -10,7 +10,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 - GPU classes: each deployment picks one under **GPU class** in the **Deploy** dialog. **Always on** takes whole GPUs,
   **Fixed** reserves the GB you set on a shared GPU, and **On demand** packs onto any GPU with room at its minimum: the
-  weights × 1.2 + 0.5 GB plus one request at the deployment's **Longest request**. Always on and Fixed are never
+  weights, the adapter slots and the engine's own overhead plus one request at the deployment's **Longest request**,
+  and SGLang and vLLM start sized to stay within it. Always on and Fixed are never
   unloaded, and a deploy that does not fit beside the pool's reservations is refused instead of overbooked; jobs and
   other models make room by unloading On demand models, least recently used first. A new deployment is Always on when
   its pool has a free GPU for it, otherwise On demand. The machine sheet draws each GPU as a bar of what holds it,
@@ -81,7 +82,12 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - The Playground showed a label with underscores, such as `get_virtual_card`, in italics; labels show as plain text.
 - A response through the front door carried two request IDs in `X-Request-ID`, the coordinator's and the gateway's,
   joined by a comma; it now carries one, the gateway's, which the coordinator logs too.
+- An SGLang engine stopped while it was still starting left its SGLang server running with the whole GPU, so the next
+  engine there failed out of memory. Stopping an engine now ends its server and every process under it in any state,
+  and a worker ends what a stopped engine of its own left behind before it starts another.
 - `docker build .` from a fresh checkout stopped on a missing `THIRD_PARTY_NOTICES.md`; the image build now writes it.
+- The first call after an SGLang engine started could take over a minute while the model already read as ready; the
+  engine now makes that first call itself before it reports ready.
 
 ### Security
 

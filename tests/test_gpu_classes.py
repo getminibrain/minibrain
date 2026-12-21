@@ -8,9 +8,10 @@ import pytest
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.gpus import ALWAYS_ON, CONTEXT_ENV, FIXED, ON_DEMAND, Grant
-from minibrain.models.hardware import FIXED_OVERHEAD, GIB, Gpu, usable
+from minibrain.models.hardware import FIXED_OVERHEAD, GIB, Gpu, engine_overhead, usable
 from minibrain.models.placement import weights_of
 from minibrain.models.serving_memory import model_memory
+from minibrain.registry.models import EngineGrant
 from minibrain.serve.backend import CompletionRequest
 from minibrain.serve.sampling import UnsupportedParameterError
 from minibrain.serve.vllm_backend import VllmBackend
@@ -45,8 +46,15 @@ def test_the_kv_cache_per_token_comes_from_the_config_of_a_dense_gqa_and_an_moe_
     assert dense.kv_per_token == 36 * 2 * 8 * 128 * 2 == 147_456
     assert moe.kv_per_token == 48 * 2 * 4 * 128 * 2 == 98_304
     assert (dense.context, moe.context) == (40_960, 40_960)
-    assert dense.share_for(40_960) == int(dense_weights * 1.2) + FIXED_OVERHEAD + 147_456 * 40_960
-    assert moe.share_for(8192) == int(moe_weights * 1.2) + FIXED_OVERHEAD + 98_304 * 8192
+    dense_slots = 8 * 64 * 36 * (7 * 4096 + 2 * 4096 + 2 * 1024 + 3 * 12288) * 2
+    assert dense.adapters == dense_slots
+    assert dense.serving == dense_weights + dense_slots + int(3.5 * GIB) + dense_weights // 16
+    assert dense.serving > int(dense_weights * 1.2) + FIXED_OVERHEAD
+    assert dense.share_for(40_960) == dense.serving + 147_456 * 40_960
+    assert moe.serving == max(
+        int(moe_weights * 1.2) + FIXED_OVERHEAD, moe_weights + moe.adapters + engine_overhead(moe_weights)
+    )
+    assert moe.share_for(8192) == moe.serving + 98_304 * 8192
     assert dense.longest_in(dense.share_for(8192)) == 8192
     assert dense.requests_in(dense.share_for(8192) + 147_456 * 8192, 210) == 2 * 8192 // 210
     assert dense.longest_in(dense.serving + 147_456 * 1000) == 768
@@ -86,7 +94,7 @@ def test_an_always_on_or_fixed_deploy_that_does_not_fit_the_pool_is_refused_with
 def test_fixed_refuses_less_than_its_minimum_and_needs_gpu_sharing(harness: Harness) -> None:
     join(harness, "rack", TWO_GPUS)
     create_model(harness)
-    off = deploy(harness, "rack", gpu_class=FIXED, memory_gb=8)
+    off = deploy(harness, "rack", gpu_class=FIXED, memory_gb=12)
     assert off.status_code == 422 and off.json()["detail"].startswith("Fixed needs GPU sharing, which is off")
     assert set_policy(harness, "gpu_sharing", True) == 200
     with harness.sessions() as session:
@@ -96,10 +104,10 @@ def test_fixed_refuses_less_than_its_minimum_and_needs_gpu_sharing(harness: Harn
     assert small.json()["detail"] == (
         f"Fixed needs at least {least / GIB:.1f} GB for Support Triage: its weights and one request of 40,960 tokens"
     )
-    shorter = deploy(harness, "rack", gpu_class=FIXED, memory_gb=4, longest_request=8192)
+    shorter = deploy(harness, "rack", gpu_class=FIXED, memory_gb=7, longest_request=8192)
     assert shorter.status_code == 200, shorter.text
     sizing = placement(harness)["sizing"]
-    assert (sizing["gpu_class"], sizing["memory_gb"], sizing["longest_request"]) == (FIXED, 4.0, 8192)
+    assert (sizing["gpu_class"], sizing["memory_gb"], sizing["longest_request"]) == (FIXED, 7.0, 8192)
     assert sizing["kv_bytes_per_token"] == 28 * 2 * 8 * 128 * 2
     too_long = deploy(harness, "rack", gpu_class=FIXED, longest_request=50_000)
     assert too_long.status_code == 422 and "40,960 tokens, its context" in too_long.json()["detail"]
@@ -270,3 +278,27 @@ def test_a_refusal_names_the_model_holding_the_gpu_and_never_the_one_asked_for(h
     )
     reason = placement(harness)["here"]["gpu"]["default_reason"]
     assert "holds Always on Qwen3 0.6B Q8_0" in reason and "Support Triage" not in reason.partition(": ")[2]
+
+
+def test_changing_only_the_class_keeps_the_engine_running_on_its_gpu(harness: Harness) -> None:
+    body = join(harness, "rack", TWO_GPUS)
+    create_model(harness)
+    add_gguf(harness)
+    assert deploy(harness, "rack", gpu_class=ALWAYS_ON).status_code == 200
+    assert deploy(harness, "rack", GGUF, gpu_class=ALWAYS_ON).status_code == 200
+    engine_host, started = host(harness, body)
+    launches: list[str] = []
+    launch = engine_host.launch
+    engine_host.launch = lambda key, token, env: launches.append(key) or launch(key, token, env)
+    assert reconcile(engine_host) == {QWEN3_0_6B.key, GGUF} and len(started) == 2
+    before = dict(engine_host.config.engine_gpus)
+    assert deploy(harness, "rack", gpu_class=ON_DEMAND).status_code == 200
+    for _ in range(3):
+        reconcile(engine_host)
+    assert sorted(launches) == sorted([QWEN3_0_6B.key, GGUF])
+    after = engine_host.config.engine_gpus
+    assert after[QWEN3_0_6B.key] == before[QWEN3_0_6B.key] | {"gpu_class": ON_DEMAND}
+    assert after[GGUF] == before[GGUF]
+    with harness.sessions() as session:
+        row = session.get(EngineGrant, (f"rack/{TWO_GPUS.host}", QWEN3_0_6B.key))
+        assert row is not None and row.grant["gpu_class"] == ON_DEMAND

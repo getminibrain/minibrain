@@ -8,6 +8,7 @@ from minibrain.ml.planner import gigabytes
 from minibrain.models.hardware import (
     VISIBLE_DEVICES,
     NodeReport,
+    engine_overhead,
     gpus_needed,
     needed_bytes,
     split_need,
@@ -21,6 +22,9 @@ STATIC_ENV = "MINIBRAIN_GPU_STATIC"
 CONTEXT_ENV = "MINIBRAIN_ENGINE_CONTEXT"
 BUDGET_ENV = "MINIBRAIN_GPU_BYTES"
 COUNT_ENV = "MINIBRAIN_GPU_COUNT"
+SHARE_ENV = "MINIBRAIN_GPU_SHARE"
+MAX_LORA_RANK = 64
+MAX_LORAS_PER_BATCH = 8
 GRANT_NODE = "node"
 COPY_MARK = "#"
 
@@ -103,8 +107,9 @@ class Grant:
 
     def engine_env(self, environ: Mapping[str, str]) -> dict[str, str]:
         shares = {FRACTION_ENV: f"{self.fraction:.4f}", STATIC_ENV: f"{self.static:.4f}"}
+        part = {} if self.whole else {SHARE_ENV: Share(self.bytes, self.total_bytes, self.beside_bytes).text()}
         limit = {CONTEXT_ENV: str(self.context)} if self.context else {}
-        return self.visible(environ) | shares | limit
+        return self.visible(environ) | shares | part | limit
 
     def job_env(self, environ: Mapping[str, str]) -> dict[str, str]:
         return self.visible(environ) | {BUDGET_ENV: str(self.bytes)}
@@ -134,6 +139,47 @@ class Grant:
             GPU_CLASSES.get(str(gpu_class)) if gpu_class else None,
             int(context) if context else None,
         )
+
+
+def launch_of(grant: Grant) -> tuple[tuple[int, ...], int, int, int | None]:
+    return grant.devices, grant.bytes, grant.total_bytes, grant.context
+
+
+@dataclass(frozen=True)
+class Share:
+    bytes: int
+    total: int
+    beside: int = 0
+
+    def text(self) -> str:
+        return f"{self.bytes},{self.total},{self.beside}"
+
+    @staticmethod
+    def parse(text: str) -> "Share | None":
+        parts = text.split(",")
+        if len(parts) != 3 or not all(part.strip().isdigit() for part in parts):
+            return None
+        found = Share(*(int(part) for part in parts))
+        return found if found.total > 0 else None
+
+    def kept(self, weights: int) -> int:
+        return max(1, self.bytes - engine_overhead(weights))
+
+    def utilization(self, weights: int) -> float:
+        return share_of(self.kept(weights), self.total)
+
+    def static(self, weights: int, free: int | None) -> float:
+        room = free if free is not None and free > 0 else self.total - self.beside
+        return share_of(self.kept(weights), room)
+
+
+def granted_share(environ: Mapping[str, str] = os.environ) -> Share | None:
+    found = environ.get(SHARE_ENV)
+    return Share.parse(found) if found else None
+
+
+def adapter_slots_bytes(lora_params: int) -> int:
+    return MAX_LORAS_PER_BATCH * lora_params * 2
 
 
 @dataclass(frozen=True)

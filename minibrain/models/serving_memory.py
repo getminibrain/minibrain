@@ -9,11 +9,22 @@ from sqlalchemy.orm import Session
 from minibrain.data.golden import golden_location
 from minibrain.data.golden_rows import read_golden
 from minibrain.data.splits import DatasetVersionError, read_split
-from minibrain.ml.planner import Base, kv_bytes_per_token
+from minibrain.ml.planner import Base, kv_bytes_per_token, lora_params
 from minibrain.models.deployments import owner_row
 from minibrain.models.full_versions import base_key_of
-from minibrain.models.gpus import ALWAYS_ON, CLASS_RANK, FIXED, GPU_CLASSES, ON_DEMAND, WHOLE, EngineSize, GpuClass
-from minibrain.models.hardware import GIB, needed_bytes
+from minibrain.models.gpus import (
+    ALWAYS_ON,
+    CLASS_RANK,
+    FIXED,
+    GPU_CLASSES,
+    MAX_LORA_RANK,
+    ON_DEMAND,
+    WHOLE,
+    EngineSize,
+    GpuClass,
+    adapter_slots_bytes,
+)
+from minibrain.models.hardware import GIB, engine_overhead, needed_bytes
 from minibrain.models.on_demand import last_request_of
 from minibrain.models.placement import key_of, weights_of
 from minibrain.models.tokens import counter_for
@@ -40,10 +51,11 @@ class ModelMemory:
     weights: int
     kv_per_token: int
     context: int | None
+    adapters: int = 0
 
     @property
     def serving(self) -> int:
-        return needed_bytes(self.weights)
+        return max(needed_bytes(self.weights), self.weights + self.adapters + engine_overhead(self.weights))
 
     @property
     def longest_default(self) -> int:
@@ -87,7 +99,8 @@ def model_memory(session: Session, settings: Settings, engine: str) -> ModelMemo
             base = catalogue_base(entry, entry.variants[0])
         else:
             base = Base.of(key, None, weights, None, None)
-    return ModelMemory(weights, kv_bytes_per_token(base.shape, kv_element(session, key)), base.context)
+    adapters = adapter_slots_bytes(lora_params(base.shape, MAX_LORA_RANK))
+    return ModelMemory(weights, kv_bytes_per_token(base.shape, kv_element(session, key)), base.context, adapters)
 
 
 def class_of(row: Deployment) -> GpuClass:

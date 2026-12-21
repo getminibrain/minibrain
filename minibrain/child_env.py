@@ -48,6 +48,8 @@ ALLOWED = frozenset(
         "TMP",
         "TEMP",
         "VIRTUAL_ENV",
+        "MINIBRAIN_ENGINE_OWNER",
+        "MINIBRAIN_ENGINE_SLOT",
         "LD_LIBRARY_PATH",
         "DYLD_LIBRARY_PATH",
         "OMP_NUM_THREADS",

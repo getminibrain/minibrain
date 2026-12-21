@@ -10,6 +10,7 @@ import yaml
 
 STARTED = time.monotonic()
 WARMUP_SECONDS = 0.5
+WARM_UP_MESSAGES = [{"role": "user", "content": "Hello"}]
 
 
 def handler(log: Path, key: str | None) -> type[BaseHTTPRequestHandler]:
@@ -35,7 +36,8 @@ def handler(log: Path, key: str | None) -> type[BaseHTTPRequestHandler]:
 
         def do_POST(self) -> None:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            with log.open("a") as out:
+            warm = body.get("max_tokens") == 1 and body.get("messages") == WARM_UP_MESSAGES
+            with (log.with_suffix(".warm.jsonl") if warm else log).open("a") as out:
                 out.write(json.dumps({"path": self.path, "body": body}) + "\n")
             if self.path in ("/load_lora_adapter", "/unload_lora_adapter") and not self.admin():
                 self.reply(403, {"error": "This endpoint requires admin API key"})

@@ -91,7 +91,9 @@ The coordinator decides which GPUs each engine gets; the worker starts the engin
   Without SGLang or vLLM such a model does not fit the machine.
 - What the coordinator gave out is kept in the database, so every coordinator sharing it agrees. A worker that has not
   checked in for a minute gives its GPUs back.
-- An engine whose share changes, such as after a new GPU class or Fixed size, restarts on its new share.
+- An engine whose share changes, such as after a new Fixed size or longest request, restarts on its new share; a new
+  GPU class that keeps the same GPUs and size leaves it running. Engines that restart together on one machine stop
+  before any of them starts, so none sizes itself from memory another is about to give back.
 - A worker runs each engine as a process today. How it starts one on its GPUs is one small part of the worker, so a
   container or a Kubernetes pod can take its place later.
 
@@ -175,6 +177,12 @@ has the engine's log and, while the failed engine still runs, **Retry**, which r
 - An engine whose process exits starts again after 1 to 30 seconds, reading "Restarting after a failure" meanwhile. One
   that cannot load its model stays failed until **Retry**, so a model that does not fit is not loaded again and again.
 - Every engine marks a file every 5 seconds; its worker stops it after 2 minutes without a mark.
+- Stopping an engine ends its SGLang or vLLM server and every process under it, whether the engine is loading,
+  restarting or serving. Each of them carries its worker's mark, and before a worker starts an engine it ends any marked
+  process no running engine of its own owns, such as one left by an engine that was killed, so a GPU is never held by
+  an engine that is gone.
+- Before an SGLang or vLLM engine says it is ready, it sends its server one short call, so any work the server does
+  on its first call happens while the model still reads as loading.
 - A gateway stops sending to an engine that refuses connections, or that has not started a streamed answer within 60
   seconds, and tries another replica; the engine gets calls again once its health check passes. A stream silent for 60
   seconds ends with an error, so a stuck engine never holds a caller.
