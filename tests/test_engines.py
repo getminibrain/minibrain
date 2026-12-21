@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 import threading
 from collections.abc import Callable, Iterator
@@ -115,6 +116,23 @@ def test_sglang_runs_as_a_process_and_loads_adapters_on_demand(tmp_path: Path) -
         {"path": "/v1/chat/completions", "body": {"model": "qwen3-0.6b", "messages": WARM_UP_MESSAGES, "max_tokens": 1}}
     ]
     assert backend.status() == [{"base_model": "qwen3-0.6b", "device": "sglang", "adapters": ["support@2"]}]
+
+
+def test_an_engine_writes_how_long_its_first_call_took_to_its_output(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    script = Path(__file__).parent / "fake_sglang.py"
+    backend = SglangBackend(
+        lambda _artifact: tmp_path,
+        command=lambda _spec, port: [sys.executable, str(script), "--port", str(port), "--log", str(tmp_path / "l")],
+        startup_seconds=30,
+    )
+    try:
+        backend.load(QWEN3_0_6B)
+    finally:
+        backend.close()
+    said = capsys.readouterr().err
+    assert re.search(r"^minibrain: SGLang answered its first call for qwen3-0\.6b in \d+\.\d s$", said, re.M), said
 
 
 def test_an_engine_finds_the_tools_installed_beside_its_python(tmp_path: Path) -> None:

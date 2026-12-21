@@ -1,13 +1,13 @@
 import contextlib
 import fcntl
 import os
-import sys
 import tempfile
 import threading
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from minibrain.serve.backend import EngineStoppingError
+from minibrain.supervise import tell
 
 TURN_POLL_SECONDS = 0.5
 
@@ -53,12 +53,8 @@ class GpuTurns:
                 return handle
             except BlockingIOError:
                 if not told:
-                    note(f"{who} waits for another engine on {devices_text([device])} to finish starting")
+                    tell(f"{who} waits for another engine on {devices_text([device])} to finish starting")
                     told = True
                 if stop.wait(self.poll):
                     os.close(handle)
                     raise EngineStoppingError(f"{who} stopped while it waited for {devices_text([device])}") from None
-
-
-def note(text: str) -> None:
-    print(f"minibrain: {text}", file=sys.stderr, flush=True)

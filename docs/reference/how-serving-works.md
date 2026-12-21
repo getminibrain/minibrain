@@ -188,7 +188,9 @@ has the engine's log and, while the failed engine still runs, **Retry**, which r
   an engine that is gone. A stop during loading is logged as a stop, never as a failure or a fall back to
   `transformers`.
 - Before an SGLang or vLLM engine says it is ready, it sends its server one short call, so any work the server does
-  on its first call happens while the model still reads as loading.
+  on its first call happens while the model still reads as loading. It writes how long that took to its log and to
+  the output of `minibrain serve` or `minibrain worker`, such as
+  `minibrain: SGLang answered its first call for qwen3-0.6b in 0.3 s`.
 - A gateway stops sending to an engine that refuses connections, or that has not started a streamed answer within 60
   seconds, and tries another replica; the engine gets calls again once its health check passes. A stream silent for 60
   seconds ends with an error, so a stuck engine never holds a caller.

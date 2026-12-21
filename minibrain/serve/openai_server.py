@@ -31,7 +31,7 @@ from minibrain.serve.dialects import EFFORT, EFFORTS
 from minibrain.serve.engine_output import CRASHED, KILLED, Capture, cause_line, exit_text, killed, last_error
 from minibrain.serve.gpu_turns import GpuTurns
 from minibrain.serve.sampling import UnsupportedParameterError
-from minibrain.supervise import Supervisor
+from minibrain.supervise import Supervisor, tell
 
 STARTUP_SECONDS = 900.0
 START_EXITS = 2
@@ -248,7 +248,7 @@ class OpenAIServerBackend[L]:
         if response.status_code != 200:
             log.warning("%s warm-up call for %s answered %d", self.engine, spec.key, response.status_code)
             return
-        log.info("%s answered its first call for %s in %.1f s", self.engine, spec.key, seconds)
+        tell(f"{self.engine} answered its first call for {spec.key} in {seconds:.1f} s")
 
     def running(self, spec: BaseModelSpec) -> str | None:
         with self.lock:

@@ -89,7 +89,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   and a worker ends what a stopped engine of its own left behind before it starts another.
 - `docker build .` from a fresh checkout stopped on a missing `THIRD_PARTY_NOTICES.md`; the image build now writes it.
 - The first call after an SGLang engine started could take over a minute while the model already read as ready; the
-  engine now makes that first call itself before it reports ready.
+  engine now makes that first call itself before it reports ready, and writes how long it took to its log.
 - An SGLang or vLLM server that exited while it started was restarted quietly for up to 15 minutes while its model
   read as loading. One that exits twice before it is ready now fails its engine with what it printed, such as Out of
   memory, and running out of memory at start no longer falls back to `transformers`.

@@ -80,6 +80,10 @@ def reap(owner: str, keep: Collection[str], grace: float = REAP_SECONDS) -> dict
     return counts
 
 
+def tell(text: str) -> None:
+    print(f"minibrain: {text}", file=sys.stderr, flush=True)
+
+
 def python_module(module: str, *arguments: str) -> list[str]:
     return [sys.executable, "-P", "-m", module, *arguments]
 
@@ -154,7 +158,7 @@ class Supervisor:
             self.restarts += 1
             failures = 0 if time.monotonic() - started > HEALTHY_SECONDS else failures + 1
             delay = RESTART_DELAYS[min(failures, len(RESTART_DELAYS) - 1)]
-            print(f"minibrain: {self.name} {outcome}; restarting in {delay:.0f}s", file=sys.stderr, flush=True)
+            tell(f"{self.name} {outcome}; restarting in {delay:.0f}s")
             self.stop.wait(delay)
 
     def shutdown(self) -> None:
