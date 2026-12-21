@@ -767,7 +767,7 @@ def refusal(base: Base, machine: Machine, options: list[Option], settings: Setti
     available = machine.available_bytes or 0
     rows = "1 row" if smallest.micro_batch == 1 else f"{smallest.micro_batch} rows"
     each = f" on each of {smallest.devices} GPUs" if smallest.devices > 1 else ""
-    has = f"each of its {machine.gpus} GPUs has" if smallest.devices > 1 else "has"
+    per_gpu = f" on each of its {machine.gpus} GPUs" if machine.gpus > 1 else ""
     fix = "Use a smaller base, shorter examples, or a machine with more memory."
     if settings.overrides():
         fix = "Change the settings back to the defaults, or use a smaller base or a machine with more memory."
@@ -779,10 +779,20 @@ def refusal(base: Base, machine: Machine, options: list[Option], settings: Setti
     method = "" if settings.method == SFT else f" with {label_of(settings.method)}"
     return (
         f"{base.name} does not fit for training{method} on {machine.place}: the smallest plan, {smallest.label} at "
-        f"{rows} of {seq:,} tokens, needs about {gigabytes(smallest.peak_bytes)}{each}, and {machine.name} {has} "
-        f"{gigabytes(available)} of {machine.memory_label} ({gigabytes(available * HEADROOM)} after "
-        f"{round((1 - HEADROOM) * 100)}% headroom). {f'{note} ' if note else ''}{fix}"
+        f"{rows} of {seq:,} tokens, needs about {gigabytes(smallest.peak_bytes)}{each}, and {machine.name} has "
+        f"{gigabytes(available)} of {machine.memory_label}{per_gpu} ({gigabytes(available * HEADROOM)} after "
+        f"{round((1 - HEADROOM) * 100)}% headroom).{split_text(supported, smallest)} {f'{note} ' if note else ''}{fix}"
     )
+
+
+def split_text(supported: list[Option], smallest: Option) -> str:
+    if smallest.devices > 1:
+        return ""
+    split = [option for option in supported if option.devices > 1]
+    found = min(split, key=lambda option: (option.peak_bytes, option.devices), default=None)
+    if found is None:
+        return ""
+    return f" Split over {found.devices} GPUs, it needs about {gigabytes(found.peak_bytes)} on each."
 
 
 def smallest_of(options: list[Option]) -> Option | None:

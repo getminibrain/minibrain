@@ -200,8 +200,10 @@ the Train page says it fits. Serving across several GPUs is not affected.
 - The job takes that many idle GPUs and waits for them, saying how many it needs. The worker starts one training
   process per GPU; only the first reports progress, saves the adapter or weights and its checkpoints, and pausing or
   cancelling stops them all.
-- A base too large for every GPU of every machine in the pool is refused with what each GPU would need. Training
-  across machines is not supported yet.
+- A base too large for every GPU of every machine in the pool is refused with what each GPU would need, the memory
+  of each GPU, and, when its smallest plan is on one GPU, what the plan split over the machine's GPUs needs on each:
+  "… needs about 84 GB, and A100 has 79 GB of GPU memory on each of its 2 GPUs (67 GB after 15% headroom). Split
+  over 2 GPUs, it needs about 118 GB on each." Training across machines is not supported yet.
 
 ## Devices
 

@@ -80,6 +80,15 @@ def test_a_14b_full_fine_tune_that_ran_out_of_memory_on_two_a100s_is_refused_the
     assert four is not None and four.devices == 4 and four.fits
 
 
+def test_a_refusal_on_two_gpus_names_the_memory_of_each_and_what_the_split_plan_needs_on_each() -> None:
+    found = plan(QWEN_14B, [A100S], Settings(method=FULL), 96, 648)
+    assert found.refusal is not None
+    assert "needs about 84 GB, and A100 has 79 GB of GPU memory on each of its 2 GPUs (67 GB" in found.refusal
+    assert "headroom). Split over 2 GPUs, it needs about 118 GB on each. Train with LoRA" in found.refusal
+    single = plan(QWEN_14B, [replace(A100S, gpus=1)], Settings(method=FULL), 96, 648).refusal
+    assert single is not None and "A100 has 79 GB of GPU memory (67 GB" in single and "Split" not in single
+
+
 def test_sharded_plans_count_the_gathered_layers_and_buffers_measured_on_a100s() -> None:
     measured = estimate(MIXTRAL, A100S, "lora", True, 1, 80, 16, Settings(dropout=0.0), 2)
     assert abs(measured.peak_bytes - MEASURED_MIXTRAL_LORA) < 0.05 * MEASURED_MIXTRAL_LORA
@@ -90,7 +99,7 @@ def test_sharded_plans_count_the_gathered_layers_and_buffers_measured_on_a100s()
 def test_without_enough_gpus_the_refusal_names_the_need_on_each_gpu() -> None:
     found = plan(LLAMA_70B, [replace(EIGHT, gpus=2)], Settings(), 512, 3000)
     assert found.chosen is None and found.refusal is not None
-    assert "on each of 2 GPUs" in found.refusal and "each of its 2 GPUs has 80 GB" in found.refusal
+    assert "on each of 2 GPUs" in found.refusal and "has 80 GB of GPU memory on each of its 2 GPUs" in found.refusal
     alone = plan(LLAMA_70B, [ONE], Settings(), 512, 3000)
     assert alone.refusal is not None and "on each of" not in alone.refusal
 

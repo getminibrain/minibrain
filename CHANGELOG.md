@@ -95,6 +95,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   memory, and running out of memory at start no longer falls back to `transformers`.
 - An SGLang or vLLM engine stopped while it started, such as an On demand model unloaded for a job, logged "could not
   load; falling back to transformers" with a traceback; the stop now ends the start quietly.
+- A training plan refused on a machine with several GPUs read as if the machine had one GPU's memory in all; it now
+  says the memory is on each GPU and, when the smallest plan is on one GPU, what the plan split over them needs.
 
 ### Security
 
