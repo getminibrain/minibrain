@@ -190,6 +190,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - **Response headers.** Answers from `/api`, `/v1` and `/mcp` carry `Cache-Control: no-store`, and every response
   sets `Cross-Origin-Opener-Policy: same-origin` and a `Permissions-Policy` that turns off the camera, microphone,
   location, payments and USB devices; `/v1` answers carry them through the front door and standalone gateways too.
+- **API reference page.** The HTML parser behind **API reference** moves to parse5 8.1.1, past an advisory
+  (GHSA-wp8c-jm64-5g84, high) where crafted text could hang the page.
 
 ## [0.2.1](https://github.com/getminibrain/minibrain/releases/tag/v0.2.1) - 2026-12-16
 
