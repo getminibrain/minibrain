@@ -156,11 +156,11 @@ def place_whole(session: Session, claim: Claim, stock: Inventory) -> bool:
         by_machine.setdefault(slot.machine, []).append(slot)
     for machine, slots in by_machine.items():
         report = stock.reports[machine]
-        if claim.key in {key for slot in slots for key in slot.keys}:
-            continue
         need = whole_need(session, claim, report)
         if not shared(report):
             slot = slots[0]
+            if claim.key in slot.keys:
+                continue
             if slot.left >= need:
                 slot.left -= need
                 slot.holders.append(f"{CLASS_LABELS[ALWAYS_ON]} {claim.name} {gigabytes(need)}")
@@ -195,8 +195,12 @@ def held_text(stock: Inventory) -> str:
     return "; ".join(taken) if taken else "nothing else reserves it"
 
 
-def refusal_of(claims: list[Claim], stock: Inventory, session: Session, wanted: str) -> str | None:
-    ordered = sorted(claims, key=lambda claim: (claim.gpu_class != ALWAYS_ON, -claim.bytes, claim.key))
+def refusal_of(
+    claims: list[Claim], stock: Inventory, session: Session, wanted: str, last: str | None = None
+) -> str | None:
+    ordered = sorted(
+        claims, key=lambda claim: (claim.key == last, claim.gpu_class != ALWAYS_ON, -claim.bytes, claim.key)
+    )
     for claim in ordered:
         for _ in range(claim.copies):
             placed = place_whole(session, claim, stock) if claim.gpu_class == ALWAYS_ON else place_share(claim, stock)
@@ -217,7 +221,7 @@ def admission(
         return None
     claims = pool_claims(session, settings, pool, sharing, owner, claim)
     wanted = f"Pool {pool} has no room left to reserve for {claim.name} as {CLASS_LABELS[claim.gpu_class]}"
-    found = refusal_of(claims, stock, session, wanted)
+    found = refusal_of(claims, stock, session, wanted, claim.key)
     return f"{found}. {ADMISSION_TAIL}" if found is not None else None
 
 

@@ -159,6 +159,16 @@ def job_need(session: Session, job: Job, report: NodeReport) -> Need:
     return Need(count, min(split_need(need, count), largest_usable(report)))
 
 
+def job_needs(session: Session, job: Job, report: NodeReport) -> list[Need]:
+    least = job_need(session, job, report)
+    params = job.params or {}
+    peak = planned_peak(params) if job.kind == JobKind.TRAIN else None
+    if peak is None:
+        return [least]
+    planned = Need(planned_devices(params), min(int(peak / HEADROOM), largest_usable(report)))
+    return [least] if planned.peak <= least.peak and planned.devices == least.devices else [planned, least]
+
+
 def job_least(session: Session, job: Job, report: NodeReport) -> int:
     return job_need(session, job, report).peak
 
@@ -180,6 +190,17 @@ def job_fit(
         total = min(report.gpus[index].memory_bytes for index in chosen)
         return Fit(Grant(chosen[0], total, total, 0, chosen), victims)
     return gpu_job_fit(report, holds, need.peak, sharing, reserve, yielding)
+
+
+def first_fit(
+    report: NodeReport, holds: list[Hold], needs: list[Need], sharing: bool, reserve: bool, yielding: Yielding
+) -> Fit | None:
+    for need in needs:
+        for unloading in (NO_ONE, yielding):
+            found = job_fit(report, holds, need, sharing, reserve, unloading)
+            if found is not None:
+                return found
+    return None
 
 
 def training_least(base: Base, settings: PlanSettings, seq: int, report: NodeReport) -> Need | None:
@@ -611,7 +632,6 @@ class GpuBook:
     def job_grant(self, session: Session, job: Job, report: NodeReport, node: str) -> Grant | None:
         with self.lock:
             moment = self.wall()
-            need = job_need(session, job, report)
             sharing = self.sharing(session)
             slot = reservation(job.id)
             own = fresh_rows(session, node, moment).get(slot)
@@ -626,10 +646,8 @@ class GpuBook:
                 return None
             holds = self.holds(session, node, skip=slot)
             reserve = job.kind == JobKind.TRAIN
-            fit = job_fit(report, holds, need, sharing, reserve, NO_ONE)
-            if fit is None:
-                yielding = self.yielding(session, sizes, slot, WHOLE, holds)
-                fit = job_fit(report, holds, need, sharing, reserve, yielding)
+            yielding = self.yielding(session, sizes, slot, WHOLE, holds)
+            fit = first_fit(report, holds, job_needs(session, job, report), sharing, reserve, yielding)
             if fit is None:
                 return None
             if fit.unload:

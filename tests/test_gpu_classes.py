@@ -240,3 +240,33 @@ def test_changing_a_deployments_class_restarts_its_engine_at_the_new_size(harnes
     assert envs[1][CONTEXT_ENV] == "8192"
     reconcile(engine_host)
     assert started == [QWEN3_0_6B.key, QWEN3_0_6B.key]
+
+
+def test_always_on_copies_take_one_gpu_each_of_one_machine(harness: Harness) -> None:
+    join(harness, "rack", TWO_GPUS)
+    create_model(harness)
+    add_gguf(harness)
+    assert deploy(harness, "rack", gpu_class=ALWAYS_ON, replicas=2).status_code == 200
+    refused = deploy(harness, "rack", GGUF, gpu_class=ALWAYS_ON)
+    assert refused.status_code == 422
+    where = TWO_GPUS.host
+    assert refused.json()["detail"] == (
+        f"Pool rack has no room left to reserve for Qwen3 0.6B Q8_0 as Always on: GPU 0 of {where} holds Always on "
+        f"Support Triage; GPU 1 of {where} holds Always on Support Triage. Pick On demand, fewer replicas or another "
+        "pool."
+    )
+
+
+def test_a_refusal_names_the_model_holding_the_gpu_and_never_the_one_asked_for(harness: Harness) -> None:
+    join(harness, "rack", ONE_GPU)
+    create_model(harness)
+    add_gguf(harness)
+    assert deploy(harness, "rack", GGUF, gpu_class=ALWAYS_ON).status_code == 200
+    refused = deploy(harness, "rack", gpu_class=ALWAYS_ON)
+    assert refused.status_code == 422
+    assert refused.json()["detail"] == (
+        "Pool rack has no room left to reserve for Support Triage as Always on: GPU 0 of gpu-one holds Always on "
+        "Qwen3 0.6B Q8_0. Pick On demand, fewer replicas or another pool."
+    )
+    reason = placement(harness)["here"]["gpu"]["default_reason"]
+    assert "holds Always on Qwen3 0.6B Q8_0" in reason and "Support Triage" not in reason.partition(": ")[2]

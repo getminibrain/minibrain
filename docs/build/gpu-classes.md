@@ -39,7 +39,8 @@ its class and size, and a new one takes the pool's default.
   reservations is refused, with what holds the pool. Only On demand models wait and swap.
 - A training run reserves its memory plan, and a scoring, judging or export job the model's weights × 1.2 + 0.5 GB.
   Jobs take free memory or unload On demand models, least recently used first, and never take memory from Always on
-  or Fixed. Otherwise they wait, and say what holds each GPU.
+  or Fixed. A training run looks for room for its whole plan first, unloading if it must, and starts with a smaller
+  plan in a GPU's free room only when no GPU can hold it. Otherwise jobs wait, and say what holds each GPU.
 - An On demand model unloads another On demand model only when that one was used less recently.
 - A new deployment is Always on when its pool has a free GPU for it, otherwise On demand; the dialog says why.
 - GPU sharing (`gpu_sharing`, off by default) is the Admin's switch: off, Fixed is not offered and On demand models take

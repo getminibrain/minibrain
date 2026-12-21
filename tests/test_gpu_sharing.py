@@ -11,6 +11,7 @@ from sqlalchemy.orm import ORMExecuteState, Session
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.ml import strategies
 from minibrain.ml.devices import cap_to_grant
+from minibrain.ml.planner import HEADROOM
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.gpus import (
     ALWAYS_ON,
@@ -425,3 +426,34 @@ def test_a_gpu_claim_locks_its_machine_row_so_coordinators_take_turns(harness: H
     finally:
         event.remove(Session, "do_orm_execute", seen)
     assert claim is not None and claim["gpu"] is not None and "nodes" in locked
+
+
+def test_training_unloads_an_on_demand_model_for_its_planned_peak_before_squeezing_beside_reservations(
+    harness: Harness,
+) -> None:
+    create_with_dataset(harness)
+    add_gguf(harness)
+    assert deploy(harness, name=GGUF, gpu_class="on_demand").status_code == 200
+    add_version(harness, "lora")
+    job = train_job(harness)
+    planned = dict(job.params) | {"recipe": dict(job.params["recipe"]) | {"plan": {"peak_bytes": 18 * GIB}}}
+    with harness.sessions() as session:
+        session.execute(update(Job).where(Job.id == job.id).values(params=planned))
+        session.commit()
+    assert set_policy(harness, "gpu_sharing", True) == 200
+    book = harness.app.state.gpus
+    node = f"local/{TWO_GPUS.host}"
+    room = usable(80 * GIB)
+    fixed = Grant(0, room - 10 * GIB, 80 * GIB, gpu_class="fixed", context=8192)
+    loose = Grant(1, room - 12 * GIB, 80 * GIB, gpu_class="on_demand", context=8192)
+    with harness.sessions() as session:
+        book.reported(session, node, "w-engines", {QWEN3_0_6B.key: fixed, GGUF: loose})
+    assert claim_on(harness, TWO_GPUS) is None
+    rows = {row["key"]: row for row in harness.client.get("/api/models").json()}
+    reason = f"the least recently used on-demand model, to run training job {job.id}"
+    assert rows[GGUF]["deployment"]["unload_reason"] == reason
+    with harness.sessions() as session:
+        book.reported(session, node, "w-engines", {QWEN3_0_6B.key: fixed})
+    claim = claim_on(harness, TWO_GPUS)
+    assert claim is not None and claim["job_id"] == job.id
+    assert (claim["gpu"]["device"], claim["gpu"]["bytes"]) == (1, int(18 * GIB / HEADROOM))
