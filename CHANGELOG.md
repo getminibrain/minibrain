@@ -104,6 +104,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - **Catalogue checks.** A catalogue check skips each model or format it cannot read, or that needs a newer minibrain
   (`min_version` on the model or, now, on one variant), and updates the rest, instead of failing on one entry. The
   job log names each one it skipped.
+- **Catalogue address.** **Check for updates** and **Check every day** read the model catalogue from
+  `https://getminibrain.com/catalog/v2.json`, where new models are published between releases. A Network allowlist
+  that names getminibrain.com needs no change.
 - **DeepSeek V3.** It is marked a mixture of experts, so its memory to train counts all 685B parameters.
 - **GGUF under Approved publishers.** The default **Approved publishers** model source downloads a catalogue model's
   GGUF variants packaged by Unsloth, judging a variant by its catalogue model's publisher.

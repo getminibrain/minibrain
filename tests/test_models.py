@@ -646,10 +646,10 @@ def test_the_catalogue_defaults_to_getminibrain_com_and_follows_the_offline_swit
 ) -> None:
     monkeypatch.delenv("MINIBRAIN_CATALOG_URL", raising=False)
     found = harness.client.get("/api/catalog").json()
-    assert (found["catalog_url"], found["catalog_refusal"]) == ("https://getminibrain.com/catalog.json", None)
+    assert (found["catalog_url"], found["catalog_refusal"]) == ("https://getminibrain.com/catalog/v2.json", None)
     endpoints = harness.client.get("/api/system/install").json()["network"]["endpoints"]
     catalogue = next(item for item in endpoints if item["name"] == "Catalogue updates")
-    assert (catalogue["url"], catalogue["allowed"]) == ("https://getminibrain.com/catalog.json", True)
+    assert (catalogue["url"], catalogue["allowed"]) == ("https://getminibrain.com/catalog/v2.json", True)
     monkeypatch.setenv("MINIBRAIN_OFFLINE", "1")
     refused = harness.client.post("/api/catalog/sync")
     assert refused.status_code == 409

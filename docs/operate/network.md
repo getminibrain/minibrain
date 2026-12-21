@@ -222,7 +222,7 @@ The **Network** policy governs every outbound call made for people's work: Open 
 |---|---|---|
 | Hugging Face or your mirror | Download requests for base model files, and for the names model the personal data check uses | A model or the names model is downloaded or retried |
 | S3 | Requests for model files | A model is imported from S3 |
-| `getminibrain.com/catalog.json` | One `GET` | An Admin checks for catalogue updates, or **Check every day** is on |
+| `getminibrain.com/catalog/v2.json` | One `GET` | An Admin checks for catalogue updates, or **Check every day** is on |
 | Your buckets and databases | Queries and reads | A connection is added, tested or used |
 | An HTTPS JSON source's host | One `GET`, with the source's header when it has one; no rows of yours | The source is added or read |
 | DuckDB extension repository | Extension downloads | An extension is installed from a URL |

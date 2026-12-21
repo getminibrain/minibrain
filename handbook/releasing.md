@@ -153,7 +153,7 @@ hand on its published files; the stable version follows once it passes. A fix on
      It sets `PREVIOUS` in `tests/test_upgrades.py` to the release and its newest migration. The test builds that
      schema from the migration history, fills it with rows the release wrote and upgrades to head. A row whose column
      is gone fails with the table and column named: write it the way that release did.
-   - Publish the release's catalogue on getminibrain.com ([Model catalogue](#model-catalogue)).
+   - Publish the release's catalogue at getminibrain.com/catalog/v2.json ([Publish a catalogue](#publish-a-catalogue)).
 
 ### When something fails
 
@@ -502,24 +502,35 @@ a rehearsal target.
 
 ## Model catalogue
 
-Installs read a newer model catalogue from `https://getminibrain.com/catalog.json` (Settings › General › Model
-catalogue, **Check for updates** or **Check every day**). The file is `minibrain/catalog/catalog.json` as
-`scripts/build_catalog.py` writes it: `snapshot`, `source` and `entries`, each entry with the fields the builder writes,
-`license`, `license_name` and `license_url` filled in, and `min_version`, the oldest minibrain release that runs it.
-An install leaves out entries whose `min_version` is newer than the release it runs. The builder keeps an entry's
-`min_version` from the last build and gives new entries the version in `pyproject.toml`; raise it by hand, or with
-`min_version` on the candidate, when an entry starts needing a newer release (a new architecture, tool format or
-reasoning switch the catalogue claims).
+Installs from 0.2.2 on read a newer model catalogue from `https://getminibrain.com/catalog/v2.json` (Settings ›
+Models › Model catalogue, **Check for updates** or **Check every day**); 0.2.0 and 0.2.1 read
+`https://getminibrain.com/catalog.json`. The file is `minibrain/catalog/catalog.json` as `scripts/build_catalog.py`
+writes it: `snapshot`, `source` and `entries`, each entry with the fields the builder writes, `license`, `license_name`
+and `license_url` filled in, and `min_version`, the oldest minibrain release that runs it. An install leaves out entries
+whose `min_version` is newer than the release it runs. The builder keeps an entry's `min_version` from the last build
+and gives new entries the version in `pyproject.toml`; raise it by hand, or with `min_version` on the candidate, when an
+entry starts needing a newer release (a new architecture, tool format or reasoning switch the catalogue claims).
 
-After a stable release, publish that release's `minibrain/catalog/catalog.json` on getminibrain.com at `/catalog.json`,
-served as `application/json` over HTTPS. A missing or unreadable file only tells installs the catalogue could not be
-reached; they keep the one bundled with their release.
+### Publish a catalogue
+
+`/catalog/v2.json` is how catalogue updates reach installs without a release. Publish there:
+
+- after each stable release, that release's `minibrain/catalog/catalog.json`;
+- between releases, `minibrain/catalog/catalog.json` from `main` once a catalogue change (a new model, a new variant, a
+  fixed licence or revision) is merged and its CI is green, provided the file follows the rules below for every
+  supported release from 0.2.2 on. An entry or variant that only `main` can run carries a `min_version` above the
+  latest release, so released installs leave it out until they upgrade.
+
+Copy the file byte for byte to the getminibrain.com repository, served at `/catalog/v2.json` as `application/json` over
+HTTPS. A missing or unreadable file only tells installs the catalogue could not be reached; they keep the one bundled
+with their release. A later release that needs a form 0.2.2 cannot read gets its own file (`/catalog/v3.json`, its
+default `MINIBRAIN_CATALOG_URL`), and `/catalog/v2.json` stays at a file 0.2.2 reads.
 
 ### Compatibility with older releases
 
-From the release after 0.2.1, an install skips, and names in the check's log, each model or variant it cannot read or
-that needs a newer release, and updates the rest; it ignores fields it does not know. Only a file with no `snapshot` or
-`entries` fails the check. So one published file serves every supported release if it follows these rules:
+From 0.2.2 on, an install skips, and names in the check's log, each model or variant it cannot read or that needs a
+newer release, and updates the rest; it ignores fields it does not know. Only a file with no `snapshot` or `entries`
+fails the check. So one published `/catalog/v2.json` serves every release from 0.2.2 on if it follows these rules:
 
 - An entry or variant that an older supported release cannot run or read carries `min_version`, the oldest release
   that can. Set it on the variant when only that variant is new (a new format, file layout or runtime), so older
@@ -532,11 +543,10 @@ that needs a newer release, and updates the rest; it ignores fields it does not 
 
 0.2.0 and 0.2.1 are stricter: they reject the whole file if any entry lacks a field, has a `min_version` that is not a
 version, or names a file in a folder other than `tokenizer-compat`, and they ignore `min_version` on variants. The
-GGUF variants whose files sit in a quant folder (`UD-Q4_K_XL/…`, `Q8_0/…`) are such entries, so a current
-`catalog.json` would fail every check on 0.2.0 and 0.2.1. Until both are unsupported, publish nothing at
-`/catalog.json`: those installs keep their bundled catalogue and report the address unreachable, and newer installs
-have these variants bundled. If a catalogue update cannot wait, the next simplest is a second file for newer releases
-(a new default `MINIBRAIN_CATALOG_URL` in a release), with `/catalog.json` frozen at a file 0.2.0 and 0.2.1 read.
+GGUF variants whose files sit in a quant folder (`UD-Q4_K_XL/…`, `Q8_0/…`) are such entries, so a current catalogue
+would fail every check on 0.2.0 and 0.2.1. Until both are unsupported, publish nothing at `/catalog.json`: those
+installs keep their bundled catalogue and report the address unreachable. If they ever need an update, `/catalog.json`
+takes a file built for them alone (no entry they reject), never the one at `/catalog/v2.json`.
 
 ## Website
 

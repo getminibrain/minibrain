@@ -60,7 +60,7 @@ VARIANT_FIELDS = (
 
 SNAPSHOT_KEY = "catalog_snapshot"
 DAILY_SYNC_KEY = "catalog_daily_sync"
-DEFAULT_URL = "https://getminibrain.com/catalog.json"
+DEFAULT_URL = "https://getminibrain.com/catalog/v2.json"
 URL_ENV = "MINIBRAIN_CATALOG_URL"
 LABEL = "Catalogue updates"
 

@@ -82,7 +82,7 @@ gpt-oss keeps its experts in 4-bit MXFP4 in every GGUF, so its Q8_0 is barely la
 variant listed.
 
 The catalogue ships with each release. An Admin checks for a newer one under **Settings › Models › Model catalogue**
-(**Check for updates**, or **Check every day**). The check reads `https://getminibrain.com/catalog.json`
+(**Check for updates**, or **Check every day**). The check reads `https://getminibrain.com/catalog/v2.json`
 (`MINIBRAIN_CATALOG_URL` names another), never Hugging Face, and follows the Network policy. Entries that need a newer
 minibrain release, or that this release cannot read, are left out until you upgrade; the rest still updates, and the
 check's log names each one left out.
