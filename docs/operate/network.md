@@ -202,13 +202,16 @@ the public one included. minibrain keeps them on the machine:
 
 | Socket | SGLang | vLLM |
 |---|---|---|
-| Rendezvous store | On `127.0.0.1`: the engine hosts it on a free port and names it with `--dist-init-addr`; SGLang's own processes only connect to it | On every interface, one TCP port per engine: PyTorch gives no way to bind it to one address |
+| Rendezvous store | On `127.0.0.1`: the engine hosts it on a free port and names it with `--dist-init-addr`; SGLang's own processes only connect to it | On loopback with vLLM 0.35.0, started with `VLLM_HOST_IP` at `127.0.0.1` (measured, below) |
 | NCCL and Gloo | On `127.0.0.1` (`NCCL_SOCKET_IFNAME=lo`, `GLOO_SOCKET_IFNAME=lo`) | On `127.0.0.1`, the same way, with `VLLM_HOST_IP` and `VLLM_LOOPBACK_IP` at `127.0.0.1` |
 | Its other sockets between its processes | Loopback (`127.0.0.1`, `::1`) and Unix sockets | Loopback and Unix sockets |
 
+Measured on 2 × A100 80GB on 21 December 2026, with a model split over both GPUs: sampled every 4 seconds while it
+loaded and once ready, no SGLang 1.0.1 or vLLM 0.35.0 process listened on anything but `127.0.0.1` and `::1` (169
+samples). Another vLLM release can bind its rendezvous store differently, so check with `ss -ltnp` after an upgrade.
+
 Other accounts on the machine can still reach these loopback sockets. On a GPU machine reachable from networks you do
-not trust, let a host firewall accept only the engine ports (8300 to 8399 by default) and SSH: vLLM's rendezvous store
-listens on a port it picks at random.
+not trust, let a host firewall accept only the engine ports (8300 to 8399 by default) and SSH.
 
 ## What leaves your network
 

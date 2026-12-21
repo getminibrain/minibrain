@@ -113,7 +113,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   same GPU to two engines, or to an engine and a job.
 - SGLang's internal sockets, its rendezvous store and NCCL and Gloo, listen only on `127.0.0.1`: with tensor
   parallelism they listened on the machine's public address, and every SGLang engine held one port on all interfaces.
-  vLLM's NCCL and Gloo sockets are on loopback too; its rendezvous store still listens on every interface.
+  vLLM's NCCL and Gloo sockets and, with vLLM 0.35.0, its rendezvous store are on loopback too.
 - Answers from `/api`, `/v1` and `/mcp` carry `Cache-Control: no-store`, and every response sets
   `Cross-Origin-Opener-Policy: same-origin` and a `Permissions-Policy` that turns off the camera, microphone,
   location, payments and USB devices.
