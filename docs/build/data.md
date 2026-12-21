@@ -478,6 +478,8 @@ A version is a saved copy of the query's rows. Models train and are scored on a 
   more stops and says which limit it reached.
 - A save reads the rows, runs the steps and checks and stores the file before it writes to the database, so serving,
   machine check-ins and other requests carry on while a large version saves.
+- Paging through a version's rows reads only the rows shown: its row count, column types, example and stats are
+  worked out once per version.
 - Versions a model version used are kept. Of the rest, the last 5 per dataset are kept and older ones are removed
   with their files (Settings › Data › Version retention).
 

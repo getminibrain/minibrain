@@ -4,7 +4,7 @@ import threading
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
@@ -12,6 +12,7 @@ import duckdb
 import pyarrow as pa
 from duckdb.sqltypes import BOOLEAN, VARCHAR
 
+from minibrain.artifacts import Recent
 from minibrain.data.extensions import ExtensionMissingError, load, offline_config
 from minibrain.data.patterns import has_personal_data, personal_data_masked
 from minibrain.data.runs import (
@@ -55,6 +56,7 @@ CANDIDATE = re.compile(r'"([^"]+)"')
 ERROR_FILE = re.compile(r"^\s*file = (.+)$", re.MULTILINE)
 SOURCE_TABLE = "source"
 QUERY_TIMEOUT_SECONDS = 30
+SAVED_FACTS_KEPT = 256
 FINISH_QUERY = "SELECT 1"
 TABLE_NAME_LENGTH = 48
 HAS_PERSONAL_DATA = "has_personal_data"
@@ -787,11 +789,19 @@ def label_counts(
         return label_counts_of(connection, examples, limit)
 
 
-def saved_quality(location: str, limit: int) -> tuple[Quality, list[tuple[str, int]]]:
+SavedQuality = tuple[Quality, LabelCounts]
+SAVED_QUALITY: Recent[tuple[str, int], SavedQuality] = Recent(SAVED_FACTS_KEPT)
+
+
+def measured_saved(location: str, limit: int) -> SavedQuality:
     examples = f"SELECT messages, input, expected FROM read_parquet({quote_literal(location)})"
     with duckdb.connect() as connection:
         register(connection)
         return measured(connection, examples, limit)
+
+
+def saved_quality(location: str, limit: int) -> SavedQuality:
+    return SAVED_QUALITY.get((location, limit), partial(measured_saved, location, limit))
 
 
 def table_identifier(name: str) -> str:
@@ -906,23 +916,46 @@ class SavedRows:
 SAVED_SHOWN = (("input", "input"), ("expected", "label"))
 
 
+@dataclass(frozen=True)
+class SavedFacts:
+    columns: list[tuple[str, str]]
+    total: int
+    example: Pair
+
+
+SAVED_FACTS: Recent[str, SavedFacts] = Recent(SAVED_FACTS_KEPT)
+
+
+def saved_facts(connection: duckdb.DuckDBPyConnection, saved: str) -> SavedFacts:
+    types = dict(
+        connection.execute(f"SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM {saved})").fetchall()
+    )
+    counted = connection.execute(f"SELECT count(*) FROM {saved}").fetchone()
+    connection.execute("SET threads = 1")
+    try:
+        first = first_usable(connection, f"SELECT * FROM {saved}")
+    finally:
+        connection.execute("RESET threads")
+    return SavedFacts(
+        columns=[(shown, str(types.get(name, "VARCHAR"))) for name, shown in SAVED_SHOWN],
+        total=int(counted[0]) if counted else 0,
+        example=first,
+    )
+
+
 def saved_rows(location: str, offset: int, limit: int) -> SavedRows:
     saved = f"read_parquet({quote_literal(location)})"
     with duckdb.connect() as connection:
         register(connection)
-        types = dict(
-            connection.execute(f"SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM {saved})").fetchall()
-        )
-        counted = connection.execute(f"SELECT count(*) FROM {saved}").fetchone()
+        facts = SAVED_FACTS.get(location, partial(saved_facts, connection, saved))
         found = connection.execute(
             f"SELECT messages, input, expected FROM {saved} LIMIT {int(limit)} OFFSET {int(offset)}"
         ).fetchall()
-        first = first_usable(connection, f"SELECT * FROM {saved}")
     return SavedRows(
-        columns=[(shown, str(types.get(name, "VARCHAR"))) for name, shown in SAVED_SHOWN],
+        columns=facts.columns,
         rows=[(to_text(messages), to_text(text), to_text(expected)) for messages, text, expected in found],
-        total=int(counted[0]) if counted else 0,
-        example=first,
+        total=facts.total,
+        example=facts.example,
     )
 
 
