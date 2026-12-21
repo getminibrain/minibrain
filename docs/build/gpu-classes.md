@@ -62,7 +62,8 @@ unloaded model, or a GPU job. Always on and Fixed models are never unloaded.
   through any gateway, wait for that same load. It loads one copy first and its other replicas once that copy is
   ready.
 - A request waits at most the **Wait for a model to load** policy (`load_hold_minutes`, 5 minutes by default, under
-  **Settings › Network**). Then the gateway answers 503 with `Retry-After: 30` and an OpenAI error,
+  **Settings › Network**); a change to it reaches requests already waiting within about a second. Then the gateway
+  answers 503 with `Retry-After: 30` and an OpenAI error,
   `code: model_load_timeout`, that says what the load waits for. A load that fails answers 503 with
   `code: model_load_failed` and the reason.
 - The model's **Activity** has one line for each unload, with the reason, and one for each load, with its time to

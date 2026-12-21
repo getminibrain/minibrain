@@ -595,18 +595,23 @@ class DemandBackend(EngineBackend):
     def serving(self, base: str, pool: str | None) -> bool:
         return any(entry.get("state") != FAILED_STATE for entry in self.replicas(base, pool))
 
+    def hold_now(self, base: str, pool: str | None, hold: float) -> float:
+        found = self.holds(base, pool)
+        return hold if found is None else found
+
     def held(self, request: CompletionRequest, stream: bool, hold: float) -> tuple[Any, ExitStack]:
         base, pool, name = request.base.key, request.pool, request.route or request.base.key
-        deadline = self.clock() + hold
+        started = self.clock()
         if not self.serving(base, pool):
-            self.wait_for_copy(request, deadline, hold)
-        token = START_WAIT.set(max(deadline - self.clock(), 0.0))
+            hold = self.wait_for_copy(request, started, hold)
+        token = START_WAIT.set(max(started + hold - self.clock(), 0.0))
         try:
             return EngineBackend.opened(self, request, stream)
         except ModelLoadError:
             raise
         except EngineUnavailableError as error:
-            if error.retry_after is not None and self.clock() >= deadline:
+            hold = self.hold_now(base, pool, hold)
+            if error.retry_after is not None and self.clock() >= started + hold:
                 raise hold_timeout(name, hold, None) from error
             found = self.wakes(base, pool)
             if found.failure is not None:
@@ -615,18 +620,21 @@ class DemandBackend(EngineBackend):
         finally:
             START_WAIT.reset(token)
 
-    def wait_for_copy(self, request: CompletionRequest, deadline: float, hold: float) -> None:
+    def wait_for_copy(self, request: CompletionRequest, started: float, hold: float) -> float:
         base, pool, name = request.base.key, request.pool, request.route or request.base.key
         found = self.wakes(base, pool)
         asked = self.clock()
         while not self.serving(base, pool):
             if not found.starts:
                 raise refused(name, base, pool, found)
+            hold = self.hold_now(base, pool, hold)
+            deadline = started + hold
             if self.clock() >= deadline:
                 raise hold_timeout(name, hold, found)
             self.sleep(min(HOLD_POLL_SECONDS, max(deadline - self.clock(), 0.0)))
             if self.clock() - asked >= REASK_SECONDS:
                 found, asked = self.wakes(base, pool), self.clock()
+        return hold
 
     def opened(self, request: CompletionRequest, stream: bool) -> tuple[Any, ExitStack]:
         base, pool = request.base.key, request.pool

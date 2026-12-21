@@ -28,8 +28,9 @@ from minibrain.models.on_demand import (
     unloadable,
 )
 from minibrain.registry.models import Deployment, DeploymentLoad, EngineGrant, now
+from minibrain.serve.backend import CompletionRequest, ModelLoadError
 from minibrain.serve.engine import create_engine_app
-from minibrain.serve.engines import DemandBackend, Demanded, Wakes
+from minibrain.serve.engines import HOLD_POLL_SECONDS, DemandBackend, Demanded, Wakes
 from minibrain.serve.host import EngineHost
 from tests.conftest import FrozenClock, Harness
 from tests.security.test_v1_error_text import SECRET_PLACES
@@ -472,3 +473,27 @@ def test_a_worker_waiting_for_work_hears_of_a_load_at_once(harness: Harness, clo
     assert ask_coordinator(harness.client, harness.gateway_headers)(BASE, "rack").starts
     waiting.join(timeout=30)
     assert took and took[0] < 10
+
+
+def test_a_call_already_held_takes_a_new_load_hold_at_its_next_check() -> None:
+    moments = [0.0]
+    hold = {"seconds": 300.0}
+
+    def sleep(seconds: float) -> None:
+        moments[0] += seconds
+        if moments[0] >= 10:
+            hold["seconds"] = 60.0
+
+    backend = DemandBackend(
+        dict,
+        "token",
+        lambda _base, _pool: Demanded(True, waiting_for="gpu", held_by="an Always on model"),
+        clock=lambda: moments[0],
+        sleep=sleep,
+        holds=lambda _key, _pool: hold["seconds"],
+    )
+    request = CompletionRequest(base_model(BASE), [{"role": "user", "content": "hi"}], None, 8)
+    with pytest.raises(ModelLoadError) as raised:
+        backend.complete(request)
+    assert raised.value.code == "model_load_timeout" and "within 1 minute" in raised.value.public
+    assert 60.0 <= moments[0] <= 60.0 + HOLD_POLL_SECONDS
