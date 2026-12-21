@@ -8,6 +8,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from minibrain.registry.db import lock_row
 from minibrain.registry.models import (
     ApiKey,
     BaseModel,
@@ -194,6 +195,11 @@ def latest_dataset_version(model: Model) -> DatasetVersion | None:
 
 def find_version(model: Model, number: int | None) -> Version | None:
     return next((version for version in model.versions if version.number == number), None)
+
+
+def hold_version(session: Session, model: Model, version: Version) -> None:
+    if not lock_row(session, version, Version.status):
+        raise NotFoundError(f"{model.slug} has no v{version.number}")
 
 
 def get_version(model: Model, number: int) -> Version:

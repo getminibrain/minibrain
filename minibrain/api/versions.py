@@ -59,7 +59,7 @@ from minibrain.registry.models import (
     now,
 )
 from minibrain.registry.prices import load_prices
-from minibrain.registry.service import ConflictError, get_model, get_version, latest_dataset_version
+from minibrain.registry.service import ConflictError, get_model, get_version, hold_version, latest_dataset_version
 from minibrain.retrieval.scoring import index_ready
 from minibrain.settings import Settings
 from minibrain.sql.results import Outcome
@@ -376,7 +376,7 @@ def delete_version(
     version = get_version(model, number)
     if number == 0:
         raise ConflictError(f"{name}@0 is the baseline every version is scored against; delete the model instead")
-    session.refresh(version, with_for_update=True)
+    hold_version(session, model, version)
     jobs = version_jobs(session, version)
     refusal = a_job_running(f"{name}@{number}", uncancelled(jobs))
     cancel = canceller(session, queue, cancel_jobs)
@@ -513,7 +513,7 @@ def promote_version(
 ) -> ModelDetail:
     model = get_model(session, name)
     version = get_version(model, number)
-    session.refresh(version, with_for_update=True)
+    hold_version(session, model, version)
     already = is_deployed(model) and model.current_version == number
     refusal = other_base(session, model, version)
     if refusal is not None and not already:

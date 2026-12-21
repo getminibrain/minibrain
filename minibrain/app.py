@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm.exc import ObjectDeletedError, StaleDataError
 
 from minibrain.api import (
     accounts,
@@ -171,6 +172,8 @@ API_PREFIXES = ("api/", "v1/", "internal/", "healthz", "readyz", "metrics")
 FASTAPI_DOC_PATHS = frozenset({"docs", "docs/oauth2-redirect", "redoc", "openapi.json"})
 
 NUMBER_OUT_OF_RANGE = "A number in the request is too large."
+CHANGED_MEANWHILE = "Another request changed or deleted this at the same moment; reload and retry."
+RACE_ERRORS = (StaleDataError, ObjectDeletedError)
 ERROR_STATUS: dict[type[Exception], int] = {
     NotFoundError: 404,
     ConflictError: 409,
@@ -236,6 +239,11 @@ async def domain_error(_request: Request, error: Exception) -> JSONResponse:
 
 async def out_of_range(_request: Request, _error: Exception) -> JSONResponse:
     return JSONResponse(status_code=422, content={"detail": NUMBER_OUT_OF_RANGE})
+
+
+async def changed_meanwhile(request: Request, error: Exception) -> JSONResponse:
+    log.warning("%s %s raced another request: %s", request.method, request.url.path, error)
+    return JSONResponse(status_code=409, content={"detail": CHANGED_MEANWHILE})
 
 
 def mount_web(app: FastAPI, dist: Path, ui_url: str | None = None) -> None:
@@ -426,6 +434,8 @@ def create_app(
     app.add_exception_handler(Unavailable, unavailable_answer)
     app.add_exception_handler(RequestValidationError, invalid_body)
     app.add_exception_handler(OverflowError, out_of_range)
+    for error in RACE_ERRORS:
+        app.add_exception_handler(error, changed_meanwhile)
     limit_bodies(app, uploads=upload_limit, folders=upload_folders, stored=artifact_folders)
     known = coordinator_known(sessions, settings)
     app.add_middleware(BodyGate, known=known, public=PUBLIC_BODIES, checked=(INTERNAL_PREFIX, MCP_PATH))

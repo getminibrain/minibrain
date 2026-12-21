@@ -261,7 +261,7 @@ validation answers 422 with a `detail` list naming each field.
 | 401 | No key and no session, or the key is unknown or expired | Send a valid key, or sign in |
 | 403 | The role is too low, the key does not cover the model or route, the key has no MCP access, or a session change has no `X-CSRF-Token` | Read the message: it names what is missing |
 | 404 | No model, version or job by that name or number | Check the name: `GET /api/models` lists them |
-| 409 | The version is not ready, fails the deploy rule, or the run does not fit any machine | Read the message; it gives the reason |
+| 409 | The version is not ready, fails the deploy rule, or the run does not fit any machine; or another request changed or deleted the same thing at the same moment ([MB-SERVE-24](../operate/troubleshooting.md#mb-serve-24)) | Read the message; it gives the reason |
 | 422 | A field is missing or out of range, or a deploy does not fit its pool: no room for its GPU class, a size under its minimum, a longest request past the model's context | Fix the field the `detail` list names, or read the message |
 
 `/v1` errors: [API overview](overview.md#errors).

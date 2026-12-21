@@ -4,6 +4,15 @@ What changed in each minibrain release, newest first. Each version links to its
 [GitHub release](https://github.com/getminibrain/minibrain/releases), with its files and signatures. To move to a
 new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
+## Unreleased
+
+### Fixed
+
+- **Deletes at the same moment.** Deleting or undeploying a model, or deleting or promoting a version, just as another
+  request deleted it failed with a server error. Two deletes at once are now one delete, what is already gone answers
+  404, and any other change that loses such a race answers 409
+  `Another request changed or deleted this at the same moment; reload and retry.`
+
 ## [0.2.2](https://github.com/getminibrain/minibrain/releases/tag/v0.2.2) - 2026-12-21
 
 ### Highlights

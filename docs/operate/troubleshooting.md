@@ -130,6 +130,7 @@ another page owns is listed here and links there. No message yet? See [Where to 
 | [MB-SERVE-21](#mb-serve-21) | HTTP 503 `… did not finish loading within 5 minutes: …` |
 | [MB-SERVE-22](#mb-serve-22) | HTTP 503 `… could not load: …` |
 | [MB-SERVE-23](#mb-serve-23) | `Pool gpu-a10 has no room left to reserve for …`, `Fixed needs GPU sharing, …` |
+| [MB-SERVE-24](#mb-serve-24) | HTTP 409 `Another request changed or deleted this at the same moment; …` |
 
 | ID | [Agents (MCP)](../api/mcp.md#troubleshooting) |
 |---|---|
@@ -975,6 +976,20 @@ holds each GPU. Fixed needs **GPU sharing** on.
 
 **Fix:** Pick On demand, fewer replicas or another pool, or have an Admin turn on **Settings › Compute › GPU sharing**
 ([GPU classes](../build/gpu-classes.md#rules)).
+
+### MB-SERVE-24
+
+HTTP 409 from `/api`
+
+```text
+Another request changed or deleted this at the same moment; reload and retry.
+```
+
+**Cause:** Another request, another tab or minibrain itself changed or deleted the same model, version or setting
+while this request was saving, and this request stopped rather than overwrite it.
+
+**Fix:** Reload the page, or read the item again through the API, and retry if it is still there. A delete of a model
+that is already gone answers 404 instead, and two deletes of one model at once are one delete.
 
 ## Request a feature or report a problem
 

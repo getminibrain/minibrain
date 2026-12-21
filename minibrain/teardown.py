@@ -22,6 +22,7 @@ from minibrain.models.deployments import engine_key, is_deployed, live_version, 
 from minibrain.models.registry import model_dir
 from minibrain.policy import load as load_policy
 from minibrain.registry.compute import live_engines, live_gateways
+from minibrain.registry.db import lock_row
 from minibrain.registry.files import drop_unreferenced, store_for
 from minibrain.registry.models import (
     ACTIVE_JOB_STATUSES,
@@ -43,7 +44,7 @@ from minibrain.registry.models import (
     VersionStatus,
     now,
 )
-from minibrain.registry.service import ConflictError, adapter_name, reserve_name
+from minibrain.registry.service import ConflictError, adapter_name, no_model, reserve_name
 from minibrain.retrieval.manage import only_here
 from minibrain.settings import Settings
 from minibrain.tasks.exports import export_artifacts
@@ -71,6 +72,7 @@ KIND_NAMES = {
 }
 
 Cancel = Callable[[Job], None]
+Owner = Model | BaseModel
 
 BASE_PARAMS = ("base_model", "judge")
 SPEC_PARAMS = ("base_spec", "judge_spec")
@@ -244,6 +246,11 @@ def remove_version(session: Session, settings: Settings, version: Version) -> in
     return removed
 
 
+def hold(session: Session, owner: Owner) -> None:
+    if not lock_row(session, owner, type(owner).updated_at):
+        raise no_model(session, owner.slug if isinstance(owner, Model) else owner.id)
+
+
 def begin(
     session: Session,
     kind: TeardownKind,
@@ -314,6 +321,7 @@ def require_idle(teardown: Teardown | None, name: str) -> None:
 
 
 def undeploy_custom(session: Session, model: Model, actor: str) -> Teardown | None:
+    hold(session, model)
     existing = model.teardown
     if existing is not None and existing.kind != TeardownKind.UNDEPLOY:
         raise being_deleted(model.name)
@@ -330,6 +338,7 @@ def undeploy_custom(session: Session, model: Model, actor: str) -> Teardown | No
 
 
 def undeploy_base(session: Session, base: BaseModel, actor: str) -> Teardown | None:
+    hold(session, base)
     existing = base.teardown
     if existing is not None and existing.kind == TeardownKind.DELETE:
         raise being_deleted(base.name)
@@ -366,6 +375,8 @@ def delete_custom(
     parent: Teardown | None = None,
     cancel: Cancel | None = None,
 ) -> Teardown:
+    if parent is None:
+        hold(session, model)
     existing = model.teardown
     jobs = model_jobs(session, model)
     refusal = a_job_running(model.name, uncancelled(jobs))
@@ -460,6 +471,7 @@ def delete_base(
     undeploy: bool = False,
     cancel: Cancel | None = None,
 ) -> Teardown:
+    hold(session, base)
     existing = base.teardown
     dependents = dependents_of(session, base)
     if existing is not None and existing.kind == TeardownKind.DELETE:
@@ -510,7 +522,8 @@ def delete_base(
     session.add(AuditEvent(actor=actor, action="model.delete", target=base.id, detail=facts))
     teardown = begin(session, TeardownKind.DELETE, actor, base.name, detail, base_model=base)
     for model in dependents:
-        delete_custom(session, model, actor, undeploy=True, parent=teardown, cancel=cancel)
+        if lock_row(session, model, Model.updated_at):
+            delete_custom(session, model, actor, undeploy=True, parent=teardown, cancel=cancel)
     return teardown
 
 

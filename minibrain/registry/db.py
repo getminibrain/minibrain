@@ -7,9 +7,9 @@ from typing import Any
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import DateTime, create_engine, event
+from sqlalchemy import DateTime, create_engine, event, inspect, update
 from sqlalchemy.engine import Dialect, Engine
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, QueryableAttribute, Session, sessionmaker
 from sqlalchemy.types import TypeDecorator
 
 MIGRATIONS = Path(__file__).parent / "migrations"
@@ -99,6 +99,22 @@ def migrate(url: str) -> None:
         check_foreign_keys(engine)
     finally:
         engine.dispose()
+
+
+def lock_row(session: Session, row: Base, column: QueryableAttribute[Any]) -> bool:
+    mapper = inspect(row).mapper
+    key = mapper.primary_key[0]
+    claim = (
+        update(type(row))
+        .where(key == mapper.primary_key_from_instance(row)[0])
+        .values({column: column})
+        .returning(key)
+        .execution_options(synchronize_session=False)
+    )
+    if session.execute(claim).scalar() is None:
+        return False
+    session.expire(row)
+    return True
 
 
 def make_sessions(url: str) -> sessionmaker[Session]:
