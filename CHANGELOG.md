@@ -92,6 +92,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - An SGLang or vLLM server that exited while it started was restarted quietly for up to 15 minutes while its model
   read as loading. One that exits twice before it is ready now fails its engine with what it printed, such as Out of
   memory, and running out of memory at start no longer falls back to `transformers`.
+- An SGLang or vLLM engine stopped while it started, such as an On demand model unloaded for a job, logged "could not
+  load; falling back to transformers" with a traceback; the stop now ends the start quietly.
 
 ### Security
 

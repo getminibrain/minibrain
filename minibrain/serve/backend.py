@@ -48,7 +48,7 @@ class ModelLoadError(EngineUnavailableError):
         self.code = code
 
 
-class EngineStoppingError(RuntimeError):
+class EngineStoppingError(EngineUnavailableError):
     pass
 
 

@@ -1,3 +1,4 @@
+import logging
 import os
 import subprocess
 import sys
@@ -15,14 +16,15 @@ from minibrain.base_models import QWEN3_0_6B, BaseModelSpec
 from minibrain.models.gpus import ALWAYS_ON, ON_DEMAND, Grant
 from minibrain.models.hardware import GIB
 from minibrain.serve import engine as engine_module
-from minibrain.serve.backend import EngineUnavailableError
-from minibrain.serve.engine import create_engine_app
+from minibrain.serve.backend import EngineStoppingError, EngineUnavailableError
+from minibrain.serve.engine import create_engine_app, load_backend
+from minibrain.serve.gpu_turns import GpuTurns
 from minibrain.serve.host import EngineHost
 from minibrain.serve.sglang_backend import SglangBackend
 from minibrain.supervise import OWNER_ENV, SLOT_ENV, Supervisor, reap
 from minibrain.worker import CoordinatorClient, WorkerConfig
 from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS
-from tests.test_engines import CPU, with_engines
+from tests.test_engines import CPU, LINUX_GPU, with_engines
 
 SLEEPER = [sys.executable, "-c", "import time; time.sleep(120)"]
 LEAVES_A_CHILD = """
@@ -186,3 +188,30 @@ def test_a_class_change_keeps_the_engine_and_only_new_launch_arguments_restart_i
     assert len(launched) == 2
     host.apply(placed(small=Grant(0, 30 * GIB, 80 * GIB, gpu_class=ON_DEMAND), large=other))
     assert launched == ["large", "small", "small"] and sorted(started) == ["large", "small"]
+
+
+def test_a_stop_during_start_ends_the_load_quietly_and_never_falls_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    backend = SglangBackend(
+        lambda _artifact: tmp_path, command=lambda _spec, _port: SLEEPER, startup_seconds=60, turns=GpuTurns(tmp_path)
+    )
+    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize, _node: backend)
+    fallen: list[str] = []
+    monkeypatch.setattr(engine_module.TransformersBackend, "load", lambda _self, spec: fallen.append(spec.key))
+    failed: list[BaseException] = []
+
+    def load() -> None:
+        try:
+            load_backend(QWEN3_0_6B, with_engines(LINUX_GPU, "sglang", "transformers"), None, lambda _a: tmp_path)
+        except BaseException as error:
+            failed.append(error)
+
+    loading = threading.Thread(target=load)
+    with caplog.at_level(logging.INFO):
+        loading.start()
+        assert wait_until(lambda: bool(backend.servers) and backend.servers[QWEN3_0_6B.key][1].process is not None)
+        backend.close()
+        loading.join(10)
+    assert not loading.is_alive() and isinstance(failed[0], EngineStoppingError) and fallen == []
+    assert not [record for record in caplog.records if record.levelno >= logging.WARNING or record.exc_info]

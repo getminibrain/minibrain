@@ -185,7 +185,8 @@ has the engine's log and, while the failed engine still runs, **Retry**, which r
 - Stopping an engine ends its SGLang or vLLM server and every process under it, whether the engine is loading,
   restarting or serving. Each of them carries its worker's mark, and before a worker starts an engine it ends any marked
   process no running engine of its own owns, such as one left by an engine that was killed, so a GPU is never held by
-  an engine that is gone.
+  an engine that is gone. A stop during loading is logged as a stop, never as a failure or a fall back to
+  `transformers`.
 - Before an SGLang or vLLM engine says it is ready, it sends its server one short call, so any work the server does
   on its first call happens while the model still reads as loading.
 - A gateway stops sending to an engine that refuses connections, or that has not started a streamed answer within 60

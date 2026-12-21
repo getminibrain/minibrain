@@ -21,6 +21,7 @@ from minibrain.ml.completion import Completion, Piece, ToolCall
 from minibrain.models.hardware import visible_list
 from minibrain.serve.backend import (
     CompletionRequest,
+    EngineStoppingError,
     EngineUnavailableError,
     Event,
     OutputFormatError,
@@ -223,7 +224,7 @@ class OpenAIServerBackend[L]:
         deadline = time.monotonic() + self.startup_seconds
         while time.monotonic() < deadline:
             if self.closed.is_set():
-                raise EngineUnavailableError(f"{self.engine} stopped before it became healthy at {url}")
+                raise EngineStoppingError(f"{self.engine} stopped before it became healthy at {url}")
             failed = exits.failed() if exits is not None else None
             if failed is not None:
                 raise ServerStartError(failed.text(self.engine), failed.reason)
@@ -252,7 +253,7 @@ class OpenAIServerBackend[L]:
     def running(self, spec: BaseModelSpec) -> str | None:
         with self.lock:
             if self.closed.is_set():
-                raise EngineUnavailableError(f"{self.engine} is stopping, so it does not start {spec.key}")
+                raise EngineStoppingError(f"{self.engine} is stopping, so it does not start {spec.key}")
             found = self.servers.get(spec.key)
             return found[0] if found is not None else None
 
@@ -267,7 +268,7 @@ class OpenAIServerBackend[L]:
         exits = ServerExits()
         with self.lock:
             if self.closed.is_set():
-                raise EngineUnavailableError(f"{self.engine} is stopping, so it does not start {spec.key}")
+                raise EngineStoppingError(f"{self.engine} is stopping, so it does not start {spec.key}")
             found = self.servers.get(spec.key)
             if found is not None:
                 return found[0]
