@@ -99,6 +99,12 @@ error that names the artifact:
 - The chat template of a GGUF base model in a bucket is read from the file's header. An unencrypted GGUF is hashed
   whole before its header is used. An encrypted one is checked only by its encryption, so that reading a template
   does not download the whole model.
+- A request that reads a file that fails the check answers 409, with `detail` naming what the file holds (a dataset
+  version, a source, a version's weights) and the first 12 characters of its ID, `artifact` with the whole ID, and
+  `repair` with the API path that repairs it when there is one. The server log has the full reason.
+- Storing the same content again replaces a damaged copy instead of keeping it, so saving the same rows or uploading
+  the same file again repairs it. A dataset version also repairs from its sources
+  ([Dataset versions](../build/data.md#dataset-versions)).
 
 ## FIPS-approved algorithms
 

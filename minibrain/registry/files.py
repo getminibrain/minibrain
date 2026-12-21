@@ -111,7 +111,8 @@ def dataset_version_location(session: Session, store: ArtifactStore, dataset_ver
     if not store.has(found["id"]):
         raise MissingArtifactError(
             f"The rows of dataset version {dataset_version.hash[:12]} are missing from storage; "
-            "restore them from a backup or save the dataset again"
+            "repair the version under Integrity on its page, which saves them again from its sources, or restore "
+            "them from a backup"
         )
     return store.url(found["id"], found["name"])
 

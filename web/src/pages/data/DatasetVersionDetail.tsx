@@ -15,6 +15,7 @@ import { useState } from "react";
 import type { DatasetSummary } from "~/api/client";
 import {
     type DatasetVersionInfo,
+    damagedFile,
     useDatasetVersionRows,
     useDatasetVersionStats,
     useDatasetVersions,
@@ -48,6 +49,7 @@ import {
     type Viewpoint,
     useVersionTranscripts,
 } from "./Transcripts";
+import { VersionIntegrity } from "./VersionIntegrity";
 import { type FolderIndex, datasetCompareHref, datasetHref } from "./catalogue";
 import {
     AboutPart,
@@ -63,6 +65,7 @@ import {
 import { ANSWER, answerRecord } from "./roles";
 
 const MAX_ROWS = 500;
+const FIRST_ROWS = 20;
 
 function newModelHref(slug: string, datasetVersion: DatasetVersionInfo): string {
     const search = new URLSearchParams({ dataset: slug, data: String(datasetVersion.id) });
@@ -272,7 +275,7 @@ function VersionPreview({
     datasetVersion: DatasetVersionInfo;
     models: { slug: string; name: string }[];
 }) {
-    const [limit, setLimit] = useState(20);
+    const [limit, setLimit] = useState(FIRST_ROWS);
     const rows = useDatasetVersionRows(datasetVersion.id, limit);
     const records = rows.data?.rows ?? [];
     const empty = "This version holds no rows.";
@@ -332,6 +335,7 @@ function SavedVersion({
     index: FolderIndex;
 }) {
     const stats = useDatasetVersionStats(datasetVersion.id);
+    const firstRows = useDatasetVersionRows(datasetVersion.id, FIRST_ROWS);
     const router = useRouter();
     const latest = versions[0];
     const number = datasetVersion.number ?? 0;
@@ -389,6 +393,10 @@ function SavedVersion({
                 <SavedLabelBalance saved stats={stats} />
             </AboutPart>
             <VersionUsedBy datasetVersion={datasetVersion} />
+            <VersionIntegrity
+                datasetVersion={datasetVersion}
+                damage={damagedFile(firstRows.error)}
+            />
         </>
     );
     return (

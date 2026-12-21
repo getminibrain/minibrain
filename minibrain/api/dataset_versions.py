@@ -1,5 +1,5 @@
 from dataclasses import asdict
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -24,11 +24,13 @@ from minibrain.api.schemas import (
     CheckName,
     ColumnChangeInfo,
     ColumnInfo,
+    DamagedArtifactInfo,
     DataSettings,
     DataSettingsUpdate,
     DatasetVersionDiff,
     DatasetVersionDiffRows,
     DatasetVersionInfo,
+    DatasetVersionIntegrity,
     DatasetVersionRequest,
     DatasetVersionRows,
     DatasetVersionStats,
@@ -52,6 +54,7 @@ from minibrain.data.dataset_versions import (
 )
 from minibrain.data.diff import CHANGE_KINDS, ChangeKind, changed_rows, compare
 from minibrain.data.limits import DataLimits, load_limits, save_limits
+from minibrain.data.repair import Integrity, checked_integrity, repair_dataset_version
 from minibrain.data.schema_changes import (
     column_changes,
     usage_of,
@@ -72,6 +75,9 @@ from minibrain.settings import Settings
 router = APIRouter(prefix="/api")
 
 DIFF_ROWS = 50
+DAMAGED: dict[int | str, dict[str, Any]] = {
+    409: {"model": DamagedArtifactInfo, "description": "The version's file failed its integrity check."}
+}
 
 
 @router.get("/datasets/{slug}/versions", dependencies=[Depends(builder)], summary="List a dataset's versions")
@@ -109,8 +115,50 @@ def get_dataset_version(session: Session, dataset_version_id: int) -> DatasetVer
     return found
 
 
+def integrity_info(found: Integrity) -> DatasetVersionIntegrity:
+    return DatasetVersionIntegrity(
+        artifact=found.artifact,
+        intact=found.intact,
+        detail=found.detail,
+        repaired=found.repaired,
+        repairable=found.repairable,
+    )
+
+
+@router.post(
+    "/dataset-versions/{dataset_version_id}/verify",
+    dependencies=[Depends(builder)],
+    summary="Check a dataset version's file against its SHA-256",
+    description="Reads the whole file and hashes it. A damaged or missing file answers intact false, with whether "
+    "repair can rebuild it from its sources.",
+)
+def verify_dataset_version(
+    dataset_version_id: int, session: SessionDep, settings: SettingsDep
+) -> DatasetVersionIntegrity:
+    found = get_dataset_version(session, dataset_version_id)
+    return integrity_info(checked_integrity(session, settings, found))
+
+
+@router.post(
+    "/dataset-versions/{dataset_version_id}/repair",
+    dependencies=[Depends(builder)],
+    summary="Repair a dataset version whose file failed its SHA-256 check",
+    description="Saves the version's file again from the sources, query, sample and steps it recorded, and keeps it "
+    "only when the rows hash to the version's SHA-256. Refused with 409 and the reason when it cannot be rebuilt: a "
+    "source is gone, changed or unreachable, the dataset was deleted, or the rows come out different. A version "
+    "whose file is intact is left as it is. Audited as dataset.repair.",
+)
+def repair_dataset_version_file(
+    dataset_version_id: int, session: SessionDep, settings: SettingsDep
+) -> DatasetVersionIntegrity:
+    found = repair_dataset_version(session, settings, get_dataset_version(session, dataset_version_id))
+    session.commit()
+    return integrity_info(found)
+
+
 @router.get(
     "/dataset-versions/{dataset_version_id}/stats",
+    responses=DAMAGED,
     dependencies=[Depends(builder)],
     summary="Describe the rows a dataset version holds",
     description="Row, empty and duplicate counts and rows per label of the saved rows, the ones a model trains on.",
@@ -126,6 +174,7 @@ def dataset_version_stats(dataset_version_id: int, session: SessionDep, store: S
 
 @router.get(
     "/dataset-versions/{dataset_version_id}/rows",
+    responses=DAMAGED,
     dependencies=[Depends(builder)],
     summary="Read the rows a dataset version holds",
     description="A page of the saved rows in stored order, with the column types and one training example.",
@@ -150,6 +199,7 @@ def dataset_version_rows(
 
 @router.get(
     "/dataset-versions/{dataset_version_id}/transcripts",
+    responses=DAMAGED,
     dependencies=[Depends(builder)],
     summary="Show a dataset version's examples as training chats",
     description=f"The first {SHOWN} saved examples as the chat a model trains on, after the version's built-in "
@@ -179,6 +229,7 @@ def dataset_version_transcripts(
 
 @router.get(
     "/dataset-versions/{dataset_version_id}/diff/{other_id}",
+    responses=DAMAGED,
     dependencies=[Depends(builder)],
     summary="Compare two dataset versions",
     description="Rows added, removed, relabelled and unchanged, and rows per label in each. Rows match by their "
@@ -210,6 +261,7 @@ def version_columns(before: DatasetVersion, after: DatasetVersion) -> list[Colum
 
 @router.get(
     "/dataset-versions/{dataset_version_id}/diff/{other_id}/rows",
+    responses=DAMAGED,
     dependencies=[Depends(builder)],
     summary="Page the rows that changed between two dataset versions",
     description="Added, removed and relabelled rows, in that order and then by input. `change` keeps some kinds, "

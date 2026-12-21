@@ -12,7 +12,7 @@ import duckdb
 import pyarrow as pa
 from duckdb.sqltypes import BOOLEAN, VARCHAR
 
-from minibrain.artifacts import Recent
+from minibrain.artifacts import Recent, damage_in
 from minibrain.data.extensions import ExtensionMissingError, load, offline_config
 from minibrain.data.patterns import has_personal_data, personal_data_masked
 from minibrain.data.runs import (
@@ -369,6 +369,9 @@ def sandbox(
                 raise QueryCancelled from error
             raise SourceError(f"the query ran for more than {QUERY_TIMEOUT_SECONDS} seconds and was stopped") from error
         except duckdb.Error as error:
+            damaged = damage_in(error)
+            if damaged is not None:
+                raise damaged from error
             raise SourceError(readable_error(error)) from error
         finally:
             timer.cancel()

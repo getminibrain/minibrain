@@ -78,6 +78,7 @@ from minibrain.api import (
 from minibrain.api.access import Identify, KnownHost, SecurityHeaders, TrustedProxy
 from minibrain.api.audit import PeerAddress
 from minibrain.api.catalog import schedule_forever
+from minibrain.api.damaged import DAMAGED_ERRORS, damaged_answer
 from minibrain.api.deps import local_node
 from minibrain.api.key_reach import within_key_scope
 from minibrain.api.path_ids import ids_in_range
@@ -419,6 +420,8 @@ def create_app(
     app.state.telemetry.refresh()
     for error in ERROR_STATUS:
         app.add_exception_handler(error, domain_error)
+    for error in DAMAGED_ERRORS:
+        app.add_exception_handler(error, damaged_answer)
     app.add_exception_handler(OpenAIError, openai_error)
     app.add_exception_handler(Unavailable, unavailable_answer)
     app.add_exception_handler(RequestValidationError, invalid_body)

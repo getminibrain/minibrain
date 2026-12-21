@@ -480,6 +480,12 @@ A version is a saved copy of the query's rows. Models train and are scored on a 
   machine check-ins and other requests carry on while a large version saves.
 - Paging through a version's rows reads only the rows shown: its row count, column types, example and stats are
   worked out once per version.
+- A version's rows are one file named by its SHA-256, checked whenever it is read ([What a read
+  checks](../operate/encryption.md#what-a-read-checks)). If the file was changed, cut or deleted in storage, the rows
+  say so and name it, and **Integrity** on the version's page marks it Damaged. **Verify file** reads the whole file
+  now. **Repair** saves it again from the sources, query, sample and steps the version recorded, and keeps it only
+  when the rows hash the same. It says why when it cannot: a source is gone, changed or unreachable, the dataset was
+  deleted, or the version is the training copy with feedback merged in, which the next training run rebuilds.
 - Versions a model version used are kept. Of the rest, the last 5 per dataset are kept and older ones are removed
   with their files (Settings › Data › Version retention).
 

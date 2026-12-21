@@ -1,5 +1,11 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { api, unwrap } from "./client";
+import {
+    keepPreviousData,
+    useInfiniteQuery,
+    useMutation,
+    useQuery,
+    useQueryClient,
+} from "@tanstack/react-query";
+import { ApiError, api, unwrap } from "./client";
 import { morePages } from "./paging";
 import type { components } from "./schema";
 
@@ -13,6 +19,8 @@ export type DatasetFolder = Schemas["DatasetFolderInfo"];
 export type DatasetVersionDiff = Schemas["DatasetVersionDiff"];
 export type ChangedRow = Schemas["ChangedRowInfo"];
 export type ChangeKind = ChangedRow["change"];
+export type DatasetVersionIntegrity = Schemas["DatasetVersionIntegrity"];
+export type DamagedFile = Schemas["DamagedArtifactInfo"];
 
 const CHANGED_ROWS = 100;
 
@@ -65,6 +73,44 @@ export function useDatasetVersionStats(id: number | null | undefined) {
         enabled: typeof id === "number",
         staleTime: Number.POSITIVE_INFINITY,
         retry: false,
+    });
+}
+
+export function damagedFile(error: unknown): DamagedFile | null {
+    if (!(error instanceof ApiError) || error.status !== 409) {
+        return null;
+    }
+    const body = error.body as Partial<DamagedFile> | null;
+    return typeof body?.artifact === "string"
+        ? { detail: error.message, artifact: body.artifact, repair: body.repair ?? null }
+        : null;
+}
+
+export function useVerifyDatasetVersion(id: number) {
+    return useMutation({
+        mutationFn: () =>
+            unwrap(
+                api.POST("/api/dataset-versions/{dataset_version_id}/verify", {
+                    params: { path: { dataset_version_id: id } },
+                }),
+            ),
+    });
+}
+
+export function useRepairDatasetVersion(id: number) {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: () =>
+            unwrap(
+                api.POST("/api/dataset-versions/{dataset_version_id}/repair", {
+                    params: { path: { dataset_version_id: id } },
+                }),
+            ),
+        onSuccess: () =>
+            Promise.all([
+                client.invalidateQueries({ queryKey: ["dataset-versions", id] }),
+                client.invalidateQueries({ queryKey: ["dataset-version", id] }),
+            ]),
     });
 }
 

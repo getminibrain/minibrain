@@ -1592,6 +1592,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dataset-versions/{dataset_version_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a dataset version's file against its SHA-256
+         * @description Reads the whole file and hashes it. A damaged or missing file answers intact false, with whether repair can rebuild it from its sources.
+         */
+        post: operations["verify_dataset_version_api_dataset_versions__dataset_version_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dataset-versions/{dataset_version_id}/repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Repair a dataset version whose file failed its SHA-256 check
+         * @description Saves the version's file again from the sources, query, sample and steps it recorded, and keeps it only when the rows hash to the version's SHA-256. Refused with 409 and the reason when it cannot be rebuilt: a source is gone, changed or unreachable, the dataset was deleted, or the rows come out different. A version whose file is intact is left as it is. Audited as dataset.repair.
+         */
+        post: operations["repair_dataset_version_file_api_dataset_versions__dataset_version_id__repair_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dataset-versions/{dataset_version_id}/stats": {
         parameters: {
             query?: never;
@@ -7419,6 +7459,21 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** DamagedArtifactInfo */
+        DamagedArtifactInfo: {
+            /** Detail */
+            detail: string;
+            /**
+             * Artifact
+             * @description SHA-256 of the file that failed its check.
+             */
+            artifact: string;
+            /**
+             * Repair
+             * @description The API path that repairs it, when there is one.
+             */
+            repair: string | null;
+        };
         /** DataSent */
         DataSent: {
             /**
@@ -7833,6 +7888,36 @@ export interface components {
              * @description The patterns the checks used.
              */
             recognisers?: components["schemas"]["RecogniserInfo"][];
+        };
+        /** DatasetVersionIntegrity */
+        DatasetVersionIntegrity: {
+            /**
+             * Artifact
+             * @description SHA-256 of the version's rows: the file's ID in storage.
+             */
+            artifact: string;
+            /**
+             * Intact
+             * @description Whether the file in storage matches its SHA-256.
+             */
+            intact: boolean;
+            /**
+             * Detail
+             * @description What the check found, and for a damaged file whether repair can rebuild it.
+             */
+            detail: string;
+            /**
+             * Repaired
+             * @description True when this call saved the file again from its sources.
+             * @default false
+             */
+            repaired?: boolean;
+            /**
+             * Repairable
+             * @description True when the file is damaged and repair can rebuild it.
+             * @default false
+             */
+            repairable?: boolean;
         };
         /** DatasetVersionRequest */
         DatasetVersionRequest: {
@@ -21504,6 +21589,68 @@ export interface operations {
             };
         };
     };
+    verify_dataset_version_api_dataset_versions__dataset_version_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_version_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetVersionIntegrity"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    repair_dataset_version_file_api_dataset_versions__dataset_version_id__repair_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_version_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetVersionIntegrity"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dataset_version_stats_api_dataset_versions__dataset_version_id__stats_get: {
         parameters: {
             query?: never;
@@ -21522,6 +21669,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetVersionStats"];
+                };
+            };
+            /** @description The version's file failed its integrity check. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamagedArtifactInfo"];
                 };
             };
             /** @description Validation Error */
@@ -21558,6 +21714,15 @@ export interface operations {
                     "application/json": components["schemas"]["DatasetVersionRows"];
                 };
             };
+            /** @description The version's file failed its integrity check. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamagedArtifactInfo"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -21592,6 +21757,15 @@ export interface operations {
                     "application/json": components["schemas"]["TranscriptsInfo"];
                 };
             };
+            /** @description The version's file failed its integrity check. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamagedArtifactInfo"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -21622,6 +21796,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetVersionDiff"];
+                };
+            };
+            /** @description The version's file failed its integrity check. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamagedArtifactInfo"];
                 };
             };
             /** @description Validation Error */
@@ -21659,6 +21842,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetVersionDiffRows"];
+                };
+            };
+            /** @description The version's file failed its integrity check. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamagedArtifactInfo"];
                 };
             };
             /** @description Validation Error */

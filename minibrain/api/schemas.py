@@ -1755,6 +1755,20 @@ class DatasetVersionStats(BaseModel):
     label_counts: list[LabelCount]
 
 
+class DatasetVersionIntegrity(BaseModel):
+    artifact: str = Field(description="SHA-256 of the version's rows: the file's ID in storage.")
+    intact: bool = Field(description="Whether the file in storage matches its SHA-256.")
+    detail: str = Field(description="What the check found, and for a damaged file whether repair can rebuild it.")
+    repaired: bool = Field(default=False, description="True when this call saved the file again from its sources.")
+    repairable: bool = Field(default=False, description="True when the file is damaged and repair can rebuild it.")
+
+
+class DamagedArtifactInfo(BaseModel):
+    detail: str
+    artifact: str = Field(description="SHA-256 of the file that failed its check.")
+    repair: str | None = Field(description="The API path that repairs it, when there is one.")
+
+
 class ExampleInfo(BaseModel):
     input: str
     expected: str

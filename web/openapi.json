@@ -4867,6 +4867,92 @@
         }
       }
     },
+    "/api/dataset-versions/{dataset_version_id}/verify": {
+      "post": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Check a dataset version's file against its SHA-256",
+        "description": "Reads the whole file and hashes it. A damaged or missing file answers intact false, with whether repair can rebuild it from its sources.",
+        "operationId": "verify_dataset_version_api_dataset_versions__dataset_version_id__verify_post",
+        "parameters": [
+          {
+            "name": "dataset_version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Dataset Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetVersionIntegrity"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dataset-versions/{dataset_version_id}/repair": {
+      "post": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Repair a dataset version whose file failed its SHA-256 check",
+        "description": "Saves the version's file again from the sources, query, sample and steps it recorded, and keeps it only when the rows hash to the version's SHA-256. Refused with 409 and the reason when it cannot be rebuilt: a source is gone, changed or unreachable, the dataset was deleted, or the rows come out different. A version whose file is intact is left as it is. Audited as dataset.repair.",
+        "operationId": "repair_dataset_version_file_api_dataset_versions__dataset_version_id__repair_post",
+        "parameters": [
+          {
+            "name": "dataset_version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Dataset Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetVersionIntegrity"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/dataset-versions/{dataset_version_id}/stats": {
       "get": {
         "tags": [
@@ -4893,6 +4979,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DatasetVersionStats"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The version's file failed its integrity check.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamagedArtifactInfo"
                 }
               }
             }
@@ -4959,6 +5055,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DatasetVersionRows"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The version's file failed its integrity check.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamagedArtifactInfo"
                 }
               }
             }
@@ -5040,6 +5146,16 @@
               }
             }
           },
+          "409": {
+            "description": "The version's file failed its integrity check.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamagedArtifactInfo"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -5088,6 +5204,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DatasetVersionDiff"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The version's file failed its integrity check.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamagedArtifactInfo"
                 }
               }
             }
@@ -5199,6 +5325,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DatasetVersionDiffRows"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The version's file failed its integrity check.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamagedArtifactInfo"
                 }
               }
             }
@@ -23270,6 +23406,38 @@
         ],
         "title": "CountedMetrics"
       },
+      "DamagedArtifactInfo": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "artifact": {
+            "type": "string",
+            "title": "Artifact",
+            "description": "SHA-256 of the file that failed its check."
+          },
+          "repair": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repair",
+            "description": "The API path that repairs it, when there is one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "artifact",
+          "repair"
+        ],
+        "title": "DamagedArtifactInfo"
+      },
       "DataSent": {
         "properties": {
           "kind": {
@@ -24513,6 +24681,44 @@
           "taken_at"
         ],
         "title": "DatasetVersionInfo"
+      },
+      "DatasetVersionIntegrity": {
+        "properties": {
+          "artifact": {
+            "type": "string",
+            "title": "Artifact",
+            "description": "SHA-256 of the version's rows: the file's ID in storage."
+          },
+          "intact": {
+            "type": "boolean",
+            "title": "Intact",
+            "description": "Whether the file in storage matches its SHA-256."
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "What the check found, and for a damaged file whether repair can rebuild it."
+          },
+          "repaired": {
+            "type": "boolean",
+            "title": "Repaired",
+            "description": "True when this call saved the file again from its sources.",
+            "default": false
+          },
+          "repairable": {
+            "type": "boolean",
+            "title": "Repairable",
+            "description": "True when the file is damaged and repair can rebuild it.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "artifact",
+          "intact",
+          "detail"
+        ],
+        "title": "DatasetVersionIntegrity"
       },
       "DatasetVersionRequest": {
         "properties": {

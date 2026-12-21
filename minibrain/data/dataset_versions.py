@@ -263,11 +263,20 @@ def step_context(settings: Settings, recognisers: list[dict[str, str]] | None) -
 
 
 def stepped(settings: Settings, dataset: Dataset, target: Path, limit: int) -> list[dict[str, Any]] | None:
-    steps = dataset.steps or []
+    return steps_applied(settings, dataset.steps or [], dataset.recognisers, target, limit)
+
+
+def steps_applied(
+    settings: Settings,
+    steps: list[dict[str, Any]],
+    recognisers: list[dict[str, str]] | None,
+    target: Path,
+    limit: int,
+) -> list[dict[str, Any]] | None:
     if not steps:
         return None
     held = set(held_out_rows(target))
-    applied = apply_steps(read_rows(target), steps, step_context(settings, dataset.recognisers))
+    applied = apply_steps(read_rows(target), steps, step_context(settings, recognisers))
     if len(applied.rows) > limit:
         raise ConflictError(
             f"The steps make {len(applied.rows):,} rows; the limit is {limit:,}. Chunk into larger pieces, filter "

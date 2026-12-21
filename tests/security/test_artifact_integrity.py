@@ -82,7 +82,8 @@ def test_a_plain_file_written_over_an_encrypted_one_in_the_bucket_fails_to_read(
         store.materialize(artifact_id, "file", "tickets.csv")
     assert nothing_cached(store)
     refused = worker_fetch(harness, artifact_id)
-    assert refused.status_code == 422 and f"artifact {artifact_id} was changed" in refused.json()["detail"]
+    assert refused.status_code == 409 and refused.json()["artifact"] == artifact_id
+    assert refused.json()["detail"].startswith("The source tickets.csv failed its integrity check")
     worker = harness.worker(kinds=["train"])
     with pytest.raises(httpx2.HTTPStatusError, match=artifact_id):
         worker.material({"id": artifact_id, "packing": "file", "name": "tickets.csv"})
@@ -161,8 +162,9 @@ def test_files_changed_in_the_local_folder_fail_every_read(harness: Harness, tmp
     duck.register(connection)
     with pytest.raises(duckdb.Error, match=rows_id):
         connection.execute(f"SELECT count(*) FROM read_parquet('{store.url(rows_id, 'rows.parquet')}')")
-    with pytest.raises(duckdb.Error, match=rows_id):
-        harness.client.get(rows)
+    refused = harness.client.get(rows)
+    assert refused.status_code == 409 and refused.json()["artifact"] == rows_id
+    assert f"artifact {rows_id[:12]}" in refused.json()["detail"]
 
 
 @pytest.mark.parametrize("store_kind", [BUCKET])

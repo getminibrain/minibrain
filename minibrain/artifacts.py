@@ -1,6 +1,7 @@
 import hashlib
 import io
 import os
+import re
 import shutil
 import tarfile
 import tempfile
@@ -16,7 +17,7 @@ from typing import Any, BinaryIO, Protocol, cast
 
 from minibrain.encryption import duck
 from minibrain.encryption.envelope import EnvelopeError, SealedReader, Sink, read_exact
-from minibrain.encryption.sealed import KeySource, artifact_context, open_reader, seal_stream, sealed_copy
+from minibrain.encryption.sealed import NO_KEYS, KeySource, artifact_context, open_reader, seal_stream, sealed_copy
 
 CHUNK = 1 << 20
 STAGED_NAME = "staging.duckdb"
@@ -35,6 +36,26 @@ class Packing(StrEnum):
 
 class ArtifactError(Exception):
     pass
+
+
+class DamagedArtifactError(ArtifactError):
+    def __init__(self, artifact_id: str, message: str) -> None:
+        super().__init__(message)
+        self.artifact_id = artifact_id
+
+
+class DamagedSealError(DamagedArtifactError, EnvelopeError):
+    pass
+
+
+DAMAGED = re.compile(r"Damaged(?:Artifact|Seal)Error: artifact ([0-9a-f]{64})")
+
+
+def damage_in(error: BaseException) -> DamagedArtifactError | None:
+    if isinstance(error, DamagedArtifactError):
+        return error
+    found = DAMAGED.search(str(error))
+    return DamagedArtifactError(found.group(1), str(error)) if found else None
 
 
 class Readable(Protocol):
@@ -160,7 +181,7 @@ class Reading(io.RawIOBase):
         return len(data)
 
     def named(self, error: EnvelopeError) -> EnvelopeError:
-        return EnvelopeError(f"artifact {self.artifact_id}: {error}")
+        return DamagedSealError(self.artifact_id, f"artifact {self.artifact_id}: {error}")
 
     def close(self) -> None:
         if not self.closed:
@@ -202,7 +223,9 @@ class Checked(Reading):
         except EnvelopeError as error:
             raise self.named(error) from error
         if len(data) != end - start:
-            raise ArtifactError(f"artifact {self.artifact_id} changed in storage while it was read")
+            raise DamagedArtifactError(
+                self.artifact_id, f"artifact {self.artifact_id} changed in storage while it was read"
+            )
         return data
 
     def take(self, data: bytes | memoryview) -> None:
@@ -213,7 +236,7 @@ class Checked(Reading):
         found = self.digest.hexdigest()
         if found != self.artifact_id:
             self.failure = f"artifact {self.artifact_id} was changed in storage: its content hashes to {found}"
-            raise ArtifactError(self.failure)
+            raise DamagedArtifactError(self.artifact_id, self.failure)
         self.matched = True
         self.on_match()
 
@@ -224,7 +247,7 @@ class Checked(Reading):
     def check(self) -> None:
         with self.lock:
             if self.failure is not None:
-                raise ArtifactError(self.failure)
+                raise DamagedArtifactError(self.artifact_id, self.failure)
             self.hash_until(self.size)
             self.take(b"")
 
@@ -233,7 +256,7 @@ class Checked(Reading):
             return b""
         with self.lock:
             if self.failure is not None:
-                raise ArtifactError(self.failure)
+                raise DamagedArtifactError(self.artifact_id, self.failure)
             start = min(self.at, self.size)
             end = self.size if size is None or size < 0 else min(self.size, start + size)
             self.hash_until(start)
@@ -260,7 +283,9 @@ class Unchanged(Reading):
         except EnvelopeError as error:
             raise self.named(error) from error
         if not self.same():
-            raise ArtifactError(f"artifact {self.artifact_id} changed in storage while it was read")
+            raise DamagedArtifactError(
+                self.artifact_id, f"artifact {self.artifact_id} changed in storage while it was read"
+            )
         return data
 
 
@@ -391,15 +416,15 @@ class ArtifactStore:
             raise ArtifactError(f"content hashes to {artifact_id}, not {expected}")
         if self.writes_remote and self.remote is not None:
             try:
-                if replace:
-                    self.remote.replace(Path(temporary.name), artifact_id)
-                elif not self.remote.has(artifact_id):
+                if not self.remote.has(artifact_id):
                     self.remote.upload(Path(temporary.name), artifact_id)
+                elif replace or not self.intact(artifact_id):
+                    self.remote.replace(Path(temporary.name), artifact_id)
             finally:
                 Path(temporary.name).unlink(missing_ok=True)
             return Stored(id=artifact_id, size=size)
         target = self.path(artifact_id)
-        if target.exists() and not replace:
+        if target.exists() and not replace and self.intact(artifact_id):
             Path(temporary.name).unlink(missing_ok=True)
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -438,16 +463,36 @@ class ArtifactStore:
     def raw(self, artifact_id: str) -> BinaryIO:
         return self.located(artifact_id)[0]
 
-    def open(self, artifact_id: str) -> BinaryIO:
+    def opened(self, artifact_id: str) -> tuple[BinaryIO, Identity, Hashable | None]:
         raw, identity = self.located(artifact_id)
         seen = identity()
         try:
             plain = open_reader(raw, self.keys, artifact_context(artifact_id))
         except EnvelopeError as error:
-            raise EnvelopeError(f"artifact {artifact_id}: {error}") from error
+            if str(error) == NO_KEYS:
+                raise EnvelopeError(f"artifact {artifact_id}: {error}") from error
+            raise DamagedSealError(artifact_id, f"artifact {artifact_id}: {error}") from error
+        return plain, identity, seen
+
+    def open(self, artifact_id: str) -> BinaryIO:
+        plain, identity, seen = self.opened(artifact_id)
         if seen is not None and (artifact_id, seen) in self.verified:
             return cast(BinaryIO, Unchanged(plain, artifact_id, lambda: identity() == seen))
         return cast(BinaryIO, Checked(plain, artifact_id, partial(self.remember, artifact_id, identity, seen)))
+
+    def verify(self, artifact_id: str) -> None:
+        plain, identity, seen = self.opened(artifact_id)
+        with Checked(plain, artifact_id, partial(self.remember, artifact_id, identity, seen)) as stream:
+            stream.check()
+
+    def intact(self, artifact_id: str) -> bool:
+        try:
+            with self.open(artifact_id) as stream:
+                if isinstance(stream, Checked):
+                    stream.check()
+        except DamagedArtifactError:
+            return False
+        return True
 
     def remember(self, artifact_id: str, identity: Identity, seen: Hashable | None) -> None:
         if seen is not None and identity() == seen:

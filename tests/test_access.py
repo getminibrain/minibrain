@@ -132,6 +132,8 @@ ROUTE_ROLES = {
     ("GET", "/api/dataset-versions/{dataset_version_id}/stats"): "builder",
     ("GET", "/api/dataset-versions/{dataset_version_id}/rows"): "builder",
     ("GET", "/api/dataset-versions/{dataset_version_id}/transcripts"): "builder",
+    ("POST", "/api/dataset-versions/{dataset_version_id}/verify"): "builder",
+    ("POST", "/api/dataset-versions/{dataset_version_id}/repair"): "builder",
     ("PUT", "/api/datasets/{slug}/checks/{check}/dismissal"): "builder",
     ("DELETE", "/api/datasets/{slug}/checks/{check}/dismissal"): "builder",
     ("GET", "/api/settings/data"): "builder",

@@ -48,6 +48,7 @@ ACTION_LABELS = {
     "dataset.delete": "Dataset deleted",
     "dataset.full": "Full dataset version saved",
     "dataset.move": "Dataset moved",
+    "dataset.repair": "Dataset version repaired",
     "dataset.sample": "Dataset version sampled",
     "dataset_folder.create": "Dataset folder created",
     "dataset_folder.delete": "Dataset folder deleted",
