@@ -129,8 +129,8 @@ A100-SXM4-80GB (driver 580, CUDA 13.4) in December 2026:
 
 Serving across several GPUs has run on real GPUs too: a model split over 2 GPUs with tensor parallelism in SGLang and
 in vLLM, a replica per GPU, and very large GGUF mixtures of experts with their experts in RAM. Training across several
-GPUs with FSDP used more memory than its plan there, so it is in beta
-([Several GPUs](../build/training-recipes.md#several-gpus)).
+GPUs with FSDP used more memory than its plan there; the plan now counts FSDP's fp32 copies and gathered layers, and
+training across GPUs stays in beta ([Several GPUs](../build/training-recipes.md#several-gpus)).
 
 ### Weights on other machines
 

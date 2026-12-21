@@ -172,8 +172,9 @@ SHA-256. Use it when a large dataset still leaves a LoRA version short and the m
 
 Needs: the Builder role; the same data as SFT; a machine whose largest GPU holds the base, a gradient and two
 optimiser states for every weight: roughly four times the weights in bf16. Several NVIDIA GPUs of one machine can hold
-them together, in beta ([Several GPUs](training-recipes.md#several-gpus)). On Apple GPUs and CPUs it needs about 16
-bytes per weight, so even a 0.6B base does not fit a 16 GB Mac.
+them together, in beta, at 16 bytes per weight shared out over the GPUs, so a 14B base takes 4 GPUs of 80 GB ([Several
+GPUs](training-recipes.md#several-gpus)). On Apple GPUs and CPUs it needs about 16 bytes per weight, so even a 0.6B
+base does not fit a 16 GB Mac.
 
 1. Open the model and click **Train**.
 2. **Method**: open **More methods** and pick **Full fine-tuning**.

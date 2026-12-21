@@ -160,7 +160,7 @@ under FSDP.
 
 | Method | What the plan adds |
 |---|---|
-| Full fine-tuning | A gradient and two optimiser states for every weight: roughly four times the weights in bf16, eight in fp32 |
+| Full fine-tuning | A gradient and two optimiser states for every weight: roughly four times the weights in bf16, eight in fp32. Across several GPUs every weight trains in fp32: 16 bytes a weight, shared out over the GPUs |
 | DPO | Two answers per row, and a copy of the adapter as the reference |
 | GRPO | The cache for generating answers, and the judge's weights when the judge is a reward |
 
@@ -181,14 +181,19 @@ under FSDP.
 A run trains on several GPUs of one machine only when no plan fits one GPU; a run that fits one never takes more.
 
 :::caution[Beta]
-Training on several GPUs is in beta. On real GPUs a sharded run used more memory than its plan, so it can run out of
-memory where the Train page says it fits. Serving across several GPUs is not affected.
+Training on several GPUs is in beta. Its memory plan is calibrated on a few runs on NVIDIA A100s, and a LoRA run on a
+mixture of experts without checkpointing used more memory than planned, so a run can still run out of memory where
+the Train page says it fits. Serving across several GPUs is not affected.
 :::
 
 - FSDP shards the base's weights, the adapter and, for full fine-tuning, the gradients and optimiser states across
-  the GPUs, so each GPU holds its share plus the activations of its own rows, two layers gathered at a time and
-  0.5 GB of buffers. The plan's memory is per GPU, and the Train page names it: "LoRA bf16 across 4 GPUs", with a
-  Beta note under the memory gauge; the job's log reads "Training on 4 GPUs, sharded with FSDP (beta)".
+  the GPUs, so each GPU holds its share plus the activations of its own rows, four layers gathered at a time, the
+  output layer and its gradient whole, and 1 GB for the GPUs' messages. The plan's memory is per GPU, and the Train
+  page names it: "LoRA bf16 across 4 GPUs", with a Beta note under the memory gauge; the job's log reads "Training on
+  4 GPUs, sharded with FSDP (beta)".
+- FSDP keeps an fp32 copy of every weight it trains, so full fine-tuning across GPUs needs 16 bytes a weight (the
+  weight, its gradient and two optimiser states, all fp32) shared out over the GPUs: no less in all than on one GPU.
+  A 14B base takes 4 GPUs of 80 GB and is refused on 2.
 - The planner tries 2, 4 and 8 GPUs, up to what the machine has, with LoRA or full fine-tuning. QLoRA and GRPO stay
   on one GPU, and so do AMD, Intel and Apple GPUs.
 - Each step still reads 16 rows: the rows of every GPU count, so accumulation drops as GPUs are added.

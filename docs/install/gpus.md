@@ -85,8 +85,8 @@ or 16 GPUs of one machine that hold it: each GPU then holds about its share of t
   only if it fits one GPU.
 - Scoring, judging and export jobs on a model larger than one GPU spread its layers over the GPUs they are given.
 - Training takes several GPUs only when no plan fits one: the memory planner then shards it with FSDP. This is in
-  beta: on real GPUs a sharded run used more memory than its plan ([Several
-  GPUs](../build/training-recipes.md#several-gpus)).
+  beta: its memory plan is calibrated on a few A100 runs, and a LoRA run on a mixture of experts used more memory
+  than planned ([Several GPUs](../build/training-recipes.md#several-gpus)).
 - A model too large for every machine of its pool, even across all of a machine's GPUs, is refused with what it needs.
   Across several machines is not supported yet.
 - A GGUF mixture of experts takes one GPU and keeps the experts that do not fit there in RAM

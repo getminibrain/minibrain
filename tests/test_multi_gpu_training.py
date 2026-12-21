@@ -12,7 +12,7 @@ from sqlalchemy import select
 from minibrain.ml.arguments import shared_arguments
 from minibrain.ml.context import PAUSED_EXIT, JobSpec, emit, fail_with, write_result
 from minibrain.ml.methods import FULL, GRPO
-from minibrain.ml.planner import GIB, QUANTIZER, SHARDED_BETA, Machine, Settings, plan, smallest_need
+from minibrain.ml.planner import GIB, QUANTIZER, SHARDED_BETA, Machine, Settings, estimate, plan, smallest_need
 from minibrain.ml.ranks import Ranks, outcome, rank_env
 from minibrain.registry.models import Job
 from tests.conftest import Harness
@@ -23,8 +23,13 @@ from tests.test_method_plans import QWEN_8B
 from tests.test_training_plan import base
 
 LLAMA_70B = replace(base("qwen3-8b"), name="70B", params=70e9)
+QWEN_14B = base("qwen3-14b")
+MIXTRAL = base("mixtral-8x7b-instruct-v0.1")
 EIGHT = Machine("H100", "cuda", 80 * GIB, 1024 * GIB, frozenset(), gpus=8)
 ONE = replace(EIGHT, gpus=1)
+A100S = Machine("A100", "cuda", int(79.25 * GIB), 235 * 10**9, frozenset({QUANTIZER}), gpus=2)
+MEASURED_14B_FULL = 79.14 * GIB
+MEASURED_MIXTRAL_LORA = 56.8 * GIB
 
 
 def test_a_base_larger_than_one_gpu_trains_sharded_on_the_fewest_gpus_that_hold_it() -> None:
@@ -56,14 +61,30 @@ def test_a_base_that_fits_one_gpu_never_takes_more() -> None:
     assert found.chosen is not None and found.chosen.devices == 1 and found.recipe()["devices"] == 1
 
 
-def test_full_fine_tuning_shards_its_gradients_and_optimiser_states() -> None:
+def test_full_fine_tuning_shards_fp32_master_weights_gradients_and_optimiser_states() -> None:
     larger = replace(QWEN_8B, name="14B", params=14e9)
     assert plan(larger, [ONE], Settings(method=FULL), 512, 3000).chosen is None
     found = plan(larger, [EIGHT], Settings(method=FULL), 512, 3000)
     chosen = found.chosen
-    assert chosen is not None and chosen.strategy == FULL and chosen.devices in (2, 4)
-    assert chosen.parts["optimizer"] == -(-int(larger.params * 4) // chosen.devices)
-    assert chosen.parts["gradients"] == -(-int(larger.params * 2) // chosen.devices)
+    assert chosen is not None and chosen.strategy == FULL and chosen.devices == 4
+    assert chosen.parts["weights"] == -(-int(larger.params * 4) // chosen.devices)
+    assert chosen.parts["gradients"] == -(-int(larger.params * 4) // chosen.devices)
+    assert chosen.parts["optimizer"] == -(-int(larger.params * 8) // chosen.devices)
+
+
+def test_a_14b_full_fine_tune_that_ran_out_of_memory_on_two_a100s_is_refused_there() -> None:
+    found = plan(QWEN_14B, [A100S], Settings(method=FULL), 80, 750)
+    assert found.chosen is None and found.refusal is not None
+    assert all(option.peak_bytes > MEASURED_14B_FULL for option in found.options if option.devices == 2)
+    four = plan(QWEN_14B, [replace(A100S, gpus=4)], Settings(method=FULL), 80, 750).chosen
+    assert four is not None and four.devices == 4 and four.fits
+
+
+def test_sharded_plans_count_the_gathered_layers_and_buffers_measured_on_a100s() -> None:
+    measured = estimate(MIXTRAL, A100S, "lora", True, 1, 80, 16, Settings(dropout=0.0), 2)
+    assert abs(measured.peak_bytes - MEASURED_MIXTRAL_LORA) < 0.05 * MEASURED_MIXTRAL_LORA
+    layer = MIXTRAL.params / MIXTRAL.shape.layers * 2
+    assert measured.parts["sharding"] >= 4 * layer + 2 * MIXTRAL.shape.vocab * MIXTRAL.shape.hidden * 2
 
 
 def test_without_enough_gpus_the_refusal_names_the_need_on_each_gpu() -> None:

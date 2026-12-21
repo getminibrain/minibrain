@@ -49,7 +49,9 @@ SHARDED_KINDS = ("cuda",)
 SHARDED_SIZES = (2, 4, 8)
 SHARDED_STRATEGIES = (LORA, FULL)
 SHARDED_METHODS = (SFT, FULL, DPO)
-SHARDING_BUFFERS = int(0.5 * GIB)
+SHARDING_BUFFERS = int(1.0 * GIB)
+GATHERED_LAYERS = 4
+MASTER_BYTES = 4
 SHARDED_SPEED = 0.85
 DEVICES = {"cuda": "cuda", "rocm": "cuda", "xpu": "xpu", "mps": "mps", "cpu": "cpu"}
 MEMORY_LABELS = {
@@ -435,11 +437,17 @@ def estimated_tokens(characters: int) -> int:
     return math.ceil(characters / CHARS_PER_TOKEN) + PROMPT_TOKENS
 
 
-def sharded(parts: dict[str, int], devices: int, layer_bytes: int) -> dict[str, int]:
+def gathered_bytes(base: Base, element: int) -> int:
+    layer = int(base.params / max(base.shape.layers, 1) * element)
+    head = base.shape.vocab * base.shape.hidden * element
+    return GATHERED_LAYERS * layer + 2 * head + SHARDING_BUFFERS
+
+
+def sharded(parts: dict[str, int], devices: int, gathered: int) -> dict[str, int]:
     if devices <= 1:
         return parts
     split = {name: -(-amount // devices) if name in SHARDED_PARTS else amount for name, amount in parts.items()}
-    return split | {"sharding": 2 * layer_bytes + SHARDING_BUFFERS}
+    return split | {"sharding": gathered}
 
 
 def grad_accum_for(micro_batch: int) -> int:
@@ -532,6 +540,11 @@ def full_update_bytes(base: Base, optimizer: str, element: int) -> dict[str, int
     return {"gradients": int(base.params * element), "optimizer": int(base.params * states)}
 
 
+def master_bytes(base: Base) -> dict[str, int]:
+    every = int(base.params * MASTER_BYTES)
+    return {"weights": every, "gradients": every, "optimizer": 2 * every}
+
+
 def kv_bytes_per_token(shape: Shape, element: int) -> int:
     return shape.layers * 2 * shape.kv_dim * element
 
@@ -601,11 +614,13 @@ def estimate(
     dynamic = activation_bytes(base, machine, checkpointing, tokens, seq, element) + dequantize
     parts = {"weights": weights_bytes(base, strategy, element)}
     parts.update(trainable_parts(base, strategy, chosen, optimizer, element))
+    if strategy == FULL and devices > 1:
+        parts.update(master_bytes(base))
     parts["activations"] = int(dynamic * FRAGMENTATION)
     parts["logits"] = int(tokens * base.shape.vocab * LOGIT_BYTES * FRAGMENTATION)
     parts.update(method_parts(base, chosen, seq, element))
     parts["overhead"] = int(FIXED_OVERHEAD.get(machine.device, GIB))
-    parts = sharded(parts, devices, int(base.params / max(base.shape.layers, 1) * element))
+    parts = sharded(parts, devices, gathered_bytes(base, element))
     supported, reason = support(machine, strategy)
     return Option(
         strategy=strategy,
@@ -670,18 +685,23 @@ def shard_sizes(machine: Machine, settings: Settings) -> tuple[int, ...]:
     return (1, *machine.shard_sizes) if settings.method in SHARDED_METHODS else (1,)
 
 
+def micro_batches_for(settings: Settings, allowed: list[int], devices: int) -> list[int]:
+    if settings.micro_batch:
+        return [settings.micro_batch]
+    return [size for size in allowed if size * devices <= EFFECTIVE_BATCH] or [1]
+
+
 def candidates(base: Base, machine: Machine, settings: Settings, seq: int, rows: int) -> list[Option]:
     strategies = strategies_for(settings)
     checkpoints = [settings.checkpointing] if settings.checkpointing is not None else [False, True]
     allowed = [size for size in machine.micro_batches if size <= max(rows, 1)] or [1]
-    batches = [settings.micro_batch] if settings.micro_batch else allowed
     found = [
         estimate(base, machine, strategy, checkpointing, batch, seq, settings.rank, settings, devices)
         for devices in shard_sizes(machine, settings)
         for strategy in strategies
         if devices == 1 or strategy in SHARDED_STRATEGIES
         for checkpointing in checkpoints
-        for batch in batches
+        for batch in micro_batches_for(settings, allowed, devices)
     ]
     if settings.grad_accum is None:
         return found
