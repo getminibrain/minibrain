@@ -27,6 +27,8 @@ MAX_LORA_RANK = 64
 MAX_LORAS_PER_BATCH = 8
 GRANT_NODE = "node"
 COPY_MARK = "#"
+AFTER = "after"
+HOLDER = "holder"
 
 
 GpuClass = Literal["always_on", "fixed", "on_demand"]

@@ -602,23 +602,25 @@ class DemandBackend(EngineBackend):
     def held(self, request: CompletionRequest, stream: bool, hold: float) -> tuple[Any, ExitStack]:
         base, pool, name = request.base.key, request.pool, request.route or request.base.key
         started = self.clock()
-        if not self.serving(base, pool):
-            hold = self.wait_for_copy(request, started, hold)
-        token = START_WAIT.set(max(started + hold - self.clock(), 0.0))
-        try:
-            return EngineBackend.opened(self, request, stream)
-        except ModelLoadError:
-            raise
-        except EngineUnavailableError as error:
-            hold = self.hold_now(base, pool, hold)
-            if error.retry_after is not None and self.clock() >= started + hold:
-                raise hold_timeout(name, hold, None) from error
-            found = self.wakes(base, pool)
-            if found.failure is not None:
-                raise start_failed(name, found) from error
-            raise
-        finally:
-            START_WAIT.reset(token)
+        while True:
+            if not self.serving(base, pool):
+                hold = self.wait_for_copy(request, started, hold)
+            token = START_WAIT.set(max(started + hold - self.clock(), 0.0))
+            try:
+                return EngineBackend.opened(self, request, stream)
+            except ModelLoadError:
+                raise
+            except EngineUnavailableError as error:
+                hold = self.hold_now(base, pool, hold)
+                if error.retry_after is not None and self.clock() >= started + hold:
+                    raise hold_timeout(name, hold, None) from error
+                found = self.wakes(base, pool)
+                if found.failure is not None:
+                    raise start_failed(name, found) from error
+                if self.serving(base, pool):
+                    raise
+            finally:
+                START_WAIT.reset(token)
 
     def wait_for_copy(self, request: CompletionRequest, started: float, hold: float) -> float:
         base, pool, name = request.base.key, request.pool, request.route or request.base.key

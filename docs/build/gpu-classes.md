@@ -58,6 +58,8 @@ its class and size, and a new one takes the pool's default.
   or Fixed. A training run looks for room for its whole plan first, unloading if it must, and starts with a smaller
   plan in a GPU's free room only when no GPU can hold it. Otherwise jobs wait, and say what holds each GPU.
 - An On demand model unloads another On demand model only when that one was used less recently.
+- An On demand model loading for a request is never unloaded before it is ready: a job or model that needs its GPU
+  waits for it, and unloads it once the waiting requests have their answers.
 - A new deployment is Always on when its pool has a free GPU for it, otherwise On demand; the dialog says why.
 - GPU sharing (`gpu_sharing`, off by default) is the Admin's switch: off, Fixed is not offered and On demand models take
   and swap whole GPUs; on, Fixed is offered and On demand models pack onto shared GPUs
@@ -78,8 +80,12 @@ unloaded model, or a GPU job. Always on and Fixed models are never unloaded.
 - A request to it waits while it loads, then gets its answer, streamed or not. Requests that arrive during a load,
   through any gateway, wait for that same load. It loads one copy first and its other replicas once that copy is
   ready.
-- A request waits at most the **Wait for a model to load** policy (`load_hold_minutes`, 5 minutes by default, under
-  **Settings › Network**); a change to it reaches requests already waiting within about a second. Then the gateway
+- It does not load again while the job or model it was unloaded for still waits for its GPU: a request waits until
+  that work has started, then for the load, so a model is never loaded only to be unloaded again. If the wait runs
+  out first, the error says what holds the GPU, such as "it is waiting for a GPU held by a training or scoring job".
+- A request waits the whole **Wait for a model to load** policy (`load_hold_minutes`, 5 minutes by default, under
+  **Settings › Network**), also when a copy it waited for stops before answering; a change to the policy reaches
+  requests already waiting within about a second. Then the gateway
   answers 503 with `Retry-After: 30` and an OpenAI error,
   `code: model_load_timeout`, that says what the load waits for. A load that fails answers 503 with
   `code: model_load_failed` and the reason.

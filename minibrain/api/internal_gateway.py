@@ -39,7 +39,7 @@ from minibrain.models.engine_waits import PORTS
 from minibrain.models.hardware import LOCAL_POOL
 from minibrain.models.health import record_load_failure, record_loaded
 from minibrain.models.machine_metrics import MachineSample
-from minibrain.models.on_demand import became_ready, gpu_holder, load
+from minibrain.models.on_demand import became_ready, gpu_holder, load, making_room
 from minibrain.models.trial_placements import placed_in
 from minibrain.models.trials import GPU, MACHINE, UNAVAILABLE
 from minibrain.models.usage import touch
@@ -348,6 +348,10 @@ def failed_label(session: Session, key: str, pool: str) -> str | None:
 
 
 def loading_answer(request: Request, session: Session, key: str, pool: str) -> DemandAnswer:
+    making = making_room(session, (key, pool))
+    if making is not None:
+        reason = f"{key} loads once {making.holder} has the GPU it unloaded {key} for"
+        return DemandAnswer(starts=True, reason=reason, waiting_for=GPU, held_by=making.held_by)
     found = standings(request, session).of(key, pool)
     if found.state == UNAVAILABLE:
         return DemandAnswer(starts=False, reason=found.reason, failure=failed_label(session, key, pool))

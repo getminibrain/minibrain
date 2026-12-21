@@ -24,7 +24,7 @@ from minibrain.models.gpus import (
     adapter_slots_bytes,
 )
 from minibrain.models.hardware import ENGINE_BUFFERS, GIB, engine_overhead, needed_bytes
-from minibrain.models.on_demand import last_request_of
+from minibrain.models.on_demand import is_loading, last_request_of
 from minibrain.models.placement import key_of, weights_of
 from minibrain.models.tokens import counter_for
 from minibrain.models.train_facts import base_facts, catalogue_base
@@ -219,6 +219,10 @@ class Sizes:
     def used(self, key: str) -> float:
         rows = self.rows.get(key, [])
         return max((last_request_of(row).timestamp() for row in rows), default=0.0)
+
+    def unloadable(self, key: str) -> bool:
+        rows = self.rows.get(key, [])
+        return bool(rows) and not any(is_loading(row) for row in rows)
 
     def setter(self, key: str) -> Deployment | None:
         return strongest(self.rows.get(key, []))

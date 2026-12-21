@@ -1,6 +1,7 @@
 import logging
 import threading
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sqlalchemy import func, select, update
@@ -8,7 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from minibrain.leader import Leader
 from minibrain.models.deployments import owner_row, served_base, served_name, serving_pool, stop_moving
-from minibrain.models.gpus import GRANT_NODE, slot_model
+from minibrain.models.gpus import AFTER, GRANT_NODE, HOLDER, slot_model
 from minibrain.registry.compute import live_engines
 from minibrain.registry.engine_failures import FAILED, label_of
 from minibrain.registry.models import (
@@ -45,6 +46,7 @@ HOLDERS = {
     ON_DEMAND: "an On demand model that is answering",
 }
 A_JOB = "a training or scoring job"
+ANOTHER_LOAD = "another model that is loading"
 
 log = logging.getLogger("minibrain.models")
 
@@ -192,12 +194,37 @@ def loaded_now(session: Session, found: Deployment, moment: datetime) -> bool:
     return bool(getattr(changed, "rowcount", 0))
 
 
+@dataclass(frozen=True)
+class Making:
+    holder: str
+    held_by: str
+
+
+def making_room(session: Session, place: Place) -> Making | None:
+    key, pool = place
+    found = session.scalars(select(EngineGrant).order_by(EngineGrant.node_id, EngineGrant.slot))
+    rows = [row for row in found if in_pool(row.node_id, pool)]
+    held = {(row.node_id, row.slot) for row in rows}
+    fresh = now() - GRANT_FRESH
+    for row in rows:
+        data = row.grant if isinstance(row.grant, dict) else {}
+        victims = [slot for slot in data.get(AFTER) or [] if slot_model(str(slot)) == key]
+        if row.updated_at < fresh or not any((row.node_id, slot) in held for slot in victims):
+            continue
+        if data.get(HOLDER):
+            return Making(str(data[HOLDER]), A_JOB)
+        return Making(f"the engine for {slot_model(row.slot)}", ANOTHER_LOAD)
+    return None
+
+
 def load(session: Session, key: str, pool: str | None) -> list[Deployment]:
     moment = now()
     found = requested(session, key, pool)
     for item in found:
         if item.unloaded_at is None:
             item.last_request_at = moment
+        elif making_room(session, place_of(item)) is not None:
+            log.info("a request asked for %s; it loads once what it made room for has its GPU", name_of(item))
         elif loaded_now(session, item, moment):
             log.info("a request asked for %s; loading it in pool %s", name_of(item), serving_pool(item))
     return found

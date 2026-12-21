@@ -497,3 +497,35 @@ def test_a_call_already_held_takes_a_new_load_hold_at_its_next_check() -> None:
         backend.complete(request)
     assert raised.value.code == "model_load_timeout" and "within 1 minute" in raised.value.public
     assert 60.0 <= moments[0] <= 60.0 + HOLD_POLL_SECONDS
+
+
+def test_a_held_call_keeps_waiting_when_the_copy_it_waited_for_is_unloaded_again() -> None:
+    moments = [0.0]
+    asked: list[float] = []
+    copy = {"id": "e-1", "url": "http://gpu-01:9001", "pool": "rack", "state": "loading"}
+
+    def engines() -> dict[str, list[dict[str, str]]]:
+        if 20 <= moments[0] < 40:
+            return {BASE: [copy]}
+        return {BASE: [copy | {"state": "ready"}]} if moments[0] >= 150 else {}
+
+    class Engine:
+        def request(self, method: str, url: str, **_kwargs: Any) -> httpx.Response:
+            sent = httpx.Request(method, url)
+            if moments[0] < 150:
+                return httpx.Response(503, json={"detail": "loading"}, request=sent)
+            return httpx.Response(200, json={"text": "answered", "stopped": True}, request=sent)
+
+    def ask(_base: str, _pool: str | None) -> Demanded:
+        asked.append(moments[0])
+        return Demanded(True, "waits for training job 7", "gpu", None, "a training or scoring job")
+
+    def sleep(seconds: float) -> None:
+        moments[0] += seconds
+
+    backend = DemandBackend(
+        engines, "token", ask, http=Engine(), clock=lambda: moments[0], sleep=sleep, holds=lambda _k, _p: 300.0
+    )
+    request = CompletionRequest(base_model(BASE), [{"role": "user", "content": "hi"}], None, 8, pool="rack")
+    assert backend.complete(request).text == "answered"
+    assert 150.0 <= moments[0] <= 151.0 and any(40 <= moment < 150 for moment in asked)

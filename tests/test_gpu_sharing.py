@@ -13,6 +13,7 @@ from minibrain.base_models import QWEN3_0_6B
 from minibrain.ml import strategies
 from minibrain.ml.devices import cap_to_grant
 from minibrain.ml.planner import HEADROOM, Shape
+from minibrain.models import on_demand
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.gpus import (
     ALWAYS_ON,
@@ -39,7 +40,7 @@ from minibrain.models.gpus import (
 )
 from minibrain.models.hardware import ENGINE_BUFFERS, GIB, VISIBLE_DEVICES, Gpu, NodeReport, engine_overhead
 from minibrain.models.serving_memory import ModelMemory
-from minibrain.registry.models import Job
+from minibrain.registry.models import Deployment, DeploymentLoad, Job
 from minibrain.serve import gpu_memory, sglang_backend, vllm_backend
 from minibrain.worker import CoordinatorClient, job_env
 from tests.conftest import Harness, HeldEngines
@@ -510,3 +511,53 @@ def test_a_fixed_reservation_the_api_accepts_leaves_both_engines_room_for_one_lo
         static = share.static(QWEN3_0_6B_WEIGHTS, A100 - beside) * (A100 - beside)
         assert static - QWEN3_0_6B_WEIGHTS - memory.adapters - ENGINE_BUFFERS >= longest - 0.0001 * A100
         assert static + SGLANG_OUTSIDE_POOL <= reserved
+
+
+def demand(harness: Harness, base: str) -> dict[str, Any]:
+    response = harness.client.post("/internal/gateway/demand", json={"base": base}, headers=harness.gateway_headers)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def gguf_state(harness: Harness) -> tuple[bool, bool, list[str]]:
+    with harness.sessions() as session:
+        found = session.scalar(select(Deployment).where(Deployment.base_model_id == GGUF))
+        assert found is not None
+        outcomes = [row.outcome for row in session.scalars(select(DeploymentLoad).order_by(DeploymentLoad.id))]
+        return found.unloaded_at is not None, found.load_asked_at is not None, outcomes
+
+
+def test_a_job_waits_for_a_model_loading_on_request_and_the_model_waits_for_the_job_it_was_unloaded_for(
+    harness: Harness,
+) -> None:
+    create_with_dataset(harness)
+    add_gguf(harness)
+    assert deploy(harness, name=GGUF, gpu_class="on_demand").status_code == 200
+    add_version(harness, "lora")
+    job_id = train_job(harness).id
+    with harness.sessions() as session:
+        on_demand.unload(session, (GGUF, "local"), "placement needed its GPU")
+        session.commit()
+    assert demand(harness, GGUF)["starts"] and gguf_state(harness) == (False, True, [])
+    engine = HeldEngines(harness.app.state.gpus, SMALL_GPU)
+    assert isinstance(engine.grant(GGUF), Grant)
+    for _ in range(3):
+        assert claim_on(harness, SMALL_GPU) is None
+    assert gguf_state(harness) == (False, True, [])
+    with harness.sessions() as session:
+        on_demand.became_ready(session, GGUF, "local")
+        session.commit()
+    assert claim_on(harness, SMALL_GPU) is None
+    assert gguf_state(harness) == (True, False, ["ready"])
+    for _ in range(3):
+        waiting = demand(harness, GGUF)
+        assert claim_on(harness, SMALL_GPU) is None
+    assert (waiting["starts"], waiting["waiting_for"], waiting["held_by"]) == (True, "gpu", "a training or scoring job")
+    assert waiting["reason"] == f"{GGUF} loads once training job {job_id} has the GPU it unloaded {GGUF} for"
+    assert gguf_state(harness) == (True, False, ["ready"])
+    engine.release(GGUF)
+    claim = claim_on(harness, SMALL_GPU)
+    assert claim is not None and claim["job_id"] == job_id
+    assert demand(harness, GGUF)["starts"] and gguf_state(harness) == (False, True, ["ready"])
+    with pytest.raises(NoGpuError, match=f"training job {job_id} holds"):
+        engine.grant(GGUF)

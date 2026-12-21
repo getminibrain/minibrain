@@ -12,11 +12,13 @@ from sqlalchemy.orm import Session, sessionmaker
 from minibrain.ml.planner import HEADROOM, Base, Machine, Need, smallest_need
 from minibrain.ml.planner import Settings as PlanSettings
 from minibrain.models.gpus import (
+    AFTER,
     ALWAYS_ON,
     ALWAYS_ON_WHOLE,
     CLASS_RANK,
     FIXED,
     GRANT_NODE,
+    HOLDER,
     NO_ONE,
     ON_DEMAND,
     SHARING_OFF,
@@ -77,8 +79,6 @@ Placed = Grant | str | None
 EXPERTS_IN_RAM = "It keeps experts in RAM, so it takes its GPU whole."
 ON_DEMAND_WHOLE = "With GPU sharing off, on-demand models take whole GPUs."
 RESERVED = "~job-"
-AFTER = "after"
-HOLDER = "holder"
 LEAST_USED = "the least recently used on-demand model"
 
 
@@ -323,7 +323,7 @@ class GpuBook:
         stamps = {
             hold.slot: sizes.used(slot_model(hold.slot))
             for hold in holds
-            if hold.slot and hold.gpu_class == ON_DEMAND and sizes.rows.get(slot_model(hold.slot))
+            if hold.slot and hold.gpu_class == ON_DEMAND and sizes.unloadable(slot_model(hold.slot))
         }
         if size.gpu_class != ON_DEMAND:
             return Yielding(stamps)
@@ -436,7 +436,7 @@ class GpuBook:
         holds = ram_holds(session, report, machine, engines)
         free = ram_free(report, holds)
         sizes = self.sizes(session)
-        loose = [key for key in engines if sizes.of(key).gpu_class == ON_DEMAND]
+        loose = [key for key in engines if sizes.of(key).gpu_class == ON_DEMAND and sizes.unloadable(key)]
         refused: list[tuple[Job, str]] = []
         for job in jobs:
             need = job_ram(session, job, report)
@@ -463,7 +463,7 @@ class GpuBook:
     ) -> None:
         freed = 0
         chosen: list[str] = []
-        for key in sorted((key for key in loose if sizes.rows.get(key)), key=sizes.used):
+        for key in sorted(loose, key=sizes.used):
             if freed >= short:
                 break
             chosen.append(key)
@@ -628,7 +628,7 @@ class GpuBook:
         free = ram_free(report, ram_holds(session, report, node, engines))
         if need <= free:
             return Room(node, [])
-        loose = [item for item in engines if sizes.of(item).gpu_class == ON_DEMAND and sizes.rows.get(item)]
+        loose = [item for item in engines if sizes.of(item).gpu_class == ON_DEMAND and sizes.unloadable(item)]
         mine = sizes.used(key) if sizes.of(key).gpu_class == ON_DEMAND else math.inf
         chosen: list[str] = []
         for item in sorted((item for item in loose if sizes.used(item) < mine), key=sizes.used):
