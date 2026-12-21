@@ -33,10 +33,24 @@ RUN mkdir /lock \
     && uv export --frozen --only-group dev --no-emit-project --no-header --no-annotate --no-hashes -o /lock/build.txt \
     && rm /lock/all.txt /lock/without-torch.txt
 
+FROM web AS notices
+COPY --from=uv /uv /uvx /usr/local/bin/
+WORKDIR /src
+COPY pyproject.toml uv.lock THIRD_PARTY_NOTICES.m[d] ./
+COPY scripts/check_licences.py scripts/third_party_notices.py scripts/third_party_notices_head.md scripts/
+COPY deploy/image/cuda-kernels.txt deploy/image/
+RUN --mount=type=cache,id=minibrain-pnpm,target=/pnpm/store \
+    if [ ! -f THIRD_PARTY_NOTICES.md ]; then \
+        apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* \
+        && (cd web && pnpm install --frozen-lockfile --store-dir /pnpm/store) \
+        && npm_config_store_dir=/pnpm/store uv run --no-project --python 3.12 python -m scripts.third_party_notices; \
+    fi
+
 FROM python AS wheel-build
 WORKDIR /src
 COPY --from=lock /lock/build.txt /lock/build.txt
-COPY CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.m[d] README.md hatch_build.py pyproject.toml ./
+COPY CHANGELOG.md LICENSE README.md hatch_build.py pyproject.toml ./
+COPY --from=notices /src/THIRD_PARTY_NOTICES.md ./
 COPY demo_data/ demo_data/
 COPY docs/assets/screenshots/ docs/assets/screenshots/
 COPY minibrain/ minibrain/

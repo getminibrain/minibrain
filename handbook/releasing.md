@@ -426,10 +426,12 @@ lists it in `SHA256SUMS`, Sign and attest signs it, and GitHub Release attaches 
 from there.
 
 - A build with no `web/node_modules` and no file stops: `hatch_build.py` raises after the UI check, naming the command
-  above. The Dockerfile's wheel stage is such a build: it has no `uv.lock`, no `scripts/` and no `web/node_modules`.
-- The Dockerfile copies it as `THIRD_PARTY_NOTICES.m[d]`: a wildcard that matches nothing is not an error, so a build
-  without the file reaches `uv build` and its message instead of failing on the `COPY`. The release never runs that
-  stage; its images install CI's wheel, which carries the file.
+  above.
+- `docker build .` from a checkout without the file writes it in the Dockerfile's `notices` stage, which starts from the
+  web stage (its `web/node_modules`), adds `uv`, `uv.lock` and the three generator files and runs the command above with
+  PyPI reachable; the wheel stage copies the file from there. A checkout that has the file keeps it: the stage copies it
+  as `THIRD_PARTY_NOTICES.m[d]`, a wildcard that matches nothing is not an error, and the command runs only when the
+  file is missing. The release never runs either stage; its images install CI's wheel, which carries the file.
 - A file written earlier from older lockfiles is not detected locally: write it again after changing `uv.lock` or
   `web/pnpm-lock.yaml` before a local build you hand to anyone.
 - `tests/test_third_party_notices.py` checks the generator against the small project in

@@ -11,6 +11,9 @@
 !docs/assets/screenshots/
 !web/
 !deploy/image/
+!scripts/check_licences.py
+!scripts/third_party_notices.py
+!scripts/third_party_notices_head.md
 web/node_modules
 web/dist
 **/__pycache__

@@ -81,6 +81,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - The Playground showed a label with underscores, such as `get_virtual_card`, in italics; labels show as plain text.
 - A response through the front door carried two request IDs in `X-Request-ID`, the coordinator's and the gateway's,
   joined by a comma; it now carries one, the gateway's, which the coordinator logs too.
+- `docker build .` from a fresh checkout stopped on a missing `THIRD_PARTY_NOTICES.md`; the image build now writes it.
 
 ### Security
 

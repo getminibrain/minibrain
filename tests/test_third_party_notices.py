@@ -1,5 +1,6 @@
 import io
 import json
+import re
 import shutil
 import tarfile
 import tomllib
@@ -223,10 +224,21 @@ def test_the_wheel_and_the_sdist_carry_the_notices(tmp_path: Path, target: str, 
     assert build_data["force_include"][str(tmp_path / "THIRD_PARTY_NOTICES.md")] == packaged
 
 
-def test_the_image_build_reaches_the_check_when_the_notices_are_missing() -> None:
+def test_an_image_built_from_a_checkout_without_the_notices_writes_them_first() -> None:
     dockerfile = (ROOT / "Dockerfile").read_text()
-    assert "COPY CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.m[d] " in dockerfile
-    assert "uv build --wheel" in dockerfile
+    stage = dockerfile.split("AS notices", 1)[1].split("\nFROM ", 1)[0]
+    sources = [
+        name for line in re.findall(r"^COPY (?!--from)(.+) \S+$", stage, flags=re.MULTILINE) for name in line.split()
+    ]
+    allowed = {line[1:] for line in (ROOT / ".dockerignore").read_text().splitlines() if line.startswith("!")}
+    for name in sources:
+        assert name == "THIRD_PARTY_NOTICES.m[d]" or (ROOT / name).is_file(), name
+        assert name.replace("[d]", "d") in allowed or name.startswith("deploy/image/"), name
+    assert {"scripts/third_party_notices.py", "scripts/check_licences.py", "uv.lock"} <= set(sources)
+    assert "if [ ! -f THIRD_PARTY_NOTICES.md ]" in stage and "python -m scripts.third_party_notices" in stage
+    wheel = dockerfile.split("AS wheel-build", 1)[1].split("\nFROM ", 1)[0]
+    assert "COPY --from=notices /src/THIRD_PARTY_NOTICES.md ./" in wheel
+    assert "uv build --wheel" in wheel
     assert "/THIRD_PARTY_NOTICES.md" in (ROOT / ".gitignore").read_text().splitlines()
 
 
