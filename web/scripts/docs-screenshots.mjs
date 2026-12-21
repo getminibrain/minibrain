@@ -444,6 +444,14 @@ async function registerGpuMachines(api, secret) {
     }
 }
 
+async function serving(api, secret, name) {
+    return until(`${name} to serve`, async () => {
+        await registerGpuMachines(api, secret);
+        const row = (await api("GET", "/api/models")).find((found) => found.name === name);
+        return row?.deployment.state === "running";
+    });
+}
+
 async function settle(page) {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(SETTLE_MS);
@@ -1131,6 +1139,7 @@ async function seeded(browser, server, encoder, only) {
     const secret = await joinGpuPool(api);
     await registerGpuMachines(api, secret);
     await api("POST", `/api/models/${INVOICES.slug}/versions/0/promote`, { pool: GPU_POOL });
+    await serving(api, secret, INVOICES.name);
     await api("PUT", "/api/policies/reference_models", { value: true });
     const storageState = await context.storageState();
     await context.close();
