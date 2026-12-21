@@ -55,7 +55,7 @@ class Release:
     revision: str
 
 
-PREVIOUS = Release("0.2.0", "0071")
+PREVIOUS = Release("0.2.1", "0073")
 MOMENT = datetime(2026, 11, 20, 12, 0)
 ADMIN = "admin@example.com"
 PASSWORD = "an upgrade keeps this"

@@ -7,7 +7,7 @@ body:
     attributes:
       label: minibrain version
       description: What's new in the menu under your name shows it; so does the first line of minibrain help.
-      placeholder: "0.2.1"
+      placeholder: "0.2.2"
     validations:
       required: true
   - type: textarea

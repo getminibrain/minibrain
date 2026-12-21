@@ -4,124 +4,189 @@ What changed in each minibrain release, newest first. Each version links to its
 [GitHub release](https://github.com/getminibrain/minibrain/releases), with its files and signatures. To move to a
 new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
-## Unreleased
+## [0.2.2](https://github.com/getminibrain/minibrain/releases/tag/v0.2.2) - 2026-12-21
+
+### Highlights
+
+- **GPU classes and On demand loading.** Each deployment is Always on, Fixed or On demand, so more models share a
+  machine's GPUs: On demand models make room when other work needs it and load again on their next request, which
+  waits for them.
+
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/deploy-dark.webp">
+    <img src="docs/assets/screenshots/deploy-light.webp" alt="The Deploy dialog for Banking support: version v1 on the automatic pool, which needs 2.2 of 48 GB on local, one replica of the 2 local has room for, and GPU class Always on, whole GPUs that are never unloaded" width="720">
+  </picture>
+
+- **Models larger than one GPU.** A model too large for one NVIDIA GPU splits across 2 to 16 GPUs of one machine,
+  a machine runs one copy of a busy model on each of its GPUs, and training on several GPUs is in beta.
+
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/machines-dark.webp">
+    <img src="docs/assets/screenshots/machines-light.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its two L40S GPUs, and a100, with two machines of two A100 GPUs each, a bar for the memory in use on each GPU" width="720">
+  </picture>
+
+- **Tuned models keep their everyday answers.** SFT and full fine-tuning mix in a general instruction set bundled with
+  minibrain, 10% of the rows by default, so a model trained on your task still answers everyday questions.
+
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/train-parameters-dark.webp">
+    <img src="docs/assets/screenshots/train-parameters-light.webp" alt="The Training panel on Balanced with its parameters open, General mix at 10%, about 1,390 general rows" width="720">
+  </picture>
+
+- **Re-answer logged inputs.** Keep only the inputs of your app's calls to OpenAI, Anthropic or Google, and have an
+  open-weight model answer them for review, so you train on answers you are free to use.
+
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/feedback-review-dark.webp">
+    <img src="docs/assets/screenshots/feedback-review-light.webp" alt="Review feedback on Travel desk: an input, the model's answer, a suggested answer, and Accept, Edit answer, Reject and Skip, each with its key" width="720">
+  </picture>
 
 ### Added
 
-- GPU classes: each deployment picks one under **GPU class** in the **Deploy** dialog. **Always on** takes whole GPUs,
-  **Fixed** reserves the GB you set on a shared GPU, and **On demand** packs onto any GPU with room at its minimum: the
-  weights, the adapter slots and the engine's own overhead plus one request at the deployment's **Longest request**.
-  The size is all SGLang or vLLM uses on the GPU, a Fixed size below the minimum is refused with the minimum, and
-  engines that share a GPU start one at a time. Always on and Fixed are never
-  unloaded, and a deploy that does not fit beside the pool's reservations is refused instead of overbooked; jobs and
-  other models make room by unloading On demand models, least recently used first. A new deployment is Always on when
-  its pool has a free GPU for it, otherwise On demand. The machine sheet draws each GPU as a bar of what holds it,
-  with what waits and why, and the deploy API takes `gpu_class`, `memory_gb` and `longest_request`.
-- On demand models load on the next request: when placement takes an On demand model's GPUs for other work, it
-  reads **Unloaded · loads on the next request**, never down, and the next call waits while it loads, streamed or
-  not, up to the **Wait for a model to load** policy (5 minutes); past it the call gets a 503 with `Retry-After`
-  that says what the load waits for. A model loading for a request is never unloaded before it is ready, and one
-  unloaded for a job loads again once that job has its GPU, never in between. Activity has a line for each unload and load, and the model's **Monitoring**
-  tab lists each load with its time to ready under **Loads on request**.
-- Models larger than one GPU: a model that does not fit one NVIDIA GPU splits across 2, 4, 8 or 16 GPUs of one machine
-  with tensor parallelism, on SGLang (`--tp-size`) or vLLM (`--tensor-parallel-size`). Discover, Add model and Deploy
-  say how many GPUs it takes.
-- Training on several GPUs, in beta: a run that fits no single GPU trains on the fewest of 2, 4 or 8 GPUs of one
-  machine, sharded with FSDP, with LoRA or full fine-tuning; the Train page plans memory per GPU and marks such a plan
-  Beta, since a sharded run can need more memory than planned.
-- Several copies of a model on one machine: on NVIDIA machines a deployment's replicas are placed one per GPU, so a
-  machine with 8 GPUs runs up to 8 copies of a busy model; replicas spread over the pool's machines first.
-- SFT and full fine-tuning runs mix in a general instruction set bundled with minibrain, 10% of the rows trained on
-  by default, so a tuned model keeps answering everyday questions: `general-chat` v1, 2,798 English chats from
-  OpenAssistant (Apache-2.0), pinned by SHA-256 and working air-gapped. **General mix** under the Train page's
-  parameters and `general_share` in the training API set the share; 0 turns it off. The general rows are never
-  scored, and the version's recipe, the job page, the model card and the AI bill of materials name the set and how
-  many rows the run trained on.
-- Qwen4 35B A3B comes as two GGUF variants from Unsloth, UD-Q4_K_XL (36 GB) and Q8_0 (60 GB), which llama.cpp serves
+- **Re-answer logged inputs.** **Add upstream route calls** can keep only the inputs of an app's calls, so OpenAI's,
+  Anthropic's or Google's answers are never stored, and the dataset's first version saves without answers. **Label
+  rows** then has a reference model answer every row for review on **Feedback**, open-weight models listed first as
+  recommended; accepted answers join the training data. `POST /api/sources/upstream-route` takes `keep_answers`.
+- **Verify and repair a dataset version.** A read of a damaged file answers 409 naming it, and **Integrity** on the
+  version's page shows the file's SHA-256 and marks it Damaged. **Verify file** reads the whole file now; **Repair**
+  saves it again from the sources, query, sample and steps the version recorded, keeping it only when the rows hash
+  the same, or says why it cannot. Repairs are in the audit log.
+- **Qwen4 35B A3B as GGUF.** Two GGUF variants from Unsloth, UD-Q4_K_XL (36 GB) and Q8_0 (60 GB), run with llama.cpp
   on a 16 to 24 GB GPU or on a CPU with enough RAM.
-- GGUF variants from Unsloth for 13 more mixtures of experts: Qwen3.6 35B A3B, Qwen3.5 122B A10B and 397B A17B, Qwen3
-  Coder Next and 30B A3B, Qwen3 235B A22B, Gemma 4 26B A4B, GLM 4.5 Air, 4.7 Flash, 4.7 and 5.2, and gpt-oss 20b and
-  120b.
-- A GGUF mixture of experts larger than its GPU runs there: llama.cpp keeps the shared layers and as many experts as
-  fit on the GPU and the rest in RAM. Deploy reads "Runs · experts partly in RAM" and says how many layers keep their
-  experts in RAM, and refuses when RAM cannot hold them.
-- When a pool's GPUs are too small for a base and its GGUF variant fits them, Deploy and Discover suggest the
-  variant, as they already did on a pool with no GPU.
-- Re-answer logged inputs: **Add upstream route calls** can keep only the inputs of an app's calls, so OpenAI's,
-  Anthropic's or Google's answers are never stored. A dataset on them saves its first version without answers, and
-  **Label rows** has an open-weight reference model answer every row for review on **Feedback**; accepted answers
-  join the training data. The dialog lists open-weight reference models first as recommended, and a dataset labelled
-  by a restricted provider keeps the terms warning. `POST /api/sources/upstream-route` takes `keep_answers`.
-- The bundled catalogue file gives each format's memory to run, on an NVIDIA GPU and on a Mac, and to train with
-  LoRA and QLoRA, from the same estimates Discover shows; getminibrain.com/models lists them for each model.
+- **13 more GGUF mixtures of experts.** GGUF variants from Unsloth for Qwen3.6 35B A3B, Qwen3.5 122B A10B and 397B
+  A17B, Qwen3 Coder Next and 30B A3B, Qwen3 235B A22B, Gemma 4 26B A4B, GLM 4.5 Air, 4.7 Flash, 4.7 and 5.2, and
+  gpt-oss 20b and 120b.
+- **Experts in RAM.** A GGUF mixture of experts larger than its GPU runs there: llama.cpp keeps the shared layers and
+  as many experts as fit on the GPU, and the rest in RAM. Deploy reads "Runs · experts partly in RAM", says how many
+  layers keep their experts in RAM, and refuses when RAM cannot hold them.
+- **GGUF for small GPUs.** When a pool's GPUs are too small for a base and its GGUF variant fits them, Deploy and
+  Discover suggest the variant, as they already did on a pool with no GPU.
+- **Memory in the catalogue.** The bundled catalogue gives each format's memory to run, on an NVIDIA GPU and on a Mac,
+  and to train with LoRA and QLoRA, from the same estimates Discover shows; getminibrain.com/models lists them.
+- **General mix.** SFT and full fine-tuning runs mix in `general-chat` v1, 2,798 English chats from OpenAssistant
+  (Apache-2.0) bundled with minibrain and pinned by SHA-256, so it works air-gapped: 10% of the rows by default.
+  **General mix** under the Train page's parameters and `general_share` in the training API set the share; 0 turns it
+  off. The general rows are never scored, and the version's recipe, the job page, the model card and the AI bill of
+  materials name the set and how many of its rows the run trained on.
+- **Training on several GPUs, in beta.** A run that fits no single GPU trains on the fewest of 2, 4 or 8 GPUs of one
+  machine, sharded with FSDP, with LoRA or full fine-tuning. The Train page plans memory per GPU, counting the 32-bit
+  copies FSDP keeps of the trained weights, so a 14B full fine-tune on 80 GB GPUs plans 4 of them, and marks the plan
+  Beta, since a sharded run can still need more than planned. The job page shows the memory of the run's fullest GPU
+  against that plan.
+- **GPU classes.** Each deployment picks one under **GPU class** in the **Deploy** dialog: **Always on** takes whole
+  GPUs, **Fixed** reserves the GB you set on a shared GPU, and **On demand** packs onto any GPU with room for its
+  minimum, the weights, adapter slots, engine overhead and one request at the deployment's **Longest request**. A
+  reservation is all SGLang or vLLM uses on its GPU, a Fixed size below the minimum is refused with the minimum, a
+  deploy that does not fit beside the pool's Always on and Fixed reservations is refused instead of overbooked, and
+  engines that share a GPU start one at a time. A new deployment is Always on when its pool has a free GPU for it,
+  otherwise On demand; the deploy API takes `gpu_class`, `memory_gb` and `longest_request`.
+- **On demand loading.** Jobs and other models make room by unloading On demand models, least recently used first,
+  and never take memory from Always on or Fixed; a training run looks for room for its whole plan before it starts
+  smaller. An unloaded model reads **Unloaded · loads on the next request**, never down, and its next call, streamed
+  or not, waits while it loads, up to the **Wait for a model to load** policy (5 minutes), then gets a 503 with
+  `Retry-After` that says what the load waits for. The model's Activity has a line for each unload and load, and its
+  **Monitoring** tab lists each load with its time to ready under **Loads on request**.
+- **Models larger than one GPU.** A model that does not fit one NVIDIA GPU splits across 2, 4, 8 or 16 GPUs of one
+  machine with tensor parallelism, on SGLang or vLLM. Discover, Add model and Deploy say how many GPUs it takes.
+- **Several copies on one machine.** On NVIDIA machines a deployment's replicas take one GPU each, so a machine with
+  2 GPUs runs 2 copies and one with 8 up to 8; replicas spread over the pool's machines first, and copies of one
+  deployment never share a GPU.
+- **What holds each GPU.** The machine sheet draws each GPU as a bar of what holds it, each model with its class and
+  GB and each job with its GB, and lists what waits and why. Deploy, Discover and the machine sheet say how many GPUs
+  a model takes and which GPUs each copy holds.
 
 ### Changed
 
-- Deploy, Discover and the machine sheet say how many GPUs a model takes and which GPUs each copy holds.
-- A catalogue check skips each model or format it cannot read, or that needs a newer minibrain (`min_version` on the
-  model or, now, on one variant), and updates the rest; one such entry no longer fails the whole check. The job log
-  names each one it skipped.
-- DeepSeek V3 is marked a mixture of experts, so its memory to train counts all 685B parameters.
-- With GPU sharing on, an engine takes what its model needs to serve and a KV cache of a quarter of its weights, at
-  least 2 GB, instead of nearly its whole GPU, so another engine or a training run fits beside it; copies of one
-  deployment never share a GPU.
-- The default **Approved publishers** model source downloads a catalogue model's GGUF variants packaged by Unsloth,
-  judging a variant by its catalogue model's publisher.
-- Jobs and engines run with transformers' Hub kernels off (`USE_HUB_KERNELS=NO`), as they already ran with the Hub
-  offline.
+- **Faster rows pages.** Paging through a dataset version's rows reads only the rows shown, since the version's row
+  count, column types, example and stats are worked out once per file; each page of a 1.1 GB version took 3 s.
+- **Add data in place of Train.** A model with no data shows **Add data**, which opens its data page, where **Train**
+  was disabled; the **Add data** link under About opens it too.
+- **Catalogue checks.** A catalogue check skips each model or format it cannot read, or that needs a newer minibrain
+  (`min_version` on the model or, now, on one variant), and updates the rest, instead of failing on one entry. The
+  job log names each one it skipped.
+- **DeepSeek V3.** It is marked a mixture of experts, so its memory to train counts all 685B parameters.
+- **GGUF under Approved publishers.** The default **Approved publishers** model source downloads a catalogue model's
+  GGUF variants packaged by Unsloth, judging a variant by its catalogue model's publisher.
+- **Coordinators on one database.** Coordinators sharing one Postgres database keep the GPUs they give out in the
+  database, so no two give the same GPU to two engines, or to an engine and a job.
+- **Live models.** A live model's status shows a dot with signal arcs in place of the slow comet.
+- **Sign-in errors.** Sign-in, setup and set-password errors show their details full width, each label above its
+  value.
 
 ### Fixed
 
-- Every scoring and training job on an NVIDIA GPU failed with "is not available in the local cache and Hugging Face
-  Hub is in offline mode": transformers fetched a kernel from the Hub while jobs run offline.
-- SGLang 1.0 refused the engine's key file ("Config file must be YAML format"), so every SGLang engine restarted in a
-  loop; minibrain now writes it as YAML.
-- An install from git, or a wheel built from a checkout, stopped on a missing `THIRD_PARTY_NOTICES.md`; the build now
-  writes it after installing the web dependencies.
-- Restarting minibrain while a download or a run was going counted as a failed attempt, and a second restart failed
-  the job; a clean stop now hands the job back, queued again at once.
-- Two sign-ins of one person at the same moment could fail one of them with a server error.
-- The Playground showed a label with underscores, such as `get_virtual_card`, in italics; labels show as plain text.
-- A response through the front door carried two request IDs in `X-Request-ID`, the coordinator's and the gateway's,
-  joined by a comma; it now carries one, the gateway's, which the coordinator logs too.
-- An SGLang engine stopped while it was still starting left its SGLang server running with the whole GPU, so the next
-  engine there failed out of memory. Stopping an engine now ends its server and every process under it in any state,
-  and a worker ends what a stopped engine of its own left behind before it starts another.
-- `docker build .` from a fresh checkout stopped on a missing `THIRD_PARTY_NOTICES.md`; the image build now writes it.
-- The first call after an SGLang engine started could take over a minute while the model already read as ready; the
-  engine now makes that first call itself before it reports ready, and writes how long it took to its log.
-- An SGLang or vLLM server that exited while it started was restarted quietly for up to 15 minutes while its model
-  read as loading. One that exits twice before it is ready now fails its engine with what it printed, such as Out of
-  memory, and running out of memory at start no longer falls back to `transformers`.
-- An SGLang or vLLM engine stopped while it started, such as an On demand model unloaded for a job, logged "could not
-  load; falling back to transformers" with a traceback; the stop now ends the start quietly.
-- A training plan refused on a machine with several GPUs read as if the machine had one GPU's memory in all; it now
-  says the memory is on each GPU and, when the smallest plan is on one GPU, what the plan split over them needs.
-- A full disk while an engine copied its weights showed as "Could not fetch weights" with a traceback in the log, and
-  nothing tried again once space was freed. The engine now reads **Disk full**, says how much more the copy needs and
+- **Builds from a checkout.** An install from git, a wheel built from a checkout and `docker build .` from a fresh
+  checkout stopped on a missing `THIRD_PARTY_NOTICES.md`; each now writes it.
+- **Restarts no longer fail jobs.** Restarting minibrain while a download or a run was going counted as a failed
+  attempt, and a second restart failed the job; a clean stop now hands the job back, queued again at once.
+- **Two sign-ins at once.** Two sign-ins of one person at the same moment could fail one of them with a server error;
+  both now get in.
+- **Large dataset saves.** Saving a large dataset version held SQLite's write lock for minutes, so machines lost
+  contact with the coordinator and `/v1` answered 503. A save now reads, checks and stores the rows before it writes
+  to the database.
+- **Blank SQL.** Blank or comment-only SQL is checked like any other query instead of failing with a server error.
+- **Server folder paths.** A server folder path holding a NUL byte is refused with 422 instead of a server error.
+- **Unknown catalogue variants.** An import naming a catalogue variant that does not exist answers 404 instead of a
+  server error.
+- **Jobs on NVIDIA GPUs.** Every scoring and training job on an NVIDIA GPU failed with "is not available in the local
+  cache and Hugging Face Hub is in offline mode", because transformers fetched a kernel from the Hub. Jobs and engines
+  now run with the Hub's kernels off.
+- **Refusals on several GPUs.** A training plan refused on a machine with several GPUs read as if the machine had one
+  GPU's memory in all; it now says the memory is on each GPU and, when the smallest plan is on one GPU, what the plan
+  split over them needs on each.
+- **SGLang 1.0.** SGLang 1.0 refused the engine's key file ("Config file must be YAML format"), so every SGLang engine
+  restarted in a loop; minibrain now writes it as YAML.
+- **GPU sharing leaves room.** With GPU sharing on, an engine took 82 to 89% of its GPU, so no other engine or
+  training run fit beside it; it now takes the size of its GPU class.
+- **Stopped engines free their GPU.** An SGLang engine stopped while it was still starting left its server running
+  with the whole GPU, so the next engine there failed out of memory. Stopping an engine now ends its server and every
+  process under it in any state, and a worker ends what a stopped engine left behind before it starts another.
+- **Quiet stop while starting.** An SGLang or vLLM engine stopped while it started, such as an On demand model
+  unloaded for a job, logged "could not load; falling back to transformers" with a traceback; the stop now ends the
+  start quietly.
+- **Crashes at start.** An SGLang or vLLM server that exited while it started was restarted quietly for up to 15
+  minutes while its model read as loading. One that exits twice before it is ready now fails its engine with the
+  cause, such as Out of memory, on the model's status and under **Home › Health**, and out of memory at start no
+  longer falls back to `transformers`.
+- **Slow first call.** The first call after an SGLang engine started could take over a minute while the model already
+  read as ready; the engine now makes that first call itself before it reports ready, and logs how long it took.
+- **Disk full.** A full disk while an engine copied its weights read "Could not fetch weights" with a traceback, and
+  nothing tried again once there was space. The engine now reads **Disk full** with how much more the copy needs and
   where, does not start a copy that cannot fit, and goes on by itself once there is room.
+- **One request ID.** A response through the front door carried two request IDs in `X-Request-ID`, the coordinator's
+  and the gateway's, joined by a comma; it now carries the gateway's, which the coordinator logs too.
+- **Escaped paths.** A path with escaped control characters got a 500 from the front door; it now goes on as the
+  client escaped it and gets the coordinator's answer.
+- **Playground labels.** The Playground showed a label with underscores, such as `get_virtual_card`, in italics;
+  labels show as plain text.
+- **Restore progress.** A restore's progress stopped up to 10 KB short of the archive's size; it now reaches it.
 
 ### Security
 
-- `server.hosts` (or `MINIBRAIN_SERVER_HOSTS`) lists the host names the coordinator and gateways answer to; a request
-  for any other name gets 421, so a web page that points a name of its own at minibrain (DNS rebinding) reaches
-  nothing. `minibrain check` and `minibrain config check` warn when `auth.proxy` trusts an address on the machine and
-  the list is empty.
-- `minibrain upgrade` runs the `install.sh` of the release it installs, and only once it matches that release's
-  `SHA256SUMS`; with cosign installed, `SHA256SUMS` must also carry the release workflow's signature.
-- **Download diagnostics** also removes the HSM PIN, Vault credentials and the single sign-on client secret and
-  `/metrics` scrape token read from files.
-- Every **Download diagnostics** is in the audit log as `diagnostics.download`, with who took it.
-- Saving a connection while Vault, the HSM or AWS KMS cannot be reached answers 503 with the reason, and stores
-  nothing, instead of a server error.
-- Coordinators sharing one Postgres database keep the GPUs they give to engines in the database, so no two give the
-  same GPU to two engines, or to an engine and a job.
-- SGLang's internal sockets, its rendezvous store and NCCL and Gloo, listen only on `127.0.0.1`: with tensor
-  parallelism they listened on the machine's public address, and every SGLang engine held one port on all interfaces.
-  vLLM's NCCL and Gloo sockets and, with vLLM 0.35.0, its rendezvous store are on loopback too.
-- Answers from `/api`, `/v1` and `/mcp` carry `Cache-Control: no-store`, and every response sets
-  `Cross-Origin-Opener-Policy: same-origin` and a `Permissions-Policy` that turns off the camera, microphone,
-  location, payments and USB devices.
+- **Host names.** `server.hosts` (or `MINIBRAIN_SERVER_HOSTS`) lists the host names the coordinator and gateways
+  answer to; a request for any other name gets 421, so a web page that points a name of its own at minibrain (DNS
+  rebinding) reaches nothing. `minibrain check` and `minibrain config check` warn when `auth.proxy` trusts an address
+  on the machine and the list is empty.
+- **Checked upgrades.** `minibrain upgrade` runs the `install.sh` of the release it installs, and only once it matches
+  that release's `SHA256SUMS`; with cosign installed, `SHA256SUMS` must also carry the release workflow's signature.
+- **Stored files checked on every read.** Every read of a stored file checks its SHA-256 against its ID, encrypted or
+  not, so a file swapped in storage or stripped of its encryption fails with the file named. A file already checked
+  is not hashed again while it is unchanged.
+- **Locked-down Helm chart.** Every container runs with a read-only root file system, writing only to `/data` and a
+  `/tmp` scratch volume, and `networkPolicy.enabled` adds NetworkPolicies that allow only minibrain's own traffic.
+- **Connections.** A database or bucket connection never reaches a cloud metadata service or an unspecified,
+  multicast or reserved address, however it is written; `::1` counts as this machine.
+- **Diagnostics.** **Download diagnostics** also removes the HSM PIN, Vault credentials, and the single sign-on client
+  secret and `/metrics` scrape token read from files; every download is in the audit log as `diagnostics.download`,
+  with who took it.
+- **Key provider outages.** Saving a connection while Vault, the HSM or AWS KMS cannot be reached answers 503 with the
+  reason and stores nothing, instead of a server error.
+- **Engine ports on loopback.** SGLang's rendezvous store, NCCL and Gloo listen only on `127.0.0.1`, also when a
+  model splits across GPUs, where every SGLang engine held one port on all interfaces. vLLM's NCCL and Gloo sockets
+  and, with vLLM 0.35.0, its rendezvous store are on loopback too.
+- **Response headers.** Answers from `/api`, `/v1` and `/mcp` carry `Cache-Control: no-store`, and every response
+  sets `Cross-Origin-Opener-Policy: same-origin` and a `Permissions-Policy` that turns off the camera, microphone,
+  location, payments and USB devices; `/v1` answers carry them through the front door and standalone gateways too.
 
 ## [0.2.1](https://github.com/getminibrain/minibrain/releases/tag/v0.2.1) - 2026-12-16
 

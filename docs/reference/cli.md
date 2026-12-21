@@ -8,7 +8,7 @@ sidebar:
 `minibrain` is the one command: it starts every process and runs every administrative task. `minibrain` alone lists
 every command in four groups, which this page follows. `minibrain <command> --help` lists one command's options, with
 examples for `admin`, `run`, `backup`, `restore`, `upgrade` and `uninstall`. `minibrain --version` (or `-V`) prints one line,
-`minibrain 0.2.1`, for scripts, and contacts nothing. Output is plain text when piped, or with `NO_COLOR` or
+`minibrain 0.2.2`, for scripts, and contacts nothing. Output is plain text when piped, or with `NO_COLOR` or
 `TERM=dumb`.
 
 ## Common tasks
@@ -64,7 +64,7 @@ minibrain serve
 ```
 
 ```text
-minibrain v0.2.1 · serve on http://127.0.0.1:8000 · home /home/me/.minibrain
+minibrain v0.2.2 · serve on http://127.0.0.1:8000 · home /home/me/.minibrain
 minibrain sends anonymous usage counts once a day. Turn them off with MINIBRAIN_TELEMETRY=0, telemetry: false in minibrain.yaml or the switch under Settings, Observability.
 
 ------------------------------------------------------------------------------
@@ -112,7 +112,7 @@ minibrain coordinator --host 0.0.0.0
 ```
 
 ```text
-minibrain v0.2.1 · coordinator on http://127.0.0.1:8000 · home /home/me/.minibrain
+minibrain v0.2.2 · coordinator on http://127.0.0.1:8000 · home /home/me/.minibrain
 ```
 
 | Option | Default | Does |
@@ -144,7 +144,7 @@ MINIBRAIN_GATEWAY_TOKEN=… minibrain gateway --coordinator-url http://minibrain
 ```
 
 ```text
-minibrain v0.2.1 · gateway on http://127.0.0.1:8100 · coordinator http://minibrain.internal:8000 · home /home/me/.minibrain
+minibrain v0.2.2 · gateway on http://127.0.0.1:8100 · coordinator http://minibrain.internal:8000 · home /home/me/.minibrain
 ```
 
 It then prints one access log line per request.
@@ -181,7 +181,7 @@ MINIBRAIN_JOIN_TOKEN=mbj_… minibrain worker --coordinator https://minibrain.ex
 ```
 
 ```text
-minibrain v0.2.1 · worker · home /home/me/.minibrain
+minibrain v0.2.2 · worker · home /home/me/.minibrain
 Connecting to the coordinator at https://minibrain.example.com…
 Joined pool gpu-a10 as host gpu-01
 GPU: Apple GPU (arm64), 12 GB of unified memory
@@ -574,7 +574,7 @@ minibrain openapi --output openapi.json
   "openapi": "3.1.0",
   "info": {
     "title": "minibrain",
-    "version": "0.2.1"
+    "version": "0.2.2"
   },
   "paths": {
     "/api/auth/session": {
@@ -609,8 +609,8 @@ minibrain backup --output /backups/minibrain.tar.gz
 ```
 
 ```text
-minibrain v0.2.1 · backup · home /home/me/.minibrain
-Backed up minibrain 0.2.1 (schema 0073, SQLite): 1 file, 1.1 MB, to /backups/minibrain.tar.gz
+minibrain v0.2.2 · backup · home /home/me/.minibrain
+Backed up minibrain 0.2.2 (schema 0076, SQLite): 1 file, 1.1 MB, to /backups/minibrain.tar.gz
 The master key is not in the archive: it is /home/me/.minibrain/keys/master.key, and a restore needs it.
 ```
 
@@ -650,8 +650,8 @@ minibrain restore /backups/minibrain.tar.gz
 ```
 
 ```text
-minibrain v0.2.1 · restore · home /home/me/.minibrain
-Restored the backup of minibrain 0.2.1 from 2026-12-10T16:33:29+00:00 (schema 0073, SQLite): 1 file into /home/me/.minibrain
+minibrain v0.2.2 · restore · home /home/me/.minibrain
+Restored the backup of minibrain 0.2.2 from 2026-12-10T16:33:29+00:00 (schema 0076, SQLite): 1 file into /home/me/.minibrain
 Audit chain verified: no sealed events. 3 newer events are not sealed yet.
 Secrets: 3 stored, 3 open with the master key
 Start the coordinator with minibrain serve; minibrain keys status checks every file.
@@ -709,7 +709,7 @@ minibrain version
 
 ```text
 minibrain 0.2.0
-0.2.1 is out: run minibrain upgrade --check to see what's new
+0.2.2 is out: run minibrain upgrade --check to see what's new
 ```
 
 The second line comes from the same lookup as `minibrain upgrade`, which waits at most 2 seconds. It is left out when
@@ -739,21 +739,20 @@ minibrain upgrade --check
 
 ```text
 Installed: 0.2.0
-Latest:    0.2.1
+Latest:    0.2.2
 
-0.2.1 · 2026-12-16
-  - Runs within the machine's memory: Engines and jobs count their memory
-    before they start: on a machine with no GPU or on a Mac, a job that does
-    not fit waits for room or is refused with what it needs, instead of being
-    killed. CPUs with bf16 load models at half the memory, and `minibrain
-    check` names a GPU it cannot use and says why.
+0.2.2 · 2026-12-21
+  - GPU classes and On demand loading: Each deployment is Always on, Fixed or
+    On demand, so more models share a machine's GPUs: On demand models make
+    room when other work needs it and load again on their next request, which
+    waits for them.
   …
 
 Release notes: https://github.com/getminibrain/minibrain/releases
-Run minibrain upgrade to install 0.2.1.
+Run minibrain upgrade to install 0.2.2.
 ```
 
-On the latest release it prints one line, `minibrain 0.2.1 is the latest release.`
+On the latest release it prints one line, `minibrain 0.2.2 is the latest release.`
 
 What `minibrain upgrade` does depends on how minibrain was installed:
 
@@ -779,7 +778,7 @@ MINIBRAIN_OFFLINE=1 minibrain upgrade --from ./wheels
 | Option | Default | Does |
 |---|---|---|
 | `--check` | off | Lists the newer releases and their highlights, and installs nothing |
-| `--version` | the latest | The release to install, such as `0.2.1` |
+| `--version` | the latest | The release to install, such as `0.2.2` |
 | `--from` | none | A folder of wheels carried across: runs `uv tool install --offline --no-index --find-links FOLDER` with the extras this install has. The folder must hold a `minibrain-<version>-py3-none-any.whl` |
 
 | Exit code | Means |

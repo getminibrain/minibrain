@@ -24,7 +24,7 @@ Install the release on the machine first. The installer takes the version and, o
 installs the CUDA build of PyTorch:
 
 ```sh
-curl -LsSf https://getminibrain.com/install.sh | MINIBRAIN_VERSION=0.2.1 sh
+curl -LsSf https://getminibrain.com/install.sh | MINIBRAIN_VERSION=0.2.2 sh
 ```
 
 Then join it:
@@ -48,7 +48,7 @@ Then join it:
 The dialog shows "gpu-01 joined pool gpu-a10"; click **Done**. The worker prints:
 
 ```text
-minibrain v0.2.1 · worker · home /home/ml/.minibrain
+minibrain v0.2.2 · worker · home /home/ml/.minibrain
 Connecting to the coordinator at https://minibrain.example.com…
 Joined pool gpu-a10 as host gpu-01
 GPUs 0, 1: 2 x NVIDIA A10G, 22 GB each
@@ -171,7 +171,7 @@ On a Linux host with NVIDIA GPUs and the NVIDIA Container Toolkit, from the coor
 docker run -d --name minibrain-worker --restart unless-stopped --no-healthcheck \
   --gpus all --shm-size 8g --network host \
   -e MINIBRAIN_JOIN_TOKEN=mbj_… -v minibrain-worker:/data \
-  ghcr.io/getminibrain/minibrain:0.2.1-cuda worker --coordinator https://minibrain.example.com --pool gpu-a10
+  ghcr.io/getminibrain/minibrain:0.2.2-cuda worker --coordinator https://minibrain.example.com --pool gpu-a10
 ```
 
 - `--network host` lets gateways reach the engines on ports 8300 to 8399, and gives the worker the host's name.

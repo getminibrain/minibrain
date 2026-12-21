@@ -19,7 +19,7 @@ docker run -d --name minibrain --restart unless-stopped --stop-timeout 30 \
   -p 127.0.0.1:8000:8000 \
   -v minibrain-data:/data \
   -v /srv/models:/models:ro \
-  ghcr.io/getminibrain/minibrain:0.2.1-cuda
+  ghcr.io/getminibrain/minibrain:0.2.2-cuda
 docker logs minibrain | grep setup
 ```
 
@@ -48,8 +48,8 @@ Images are built from the release wheel for linux/amd64 and linux/arm64:
 
 | Tag | Image |
 |---|---|
-| `latest`, `<version>` (`0.2.1`) | CPU: Python 3.12 slim (Debian 13) with CPU PyTorch, about 1.7 GB |
-| `cuda`, `<version>-cuda` (`0.2.1-cuda`) | NVIDIA CUDA 13.2 (Ubuntu 24.04), about 7 GB |
+| `latest`, `<version>` (`0.2.2`) | CPU: Python 3.12 slim (Debian 13) with CPU PyTorch, about 1.7 GB |
+| `cuda`, `<version>-cuda` (`0.2.2-cuda`) | NVIDIA CUDA 13.2 (Ubuntu 24.04), about 7 GB |
 
 `latest` and `cuda` move with each stable release; a pre-release such as `0.2.0rc1` gets only its version tags. Pin a
 version in production, or its digest: `docker inspect --format '{{index .RepoDigests 0}}' <image>`. Every image is

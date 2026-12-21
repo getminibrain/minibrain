@@ -21,7 +21,7 @@ Set these in the environment that runs minibrain:
 ```sh title="Docker"
 docker run -d --name minibrain --gpus all --shm-size 8g -p 127.0.0.1:8000:8000 -v minibrain-data:/data \
   -e MINIBRAIN_OFFLINE=1 -e HF_HUB_OFFLINE=1 -e HF_DATASETS_OFFLINE=1 \
-  ghcr.io/getminibrain/minibrain:0.2.1-cuda
+  ghcr.io/getminibrain/minibrain:0.2.2-cuda
 ```
 
 `minibrain serve` and `minibrain coordinator` then say at start:
@@ -42,9 +42,9 @@ Offline (MINIBRAIN_OFFLINE=1): no outbound calls, so model downloads, catalogue 
 on the target. Pull with `--platform linux/arm64` when the target's architecture differs.
 
 ```sh
-docker pull ghcr.io/getminibrain/minibrain:0.2.1-cuda
-docker save ghcr.io/getminibrain/minibrain:0.2.1-cuda | gzip > minibrain-0.2.1-cuda.tar.gz
-docker load -i minibrain-0.2.1-cuda.tar.gz
+docker pull ghcr.io/getminibrain/minibrain:0.2.2-cuda
+docker save ghcr.io/getminibrain/minibrain:0.2.2-cuda | gzip > minibrain-0.2.2-cuda.tar.gz
+docker load -i minibrain-0.2.2-cuda.tar.gz
 ```
 
 For an internal registry, use `cosign save` and `cosign load` instead, so the signatures come along
@@ -56,7 +56,7 @@ of the release tag with the release wheel beside it, collect the wheels:
 ```sh
 uv export --frozen --no-dev --no-emit-project --extra postgres --extra qlora -o requirements.txt
 python3.12 -m pip download --only-binary=:all: -d wheels -r requirements.txt
-cp minibrain-0.2.1-py3-none-any.whl wheels/
+cp minibrain-0.2.2-py3-none-any.whl wheels/
 ```
 
 Carry `wheels/`, the wheel's `.sigstore.json` and a trusted root across. On the target, with Python 3.12 installed:
@@ -99,7 +99,7 @@ Carry it across, and add `--trusted-root trusted_root.json` to any command on [V
 
 ```sh
 cosign verify-blob --bundle SHA256SUMS.sigstore.json --trusted-root trusted_root.json \
-  --certificate-identity https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.1 \
+  --certificate-identity https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.2 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
 ```
 
@@ -107,11 +107,11 @@ For an image, save it with its signatures and attestations on the connected mach
 other side, then load it into the internal registry:
 
 ```sh
-cosign save --dir minibrain-0.2.1 ghcr.io/getminibrain/minibrain:0.2.1
+cosign save --dir minibrain-0.2.2 ghcr.io/getminibrain/minibrain:0.2.2
 cosign verify --local-image --trusted-root trusted_root.json \
-  --certificate-identity https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.1 \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com minibrain-0.2.1
-cosign load --dir minibrain-0.2.1 registry.internal/minibrain:0.2.1
+  --certificate-identity https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.2 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com minibrain-0.2.2
+cosign load --dir minibrain-0.2.2 registry.internal/minibrain:0.2.2
 ```
 
 `docker load` cannot read the saved folder: for a Docker host without a registry, verify on the connected machine and
