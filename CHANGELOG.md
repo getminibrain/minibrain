@@ -104,6 +104,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   nothing, instead of a server error.
 - Coordinators sharing one Postgres database keep the GPUs they give to engines in the database, so no two give the
   same GPU to two engines, or to an engine and a job.
+- SGLang's internal sockets, its rendezvous store and NCCL and Gloo, listen only on `127.0.0.1`: with tensor
+  parallelism they listened on the machine's public address, and every SGLang engine held one port on all interfaces.
+  vLLM's NCCL and Gloo sockets are on loopback too; its rendezvous store still listens on every interface.
 - Answers from `/api`, `/v1` and `/mcp` carry `Cache-Control: no-store`, and every response sets
   `Cross-Origin-Opener-Policy: same-origin` and a `Permissions-Policy` that turns off the camera, microphone,
   location, payments and USB devices.

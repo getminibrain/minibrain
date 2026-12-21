@@ -109,6 +109,9 @@ def endpoint(url: str, request: CompletionRequest) -> str:
     return f"{url}/v1/completions" if request.raw else f"{url}/v1/chat/completions"
 
 
+LOOPBACK_ENV = {"NCCL_SOCKET_IFNAME": "lo", "GLOO_SOCKET_IFNAME": "lo"}
+
+
 def with_interpreter_tools(environment: dict[str, str], interpreter: str) -> dict[str, str]:
     folder = str(Path(interpreter).parent)
     path = environment.get("PATH", "")
@@ -204,7 +207,7 @@ class OpenAIServerBackend[L]:
         return url
 
     def server_environment(self, where: L) -> dict[str, str]:
-        return self.environment()
+        return self.environment() | LOOPBACK_ENV
 
     def stop_server(self, key: str, supervisor: Supervisor) -> None:
         with self.lock:

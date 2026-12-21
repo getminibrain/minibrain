@@ -400,9 +400,9 @@ def make_backend(
 
         return LlamaCppBackend(node)
     if engine == "sglang":
-        from minibrain.serve.sglang_backend import SglangBackend
+        from minibrain.serve.sglang_backend import SglangBackend, StoreHosts
 
-        return SglangBackend(materialize)
+        return SglangBackend(materialize, stores=StoreHosts())
     if engine == "vllm":
         from minibrain.serve.vllm_backend import VllmBackend
 

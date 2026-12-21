@@ -194,6 +194,22 @@ sends on every call; the key never appears on a command line, where other accoun
 Other accounts on a GPU machine or the coordinator's machine reach only SGLang's health and metrics: still give those
 machines no other interactive accounts.
 
+### Sockets between an engine's own processes
+
+SGLang and vLLM run several processes, one per GPU when a model is split across GPUs with tensor parallelism. They meet
+through a PyTorch rendezvous store and talk over NCCL and Gloo sockets, which by default listen on every interface,
+the public one included. minibrain keeps them on the machine:
+
+| Socket | SGLang | vLLM |
+|---|---|---|
+| Rendezvous store | On `127.0.0.1`: the engine hosts it on a free port and names it with `--dist-init-addr`; SGLang's own processes only connect to it | On every interface, one TCP port per engine: PyTorch gives no way to bind it to one address |
+| NCCL and Gloo | On `127.0.0.1` (`NCCL_SOCKET_IFNAME=lo`, `GLOO_SOCKET_IFNAME=lo`) | On `127.0.0.1`, the same way, with `VLLM_HOST_IP` and `VLLM_LOOPBACK_IP` at `127.0.0.1` |
+| Its other sockets between its processes | Loopback (`127.0.0.1`, `::1`) and Unix sockets | Loopback and Unix sockets |
+
+Other accounts on the machine can still reach these loopback sockets. On a GPU machine reachable from networks you do
+not trust, let a host firewall accept only the engine ports (8300 to 8399 by default) and SSH: vLLM's rendezvous store
+listens on a port it picks at random.
+
 ## What leaves your network
 
 The **Network** policy governs every outbound call made for people's work: Open (the default), Allowlist (only

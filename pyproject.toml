@@ -118,6 +118,7 @@ ignore = ["S311"]
 "minibrain/uninstall.py" = ["S603"]
 "minibrain/backup/databases.py" = ["S603"]
 "minibrain/supervise.py" = ["S603"]
+"minibrain/serve/sglang_backend.py" = ["S603"]
 "minibrain/runners.py" = ["S603"]
 "minibrain/ml/ranks.py" = ["S603"]
 "minibrain/retrieval/reader_process.py" = ["S603"]
@@ -127,6 +128,7 @@ ignore = ["S311"]
 "tests/test_installer.py" = ["S603"]
 "tests/test_verify_release.py" = ["S603"]
 "tests/test_deploy.py" = ["S603"]
+"tests/test_engine_loopback.py" = ["S603"]
 "tests/test_engine_stops.py" = ["S603"]
 "tests/security/test_child_environment.py" = ["S603"]
 "minibrain/models/machine_metrics.py" = ["S603"]
@@ -169,6 +171,11 @@ reportMissingImports = "warning"
 root = "minibrain/serve/llamacpp_backend.py"
 extraPaths = ["."]
 reportMissingImports = "warning"
+
+[[tool.pyright.executionEnvironments]]
+root = "minibrain/serve/loopback_store.py"
+extraPaths = ["."]
+reportPrivateImportUsage = "none"
 
 [[tool.pyright.executionEnvironments]]
 root = "minibrain/models/tokens.py"

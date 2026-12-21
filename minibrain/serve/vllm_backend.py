@@ -33,6 +33,7 @@ from minibrain.serve.openai_server import (
 from minibrain.serve.select import require_version, vllm_python
 from minibrain.serve.weights import local_dir, tokenizer_flags
 
+LOOPBACK_HOSTS = {"VLLM_HOST_IP": "127.0.0.1", "VLLM_LOOPBACK_IP": "127.0.0.1"}
 TOOL_PARSERS = {
     HERMES: "hermes",
     QWEN_XML: "qwen3_coder",
@@ -136,7 +137,7 @@ class VllmBackend(OpenAIServerBackend[Path]):
 
     def environment(self) -> dict[str, str]:
         given = {"VLLM_ALLOW_RUNTIME_LORA_UPDATING": "True", "VLLM_SERVER_DEV_MODE": "0", "VLLM_API_KEY": self.key}
-        return only_runtime(given)
+        return only_runtime(given | LOOPBACK_HOSTS)
 
     def load_path(self) -> str:
         return "/v1/load_lora_adapter"
