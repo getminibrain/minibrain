@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from minibrain.auth.engine_calls import call_headers
 from minibrain.base_models import QWEN3_0_6B, BaseModelSpec
+from minibrain.models.copies import DiskFullError
 from minibrain.models.hardware import LOCAL_POOL, VISIBLE_DEVICES
 from minibrain.registry.models import AuditEvent, EngineReplica
 from minibrain.serve import engine as engine_module
@@ -40,7 +41,7 @@ from minibrain.serve.sglang_backend import SglangBackend
 from minibrain.serve.vllm_backend import VllmBackend
 from minibrain.storage import GIB, Space
 from minibrain.supervise import Supervisor
-from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, FrozenClock, Harness
+from tests.conftest import ENGINE_CALL_TOKEN, ENGINE_CALLS, FakeBackend, FrozenClock, Harness
 from tests.test_compute import RACK, announce
 from tests.test_deploy_pools import deploy, deployment, host, join
 from tests.test_engines import CPU, wait_until, with_engines
@@ -607,3 +608,57 @@ def test_a_stop_ends_the_wait_for_another_engines_start(tmp_path: Path) -> None:
             pass
     with turns.taken(["0", "1"], threading.Event(), "third"):
         pass
+
+
+class Loads(FakeBackend):
+    def load(self, spec: BaseModelSpec) -> None:
+        return None
+
+
+def test_a_full_disk_during_the_weight_copy_reads_disk_full_and_the_copy_goes_on_once_there_is_room(
+    harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    create_model(harness)
+    assert deploy(harness).status_code == 200
+    monkeypatch.setattr(engine_module, "ANNOUNCE_SECONDS", 0.05)
+    monkeypatch.setattr(engine_module, "DISK_CHECK_SECONDS", 0.05)
+    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize, _node: Loads())
+    room = {"free": 3 * GIB}
+    monkeypatch.setattr(engine_module, "free_bytes", lambda _folder: room["free"])
+    copies: list[str] = []
+    folder = tmp_path / "weights"
+
+    def fetch(_progress: object) -> None:
+        copies.append("copy")
+        if room["free"] < 61 * GIB:
+            raise DiskFullError(folder, 61 * GIB, room["free"])
+
+    app = create_engine_app(
+        QWEN3_0_6B,
+        "http://testserver",
+        harness.settings.secret("gateway_token"),
+        tmp_path / "engine",
+        http=harness.client,
+        url="http://127.0.0.1:9",
+        node=with_engines(CPU, "transformers"),
+        call_token=ENGINE_CALL_TOKEN,
+        identity="e-oom",
+        fetch=fetch,
+    )
+    calls = call_headers(harness.settings.secret("gateway_token"), LOCAL_POOL)
+    text = (
+        f"No disk space left in pool local (cpu-01) for the weights of {BASE}: 61.0 GB more is needed under {folder} "
+        "and its disk has 3.0 GB free."
+    )
+    with TestClient(app, headers=calls) as engine:
+        assert soon(lambda: failed_reason(harness) == "disk_full")
+        assert engine.get("/health").json()["detail"] == text
+        failure = deployment(harness)["failure"]
+        assert (failure["label"], failure["text"], failure["restartable"]) == ("Disk full", text, True)
+        assert "Free space on it" in failure["advice"]
+        [problem] = problems(harness)
+        assert problem["text"] == "Support Triage is down: disk full"
+        room["free"] = 80 * GIB
+        assert soon(lambda: engine.get("/health").status_code == 200)
+        assert soon(lambda: failed_reason(harness) is None)
+    assert copies == ["copy", "copy"]

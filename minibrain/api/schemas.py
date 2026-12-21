@@ -2399,6 +2399,7 @@ EngineFailureReason = Literal[
     "no_memory",
     "weights_missing",
     "fetch_failed",
+    "disk_full",
     "port_in_use",
     "cant_run",
     "start_timeout",

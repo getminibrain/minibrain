@@ -8579,7 +8579,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "no_memory" | "weights_missing" | "fetch_failed" | "port_in_use" | "cant_run" | "start_timeout" | "unresponsive" | "killed" | "crashed";
+            reason: "no_memory" | "weights_missing" | "fetch_failed" | "disk_full" | "port_in_use" | "cant_run" | "start_timeout" | "unresponsive" | "killed" | "crashed";
             /**
              * Label
              * @description The reason in a few words.

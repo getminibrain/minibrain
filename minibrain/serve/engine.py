@@ -24,7 +24,16 @@ from minibrain.auth.engine_calls import REFUSED, presents
 from minibrain.base_models import BaseModelSpec
 from minibrain.coordinator_link import CoordinatorLink
 from minibrain.ml.completion import Completion, Piece
-from minibrain.models.copies import Progress, bucket_client, ensure, opener_for, prune
+from minibrain.models.copies import (
+    DiskFullError,
+    Progress,
+    bucket_client,
+    disk_full,
+    ensure,
+    free_bytes,
+    opener_for,
+    prune,
+)
 from minibrain.models.gpus import ran_granted
 from minibrain.models.hardware import LOCAL_POOL, NodeReport, report
 from minibrain.models.health import CANT_RUN, NO_MEMORY, base_changed
@@ -46,6 +55,7 @@ from minibrain.serve.backend import (
 )
 from minibrain.serve.dialects import ToolUse
 from minibrain.serve.engine_output import (
+    DISK_FULL,
     FETCH_FAILED,
     START_TIMEOUT,
     WEIGHTS_MISSING,
@@ -78,6 +88,7 @@ COPY_LOCK = ".copying"
 GIB = 1024**3
 START_TIMEOUT_SECONDS = 1800.0
 PROGRESS_SECONDS = 30.0
+DISK_CHECK_SECONDS = 15.0
 Fetch = Callable[[Progress], Any]
 
 
@@ -676,17 +687,48 @@ def create_engine_app(
         while not stop.wait(PROGRESS_SECONDS):
             log.info("%s", fetching_detail(base, current["host"], progress)["message"])
 
+    def room_again(error: DiskFullError) -> bool:
+        while not starting.stopping:
+            time.sleep(DISK_CHECK_SECONDS)
+            try:
+                free = free_bytes(error.folder)
+            except OSError:
+                continue
+            if free >= error.needed and not starting.stopping:
+                log.warning("copying the weights of %s again: its disk has room now", spec.key)
+                progress.done = 0
+                current["failure"] = None
+                failed.clear()
+                nudge.set()
+                return True
+        return False
+
+    def fetch_weights(fetch: Fetch, hardware: NodeReport) -> bool:
+        where = place_of(pool, hardware.host)
+        while True:
+            try:
+                fetch(progress)
+                return True
+            except Exception as error:
+                if not disk_full(error):
+                    log.exception("could not fetch the weights of %s", spec.key)
+                    fail(
+                        {"code": FETCH_FAILED, "error": f"Could not fetch {spec.key} in {where}: {first_line(error)}."}
+                    )
+                    return False
+                message = f"No disk space left in {where} for the weights of {spec.key}: {first_line(error)}."
+                log.error("%s", message)
+                fail({"code": DISK_FULL, "error": message})
+                if not isinstance(error, DiskFullError) or not room_again(error):
+                    return False
+
     def prepare(hardware: NodeReport) -> None:
         if fetch is not None:
             fetched = threading.Event()
             threading.Thread(target=log_progress, args=(fetched,), daemon=True).start()
             try:
-                fetch(progress)
-            except Exception as error:
-                log.exception("could not fetch the weights of %s", spec.key)
-                where = place_of(pool, hardware.host)
-                fail({"code": FETCH_FAILED, "error": f"Could not fetch {spec.key} in {where}: {first_line(error)}."})
-                return
+                if not fetch_weights(fetch, hardware):
+                    return
             finally:
                 fetched.set()
             log.info("fetched the weights of %s (%d bytes)", spec.key, progress.done)

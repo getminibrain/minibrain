@@ -143,7 +143,8 @@ removes copies of models the coordinator no longer has.
 
 While it fetches, **Infrastructure** and **Models** say "Fetching weights" and the engine logs progress every 30
 seconds. A `/v1` call meanwhile waits up to 5 seconds, then gets a 503 with `Retry-After: 10` saying how far the fetch
-is. A failed fetch says so and loads nothing.
+is. A failed fetch says so and loads nothing. A copy larger than the free space on that disk does not start: the
+engine reads Disk full until there is room, then copies.
 
 ## When an engine fails
 
@@ -157,7 +158,8 @@ has the engine's log and, while the failed engine still runs, **Retry**, which r
 | Out of memory | The engine ran out of memory loading or answering | Deploy a smaller or quantized base, stop other models on the machine, or use a pool with more memory |
 | Stopped by the system | The operating system sent SIGKILL, most often for lack of memory | As for out of memory |
 | Weights missing | A weight file is missing or unreadable on that machine | **Download again** on the base model's page, then **Retry** |
-| Could not fetch weights | The machine could not copy the weights | Check it reaches the coordinator or bucket and has disk space, then **Retry** |
+| Could not fetch weights | The machine could not copy the weights | Check it reaches the coordinator or bucket, then **Retry** |
+| Disk full | The machine has no disk space for the weights; the message says how much more the copy needs and where | Free space there: the copy goes on by itself within 15 seconds, keeping the files it has, or **Retry** |
 | Port in use | Another process listens on the engine's port | Stop it, or restart minibrain on that machine, then **Retry** |
 | Can't run here | A package or engine is missing, or the engine's certificate was refused; the message names it | Install it there, or deploy to another pool |
 | Did not start in time | Still loading after 30 minutes | A slow disk or a model too large: deploy a smaller base or to a faster pool. If it finishes later, it serves |

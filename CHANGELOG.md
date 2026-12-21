@@ -97,6 +97,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   load; falling back to transformers" with a traceback; the stop now ends the start quietly.
 - A training plan refused on a machine with several GPUs read as if the machine had one GPU's memory in all; it now
   says the memory is on each GPU and, when the smallest plan is on one GPU, what the plan split over them needs.
+- A full disk while an engine copied its weights showed as "Could not fetch weights" with a traceback in the log, and
+  nothing tried again once space was freed. The engine now reads **Disk full**, says how much more the copy needs and
+  where, does not start a copy that cannot fit, and goes on by itself once there is room.
 
 ### Security
 

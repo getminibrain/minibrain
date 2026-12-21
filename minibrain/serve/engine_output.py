@@ -33,6 +33,7 @@ SILENT_SECONDS = 120.0
 CRASHED = "crashed"
 KILLED = "killed"
 FETCH_FAILED = "fetch_failed"
+DISK_FULL = "disk_full"
 WEIGHTS_MISSING = "weights_missing"
 PORT_IN_USE = "port_in_use"
 START_TIMEOUT = "start_timeout"
@@ -41,6 +42,7 @@ REASONS = (
     NO_MEMORY,
     WEIGHTS_MISSING,
     FETCH_FAILED,
+    DISK_FULL,
     PORT_IN_USE,
     CANT_RUN,
     START_TIMEOUT,
@@ -52,6 +54,7 @@ REASONS = (
 STAMP = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)\t")
 CAUSES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (PORT_IN_USE, re.compile(r"address already in use|\[Errno (?:48|98)\]", re.IGNORECASE)),
+    (DISK_FULL, re.compile(r"No space left on device|\[Errno 28\]", re.IGNORECASE)),
     (
         NO_MEMORY,
         re.compile(

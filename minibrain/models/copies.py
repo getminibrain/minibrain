@@ -1,4 +1,5 @@
 import base64
+import errno
 import hashlib
 import json
 import os
@@ -24,8 +25,26 @@ BUCKET_TIMEOUT = httpx.Timeout(60.0, connect=10.0)
 Opener = Callable[[dict[str, Any]], AbstractContextManager[Iterator[bytes]]]
 
 
+GB = 1024**3
+
+
 class CopyError(Exception):
     pass
+
+
+class DiskFullError(CopyError):
+    def __init__(self, folder: Path, needed: int, free: int) -> None:
+        super().__init__(f"{needed / GB:.1f} GB more is needed under {folder} and its disk has {free / GB:.1f} GB free")
+        self.folder = folder
+        self.needed = needed
+
+
+def free_bytes(folder: Path) -> int:
+    return shutil.disk_usage(folder).free
+
+
+def disk_full(error: BaseException) -> bool:
+    return isinstance(error, DiskFullError) or (isinstance(error, OSError) and error.errno == errno.ENOSPC)
 
 
 @dataclass
@@ -124,10 +143,19 @@ def ensure(
         if not (folder / str(entry["path"])).resolve().is_relative_to(folder.resolve()):
             raise CopyError(f"{entry['path']} is outside the model's folder")
     needed = [entry for entry in files if not current(folder / str(entry["path"]), entry, known)]
+    total = sum(int(entry["size"]) for entry in needed)
     if progress is not None:
-        progress.total = sum(int(entry["size"]) for entry in needed)
-    for entry in needed:
-        fetch(folder / str(entry["path"]), entry, opener, progress)
+        progress.total = total
+    if total > free_bytes(folder):
+        raise DiskFullError(folder, total, free_bytes(folder))
+    for index, entry in enumerate(needed):
+        try:
+            fetch(folder / str(entry["path"]), entry, opener, progress)
+        except OSError as error:
+            if error.errno != errno.ENOSPC:
+                raise
+            left = sum(int(item["size"]) for item in needed[index:])
+            raise DiskFullError(folder, left, free_bytes(folder)) from error
     write_manifest(folder, content_hash, files)
     return [str(entry["path"]) for entry in needed]
 

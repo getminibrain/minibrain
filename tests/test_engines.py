@@ -1,3 +1,4 @@
+import errno
 import json
 import os
 import re
@@ -217,6 +218,38 @@ def test_registered_engines_join_the_config(harness: Harness, hub: Path) -> None
     assert config.engines["tiny"] == [
         {"id": "e-9", "url": "http://gpu-09:8200", "engine": "sglang", "pool": "rack", "state": "ready"}
     ]
+
+
+def test_a_copy_that_does_not_fit_its_disk_stops_before_writing_and_says_what_it_needs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = [{"path": name, "size": len(data), "sha256": None} for name, data in FILES.items()]
+    total = sum(len(data) for data in FILES.values())
+
+    @contextmanager
+    def opener(entry: dict[str, Any]) -> Iterator[Iterator[bytes]]:
+        yield iter([FILES[str(entry["path"])]])
+
+    folder = tmp_path / "weights"
+    monkeypatch.setattr(copies, "free_bytes", lambda _folder: total - 1)
+    with pytest.raises(copies.DiskFullError) as early:
+        ensure(folder, files, opener, None)
+    assert (early.value.folder, early.value.needed) == (folder, total) and list(folder.iterdir()) == []
+    assert str(early.value) == f"{total / GIB:.1f} GB more is needed under {folder} and its disk has 0.0 GB free"
+
+    monkeypatch.setattr(copies, "free_bytes", lambda _folder: total)
+    written: list[str] = []
+
+    def fills(target: Path, entry: dict[str, Any], _opener: Any, _progress: Any = None) -> None:
+        if written:
+            raise OSError(errno.ENOSPC, "No space left on device")
+        target.write_bytes(FILES[str(entry["path"])])
+        written.append(str(entry["path"]))
+
+    monkeypatch.setattr(copies, "fetch", fills)
+    with pytest.raises(copies.DiskFullError) as late:
+        ensure(folder, files, opener, None)
+    assert late.value.needed == total - len(FILES[written[0]])
 
 
 def test_ensure_reports_progress_over_the_files_it_fetches(tmp_path: Path) -> None:

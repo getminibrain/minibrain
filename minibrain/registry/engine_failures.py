@@ -13,6 +13,7 @@ from minibrain.registry.files import ArtifactKind, delete_after_commit, referenc
 from minibrain.registry.models import Artifact, EngineReplica, now
 from minibrain.serve.engine_output import (
     CRASHED,
+    DISK_FULL,
     FETCH_FAILED,
     KILLED,
     LOG_FOLDER,
@@ -36,6 +37,7 @@ LABELS = {
     NO_MEMORY: "Out of memory",
     WEIGHTS_MISSING: "Weights missing",
     FETCH_FAILED: "Could not fetch weights",
+    DISK_FULL: "Disk full",
     PORT_IN_USE: "Port in use",
     CANT_RUN: "Can't run here",
     START_TIMEOUT: "Did not start in time",
@@ -54,8 +56,11 @@ ADVICE = {
     ),
     FETCH_FAILED: (
         "The machine could not copy the weights from the coordinator or the bucket. Check that it reaches them "
-        "and has disk "
-        "space, then retry."
+        "and has disk space, then retry."
+    ),
+    DISK_FULL: (
+        "That machine has no disk space left for the model's weights. Free space on it, under its minibrain home: "
+        "the copy goes on by itself once there is room, keeping the files it already has, or retry."
     ),
     PORT_IN_USE: (
         "Another process holds the port the engine listens on. Stop that process or restart minibrain on that "
