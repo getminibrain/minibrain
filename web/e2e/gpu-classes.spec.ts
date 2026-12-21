@@ -87,7 +87,7 @@ test("the Deploy dialog sizes a Fixed deployment and says what its memory holds"
         await expect(dialog.getByLabel("Longest request")).toBeVisible();
         const memory = dialog.getByLabel("Memory");
         await expect(dialog).toContainText(
-            /At least [\d.]+ GB: the weights and one request of [\d,]+ tokens\./,
+            /At least [\d.]+ GB: the weights, the engine's own memory and one request of [\d,]+ tokens\./,
         );
         await memory.fill("1");
         await memory.blur();

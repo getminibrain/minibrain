@@ -3,6 +3,8 @@ import logging
 import os
 import re
 import secrets
+import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -16,12 +18,23 @@ import httpx
 from minibrain.base_models import BaseModelSpec
 from minibrain.child_env import only_runtime
 from minibrain.ml.completion import Completion, Piece, ToolCall
-from minibrain.serve.backend import CompletionRequest, EngineUnavailableError, Event, OutputFormatError
+from minibrain.models.hardware import visible_list
+from minibrain.serve.backend import (
+    CompletionRequest,
+    EngineUnavailableError,
+    Event,
+    OutputFormatError,
+    ServerStartError,
+)
 from minibrain.serve.dialects import EFFORT, EFFORTS
+from minibrain.serve.engine_output import CRASHED, KILLED, Capture, cause_line, exit_text, killed, last_error
+from minibrain.serve.gpu_turns import GpuTurns
 from minibrain.serve.sampling import UnsupportedParameterError
 from minibrain.supervise import Supervisor
 
 STARTUP_SECONDS = 900.0
+START_EXITS = 2
+SERVER_TAIL_LINES = 200
 WARM_UP_SECONDS = 600.0
 WARM_UP_MESSAGES = [{"role": "user", "content": "Hello"}]
 
@@ -118,6 +131,55 @@ def with_interpreter_tools(environment: dict[str, str], interpreter: str) -> dic
     return environment | {"PATH": f"{folder}{os.pathsep}{path}" if path else folder}
 
 
+@dataclass(frozen=True)
+class ServerExit:
+    code: int
+    tail: list[str]
+
+    @property
+    def reason(self) -> str:
+        found = cause_line(self.tail)
+        return found[0] if found is not None else KILLED if killed(self.code) else CRASHED
+
+    def text(self, engine: str) -> str:
+        found = cause_line(self.tail)
+        detail = found[1] if found is not None else last_error(self.tail)
+        said = f"{engine} {exit_text(self.code)} before it became healthy"
+        return f"{said}: {detail}" if detail else said
+
+
+class ServerRun:
+    def __init__(self, exits: "ServerExits") -> None:
+        self.exits = exits
+        self.arguments: list[str] = []
+        self.capture: Capture | None = None
+
+    def attach(self, process: subprocess.Popen[bytes]) -> None:
+        if process.stdout is not None:
+            self.capture = Capture(process.stdout, None, getattr(sys.stderr, "buffer", None), SERVER_TAIL_LINES)
+
+    def ended(self, code: int, stopping: bool) -> None:
+        if not stopping:
+            self.exits.add(ServerExit(code, self.capture.lines() if self.capture is not None else []))
+
+
+class ServerExits:
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.found: list[ServerExit] = []
+
+    def __call__(self) -> ServerRun:
+        return ServerRun(self)
+
+    def add(self, found: ServerExit) -> None:
+        with self.lock:
+            self.found.append(found)
+
+    def failed(self) -> ServerExit | None:
+        with self.lock:
+            return self.found[-1] if len(self.found) >= START_EXITS else None
+
+
 class OpenAIServerBackend[L]:
     engine = ""
     device = ""
@@ -127,10 +189,12 @@ class OpenAIServerBackend[L]:
         materialize: Callable[[dict[str, Any]], Path],
         command: Command[L],
         startup_seconds: float = STARTUP_SECONDS,
+        turns: GpuTurns | None = None,
     ) -> None:
         self.materialize = materialize
         self.command = command
         self.startup_seconds = startup_seconds
+        self.turns = turns or GpuTurns()
         self.servers: dict[str, tuple[str, Supervisor]] = {}
         self.adapters: dict[str, set[str]] = {}
         self.lock = threading.Lock()
@@ -155,11 +219,14 @@ class OpenAIServerBackend[L]:
     def prepare(self, where: L) -> None:
         return None
 
-    def wait_healthy(self, url: str) -> None:
+    def wait_healthy(self, url: str, exits: ServerExits | None = None) -> None:
         deadline = time.monotonic() + self.startup_seconds
         while time.monotonic() < deadline:
             if self.closed.is_set():
                 raise EngineUnavailableError(f"{self.engine} stopped before it became healthy at {url}")
+            failed = exits.failed() if exits is not None else None
+            if failed is not None:
+                raise ServerStartError(failed.text(self.engine), failed.reason)
             try:
                 if self.http.get(f"{url}/health").status_code == 200:
                     return
@@ -182,7 +249,22 @@ class OpenAIServerBackend[L]:
             return
         log.info("%s answered its first call for %s in %.1f s", self.engine, spec.key, seconds)
 
+    def running(self, spec: BaseModelSpec) -> str | None:
+        with self.lock:
+            if self.closed.is_set():
+                raise EngineUnavailableError(f"{self.engine} is stopping, so it does not start {spec.key}")
+            found = self.servers.get(spec.key)
+            return found[0] if found is not None else None
+
     def load(self, spec: BaseModelSpec) -> str:
+        found = self.running(spec)
+        if found is not None:
+            return found
+        with self.turns.taken(visible_list(os.environ), self.closed, f"{self.engine} for {spec.key}"):
+            return self.start(spec)
+
+    def start(self, spec: BaseModelSpec) -> str:
+        exits = ServerExits()
         with self.lock:
             if self.closed.is_set():
                 raise EngineUnavailableError(f"{self.engine} is stopping, so it does not start {spec.key}")
@@ -193,13 +275,13 @@ class OpenAIServerBackend[L]:
             command = self.launched(spec, where)
             environment = with_interpreter_tools(self.server_environment(where), command[0])
             supervisor = Supervisor(
-                f"{self.device} {spec.key}", command, environment, prepare=partial(self.prepare, where)
+                f"{self.device} {spec.key}", command, environment, runs=exits, prepare=partial(self.prepare, where)
             )
             supervisor.start()
             self.servers[spec.key] = (url, supervisor)
             self.adapters[spec.key] = set()
         try:
-            self.wait_healthy(url)
+            self.wait_healthy(url, exits)
             self.warm_up(spec, url)
         except BaseException:
             self.stop_server(spec.key, supervisor)

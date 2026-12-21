@@ -35,8 +35,8 @@ def static_flags(folder: Path, environ: Mapping[str, str] = os.environ) -> list[
     return ["--mem-fraction-static", f"{share.static(weights_bytes(folder), free_gpu_bytes(environ)):.4f}"]
 
 
-def utilization_flags(folder: Path, environ: Mapping[str, str] = os.environ) -> list[str]:
+def utilization_flags(environ: Mapping[str, str] = os.environ) -> list[str]:
     share = granted_share(environ)
     if share is None:
         return memory_flags("--gpu-memory-utilization", FRACTION_ENV, environ)
-    return ["--gpu-memory-utilization", f"{share.utilization(weights_bytes(folder)):.4f}"]
+    return ["--gpu-memory-utilization", f"{share.utilization():.4f}"]

@@ -14,10 +14,10 @@ from sqlalchemy import select
 
 from minibrain.auth.engine_calls import call_headers
 from minibrain.base_models import QWEN3_0_6B, BaseModelSpec
-from minibrain.models.hardware import LOCAL_POOL
+from minibrain.models.hardware import LOCAL_POOL, VISIBLE_DEVICES
 from minibrain.registry.models import AuditEvent, EngineReplica
 from minibrain.serve import engine as engine_module
-from minibrain.serve.backend import EngineUnavailableError
+from minibrain.serve.backend import EngineStoppingError, EngineUnavailableError, ServerStartError
 from minibrain.serve.engine import create_engine_app
 from minibrain.serve.engine_output import (
     SILENT_SECONDS,
@@ -35,6 +35,8 @@ from minibrain.serve.engine_output import (
     read_tail,
 )
 from minibrain.serve.engine_output import FailureReport as Report
+from minibrain.serve.gpu_turns import GpuTurns
+from minibrain.serve.sglang_backend import SglangBackend
 from minibrain.serve.vllm_backend import VllmBackend
 from minibrain.storage import GIB, Space
 from minibrain.supervise import Supervisor
@@ -482,3 +484,126 @@ def test_an_engine_with_no_way_to_serve_its_weights_starts_and_says_it_cannot_ru
     with TestClient(app, headers=ENGINE_CALLS) as engine:
         found = engine.get("/health")
         assert found.status_code == 500 and "vllm is not installed" in found.json()["detail"]
+
+
+KV_STARVED = "ValueError: No available memory for the cache blocks. The KV cache gets what is left within it"
+EXITS_AT_START = textwrap.dedent(
+    f"""
+    import sys
+    from pathlib import Path
+    with Path(sys.argv[1]).open("a") as runs:
+        runs.write("run\\n")
+    print("Loading weights", flush=True)
+    print("{KV_STARVED}", file=sys.stderr, flush=True)
+    print("RuntimeError: Engine core initialization failed. See root cause above.", file=sys.stderr, flush=True)
+    sys.exit(1)
+    """
+)
+
+
+def exits_at_start(tmp_path: Path) -> VllmBackend:
+    runs = tmp_path / "runs.txt"
+
+    def command(_spec: object, _socket: Path) -> list[str]:
+        return [sys.executable, "-c", EXITS_AT_START, str(runs)]
+
+    return VllmBackend(lambda _artifact: tmp_path, command=command, startup_seconds=120, turns=GpuTurns(tmp_path))
+
+
+def test_a_server_that_exits_twice_before_it_is_healthy_fails_with_what_it_printed(tmp_path: Path) -> None:
+    backend = exits_at_start(tmp_path)
+    started = time.monotonic()
+    try:
+        with pytest.raises(ServerStartError) as raised:
+            backend.load(QWEN3_0_6B)
+    finally:
+        backend.close()
+    assert time.monotonic() - started < LONGEST_WAIT
+    assert raised.value.reason == "no_memory"
+    assert str(raised.value) == f"vLLM exited with code 1 before it became healthy: {KV_STARVED}"
+    assert (tmp_path / "runs.txt").read_text().splitlines() == ["run", "run"]
+    assert backend.servers == {}
+
+
+def failed_reason(harness: Harness) -> str | None:
+    with harness.sessions() as session:
+        found = session.get(EngineReplica, "e-oom")
+        return found.reason if found is not None and found.failed_at is not None else None
+
+
+def test_an_engine_whose_server_runs_out_of_memory_at_start_fails_and_never_falls_back(
+    harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(engine_module, "ANNOUNCE_SECONDS", 0.05)
+    monkeypatch.setattr(engine_module, "make_backend", lambda _engine, _materialize, _node: exits_at_start(tmp_path))
+    fallen: list[str] = []
+    monkeypatch.setattr(engine_module.TransformersBackend, "load", lambda _self, spec: fallen.append(spec.key))
+    app = create_engine_app(
+        QWEN3_0_6B,
+        "http://testserver",
+        harness.settings.secret("gateway_token"),
+        tmp_path / "engine",
+        http=harness.client,
+        url="http://127.0.0.1:9",
+        node=with_engines(CPU, "vllm", "transformers"),
+        call_token=ENGINE_CALL_TOKEN,
+        identity="e-oom",
+    )
+    calls = call_headers(harness.settings.secret("gateway_token"), LOCAL_POOL)
+    with TestClient(app, headers=calls) as engine:
+        assert soon(lambda: failed_reason(harness) is not None)
+        found = engine.get("/health")
+        assert found.status_code == 500
+        assert found.json()["detail"] == (
+            f"Ran out of memory loading {BASE} in pool local (cpu-01): vLLM exited with code 1 before it became "
+            f"healthy: {KV_STARVED}."
+        )
+    assert failed_reason(harness) == "no_memory" and fallen == []
+
+
+def test_engines_on_one_gpu_start_one_at_a_time(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(VISIBLE_DEVICES, "0")
+    script = Path(__file__).parent / "fake_sglang.py"
+    moments: list[tuple[str, str, float]] = []
+    lock = threading.Lock()
+
+    def note(key: str, what: str) -> None:
+        with lock:
+            moments.append((key, what, time.monotonic()))
+
+    def started(key: str) -> SglangBackend:
+        def command(_spec: object, port: int) -> list[str]:
+            note(key, "launched")
+            return [sys.executable, str(script), "--port", str(port), "--log", str(tmp_path / f"{key}.jsonl")]
+
+        return SglangBackend(lambda _artifact: tmp_path, command=command, startup_seconds=30, turns=GpuTurns(tmp_path))
+
+    backends = {key: started(key) for key in ("first", "second")}
+
+    def load(key: str) -> None:
+        backends[key].load(QWEN3_0_6B)
+        note(key, "ready")
+
+    threads = [threading.Thread(target=load, args=(key,)) for key in backends]
+    try:
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(LONGEST_WAIT)
+    finally:
+        for backend in backends.values():
+            backend.close()
+    order = [(key, what) for key, what, _ in sorted(moments, key=lambda item: item[2])]
+    first, second = order[0][0], order[2][0]
+    assert first != second and order == [(first, "launched"), (first, "ready"), (second, "launched"), (second, "ready")]
+
+
+def test_a_stop_ends_the_wait_for_another_engines_start(tmp_path: Path) -> None:
+    turns = GpuTurns(tmp_path, poll=0.05)
+    stop = threading.Event()
+    with turns.taken(["0"], threading.Event(), "first"):
+        stop.set()
+        with pytest.raises(EngineStoppingError), turns.taken(["1", "0"], stop, "second"):
+            pass
+    with turns.taken(["0", "1"], threading.Event(), "third"):
+        pass

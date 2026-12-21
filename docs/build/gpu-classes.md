@@ -16,21 +16,32 @@ with GPU sharing off, keeps the engine running; a new size or longest request re
 | Fixed | A reservation on a shared GPU | The GB you set, at least its minimum | Never | Steady traffic on a GPU shared with others |
 | On demand | A place on any GPU with room | Its minimum | Yes, least recently used first | Models called now and then |
 
-The minimum is what an engine needs to hold one request at the deployment's longest request: the model's weights, the
-slots SGLang and vLLM keep for 8 adapters of rank 64, an engine overhead of 3.5 GB plus a sixteenth of the weights
-(the CUDA context, CUDA graphs and activations), and the KV cache of that request. What comes before the KV cache is
-never less than weights × 1.2 + 0.5 GB, and the whole never less than 2 GB. The KV cache per token comes from the model's config: layers × 2 × KV heads × head size × 2 bytes, or
-4 bytes for an fp32 model. The longest request, prompt and answer, is the model's context unless you lower it; a longer
-request is refused with an error that names the limit. When the minimum fits no GPU of the pool, the dialog offers the
-longest request that fits.
+The minimum is the least an engine starts in with room for one request at the deployment's longest request: the
+model's weights, the slots SGLang and vLLM keep for 8 adapters of rank 64 (with the embeddings and output layer SGLang
+adapts too), an engine overhead of 3.5 GB plus a sixteenth of the weights (the CUDA context, CUDA graphs and
+activations), 0.5 GB for the engine's own buffers, and the KV cache of that request. What comes before the KV cache is
+never less than weights × 1.2 + 0.5 GB, and the whole never less than 2 GB. The KV cache per token comes from the
+model's config: layers × 2 × KV heads × head size × 2 bytes, or 4 bytes for an fp32 model. A Fixed size below the
+minimum is refused with the minimum in the error, so a reservation that is accepted always starts: Qwen3 0.6B with a
+longest request of 8,192 tokens needs at least 7.3 GB. The longest request, prompt and answer, is the model's context
+unless you lower it; a longer request is refused with an error that names the limit. When the minimum fits no GPU of
+the pool, the dialog offers the longest request that fits.
 
 The dialog says what a size holds, from the version's training or evaluation data when it has some: for example
 "12.0 GB: about 40 requests of a typical 210 tokens at once, or 1 of the longest 32,768. More wait in a queue." SGLang
-and vLLM admit requests into the KV cache by their real length and queue the rest. They start sized to stay within the
-reservation, the engine overhead kept out of what they allocate up front: vLLM with `--gpu-memory-utilization` of
-(reservation − overhead) ÷ the GPU's memory, SGLang with `--mem-fraction-static` of (reservation − overhead) ÷ the GPU
-memory free when it starts, as `nvidia-smi` reports it, since SGLang sizes from the free memory; and `--context-length`
-or `--max-model-len` set to the longest request. llama.cpp takes the longest request as its context.
+and vLLM admit requests into the KV cache by their real length and queue the rest. The reservation is all the engine
+uses on its GPU:
+
+- vLLM starts with `--gpu-memory-utilization` of reservation ÷ the GPU's memory, since it counts its weights,
+  activations, CUDA graphs and KV cache inside that share: 8 GB on an A100 80GB, which CUDA reports as 79.25 GB, is
+  0.1009.
+- SGLang starts with `--mem-fraction-static` of (reservation − engine overhead) ÷ the GPU memory free when it starts,
+  as `nvidia-smi` reports it, since SGLang sizes its weights and KV cache from the free memory and keeps CUDA graphs and
+  activations outside that fraction.
+- Both start with `--context-length` or `--max-model-len` set to the longest request. llama.cpp takes the longest
+  request as its context.
+- Engines that share a GPU start one at a time, so none sizes itself while another is still taking memory there. An
+  engine waiting for its turn logs "waits for another engine on GPU 0 to finish starting".
 
 API: `POST /api/models/{name}/versions/{number}/promote` and `POST /api/models/{name}/deploy` take `gpu_class`
 (`always_on`, `fixed` or `on_demand`), `memory_gb` for Fixed and `longest_request`. Left out, a deployed model keeps
@@ -96,9 +107,9 @@ A machine with two 48 GB GPUs gives out 43.2 GB of each, with GPU sharing on.
 | Deployed | Class | Lands on | Holds |
 |---|---|---|---|
 | Support triage, 8B | Always on | GPU 0, whole | 43.2 GB |
-| Travel desk, 4B | Fixed, 16 GB | GPU 1 | 16.0 GB |
-| Ops classifier, 0.6B | On demand | GPU 1, beside Travel desk | 10.0 GB, its minimum |
+| Travel desk, 4B | Fixed, 16 GB, longest request 12,288 | GPU 1 | 16.0 GB |
+| Ops classifier, 0.6B | On demand | GPU 1, beside Travel desk | 10.8 GB, its minimum |
 
-GPU 1 has 17.2 GB free. A training run that plans 24 GB does not fit there and never touches GPU 0, so it unloads Ops
+GPU 1 has 16.4 GB free. A training run that plans 24 GB does not fit there and never touches GPU 0, so it unloads Ops
 classifier, the least recently used on-demand model, and starts with 27.2 GB free. Ops classifier loads again on its
 next request, once the run leaves it room.

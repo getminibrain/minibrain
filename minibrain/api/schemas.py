@@ -2794,9 +2794,10 @@ GPU_CLASS_HELP = (
     "needs room. Left out, a deployed model keeps its class and a new one takes the pool's default."
 )
 MEMORY_HELP = (
-    "The GB each copy of a fixed deployment reserves, at least its minimum: weights x 1.2 + 0.5 GB plus the KV cache "
-    "of one request at longest_request. Left out it keeps the current size; null or out on a new deployment means "
-    "the minimum."
+    "The GB each copy of a fixed deployment reserves, all its engine uses on the GPU, at least its minimum: the "
+    "weights, adapter slots and engine overhead (never less than weights x 1.2 + 0.5 GB) plus the KV cache of one "
+    "request at longest_request. Left out it keeps the current size; null or out on a new deployment means the "
+    "minimum."
 )
 LONGEST_HELP = (
     "The longest request, prompt and answer, in tokens, that fixed and on-demand engines take; a longer one is "
@@ -2927,7 +2928,10 @@ class GpuSizing(BaseModel):
     longest_request: int | None = Field(description="The longest request in tokens; null for the model's context.")
     sharing: bool = Field(description="Whether the gpu_sharing policy is on, so Fixed and packing are offered.")
     context_tokens: int = Field(description="The model's context: the default and the most longest_request can be.")
-    serving_bytes: int = Field(description="Weights x 1.2 + 0.5 GB: what the engine needs before its KV cache.")
+    serving_bytes: int = Field(
+        description="What the engine needs before its KV cache: the weights, adapter slots and engine overhead, "
+        "never less than weights x 1.2 + 0.5 GB."
+    )
     kv_bytes_per_token: int = Field(
         description="KV cache bytes per token from the model's config: layers x 2 x KV heads x head size x 2 bytes."
     )

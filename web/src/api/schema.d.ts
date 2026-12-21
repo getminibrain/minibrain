@@ -8144,7 +8144,7 @@ export interface components {
             gpu_class?: ("always_on" | "fixed" | "on_demand") | null;
             /**
              * Memory Gb
-             * @description The GB each copy of a fixed deployment reserves, at least its minimum: weights x 1.2 + 0.5 GB plus the KV cache of one request at longest_request. Left out it keeps the current size; null or out on a new deployment means the minimum.
+             * @description The GB each copy of a fixed deployment reserves, all its engine uses on the GPU, at least its minimum: the weights, adapter slots and engine overhead (never less than weights x 1.2 + 0.5 GB) plus the KV cache of one request at longest_request. Left out it keeps the current size; null or out on a new deployment means the minimum.
              */
             memory_gb?: number | null;
             /**
@@ -9685,7 +9685,7 @@ export interface components {
             context_tokens: number;
             /**
              * Serving Bytes
-             * @description Weights x 1.2 + 0.5 GB: what the engine needs before its KV cache.
+             * @description What the engine needs before its KV cache: the weights, adapter slots and engine overhead, never less than weights x 1.2 + 0.5 GB.
              */
             serving_bytes: number;
             /**
@@ -14240,7 +14240,7 @@ export interface components {
             gpu_class?: ("always_on" | "fixed" | "on_demand") | null;
             /**
              * Memory Gb
-             * @description The GB each copy of a fixed deployment reserves, at least its minimum: weights x 1.2 + 0.5 GB plus the KV cache of one request at longest_request. Left out it keeps the current size; null or out on a new deployment means the minimum.
+             * @description The GB each copy of a fixed deployment reserves, all its engine uses on the GPU, at least its minimum: the weights, adapter slots and engine overhead (never less than weights x 1.2 + 0.5 GB) plus the KV cache of one request at longest_request. Left out it keeps the current size; null or out on a new deployment means the minimum.
              */
             memory_gb?: number | null;
             /**

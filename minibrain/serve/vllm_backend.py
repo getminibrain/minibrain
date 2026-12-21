@@ -25,6 +25,7 @@ from minibrain.serve.dialects import (
     TOGGLE_OPEN,
 )
 from minibrain.serve.gpu_memory import utilization_flags
+from minibrain.serve.gpu_turns import GpuTurns
 from minibrain.serve.openai_server import (
     STARTUP_SECONDS,
     Command,
@@ -86,7 +87,7 @@ def launch_command(spec: BaseModelSpec, socket: Path) -> list[str]:
         str(MAX_LORA_RANK),
         "--max-loras",
         str(MAX_LORAS_PER_BATCH),
-        *utilization_flags(local_dir(spec)),
+        *utilization_flags(),
         *memory_flags("--max-model-len", CONTEXT_ENV),
         *memory_flags("--tensor-parallel-size", COUNT_ENV),
         *parser_flags(spec),
@@ -109,11 +110,12 @@ class VllmBackend(OpenAIServerBackend[Path]):
         materialize: Callable[[dict[str, Any]], Path],
         command: Command[Path] = started_command,
         startup_seconds: float = STARTUP_SECONDS,
+        turns: GpuTurns | None = None,
     ) -> None:
         self.sockets = EngineSockets()
         self.numbers = itertools.count()
         self.folder: Path | None = None
-        super().__init__(materialize, command, startup_seconds)
+        super().__init__(materialize, command, startup_seconds, turns)
 
     def transport(self) -> httpx.BaseTransport:
         return self.sockets

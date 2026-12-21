@@ -36,8 +36,10 @@ from minibrain.serve.backend import (
     AdapterRef,
     CompletionRequest,
     EngineRuntime,
+    EngineStoppingError,
     Event,
     OutputFormatError,
+    ServerStartError,
     ServingBackend,
     TransformersBackend,
     close_events,
@@ -273,8 +275,12 @@ def weights_missing(error: BaseException) -> bool:
     return isinstance(error, FileNotFoundError) or cause_in([f"{type(error).__name__}: {error}"]) == WEIGHTS_MISSING
 
 
+def no_room(error: BaseException) -> bool:
+    return out_of_memory(error) or (isinstance(error, ServerStartError) and error.reason == NO_MEMORY)
+
+
 def load_failure(error: BaseException, spec: BaseModelSpec, where: str) -> dict[str, str]:
-    if out_of_memory(error):
+    if no_room(error):
         message = f"Ran out of memory loading {spec.key} in {where}: {first_line(error, 200)}."
         return {"code": NO_MEMORY, "error": message}
     if isinstance(error, ModuleNotFoundError) and error.name:
@@ -286,7 +292,8 @@ def load_failure(error: BaseException, spec: BaseModelSpec, where: str) -> dict[
     if weights_missing(error):
         message = f"Could not read the weights of {spec.key} in {where}: {first_line(error)}."
         return {"code": WEIGHTS_MISSING, "error": message}
-    return {"code": CANT_RUN, "error": f"Could not load {spec.key} in {where}: {first_line(error)}."}
+    code = error.reason if isinstance(error, ServerStartError) else CANT_RUN
+    return {"code": code, "error": f"Could not load {spec.key} in {where}: {first_line(error)}."}
 
 
 def start_timeout_failure(spec: BaseModelSpec, where: str, seconds: float) -> dict[str, str]:
@@ -410,10 +417,6 @@ def make_backend(
     return TransformersBackend(materialize)
 
 
-class EngineStoppingError(RuntimeError):
-    pass
-
-
 def close_backend(backend: Any) -> None:
     closing = getattr(backend, "close", None)
     if closing is not None:
@@ -439,8 +442,8 @@ def load_backend(
         backend.load(spec)
     except EngineStoppingError:
         raise
-    except Exception:
-        if requested not in (None, "auto") or engine == "transformers" or spec.format == "gguf":
+    except Exception as error:
+        if requested not in (None, "auto") or engine == "transformers" or spec.format == "gguf" or no_room(error):
             raise
         log.exception("%s could not load %s; falling back to transformers", engine, spec.key)
         close_backend(backend)

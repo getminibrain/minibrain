@@ -112,7 +112,7 @@ export function gpuPlan(
     } else if (gpuClass === "always_on" && poolOf(placement, target)?.gpu?.always_on && !kept) {
         blocked = poolOf(placement, target)?.gpu?.always_on ?? null;
     } else if (gpuClass === "fixed" && memory < floor) {
-        blocked = `Fixed needs at least ${gb(floor)}: the weights and one request of ${tokens(longest)} tokens.`;
+        blocked = `Fixed needs at least ${gb(floor)}: the weights, the engine's own memory and one request of ${tokens(longest)} tokens.`;
     } else if (sized && largest !== null && Math.max(memory, floor) > largest) {
         fits = longestIn(sizing, largest);
         blocked = `Needs ${gb(Math.max(memory, floor))} on one GPU, and the largest here has ${gb(largest)}.`;
@@ -268,7 +268,7 @@ export function GpuClassRows({
                         onValueChange={(next) => onChange({ ...choice, memoryGb: next })}
                     />
                     <span className="text-sm text-muted-foreground">
-                        {`At least ${gb(plan.least)}: the weights and one request of ${tokens(plan.longest)} tokens.`}
+                        {`At least ${gb(plan.least)}: the weights, the engine's own memory and one request of ${tokens(plan.longest)} tokens.`}
                     </span>
                 </FormRow>
             )}

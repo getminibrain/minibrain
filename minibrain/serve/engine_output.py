@@ -55,7 +55,8 @@ CAUSES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         NO_MEMORY,
         re.compile(
-            r"out of memory|OutOfMemoryError|\bMemoryError\b|Cannot allocate memory|bad_alloc|Insufficient Memory",
+            r"out of memory|OutOfMemoryError|\bMemoryError\b|Cannot allocate memory|bad_alloc|Insufficient Memory|"
+            r"(?:no|not enough) (?:available |GPU )?memory|KV cache is needed|less than desired GPU memory",
             re.IGNORECASE,
         ),
     ),
@@ -145,11 +146,13 @@ class OutputLog:
 
 
 class Capture:
-    def __init__(self, stream: IO[bytes], output: OutputLog | None, echo: IO[bytes] | None) -> None:
+    def __init__(
+        self, stream: IO[bytes], output: OutputLog | None, echo: IO[bytes] | None, keep: int = TAIL_LINES
+    ) -> None:
         self.stream = stream
         self.output = output
         self.echo = echo
-        self.tail: deque[str] = deque(maxlen=TAIL_LINES)
+        self.tail: deque[str] = deque(maxlen=keep)
         self.thread = threading.Thread(target=self.pump, daemon=True)
         self.thread.start()
 
@@ -203,13 +206,18 @@ def prune_logs(folder: Path, keep: float = KEEP_LOGS_SECONDS) -> None:
                 entry.unlink()
 
 
-def cause_in(lines: Iterable[str]) -> str | None:
+def cause_line(lines: Iterable[str]) -> tuple[str, str] | None:
     for line in reversed(list(lines)):
         error = guess_level(line.strip()) == "error"
         for reason, pattern in CAUSES:
             if (error or reason == NO_MEMORY) and pattern.search(line):
-                return reason
+                return reason, line.strip()[:DETAIL_LIMIT].rstrip(".")
     return None
+
+
+def cause_in(lines: Iterable[str]) -> str | None:
+    found = cause_line(lines)
+    return found[0] if found is not None else None
 
 
 def last_error(lines: Iterable[str]) -> str | None:

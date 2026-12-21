@@ -4,7 +4,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from minibrain.ml.planner import gigabytes
+from minibrain.ml.planner import Shape, gigabytes, lora_params
 from minibrain.models.hardware import (
     VISIBLE_DEVICES,
     NodeReport,
@@ -165,8 +165,8 @@ class Share:
     def kept(self, weights: int) -> int:
         return max(1, self.bytes - engine_overhead(weights))
 
-    def utilization(self, weights: int) -> float:
-        return share_of(self.kept(weights), self.total)
+    def utilization(self) -> float:
+        return share_of(self.bytes, self.total)
 
     def static(self, weights: int, free: int | None) -> float:
         room = free if free is not None and free > 0 else self.total - self.beside
@@ -178,8 +178,9 @@ def granted_share(environ: Mapping[str, str] = os.environ) -> Share | None:
     return Share.parse(found) if found else None
 
 
-def adapter_slots_bytes(lora_params: int) -> int:
-    return MAX_LORAS_PER_BATCH * lora_params * 2
+def adapter_slots_bytes(shape: Shape) -> int:
+    each = lora_params(shape, MAX_LORA_RANK) + 2 * MAX_LORA_RANK * (shape.vocab + shape.hidden)
+    return MAX_LORAS_PER_BATCH * each * 2
 
 
 @dataclass(frozen=True)

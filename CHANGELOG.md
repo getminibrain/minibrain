@@ -10,8 +10,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 - GPU classes: each deployment picks one under **GPU class** in the **Deploy** dialog. **Always on** takes whole GPUs,
   **Fixed** reserves the GB you set on a shared GPU, and **On demand** packs onto any GPU with room at its minimum: the
-  weights, the adapter slots and the engine's own overhead plus one request at the deployment's **Longest request**,
-  and SGLang and vLLM start sized to stay within it. Always on and Fixed are never
+  weights, the adapter slots and the engine's own overhead plus one request at the deployment's **Longest request**.
+  The size is all SGLang or vLLM uses on the GPU, a Fixed size below the minimum is refused with the minimum, and
+  engines that share a GPU start one at a time. Always on and Fixed are never
   unloaded, and a deploy that does not fit beside the pool's reservations is refused instead of overbooked; jobs and
   other models make room by unloading On demand models, least recently used first. A new deployment is Always on when
   its pool has a free GPU for it, otherwise On demand. The machine sheet draws each GPU as a bar of what holds it,
@@ -88,6 +89,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - `docker build .` from a fresh checkout stopped on a missing `THIRD_PARTY_NOTICES.md`; the image build now writes it.
 - The first call after an SGLang engine started could take over a minute while the model already read as ready; the
   engine now makes that first call itself before it reports ready.
+- An SGLang or vLLM server that exited while it started was restarted quietly for up to 15 minutes while its model
+  read as loading. One that exits twice before it is ready now fails its engine with what it printed, such as Out of
+  memory, and running out of memory at start no longer falls back to `transformers`.
 
 ### Security
 

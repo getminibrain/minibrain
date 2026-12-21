@@ -6,9 +6,10 @@ import httpx
 import pytest
 
 from minibrain.base_models import QWEN3_0_6B
+from minibrain.ml.planner import gigabytes
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.gpus import ALWAYS_ON, CONTEXT_ENV, FIXED, ON_DEMAND, Grant
-from minibrain.models.hardware import FIXED_OVERHEAD, GIB, Gpu, engine_overhead, usable
+from minibrain.models.hardware import ENGINE_BUFFERS, FIXED_OVERHEAD, GIB, Gpu, engine_overhead, usable
 from minibrain.models.placement import weights_of
 from minibrain.models.serving_memory import model_memory
 from minibrain.registry.models import EngineGrant
@@ -46,13 +47,14 @@ def test_the_kv_cache_per_token_comes_from_the_config_of_a_dense_gqa_and_an_moe_
     assert dense.kv_per_token == 36 * 2 * 8 * 128 * 2 == 147_456
     assert moe.kv_per_token == 48 * 2 * 4 * 128 * 2 == 98_304
     assert (dense.context, moe.context) == (40_960, 40_960)
-    dense_slots = 8 * 64 * 36 * (7 * 4096 + 2 * 4096 + 2 * 1024 + 3 * 12288) * 2
+    dense_slots = 8 * 64 * (36 * (7 * 4096 + 2 * 4096 + 2 * 1024 + 3 * 12288) + 2 * (151_936 + 4096)) * 2
     assert dense.adapters == dense_slots
-    assert dense.serving == dense_weights + dense_slots + int(3.5 * GIB) + dense_weights // 16
+    assert dense.serving == dense_weights + dense_slots + int(3.5 * GIB) + dense_weights // 16 + ENGINE_BUFFERS
     assert dense.serving > int(dense_weights * 1.2) + FIXED_OVERHEAD
     assert dense.share_for(40_960) == dense.serving + 147_456 * 40_960
     assert moe.serving == max(
-        int(moe_weights * 1.2) + FIXED_OVERHEAD, moe_weights + moe.adapters + engine_overhead(moe_weights)
+        int(moe_weights * 1.2) + FIXED_OVERHEAD,
+        moe_weights + moe.adapters + engine_overhead(moe_weights) + ENGINE_BUFFERS,
     )
     assert moe.share_for(8192) == moe.serving + 98_304 * 8192
     assert dense.longest_in(dense.share_for(8192)) == 8192
@@ -102,12 +104,13 @@ def test_fixed_refuses_less_than_its_minimum_and_needs_gpu_sharing(harness: Harn
     small = deploy(harness, "rack", gpu_class=FIXED, memory_gb=2)
     assert small.status_code == 422
     assert small.json()["detail"] == (
-        f"Fixed needs at least {least / GIB:.1f} GB for Support Triage: its weights and one request of 40,960 tokens"
+        f"Fixed needs at least {gigabytes(least)} for Support Triage: the weights, the engine's own memory and one "
+        "request of 40,960 tokens"
     )
-    shorter = deploy(harness, "rack", gpu_class=FIXED, memory_gb=7, longest_request=8192)
+    shorter = deploy(harness, "rack", gpu_class=FIXED, memory_gb=8, longest_request=8192)
     assert shorter.status_code == 200, shorter.text
     sizing = placement(harness)["sizing"]
-    assert (sizing["gpu_class"], sizing["memory_gb"], sizing["longest_request"]) == (FIXED, 7.0, 8192)
+    assert (sizing["gpu_class"], sizing["memory_gb"], sizing["longest_request"]) == (FIXED, 8.0, 8192)
     assert sizing["kv_bytes_per_token"] == 28 * 2 * 8 * 128 * 2
     too_long = deploy(harness, "rack", gpu_class=FIXED, longest_request=50_000)
     assert too_long.status_code == 422 and "40,960 tokens, its context" in too_long.json()["detail"]

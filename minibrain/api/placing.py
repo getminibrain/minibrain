@@ -64,7 +64,10 @@ def placed(
 
 
 def minimum_text(name: str, least: int, longest: int) -> str:
-    return f"Fixed needs at least {gigabytes(least)} for {name}: its weights and one request of {longest:,} tokens"
+    return (
+        f"Fixed needs at least {gigabytes(least)} for {name}: the weights, the engine's own memory and one request of "
+        f"{longest:,} tokens"
+    )
 
 
 def too_large_text(name: str, need: int, pool: str, largest: int, memory: ModelMemory) -> str:

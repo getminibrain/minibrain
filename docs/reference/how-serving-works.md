@@ -176,6 +176,11 @@ has the engine's log and, while the failed engine still runs, **Retry**, which r
 
 - An engine whose process exits starts again after 1 to 30 seconds, reading "Restarting after a failure" meanwhile. One
   that cannot load its model stays failed until **Retry**, so a model that does not fit is not loaded again and again.
+- An SGLang or vLLM server that exits twice before it is ready fails its engine with the reason from its last lines,
+  such as "Out of memory" for a KV cache with no room, instead of restarting while the model reads as loading. Out of
+  memory at start never falls back to `transformers`, which would not keep to the engine's GPU share.
+- Engines that share a GPU start one at a time: one waits until the other is ready or has failed, so SGLang and vLLM
+  never size themselves while another engine is still taking memory on that GPU.
 - Every engine marks a file every 5 seconds; its worker stops it after 2 minutes without a mark.
 - Stopping an engine ends its SGLang or vLLM server and every process under it, whether the engine is loading,
   restarting or serving. Each of them carries its worker's mark, and before a worker starts an engine it ends any marked

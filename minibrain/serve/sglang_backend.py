@@ -26,6 +26,7 @@ from minibrain.serve.dialects import (
     TOGGLE_OPEN,
 )
 from minibrain.serve.gpu_memory import static_flags
+from minibrain.serve.gpu_turns import GpuTurns
 from minibrain.serve.openai_server import (
     STARTUP_SECONDS,
     Command,
@@ -163,8 +164,9 @@ class SglangBackend(OpenAIServerBackend[int]):
         command: Command[int] = started_command,
         startup_seconds: float = STARTUP_SECONDS,
         stores: StoreHosts | None = None,
+        turns: GpuTurns | None = None,
     ) -> None:
-        super().__init__(materialize, command, startup_seconds)
+        super().__init__(materialize, command, startup_seconds, turns)
         self.admin_key = secrets.token_urlsafe(32)
         self.folder: Path | None = None
         self.stores = stores

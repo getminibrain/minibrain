@@ -12,7 +12,7 @@ from sqlalchemy.orm import ORMExecuteState, Session
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.ml import strategies
 from minibrain.ml.devices import cap_to_grant
-from minibrain.ml.planner import HEADROOM
+from minibrain.ml.planner import HEADROOM, Shape
 from minibrain.models.gpu_book import GpuBook
 from minibrain.models.gpus import (
     ALWAYS_ON,
@@ -29,6 +29,7 @@ from minibrain.models.gpus import (
     NoGpuError,
     Share,
     Yielding,
+    adapter_slots_bytes,
     choose,
     choose_engine,
     copy_slot,
@@ -36,7 +37,7 @@ from minibrain.models.gpus import (
     job_fit,
     usable,
 )
-from minibrain.models.hardware import GIB, VISIBLE_DEVICES, Gpu, NodeReport, engine_overhead
+from minibrain.models.hardware import ENGINE_BUFFERS, GIB, VISIBLE_DEVICES, Gpu, NodeReport, engine_overhead
 from minibrain.models.serving_memory import ModelMemory
 from minibrain.registry.models import Job
 from minibrain.serve import gpu_memory, sglang_backend, vllm_backend
@@ -195,7 +196,7 @@ def test_engine_commands_carry_the_memory_share_and_the_longest_request(
     assert sglang[sglang.index("--context-length") + 1] == "32768"
     assert "--max-running-requests" not in sglang
     vllm = vllm_backend.launch_command(spec, tmp_path / "vllm.sock")
-    assert vllm[vllm.index("--gpu-memory-utilization") + 1] == "0.1062"
+    assert vllm[vllm.index("--gpu-memory-utilization") + 1] == "0.1500"
     assert vllm[vllm.index("--max-model-len") + 1] == "32768"
     assert "--max-num-seqs" not in vllm
 
@@ -464,7 +465,7 @@ def test_training_unloads_an_on_demand_model_for_its_planned_peak_before_squeezi
     assert (claim["gpu"]["device"], claim["gpu"]["bytes"]) == (1, int(18 * GIB / HEADROOM))
 
 
-def test_a_shared_engine_keeps_its_overhead_inside_its_reservation(
+def test_a_reservation_is_all_a_shared_engine_uses_and_sglang_keeps_its_overhead_inside_it(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     (tmp_path / "config.json").write_text("{}")
@@ -480,9 +481,32 @@ def test_a_shared_engine_keeps_its_overhead_inside_its_reservation(
     assert sglang[sglang.index("--mem-fraction-static") + 1] == f"{math.floor(kept * 10000 / (40 * GIB)) / 10000:.4f}"
     assert asked == [[*gpu_memory.FREE_QUERY, "-i", "1"]]
     vllm = vllm_backend.launch_command(spec, tmp_path / "vllm.sock")
-    assert vllm[vllm.index("--gpu-memory-utilization") + 1] == f"{math.floor(kept * 10000 / (80 * GIB)) / 10000:.4f}"
+    assert vllm[vllm.index("--gpu-memory-utilization") + 1] == "0.1500"
     whole = Grant(0, usable(80 * GIB), 80 * GIB, gpu_class=ALWAYS_ON).engine_env({})
     assert SHARE_ENV not in whole and whole[STATIC_ENV] == whole[FRACTION_ENV] == "0.9000"
     memory = ModelMemory(16 * GIB, 147_456, 40_960, 2 * GIB)
     share = Share(memory.share_for(8192), 80 * GIB)
-    assert share.kept(memory.weights) == memory.weights + memory.adapters + 147_456 * 8192
+    assert share.kept(memory.weights) == memory.weights + memory.adapters + ENGINE_BUFFERS + 147_456 * 8192
+
+
+QWEN3_0_6B_SHAPE = Shape(1024, 28, 151_936, 16, 8, 128, 3072, tied=True)
+QWEN3_0_6B_WEIGHTS = 1_503_300_328
+A100 = int(79.25 * GIB)
+VLLM_OUTSIDE_POOL = int((1.92 - 1.73 + 0.52 + 0.99) * GIB)
+SGLANG_OUTSIDE_POOL = int(1.65 * GIB)
+
+
+def test_a_fixed_reservation_the_api_accepts_leaves_both_engines_room_for_one_longest_request() -> None:
+    memory = ModelMemory(QWEN3_0_6B_WEIGHTS, 28 * 2 * 8 * 128 * 2, 40_960, adapter_slots_bytes(QWEN3_0_6B_SHAPE))
+    longest = memory.kv_per_token * 8192
+    least = memory.share_for(8192)
+    assert least <= 8 * GIB
+    beside = 12 * GIB
+    for reserved in (least, 8 * GIB):
+        share = Share(reserved, A100, beside)
+        used_by_vllm = share.utilization() * A100
+        assert reserved - 0.0001 * A100 < used_by_vllm <= reserved
+        assert used_by_vllm - QWEN3_0_6B_WEIGHTS - memory.adapters - VLLM_OUTSIDE_POOL >= longest
+        static = share.static(QWEN3_0_6B_WEIGHTS, A100 - beside) * (A100 - beside)
+        assert static - QWEN3_0_6B_WEIGHTS - memory.adapters - ENGINE_BUFFERS >= longest - 0.0001 * A100
+        assert static + SGLANG_OUTSIDE_POOL <= reserved
