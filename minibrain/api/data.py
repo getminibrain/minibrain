@@ -570,6 +570,14 @@ def list_datasets(session: SessionDep, settings: SettingsDep, store: StoreDep) -
     summary="Create a dataset",
 )
 def create_dataset(body: DatasetCreate, session: SessionDep, settings: SettingsDep, store: StoreDep) -> DatasetSummary:
+    with session.no_autoflush:
+        dataset = drafted_dataset(body, session, settings, store)
+    version_if_mapped(session, settings, dataset, sample_of(body.sample))
+    session.commit()
+    return dataset_summary(settings, store, dataset)
+
+
+def drafted_dataset(body: DatasetCreate, session: Session, settings: Settings, store: ArtifactStore) -> Dataset:
     tags = user_tags(body.tags or [])
     first = body.source_ids[0] if body.source_ids else body.source_id
     source = get_source(session, first) if first is not None else None
@@ -603,9 +611,7 @@ def create_dataset(body: DatasetCreate, session: SessionDep, settings: SettingsD
     apply_step_choices(dataset, body.steps, body.recognisers)
     if requested:
         apply_mapping(session, settings, store, dataset, mapping)
-    version_if_mapped(session, settings, dataset, sample_of(body.sample))
-    session.commit()
-    return dataset_summary(settings, store, dataset)
+    return dataset
 
 
 @router.patch(
@@ -630,7 +636,8 @@ def update_dataset_mapping(
     slug: str, body: MappingUpdate, session: SessionDep, settings: SettingsDep, store: StoreDep
 ) -> DatasetSummary:
     dataset = get_dataset(session, slug)
-    apply_mapping(session, settings, store, dataset, body)
+    with session.no_autoflush:
+        apply_mapping(session, settings, store, dataset, body)
     take_version(session, settings, dataset, sample_of(body.sample))
     cleanup(session, settings)
     session.commit()
@@ -709,7 +716,8 @@ def swap_dataset_column(
     replacement = names.get(body.replacement.lower())
     if replacement is None:
         raise ConflictError(f"the sources have no column called {body.replacement}")
-    swapped_query(dataset, sources, tables, body.column, replacement)
+    with session.no_autoflush:
+        swapped_query(dataset, sources, tables, body.column, replacement)
     take_version(session, settings, dataset)
     cleanup(session, settings)
     session.commit()

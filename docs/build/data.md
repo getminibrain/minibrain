@@ -476,6 +476,8 @@ A version is a saved copy of the query's rows. Models train and are scored on a 
   server's memory (at least 1 GiB), half its cores (at least 2) and a quarter of the free disk to spill to (at most
   20 GiB), for 30 seconds a query. Checking a new dataset's query runs within the preview limits. A query that needs
   more stops and says which limit it reached.
+- A save reads the rows, runs the steps and checks and stores the file before it writes to the database, so serving,
+  machine check-ins and other requests carry on while a large version saves.
 - Versions a model version used are kept. Of the rest, the last 5 per dataset are kept and older ones are removed
   with their files (Settings › Data › Version retention).
 

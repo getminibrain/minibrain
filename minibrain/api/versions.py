@@ -322,12 +322,13 @@ def add_version(
         require_trainable(session, settings, model)
     if body.from_version is not None:
         get_version(model, body.from_version)
-    save_instructions(session, model, body.instructions)
     if kind == VersionKind.PROMPT and needs_no_data(model, body):
+        save_instructions(session, model, body.instructions)
         version = start_version(session, settings, store, model, kind, None, {}, body.breaking, None, body.from_version)
         session.commit()
         return version_info(model, version)
     dataset_version = training_dataset_version(session, settings, model, body.dataset_version_id)
+    save_instructions(session, model, body.instructions)
     require_splits(dataset_version)
     recipe: dict[str, Any] = {}
     pool: str | None = None

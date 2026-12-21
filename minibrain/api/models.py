@@ -52,7 +52,7 @@ from minibrain.auth.identity import current_actor, current_role
 from minibrain.auth.roles import Role, allows
 from minibrain.base_models import DEFAULT_BASE_MODEL
 from minibrain.data import splits
-from minibrain.data.dataset_versions import cleanup, take_version, version_if_mapped
+from minibrain.data.dataset_versions import cleanup, first_dataset_version, take_version, version_if_mapped
 from minibrain.data.demo_data import demo_dataset, find_demo
 from minibrain.data.feedback import ORIGIN_EVALUATION, FeedbackError, SavedExample, add_examples, checked_example
 from minibrain.data.golden_import import parse_examples
@@ -90,6 +90,7 @@ from minibrain.registry.service import (
     get_model,
     latest_dataset_version,
     preview_address,
+    require_free_name,
     slugify,
 )
 from minibrain.retrieval.embedders import is_embedder
@@ -274,6 +275,9 @@ def configured(
     dataset = get_dataset(session, body.dataset) if body.dataset else None
     if dataset is None:
         body = golden_labels(chosen, body, examples)
+    if first:
+        require_free_name(session, body.name)
+        first_dataset_version(session, settings, dataset, sample_of(body.sample))
     model = create_model(session, body.name, body.preset, base, body.api_name)
     model.description = body.description.strip()
     model.tags = user_tags(body.tags)
@@ -326,6 +330,7 @@ def duplicate(
     source = get_model(session, name)
     require_idle(source.teardown, source.name)
     require_base(session, source.base_model)
+    first_dataset_version(session, settings, source.dataset)
     model = duplicate_model(session, source, body.name, body.api_name)
     version = source_version(source)
     facts = created(model) | {"source": source.slug, "version": version.number if version is not None else None}
@@ -527,7 +532,8 @@ def update_mapping(
 ) -> ModelDetail:
     model = get_model(session, name)
     dataset = dataset_of(model)
-    apply_mapping(session, settings, store, dataset, body)
+    with session.no_autoflush:
+        apply_mapping(session, settings, store, dataset, body)
     take_version(session, settings, dataset, sample_of(body.sample))
     cleanup(session, settings)
     session.commit()

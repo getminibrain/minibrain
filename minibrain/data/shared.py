@@ -703,7 +703,6 @@ def add_dataset(
 ) -> Dataset:
     dataset = Dataset(slug=free_slug(session, name), name=name, folder_id=folder.id if folder is not None else None)
     session.add(dataset)
-    session.flush()
     if source is not None:
         map_columns(settings, store, dataset, source, mapping)
     return dataset

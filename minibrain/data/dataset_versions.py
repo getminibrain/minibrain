@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from minibrain.artifacts import Packing, Stored
 from minibrain.auth.identity import current_actor, current_person
 from minibrain.data.checks import Finding, blocking, run_checks
 from minibrain.data.fakes import KEY_NAME as FAKE_KEY
@@ -68,7 +69,7 @@ from minibrain.registry.files import (
     MissingArtifactError,
     dataset_version_location,
     drop_unreferenced,
-    store_file,
+    register,
     store_for,
 )
 from minibrain.registry.models import Artifact, AuditEvent, Dataset, DatasetVersion, Model, Version, now
@@ -135,7 +136,7 @@ def split_summary(rows: list[Row], held_out: frozenset[str] = frozenset()) -> Su
 
 @dataclass(frozen=True)
 class Taken:
-    artifact: Artifact
+    stored: Stored
     rows: int
     counts: dict[str, int]
     labels: list[str]
@@ -184,9 +185,8 @@ def checked(
     stop = blocking(findings)
     if stop is not None:
         raise ConflictError(f"{stop.title}: {stop.detail}")
-    artifact = store_file(session, store_for(settings), target, ArtifactKind.DATASET_VERSION)
     return Taken(
-        artifact=artifact,
+        stored=store_for(settings).put_file(target),
         rows=len(rows_read),
         counts=summary.counts,
         labels=summary.labels,
@@ -195,16 +195,21 @@ def checked(
     )
 
 
+def registered(session: Session, result: Taken) -> Artifact:
+    found = result.stored
+    return register(session, found.id, ArtifactKind.DATASET_VERSION, Packing.FILE, DATASET_VERSION_FILE, found.size)
+
+
 def stored(dataset: Dataset | None, result: Taken, moment: datetime) -> DatasetVersion:
     return DatasetVersion(
         dataset=dataset,
-        hash=result.artifact.id,
-        artifact_id=result.artifact.id,
+        hash=result.stored.id,
+        artifact_id=result.stored.id,
         counts=result.counts,
         labels=result.labels,
         rows=result.rows,
         passages=result.passages,
-        size=result.artifact.size,
+        size=result.stored.size,
         created_at=moment,
     )
 
@@ -341,14 +346,25 @@ def refuse_lost_columns(
         raise ConflictError(found.refusal)
 
 
+@dataclass(frozen=True)
+class Built:
+    taken: Taken
+    prints: dict[str, str]
+    shape: Shape
+    sql: str
+    steps: list[dict[str, Any]] | None
+    sample: dict[str, int] | None
+
+
 def take_version(
     session: Session, settings: Settings, dataset: Dataset, sample: Sample | None = None
 ) -> DatasetVersion:
-    with saving():
-        return saved_version(session, settings, dataset, sample)
+    with session.no_autoflush, saving():
+        built = built_version(session, settings, dataset, sample)
+    return recorded_version(session, dataset, built)
 
 
-def saved_version(session: Session, settings: Settings, dataset: Dataset, sample: Sample | None) -> DatasetVersion:
+def built_version(session: Session, settings: Settings, dataset: Dataset, sample: Sample | None) -> Built:
     limit = load_limits(session).row_limit
     require_sample_fits(sample, limit)
     sql = dataset_sql(dataset)
@@ -382,21 +398,28 @@ def saved_version(session: Session, settings: Settings, dataset: Dataset, sample
             faked_kinds(dataset.steps),
             awaits_answers(dataset),
         )
+    picked = {"rows": rows, "seed": taken[1], "total": total} if taken is not None else None
+    return Built(result, prints, shape, sql, applied, picked)
+
+
+def recorded_version(session: Session, dataset: Dataset, built: Built) -> DatasetVersion:
+    result = built.taken
+    artifact = registered(session, result)
     moment = now()
     found = latest_version(dataset)
     was_sampled = found is not None and found.sample is not None
-    if found is None or found.hash != result.artifact.id:
+    if found is None or found.hash != artifact.id:
         found = stored(dataset, result, moment)
         found.number = next_number(dataset)
         found.saved = True
         session.add(found)
-    found.fingerprints = prints
-    found.source_columns = shape
+    found.fingerprints = built.prints
+    found.source_columns = built.shape
     found.checks = [finding.as_dict() for finding in result.findings]
-    found.sql = sql
-    found.steps = applied
+    found.sql = built.sql
+    found.steps = built.steps
     found.recognisers = dataset.recognisers
-    found.sample = {"rows": rows, "seed": taken[1], "total": total} if taken is not None else None
+    found.sample = built.sample
     found.taken_at = moment
     found.taken_by = taker()
     session.flush()
@@ -412,6 +435,13 @@ def version_if_mapped(
     if dataset is None or not dataset.sql or not dataset.sources:
         return None
     return take_version(session, settings, dataset, sample)
+
+
+def first_dataset_version(
+    session: Session, settings: Settings, dataset: Dataset | None, sample: Sample | None = None
+) -> None:
+    if dataset is not None and latest_version(dataset) is None:
+        version_if_mapped(session, settings, dataset, sample)
 
 
 def plain_copy(settings: Settings, dataset_version: DatasetVersion, target: Path) -> None:
@@ -431,20 +461,36 @@ def feedback_additions(session: Session, settings: Settings, model: Model, versi
     return count_feedback_changes(location, feedback_tuples(extra))
 
 
-def with_feedback(session: Session, settings: Settings, model: Model, version: DatasetVersion) -> DatasetVersion:
+@dataclass(frozen=True)
+class Merged:
+    taken: Taken
+    added: int
+
+
+def merged_copy(session: Session, settings: Settings, model: Model, version: DatasetVersion) -> Merged | None:
     extra = training_rows(session, model)
     if not extra:
-        return version
+        return None
     settings.work_dir().mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=settings.work_dir()) as scratch:
         target = Path(scratch) / DATASET_VERSION_FILE
         plain_copy(settings, version, target)
         merged = merge_rows(target, feedback_tuples(extra))
         if merged.changed == 0:
-            return version
+            return None
         result = checked(session, settings, target, recognisers_of(version.recognisers), faked_kinds(version.steps))
+    return Merged(result, merged.added)
+
+
+def with_feedback(session: Session, settings: Settings, model: Model, version: DatasetVersion) -> DatasetVersion:
+    with session.no_autoflush:
+        merged = merged_copy(session, settings, model, version)
+    if merged is None:
+        return version
+    result = merged.taken
+    artifact = registered(session, result)
     moment = now()
-    found = next((copy for copy in version.copies if copy.hash == result.artifact.id), None)
+    found = next((copy for copy in version.copies if copy.hash == artifact.id), None)
     if found is None:
         found = stored(version.dataset, result, moment)
         found.base = version
@@ -481,7 +527,9 @@ def chosen_dataset_version(session: Session, model: Model, dataset_version_id: i
 def training_dataset_version(
     session: Session, settings: Settings, model: Model, dataset_version_id: int | None = None
 ) -> DatasetVersion:
-    return with_feedback(session, settings, model, chosen_dataset_version(session, model, dataset_version_id))
+    with session.no_autoflush:
+        chosen = chosen_dataset_version(session, model, dataset_version_id)
+    return with_feedback(session, settings, model, chosen)
 
 
 def kept_rows(dataset_version: DatasetVersion) -> int | None:
