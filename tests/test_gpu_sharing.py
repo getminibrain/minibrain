@@ -550,8 +550,9 @@ def test_a_job_waits_for_a_model_loading_on_request_and_the_model_waits_for_the_
     assert claim_on(harness, SMALL_GPU) is None
     assert gguf_state(harness) == (True, False, ["ready"])
     for _ in range(3):
-        waiting = demand(harness, GGUF)
+        assert demand(harness, GGUF)["waiting_for"] == "gpu"
         assert claim_on(harness, SMALL_GPU) is None
+    waiting = demand(harness, GGUF)
     assert (waiting["starts"], waiting["waiting_for"], waiting["held_by"]) == (True, "gpu", "a training or scoring job")
     assert waiting["reason"] == f"{GGUF} loads once training job {job_id} has the GPU it unloaded {GGUF} for"
     assert gguf_state(harness) == (True, False, ["ready"])

@@ -510,11 +510,16 @@ def test_a_held_call_keeps_waiting_when_the_copy_it_waited_for_is_unloaded_again
         return {BASE: [copy | {"state": "ready"}]} if moments[0] >= 150 else {}
 
     class Engine:
-        def request(self, method: str, url: str, **_kwargs: Any) -> httpx.Response:
+        def request(
+            self, method: str, url: str, *, content: Any = None, json: Any = None, headers: Any = None
+        ) -> httpx.Response:
             sent = httpx.Request(method, url)
             if moments[0] < 150:
                 return httpx.Response(503, json={"detail": "loading"}, request=sent)
             return httpx.Response(200, json={"text": "answered", "stopped": True}, request=sent)
+
+        def stream(self, method: str, url: str, *, headers: Any = None, json: Any = None) -> Any:
+            return nullcontext(self.request(method, url))
 
     def ask(_base: str, _pool: str | None) -> Demanded:
         asked.append(moments[0])
