@@ -104,6 +104,10 @@ def reserved(slot: str) -> bool:
     return slot.startswith(RESERVED)
 
 
+def pool_of(node: str) -> str:
+    return node.partition("/")[0]
+
+
 def names_text(names: list[str]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
@@ -301,8 +305,8 @@ class GpuBook:
     def sharing(self, session: Session) -> bool:
         return bool(load_policy(session)["gpu_sharing"])
 
-    def sizes(self, session: Session) -> Sizes:
-        return Sizes(session, self.settings, self.sharing(session))
+    def sizes(self, session: Session, pool: str) -> Sizes:
+        return Sizes(session, self.settings, self.sharing(session), pool)
 
     def wanted(self, session: Session, report: NodeReport, key: str, sizes: Sizes) -> Wanted:
         weights = weights_of(session, key)[0]
@@ -330,7 +334,7 @@ class GpuBook:
         return Yielding(stamps, sizes.used(slot_model(slot)))
 
     def unload(self, session: Session, node: str, fit: Fit, sizes: Sizes, purpose: str) -> list[str]:
-        pool = node.partition("/")[0]
+        pool = pool_of(node)
         names: list[str] = []
         for key in sorted({slot_model(slot) for slot in fit.slots}):
             unload_place(session, (key, pool), f"{LEAST_USED}, to {purpose}")
@@ -384,7 +388,8 @@ class GpuBook:
         if not shared(report):
             return None
         with self.lock:
-            found = self.place_engine(session, report, node, slot, sizes or self.sizes(session), "", self.wall())
+            sized = sizes or self.sizes(session, pool_of(node))
+            found = self.place_engine(session, report, node, slot, sized, "", self.wall())
             if isinstance(found, str):
                 raise NoGpuError(found)
             return found
@@ -435,7 +440,7 @@ class GpuBook:
         engines = self.ram_engines(machine)
         holds = ram_holds(session, report, machine, engines)
         free = ram_free(report, holds)
-        sizes = self.sizes(session)
+        sizes = self.sizes(session, pool)
         loose = [key for key in engines if sizes.of(key).gpu_class == ON_DEMAND and sizes.unloadable(key)]
         refused: list[tuple[Job, str]] = []
         for job in jobs:
@@ -470,7 +475,7 @@ class GpuBook:
             freed += engine_ram(session, key, report)
         if freed < short:
             return
-        pool = machine.partition("/")[0]
+        pool = pool_of(machine)
         for key in chosen:
             unload_place(session, (key, pool), f"{LEAST_USED}, to {purpose}")
         session.flush()
@@ -478,7 +483,7 @@ class GpuBook:
     def hosted_in_ram(self, session: Session, report: NodeReport, node: str, wanted: list[str]) -> dict[str, Placed]:
         with self.lock:
             before = self.ram_engines(node)
-            sizes = self.sizes(session)
+            sizes = self.sizes(session, pool_of(node))
             order = sorted(
                 wanted,
                 key=lambda key: (-CLASS_RANK[sizes.of(key).gpu_class], -sizes.used(key), key not in before, key),
@@ -504,7 +509,7 @@ class GpuBook:
             pushed = [key for key in before if key in wanted and key not in admitted and sizes.rows.get(key)]
             if loaded and pushed:
                 names = names_text([sizes.label(key) for key in loaded])
-                pool = node.partition("/")[0]
+                pool = pool_of(node)
                 for key in pushed:
                     if sizes.of(key).gpu_class == ON_DEMAND:
                         unload_place(session, (key, pool), f"{LEAST_USED}, to load {names}")
@@ -530,7 +535,7 @@ class GpuBook:
             running = self.engine_grants(session, node)
             waits = self.waits[node] = {}
             short = self.short[node] = {}
-            sizes = self.sizes(session)
+            sizes = self.sizes(session, pool_of(node))
             ranked = sorted(wanted, key=lambda slot: -CLASS_RANK[sizes.of(slot_model(slot)).gpu_class])
             for slot in ranked:
                 if slot in running and not rows.get(slot, {}).get(AFTER):
@@ -589,7 +594,7 @@ class GpuBook:
 
     def room_for(self, session: Session, pool: str, slot: str) -> Room:
         key = slot_model(slot)
-        sizes = self.sizes(session)
+        sizes = self.sizes(session, pool)
         best: Room | None = None
         reasons: list[str] = []
         for host in sorted(engine_hosts(session, pool)):
@@ -646,7 +651,7 @@ class GpuBook:
             own = fresh_rows(session, node, moment).get(slot)
             rows = self.grant_rows(session, node)
             pending = [victim for victim in (own or {}).get(AFTER) or [] if victim in rows]
-            sizes = self.sizes(session)
+            sizes = self.sizes(session, pool_of(node))
             label = job_holder(job.id, job.kind)
             if own is not None and pending:
                 victims = tuple(Hold("", 0, 0, ON_DEMAND, victim) for victim in pending)

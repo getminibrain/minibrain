@@ -10,7 +10,7 @@ from minibrain.data.golden import golden_location
 from minibrain.data.golden_rows import read_golden
 from minibrain.data.splits import DatasetVersionError, read_split
 from minibrain.ml.planner import Base, kv_bytes_per_token
-from minibrain.models.deployments import owner_row
+from minibrain.models.deployments import owner_row, pools_of
 from minibrain.models.full_versions import base_key_of
 from minibrain.models.gpus import (
     ALWAYS_ON,
@@ -134,11 +134,16 @@ def engine_size(rows: list[Deployment], memory: Callable[[], ModelMemory], shari
     return EngineSize(ON_DEMAND, False, least, longest)
 
 
-def deployments_by_engine(session: Session) -> dict[str, list[Deployment]]:
-    found: dict[str, list[Deployment]] = {}
+def deployments_by_engine(session: Session) -> dict[tuple[str, str], list[Deployment]]:
+    found: dict[tuple[str, str], list[Deployment]] = {}
     for row in session.scalars(select(Deployment).order_by(Deployment.id)):
-        found.setdefault(key_of(row), []).append(row)
+        for pool in sorted(pools_of(row)):
+            found.setdefault((pool, key_of(row)), []).append(row)
     return found
+
+
+def engines_in(session: Session, pool: str) -> dict[str, list[Deployment]]:
+    return {key: rows for (where, key), rows in deployments_by_engine(session).items() if where == pool}
 
 
 @dataclass(frozen=True)
@@ -203,11 +208,11 @@ def typical_request(session: Session, settings: Settings, version: Version | Non
 
 
 class Sizes:
-    def __init__(self, session: Session, settings: Settings, sharing: bool) -> None:
+    def __init__(self, session: Session, settings: Settings, sharing: bool, pool: str) -> None:
         self.session = session
         self.settings = settings
         self.sharing = sharing
-        self.rows = deployments_by_engine(session)
+        self.rows = engines_in(session, pool)
         self.found: dict[str, EngineSize] = {}
 
     def of(self, key: str) -> EngineSize:

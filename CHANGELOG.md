@@ -12,6 +12,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   request deleted it failed with a server error. Two deletes at once are now one delete, what is already gone answers
   404, and any other change that loses such a race answers 409
   `Another request changed or deleted this at the same moment; reload and retry.`
+- **GPU class across pools.** Models on one base deployed to different pools shared a GPU class: an Always on model
+  in one pool kept the other pool's engine whole and never unloaded, and the model page named it as the setter. Each
+  pool now runs its own engine, of the strongest class among that pool's models.
 
 ## [0.2.2](https://github.com/getminibrain/minibrain/releases/tag/v0.2.2) - 2026-12-21
 

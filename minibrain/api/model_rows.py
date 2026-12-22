@@ -67,6 +67,7 @@ from minibrain.registry.models import (
     VersionStatus,
     now,
 )
+from minibrain.registry.models import Deployment as DeploymentRow
 from minibrain.registry.prices import DevicePrices, load_prices
 from minibrain.registry.service import latest_dataset_version
 from minibrain.retrieval.embedders import is_embedder
@@ -779,15 +780,20 @@ def all_rows(
     return sorted(rows, key=lambda row: row.updated_at, reverse=True)
 
 
+def engine_of(rows: list[DeploymentRow]) -> EngineClass | None:
+    setter = strongest(rows)
+    if setter is None or len(rows) < 2:
+        return None
+    owner = owner_row(setter)
+    return EngineClass(gpu_class=class_of(setter), set_by=owner.name, set_by_key=served_name(owner))
+
+
 def shared_engines(session: Session) -> dict[str, EngineClass]:
     found: dict[str, EngineClass] = {}
-    for rows in deployments_by_engine(session).values():
-        setter = strongest(rows)
-        if setter is None or len(rows) < 2:
-            continue
-        owner = owner_row(setter)
-        engine = EngineClass(gpu_class=class_of(setter), set_by=owner.name, set_by_key=served_name(owner))
-        found |= {served_name(owner_row(row)): engine for row in rows}
+    for (pool, _), rows in deployments_by_engine(session).items():
+        engine = engine_of(rows)
+        if engine is not None:
+            found |= {served_name(owner_row(row)): engine for row in rows if row.pool == pool}
     return found
 
 

@@ -19,7 +19,7 @@ from minibrain.api.base_removal import removal_of
 from minibrain.api.deps import LocalNodeDep, QueueDep, SessionDep, SettingsDep, StoreDep
 from minibrain.api.jobs import canceller
 from minibrain.api.key_reach import shown_models
-from minibrain.api.model_rows import all_rows
+from minibrain.api.model_rows import all_rows, engine_of
 from minibrain.api.models import deploy_custom, read_custom, update_custom
 from minibrain.api.placing import gpu_asked, largest_slot
 from minibrain.api.schemas import (
@@ -41,7 +41,7 @@ from minibrain.api.schemas import (
 from minibrain.auth.identity import current_actor, current_role
 from minibrain.auth.roles import LABELS, Role, allows
 from minibrain.base_models import ExpertLayout
-from minibrain.models.deployments import owner_key, owner_row, pinned_pool, served_base, served_name
+from minibrain.models.deployments import owner_key, pinned_pool, served_base
 from minibrain.models.full_versions import base_key_of
 from minibrain.models.gpu_admission import FIXED_OFF, default_class
 from minibrain.models.gpus import ALWAYS_ON
@@ -52,7 +52,6 @@ from minibrain.models.serving_memory import (
     class_of,
     deployments_by_engine,
     model_memory,
-    strongest,
     typical_request,
 )
 from minibrain.policy import load as load_policy
@@ -229,8 +228,9 @@ def placement(
     chosen = automatic(options)
     ggufs = gguf_targets(session, key)
     sharing = bool(load_policy(session)["gpu_sharing"])
+    pool = deployment.pool if deployment is not None else chosen.name if chosen is not None else None
     return Placement(
-        sizing=gpu_sizing(session, settings, model, key, version, sharing),
+        sizing=gpu_sizing(session, settings, model, key, version, sharing, pool),
         pool=deployment.pool if deployment is not None else None,
         moving_from=deployment.moving_from if deployment is not None else None,
         automatic=chosen.name if chosen is not None else None,
@@ -262,17 +262,18 @@ def sized_version(model: Model | BaseModel, number: int | None) -> Version | Non
     return found or max(ready, key=lambda item: item.number, default=None)
 
 
-def engine_class(session: Session, key: str, model: Model | BaseModel) -> EngineClass | None:
-    rows = deployments_by_engine(session).get(key, [])
-    setter = strongest(rows)
-    if setter is None or len(rows) < 2:
-        return None
-    owner = owner_row(setter)
-    return EngineClass(gpu_class=class_of(setter), set_by=owner.name, set_by_key=served_name(owner))
+def engine_class(session: Session, key: str, pool: str | None) -> EngineClass | None:
+    return engine_of(deployments_by_engine(session).get((pool, key), [])) if pool is not None else None
 
 
 def gpu_sizing(
-    session: Session, settings: Settings, model: Model | BaseModel, key: str, number: int | None, sharing: bool
+    session: Session,
+    settings: Settings,
+    model: Model | BaseModel,
+    key: str,
+    number: int | None,
+    sharing: bool,
+    pool: str | None,
 ) -> GpuSizing:
     memory = model_memory(session, settings, key)
     found = typical_request(session, settings, sized_version(model, number), base_key_of(session, key))
@@ -289,7 +290,7 @@ def gpu_sizing(
         typical=TypicalRequest(median_tokens=found.median, high_tokens=found.high, rows=found.rows, source=found.source)
         if found is not None
         else None,
-        engine=engine_class(session, key, model),
+        engine=engine_class(session, key, pool),
     )
 
 

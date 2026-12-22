@@ -49,8 +49,9 @@ its class and size, and a new one takes the pool's default.
 
 ## Rules
 
-- Models on one base share one engine, and the engine takes the strongest class among them: Always on, then Fixed,
-  then On demand. The model page says which model set it.
+- Models on one base in one pool share one engine, and the engine takes the strongest class among them: Always on,
+  then Fixed, then On demand. The model page says which model set it. The same base in another pool runs its own
+  engine, of its own class.
 - No overbooking: an Always on or Fixed deploy that does not fit beside the pool's other Always on and Fixed
   reservations is refused, with what holds the pool. Only On demand models wait and swap.
 - A training run reserves its memory plan, and a scoring, judging or export job the model's weights × 1.2 + 0.5 GB.

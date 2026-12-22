@@ -116,7 +116,7 @@ def machine_room(asked: Asked, pool: str, host: str) -> Room:
     taken = taken_bytes(report, holds)
     room = [free if sharing or taken[index] == 0 else 0 for index, free in enumerate(room_bytes(report, holds))]
     device = roomiest(room)
-    yielding = asked.book.yielding(asked.session, asked.book.sizes(asked.session), "", WHOLE, holds)
+    yielding = asked.book.yielding(asked.session, asked.book.sizes(asked.session, pool), "", WHOLE, holds)
     fits = job_fit(report, holds, need, sharing, False, yielding) is not None
     return Room(fits, max(0, room[device]), need.peak, "" if fits else holders_of(device, holds), need.devices)
 

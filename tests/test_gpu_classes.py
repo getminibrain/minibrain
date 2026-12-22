@@ -128,6 +128,30 @@ def test_models_on_one_base_share_an_engine_of_the_strongest_class_and_name_who_
         assert engine == {"gpu_class": ALWAYS_ON, "set_by": "Support Triage", "set_by_key": SLUG}
     assert rows[SECOND]["deployment"]["gpu_class"] == ON_DEMAND
     assert placement(harness, SECOND)["sizing"]["engine"]["set_by"] == "Support Triage"
+    with harness.sessions() as session:
+        rack = harness.app.state.gpus.hosted(session, TWO_GPUS, f"rack/{TWO_GPUS.host}", [QWEN3_0_6B.key], "w")
+    assert rack[QWEN3_0_6B.key].gpu_class == ALWAYS_ON
+
+
+def test_models_on_one_base_in_two_pools_run_two_engines_each_of_its_own_class(harness: Harness) -> None:
+    join(harness, "rack", TWO_GPUS)
+    create_model(harness)
+    create_model(harness, "Ops Classifier")
+    add_gguf(harness)
+    assert deploy(harness, "rack", gpu_class=ALWAYS_ON).status_code == 200
+    assert deploy(harness, "local", SECOND, gpu_class=ON_DEMAND).status_code == 200
+    rows = {row["key"]: row for row in harness.client.get("/api/models").json()}
+    assert rows[SLUG]["deployment"]["engine"] is None and rows[SECOND]["deployment"]["engine"] is None
+    assert placement(harness, SECOND, "local")["sizing"]["engine"] is None
+    assert placement(harness, SLUG)["sizing"]["engine"] is None
+    book = GpuBook(harness.sessions, harness.settings)
+    node = f"local/{ONE_GPU.host}"
+    first = held(harness, book, node, [QWEN3_0_6B.key])[QWEN3_0_6B.key]
+    assert isinstance(first, Grant) and first.gpu_class == ON_DEMAND
+    assert deploy(harness, "local", GGUF, gpu_class=ALWAYS_ON).status_code == 200
+    both = held(harness, book, node, [QWEN3_0_6B.key, GGUF])
+    assert both[GGUF] == "Waiting for Ops Classifier to unload on gpu-one"
+    assert unloaded_at(harness, SECOND) is not None and unloaded_at(harness, SLUG) is None
 
 
 def held(harness: Harness, book: GpuBook, node: str, wanted: list[str]) -> dict[str, Any]:
