@@ -12,6 +12,7 @@ from minibrain.base_models import BaseModelSpec
 from minibrain.ml.arguments import lora_config, shared_arguments
 from minibrain.ml.context import FinalError, JobSpec
 from minibrain.ml.methods import GRPO_COMPLETION_TOKENS, GRPO_GENERATIONS, GRPO_TEMPERATURE
+from minibrain.serve.controls import Controls
 from minibrain.serve.dialects import answer_text
 from minibrain.tasks.contracts import Contract
 from minibrain.tasks.examples import Example, Message, Turn
@@ -130,16 +131,16 @@ def judge_verdicts(spec: JobSpec, device: str) -> Verdicts | None:
     return JudgeModel(BaseModelSpec.from_dict(found), device) if found else None
 
 
-def prompt_row(prompting: Prompting, example: Example) -> dict[str, Any]:
+def prompt_row(prompting: Prompting, example: Example, controls: Controls) -> dict[str, Any]:
     return {
-        "prompt": prompting.messages(example.messages()),
+        "prompt": controls.value(prompting.messages(example.messages())),
         "expected": example.expected,
         "turns": example.messages(),
     }
 
 
-def prompt_rows(prompting: Prompting, examples: list[Example]) -> Dataset:
-    return Dataset.from_list([prompt_row(prompting, example) for example in examples])
+def prompt_rows(prompting: Prompting, examples: list[Example], controls: Controls) -> Dataset:
+    return Dataset.from_list([prompt_row(prompting, example, controls) for example in examples])
 
 
 def grpo_batches(batch: int, accumulate: int, rows: int, generations: int) -> tuple[int, int]:

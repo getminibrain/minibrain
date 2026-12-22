@@ -20,6 +20,13 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   They leave the catalogue until a llama-cpp-python release reads it; Qwen4 35B A3B and its FP8 copy stay. Installs
   from 0.2.2 drop them at their next catalogue check, except one already downloaded.
 
+### Security
+
+- **Text in prompts stays text.** A control token of the model written in a message, a tool result, a retrieved
+  passage, an evaluation example or a training row, such as `<|im_end|>`, is read as text on every engine, in serving
+  and in training: only the chat template ends a turn or opens one. A raw `/v1/completions` prompt is still sent as
+  written.
+
 ## [0.2.2](https://github.com/getminibrain/minibrain/releases/tag/v0.2.2) - 2026-12-21
 
 ### Highlights

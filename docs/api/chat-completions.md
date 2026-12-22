@@ -81,6 +81,9 @@ string, or a list of `{"type": "text", "text": "…"}` parts, which are joined. 
   (400, `param: messages`, otherwise).
 - A custom model that answers with labels or a JSON schema always answers that way
   ([Models with a contract](structured-output.md#models-with-a-contract)).
+- Text is read as text. A control token of the model written in a message, such as `<|im_end|>`, gets an invisible
+  zero-width space after its first character, so it cannot end the turn or start another
+  ([Text in prompts](../operate/security.md#text-in-prompts)).
 
 ## Sampling
 

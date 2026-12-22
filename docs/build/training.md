@@ -97,7 +97,9 @@ How to run each, end to end: [Instructions only](training-methods.md#instruction
 
 A model answers best on the prompt it was trained on, so each training row starts with exactly the text the API sends
 the engine for the same conversation: instructions, examples, earlier turns and the base's chat template with its
-settings, such as thinking off. Then come the answer and the template's end of turn.
+settings, such as thinking off. Then come the answer and the template's end of turn. A control token written in a
+row's text, such as `<|im_end|>`, stays text in training as in serving
+([Text in prompts](../operate/security.md#text-in-prompts)).
 
 Some chat templates lay out a prompt that awaits an answer differently from a finished conversation. Training
 follows serving:

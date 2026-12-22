@@ -82,7 +82,8 @@ The office closes between Christmas and New Year.
 ```
 
 minibrain adds the model's instructions as the system prompt. The built-in index uses the same `Sources:` block, in
-the system prompt instead, so citations read the same.
+the system prompt instead, so citations read the same. A passage is read as text: control tokens written in it cannot
+close the prompt or open a turn ([Text in prompts](../operate/security.md#text-in-prompts)).
 
 ## Call it with your passages
 

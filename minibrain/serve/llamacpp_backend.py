@@ -22,6 +22,7 @@ from minibrain.serve.backend import (
     parsed,
     streamed,
 )
+from minibrain.serve.controls import gguf_controls
 from minibrain.serve.rendering import TemplateText
 from minibrain.serve.sampling import Sampling
 from minibrain.serve.structured import Constraint, choice_grammar
@@ -131,6 +132,7 @@ class LlamaCppBackend:
     def __init__(self, node: NodeReport | None = None, environ: Mapping[str, str] = os.environ) -> None:
         self.models: dict[str, Any] = {}
         self.tables: dict[str, Any] = {}
+        self.controls: dict[str, tuple[str, ...]] = {}
         self.lock = threading.Lock()
         self.node = node
         self.environ = environ
@@ -160,7 +162,13 @@ class LlamaCppBackend:
             raise ValueError(f"{request.base.key} has no chat template in its GGUF metadata")
         eos = model.detokenize([model.token_eos()]).decode(errors="ignore")
         bos = model.detokenize([model.token_bos()]).decode(errors="ignore")
-        return chat_prompt(TemplateText(template, {"bos_token": bos, "eos_token": eos}), request)
+        controls = self.model_controls(request.base.key, model, template)
+        return chat_prompt(TemplateText(template, {"bos_token": bos, "eos_token": eos}, controls), request)
+
+    def model_controls(self, key: str, model: Any, template: str) -> tuple[str, ...]:
+        if key not in self.controls:
+            self.controls[key] = gguf_controls(model, template)
+        return self.controls[key]
 
     def complete(self, request: CompletionRequest) -> Completion:
         if request.adapter is not None:

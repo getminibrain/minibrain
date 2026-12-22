@@ -73,11 +73,29 @@ Each role, key and machine is trusted with a set part of the install, and the se
 - Physical access, side channels, and the inside of vLLM, SGLang, llama.cpp and MLX are outside this model. minibrain
   chooses their versions and flags, and what reaches them.
 
+### Text in prompts
+
+A model's tokenizer reads certain strings, such as `<|im_end|>` or `<|start_header_id|>`, as control tokens: the marks
+that end a turn, open a system, assistant or tool turn, or stop the answer. Only the chat template writes them. Text
+that holds one is read as text, so it cannot end its own turn, open another or stop the answer. What the text says can
+still sway the model, as any prompt can.
+
+- What is covered: every message, tool definition and tool result in a chat call, the instructions and few-shot
+  examples of a model, retrieved passages and your own passages, safety model checks, evaluation examples, and the
+  rows a model is trained on, for every engine.
+- What counts as a control token: every special token the model's tokenizer lists, and every other token it adds
+  that its chat template writes, such as Qwen's `<tool_call>` and `<think>`. minibrain reads them from the model's
+  own tokenizer files, or from the GGUF file on llama.cpp.
+- How: an invisible zero-width space (U+200B) goes after the first character of each such string before the template
+  runs. The model still reads the text, and training and serving treat it alike.
+- The exception: a raw prompt to `/v1/completions` is sent as written, control tokens included, as it is your own
+  layout ([Text completions](../api/text-completions.md#request)).
+
 ## How it is tested
 
 | Check | Runs |
 |---|---|
-| Attack tests in `tests/security`: every route on every port is called with no credential, a `/v1` key, agent keys, Viewer and Builder sessions and each machine credential, and a route no test has classified fails the build. Other tests cover the SQL sandbox, file paths, machine reach, sessions, outbound addresses and secrets | On every code change, with the rest of the test suite |
+| Attack tests in `tests/security`: every route on every port is called with no credential, a `/v1` key, agent keys, Viewer and Builder sessions and each machine credential, and a route no test has classified fails the build. Other tests cover the SQL sandbox, file paths, machine reach, sessions, outbound addresses, secrets and control tokens in prompt text | On every code change, with the rest of the test suite |
 | `tests/test_access.py` calls every `/api` route as each lower role and with keys that must not reach it | On every code change |
 | A browser opens every page, fails on any Content Security Policy violation, dialog or request to another origin, and shows hostile names and model answers as text | On every code change |
 | Ruff's security rules, the cryptography rules (`scripts/check_crypto.py`) and type checks | On every code change |

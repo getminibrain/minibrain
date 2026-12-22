@@ -37,6 +37,7 @@ Each row is a property every change keeps. The tests named are the attack suite:
 | I15 | What users install is what CI built, pinned and signed, with no known-vulnerable dependency or stray file | CI jobs Known vulnerabilities, Security scans and Wheel and sdist; `release.yml` signing and scans |
 | I16 | Files, sockets and ports on a host are closed to other local accounts | `tests/test_home_permissions.py`, `test_backup_file_modes.py`, `test_engine_server_keys.py` |
 | I17 | Usage statistics send exactly what the docs list | `tests/test_usage_statistics.py` |
+| I18 | Text in a prompt or a training row is never read as a control token: only the chat template writes them, on every engine | `test_control_tokens.py`, `tests/test_template_parity.py` |
 
 Paths without a folder are in `tests/security/`.
 
@@ -80,5 +81,8 @@ and `MINIBRAIN_TELEMETRY=0`:
 - **A file path.** Resolve it, then check it is inside the allowed roots; open folder files without following links;
   name artifacts by id only (`is_artifact_id`).
 - **A child process.** Start it with `child_env.only_runtime` or `without_credentials`, never the whole environment.
+- **A prompt.** Render it through `chat_text` (`minibrain/serve/rendering.py`), which breaks the model's control tokens
+  in every message and tool. An engine or trainer that renders the template itself gets `Controls.value` of the
+  messages and tools (`minibrain/serve/controls.py`), read from the same tokenizer files it loads.
 - **A finding.** Report it privately. A fix lands with the test that failed before it, and the commit says what now
   holds, not how the old behaviour was abused.

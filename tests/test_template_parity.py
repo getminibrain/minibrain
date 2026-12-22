@@ -16,6 +16,7 @@ from minibrain.ml.examples import encode, token_ids, turn_text, turn_texts
 from minibrain.ml.runtime import Runtime
 from minibrain.models.template_parity import SAMPLES, parity_problem
 from minibrain.serve.backend import CompletionRequest, TransformersBackend
+from minibrain.serve.controls import GGUF_CONTROL
 from minibrain.serve.dialects import TOGGLES, answer_text, detect_reasoning, detect_tools, template_messages
 from minibrain.serve.llamacpp_backend import LlamaCppBackend
 from minibrain.serve.mlx_backend import MlxRuntime
@@ -144,10 +145,25 @@ class Recording:
         return token_ids(self.tokenizer, text) if not add_special_tokens else []
 
 
+class GgufVocabulary:
+    def __init__(self, entries: list[tuple[str, int]]) -> None:
+        self.entries = entries
+
+    def n_vocab(self) -> int:
+        return len(self.entries)
+
+    def token_get_attr(self, token: int) -> int:
+        return self.entries[token][1]
+
+    def token_get_text(self, token: int) -> str:
+        return self.entries[token][0]
+
+
 class GgufModel:
-    def __init__(self, template: str, tokens: dict[str, str]) -> None:
+    def __init__(self, template: str, tokens: dict[str, str], entries: list[tuple[str, int]] | None = None) -> None:
         self.metadata = {"tokenizer.chat_template": template}
         self.names = {0: tokens.get("bos_token", ""), 1: tokens.get("eos_token", "")}
+        self._model = GgufVocabulary(entries or [(self.names[0], GGUF_CONTROL), (self.names[1], GGUF_CONTROL)])
 
     def token_bos(self) -> int:
         return 0

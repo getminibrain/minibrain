@@ -2,6 +2,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from minibrain.serve.controls import Controls, tokenizer_controls
+
 Message = dict[str, Any]
 TemplateTools = list[dict[Any, Any] | Callable[..., Any]] | None
 SPECIAL_TOKENS = ("bos_token", "eos_token", "unk_token", "pad_token")
@@ -17,17 +19,23 @@ def as_text(rendered: object) -> str:
     return rendered
 
 
+def renderer_controls(renderer: Renderer) -> Controls:
+    return Controls(renderer.controls) if isinstance(renderer, TemplateText) else tokenizer_controls(renderer)
+
+
 def chat_text(
     renderer: Renderer, messages: list[Message], generation: bool, kwargs: dict[str, Any], tools: TemplateTools = None
 ) -> str:
-    options = {"tools": tools, "tokenize": False, "add_generation_prompt": generation} | kwargs
-    return as_text(renderer.apply_chat_template(messages, **options))
+    controls = renderer_controls(renderer)
+    options = {"tools": controls.value(tools), "tokenize": False, "add_generation_prompt": generation} | kwargs
+    return as_text(renderer.apply_chat_template(controls.value(messages), **options))
 
 
 @dataclass(frozen=True)
 class TemplateText:
     template: str
     tokens: dict[str, str] = field(default_factory=dict)
+    controls: tuple[str, ...] = ()
 
     def apply_chat_template(self, conversation: list[Message], **options: Any) -> str:
         from transformers.utils.chat_template_utils import render_jinja_template

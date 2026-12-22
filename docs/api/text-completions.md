@@ -64,6 +64,10 @@ The answer:
 The prompt gets only the model's start-of-text token in front, where it has one. The answer is plain text: reasoning
 is not split out and tool calls are not read.
 
+The prompt is sent as written, so control tokens in it, such as `<|im_end|>`, act as control tokens. Do not put text
+from your users or documents into a raw prompt; send it as chat messages, where it is read as text
+([Text in prompts](../operate/security.md#text-in-prompts)).
+
 ## Response
 
 | Field | Holds |

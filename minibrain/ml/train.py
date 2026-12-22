@@ -44,6 +44,7 @@ from minibrain.ml.rewards import grpo_config, grpo_trainer, judge_verdicts, prom
 from minibrain.ml.runtime import load_tokenizer
 from minibrain.ml.strategies import fitted_recipe, load_training_model, peak_memory, trainer_settings
 from minibrain.recipes import DEFAULT_RECIPE
+from minibrain.serve.controls import tokenizer_controls
 from minibrain.supervise import python_module
 from minibrain.tasks.examples import Example
 from minibrain.tasks.general_mix import MixMismatchError, chat_of, recorded_mix, shuffled_rows
@@ -356,7 +357,7 @@ def reward_run(
     spec = inputs.spec
     graders = spec.raw.get("graders") or []
     rewards = rewards_of(graders, inputs.prompting.contract, spec.base, judge_verdicts(spec, device))
-    rows = prompt_rows(inputs.prompting, inputs.examples)
+    rows = prompt_rows(inputs.prompting, inputs.examples, tokenizer_controls(inputs.tokenizer))
     config = grpo_config(checkpoints, recipe, device, len(rows), spec)
     model = starting_model(spec, device, recipe)
     return Run(grpo_trainer(model, inputs.tokenizer, rows, rewards, config, recipe, callbacks), len(rows), 0)

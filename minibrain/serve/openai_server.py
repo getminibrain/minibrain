@@ -15,7 +15,7 @@ from typing import Any
 
 import httpx
 
-from minibrain.base_models import BaseModelSpec
+from minibrain.base_models import BaseModelSpec, tokenizer_folder
 from minibrain.child_env import only_runtime
 from minibrain.ml.completion import Completion, Piece, ToolCall
 from minibrain.models.hardware import visible_list
@@ -27,10 +27,12 @@ from minibrain.serve.backend import (
     OutputFormatError,
     ServerStartError,
 )
+from minibrain.serve.controls import Controls, folder_controls
 from minibrain.serve.dialects import EFFORT, EFFORTS
 from minibrain.serve.engine_output import CRASHED, KILLED, Capture, cause_line, exit_text, killed, last_error
 from minibrain.serve.gpu_turns import GpuTurns
 from minibrain.serve.sampling import UnsupportedParameterError
+from minibrain.serve.weights import local_dir
 from minibrain.supervise import Supervisor, tell
 
 STARTUP_SECONDS = 900.0
@@ -71,11 +73,16 @@ def error_message(response: httpx.Response) -> str:
     return str(found.get("message") or found.get("detail") or found)
 
 
-def tool_fields(request: CompletionRequest) -> dict[str, Any]:
+def tool_fields(request: CompletionRequest, controls: Controls) -> dict[str, Any]:
     use = request.tools
     if not use.active:
         return {}
-    return {"tools": list(use.tools), "tool_choice": use.choice or use.mode, "parallel_tool_calls": use.parallel}
+    tools = controls.value(list(use.tools))
+    return {"tools": tools, "tool_choice": use.choice or use.mode, "parallel_tool_calls": use.parallel}
+
+
+def server_controls(spec: BaseModelSpec) -> Controls:
+    return Controls() if spec.path is None else folder_controls(tokenizer_folder(local_dir(spec)))
 
 
 def error_text(error: Any) -> str:
@@ -340,10 +347,11 @@ class OpenAIServerBackend[L]:
             found["max_tokens"] = request.max_tokens
         if request.prompt is not None:
             return found | {"prompt": request.prompt} | sampling_fields(request) | self.constraint_fields(request)
-        found |= {"messages": request.messages, "chat_template_kwargs": request.template_kwargs()}
+        controls = server_controls(spec)
+        found |= {"messages": controls.value(request.messages), "chat_template_kwargs": request.template_kwargs()}
         if spec.reasoning == EFFORT and request.reasoning in EFFORTS:
             found["reasoning_effort"] = request.reasoning
-        return found | sampling_fields(request) | tool_fields(request) | self.constraint_fields(request)
+        return found | sampling_fields(request) | tool_fields(request, controls) | self.constraint_fields(request)
 
     def refused(self, request: CompletionRequest, response: httpx.Response) -> None:
         if response.status_code != 400:
