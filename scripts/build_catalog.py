@@ -194,14 +194,12 @@ CANDIDATES: list[dict[str, Any]] = [
         "generation": "4",
         "tokens": QWEN3_TOKENS,
         "fp8": "Qwen/Qwen4-35B-A3B-FP8",
-        **unsloth("Qwen/Qwen4-35B-A3B"),
         "params_b": 35.0,
         "tier": "L",
         "runtimes": ["transformers"],
         "description": "Qwen's newest generation: a 35B mixture of experts (3B active per token) with 20B of n-gram "
         "lookup tables held in RAM; minibrain trains and serves it on text, leaving its vision encoder as it is. "
-        "Until your vLLM or SGLang release supports Qwen 4, the slower transformers engine serves it; its GGUF "
-        "variants run with llama.cpp on a 16 to 24 GB GPU, with some experts in RAM, or on a CPU.",
+        "Until your vLLM or SGLang release supports Qwen 4, the slower transformers engine serves it.",
     },
     {
         "repo": "Qwen/Qwen3.5-122B-A10B",

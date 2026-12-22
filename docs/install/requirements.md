@@ -44,7 +44,7 @@ What each line means: [minibrain check](../reference/cli.md#minibrain-check).
   and to train each model, and the pools it fits, before anything downloads ([Base
   models](../build/models.md#browse-the-catalogue)).
 - A GGUF mixture of experts runs on one GPU with the experts that do not fit there in RAM, so a 16 to 24 GB GPU and
-  enough RAM serve models such as Qwen4 35B A3B ([Experts in RAM](../build/deployments.md#experts-in-ram)).
+  enough RAM serve models such as Qwen3.6 35B A3B ([Experts in RAM](../build/deployments.md#experts-in-ram)).
 - Training a model larger than one GPU on several GPUs of one machine is in beta ([Several
   GPUs](../build/training-recipes.md#several-gpus)).
 - AMD and Intel GPUs work with their own PyTorch builds and count memory the same way as NVIDIA ([GPUs](#gpus)).

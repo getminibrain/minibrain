@@ -74,7 +74,7 @@ When no online machine of the pool you deploy to has a GPU, and Discover offers 
 in **Deploy** adds "Runs faster on a CPU with llama.cpp" with a link to that variant, such as Qwen3 0.6B Q8_0.
 llama.cpp runs GGUF weights faster on a CPU than `transformers` runs the full-precision ones. On a CPU the whole model
 loads into RAM. When the base is too large for the GPUs of every pool and a GGUF variant fits them, the line reads
-"Fits the GPUs of" the pool instead, such as Qwen4 35B A3B UD-Q4_K_XL on a 24 GB GPU. llama.cpp serves base models and
+"Fits the GPUs of" the pool instead, such as Qwen3.6 35B A3B UD-Q4_K_XL on a 24 GB GPU. llama.cpp serves base models and
 prompt-only versions, not trained weights, so a trained version gets no suggestion. To take it:
 
 - A base model: add the variant from Discover and deploy it instead.

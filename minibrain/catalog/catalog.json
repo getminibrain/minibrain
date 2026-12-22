@@ -1,5 +1,5 @@
 {
- "snapshot": "2026-12-16T15:34",
+ "snapshot": "2026-12-22T11:54",
  "source": "https://huggingface.co",
  "memory": {
   "serve_overhead": 1.2,
@@ -4477,7 +4477,7 @@
   {
    "id": "qwen4-35b-a3b",
    "name": "Qwen4 35B A3B",
-   "description": "Qwen's newest generation: a 35B mixture of experts (3B active per token) with 20B of n-gram lookup tables held in RAM; minibrain trains and serves it on text, leaving its vision encoder as it is. Until your vLLM or SGLang release supports Qwen 4, the slower transformers engine serves it; its GGUF variants run with llama.cpp on a 16 to 24 GB GPU, with some experts in RAM, or on a CPU.",
+   "description": "Qwen's newest generation: a 35B mixture of experts (3B active per token) with 20B of n-gram lookup tables held in RAM; minibrain trains and serves it on text, leaving its vision encoder as it is. Until your vLLM or SGLang release supports Qwen 4, the slower transformers engine serves it.",
    "provider": "Qwen",
    "repo": "Qwen/Qwen4-35B-A3B",
    "capabilities": [
@@ -4998,100 +4998,6 @@
       "run_bytes": 72735807231,
       "run_mac_bytes": null,
       "experts_in_ram": null,
-      "lora_bytes": null,
-      "qlora_bytes": null,
-      "lora_mac_bytes": null
-     }
-    },
-    {
-     "id": "qwen4-35b-a3b:ud-q4_k_xl:gguf",
-     "label": "GGUF UD-Q4_K_XL",
-     "format": "gguf",
-     "precision": "ud-q4_k_xl",
-     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
-     "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
-     "files": [
-      {
-       "path": "LICENSE",
-       "size": 11544,
-       "sha256": null
-      },
-      {
-       "path": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
-       "size": 24719106144,
-       "sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
-       "experts": {
-        "bytes": 21390950400,
-        "layers": 40
-       }
-      },
-      {
-       "path": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
-       "size": 11520258240,
-       "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
-       "in_ram": true
-      }
-     ],
-     "size_bytes": 36239375928,
-     "weights_bytes": 36239364384,
-     "runtimes": [
-      "llama.cpp"
-     ],
-     "requires": {},
-     "memory": {
-      "run_bytes": 44024108172,
-      "run_mac_bytes": 44024108172,
-      "experts_in_ram": {
-       "gpu_bytes": 4530657804,
-       "ram_bytes": 32911208640
-      },
-      "lora_bytes": null,
-      "qlora_bytes": null,
-      "lora_mac_bytes": null
-     }
-    },
-    {
-     "id": "qwen4-35b-a3b:q8_0:gguf",
-     "label": "GGUF Q8_0",
-     "format": "gguf",
-     "precision": "q8_0",
-     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
-     "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
-     "files": [
-      {
-       "path": "LICENSE",
-       "size": 11544,
-       "sha256": null
-      },
-      {
-       "path": "Q8_0/Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf",
-       "size": 38232743776,
-       "sha256": "6c05843b3969dfe5cddd363859390cbd3c945442feee71928c03a15ac539ba04",
-       "experts": {
-        "bytes": 34225520640,
-        "layers": 40
-       }
-      },
-      {
-       "path": "Q8_0/Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf",
-       "size": 21760487616,
-       "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e",
-       "in_ram": true
-      }
-     ],
-     "size_bytes": 59993242936,
-     "weights_bytes": 59993231392,
-     "runtimes": [
-      "llama.cpp"
-     ],
-     "requires": {},
-     "memory": {
-      "run_bytes": 72528748582,
-      "run_mac_bytes": 72528748582,
-      "experts_in_ram": {
-       "gpu_bytes": 5345538675,
-       "ram_bytes": 55986008256
-      },
       "lora_bytes": null,
       "qlora_bytes": null,
       "lora_mac_bytes": null

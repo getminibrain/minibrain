@@ -15,6 +15,10 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - **GPU class across pools.** Models on one base deployed to different pools shared a GPU class: an Always on model
   in one pool kept the other pool's engine whole and never unloaded, and the model page named it as the setter. Each
   pool now runs its own engine, of the strongest class among that pool's models.
+- **Qwen 4 as GGUF.** Qwen4 35B A3B's two GGUF variants, UD-Q4_K_XL (36 GB) and Q8_0 (60 GB), could not load: the
+  llama-cpp-python minibrain installs cannot read Qwen 4's tokenizer, so a 36 GB download ended in "Could not load".
+  They leave the catalogue until a llama-cpp-python release reads it; Qwen4 35B A3B and its FP8 copy stay. Installs
+  from 0.2.2 drop them at their next catalogue check, except one already downloaded.
 
 ## [0.2.2](https://github.com/getminibrain/minibrain/releases/tag/v0.2.2) - 2026-12-21
 

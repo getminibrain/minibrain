@@ -1,5 +1,6 @@
 import ctypes
 import io
+import json
 import re
 import struct
 import sys
@@ -11,7 +12,7 @@ from typing import Any
 import pytest
 
 from minibrain.base_models import BaseModelSpec, ExpertLayout
-from minibrain.models.catalog import bundled
+from minibrain.models.catalog import bundled, upsert
 from minibrain.models.gguf import read_header, variant_facts
 from minibrain.models.gpus import FRACTION_ENV
 from minibrain.models.hardware import GIB, Gpu, Hardware, NodeReport
@@ -32,11 +33,30 @@ Q4 = f"{ENTRY}:ud-q4_k_xl:gguf"
 Q8 = f"{ENTRY}:q8_0:gguf"
 Q4_KEY = "qwen4-35b-a3b-ud-q4_k_xl-gguf"
 UNSLOTH = "unsloth/Qwen4-35B-A3B-GGUF"
+QWEN4_GGUFS = Path(__file__).parent / "fixtures" / "qwen4_gguf_variants.json"
+
+
+def gguf_variants() -> list[dict[str, Any]]:
+    return json.loads(QWEN4_GGUFS.read_text())
 
 
 def variant(variant_id: str) -> dict[str, Any]:
-    entry = next(item for item in bundled()["entries"] if item["id"] == ENTRY)
-    return next(item for item in entry["variants"] if item["id"] == variant_id)
+    return next(item for item in gguf_variants() if item["id"] == variant_id)
+
+
+def bundled_entry() -> dict[str, Any]:
+    return next(item for item in bundled()["entries"] if item["id"] == ENTRY)
+
+
+def entry_with_ggufs() -> dict[str, Any]:
+    entry = bundled_entry()
+    return entry | {"variants": entry["variants"] + gguf_variants()}
+
+
+def offer_ggufs(harness: Harness) -> None:
+    with harness.sessions() as session:
+        upsert(session, entry_with_ggufs())
+        session.commit()
 
 
 def layout(variant_id: str) -> ExpertLayout:
@@ -54,8 +74,15 @@ def fit_on(variant_id: str, gpu: int, ram: int) -> dict[str, Any]:
     return experts_pool_fit(found.weights, {}, [gpu_box(gpu, ram)], found)
 
 
-def test_qwen4_gguf_variants_come_from_unsloth_split_in_two_with_their_expert_sizes() -> None:
+def test_qwen4_offers_no_gguf_until_llama_cpp_python_reads_its_pre_tokenizer() -> None:
     assert validate(bundled())
+    entry = bundled_entry()
+    assert [item["id"] for item in entry["variants"]] == [f"{ENTRY}:bf16:safetensors", f"{ENTRY}:fp8:safetensors"]
+    assert "GGUF" not in entry["description"]
+
+
+def test_a_gguf_split_in_two_keeps_its_experts_in_one_file_and_its_lookup_table_in_the_other() -> None:
+    assert validate({"snapshot": "2026-12-16", "entries": [entry_with_ggufs()]})
     for variant_id, quant in ((Q4, "UD-Q4_K_XL"), (Q8, "Q8_0")):
         found = variant(variant_id)
         assert (found["repo"], found["format"], found["runtimes"]) == (UNSLOTH, "gguf", ["llama.cpp"])
@@ -66,6 +93,7 @@ def test_qwen4_gguf_variants_come_from_unsloth_split_in_two_with_their_expert_si
         assert all(len(item["sha256"]) == 64 for item in weights)
         assert weights[0]["experts"]["layers"] == 40 and weights[1]["in_ram"] is True
         assert found["weights_bytes"] == sum(item["size"] for item in weights)
+        assert layout(variant_id).in_ram == weights[1]["size"]
     assert layout(Q4).weights < 37 * GIB < layout(Q8).weights
 
 
@@ -112,7 +140,7 @@ def test_moe_entries_carry_pinned_unsloth_ggufs_whose_experts_can_stay_in_ram(
 
 
 def test_a_synced_catalogue_may_name_one_quant_folder_for_gguf_files_only() -> None:
-    entry = next(item for item in bundled()["entries"] if item["id"] == ENTRY)
+    entry = bundled_entry()
     named = [
         dict(entry, variants=[dict(variant(Q4), files=[{"path": path, "size": 1}])])
         for path in (
@@ -129,6 +157,7 @@ def test_a_synced_catalogue_may_name_one_quant_folder_for_gguf_files_only() -> N
 
 
 def test_qwen4_gguf_serves_only_and_training_says_so(harness: Harness) -> None:
+    offer_ggufs(harness)
     with harness.sessions() as session:
         session.add(installed_q4())
         session.commit()
@@ -323,6 +352,7 @@ def placement_of(harness: Harness, base: str) -> dict[str, dict[str, Any]]:
 
 
 def test_deploy_suggests_the_gguf_variant_on_a_gpu_too_small_and_on_a_cpu(harness: Harness) -> None:
+    offer_ggufs(harness)
     on_coordinator(harness, replace(RACK, host="small", accelerator="cpu", gpus=[], ram_bytes=GIB, usable_bytes=GIB))
     join(harness, "edge", gpu_node(24))
     join(
@@ -363,6 +393,7 @@ def sparse_files(folder: Path, files: list[dict[str, Any]]) -> None:
 
 
 def test_a_gguf_moe_larger_than_the_gpu_is_granted_the_gpu_and_starts(harness: Harness) -> None:
+    offer_ggufs(harness)
     with harness.sessions() as session:
         session.add(installed_q4())
         session.commit()
