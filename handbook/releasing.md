@@ -155,7 +155,8 @@ hand on its published files; the stable version follows once it passes. A fix on
      It sets `PREVIOUS` in `tests/test_upgrades.py` to the release and its newest migration. The test builds that
      schema from the migration history, fills it with rows the release wrote and upgrades to head. A row whose column
      is gone fails with the table and column named: write it the way that release did.
-   - Publish the release's catalogue at getminibrain.com/catalog/v2.json ([Publish a catalogue](#publish-a-catalogue)).
+   - Publish the release's catalogue at getminibrain.com/catalog/v2.json: empty `CATALOG_COMMIT` in getminibrain.com's
+     `scripts/docs.mjs` if a commit is set there, and check it live ([Publish a catalogue](#publish-a-catalogue)).
 
 ### When something fails
 
@@ -523,9 +524,30 @@ entry starts needing a newer release (a new architecture, tool format or reasoni
   supported release from 0.2.2 on. An entry or variant that only `main` can run carries a `min_version` above the
   latest release, so released installs leave it out until they upgrade.
 
-Copy the file byte for byte to the getminibrain.com repository, served at `/catalog/v2.json` as `application/json` over
-HTTPS. A missing or unreadable file only tells installs the catalogue could not be reached; they keep the one bundled
-with their release. A later release that needs a form 0.2.2 cannot read gets its own file (`/catalog/v3.json`, its
+The getminibrain.com build (`scripts/docs.mjs` in its repository) copies the file byte for byte to `/catalog/v2.json`,
+served as `application/json` over HTTPS, and to the models page. Its `CATALOG_COMMIT` names where the file comes from:
+
+- Empty: the latest stable release, as the docs and changelog do, so a release's catalogue goes live when the Website
+  job rebuilds the site.
+- A minibrain commit's full SHA: `minibrain/catalog/catalog.json` at that commit, downloaded from GitHub; the docs and
+  changelog still come from the release.
+
+To publish from `main`:
+
+1. Push the catalogue change to `main` and wait for CI to pass on its commit, or on a later `main` commit that
+   holds it.
+2. Set `CATALOG_COMMIT` in getminibrain.com's `scripts/docs.mjs` to that commit's full SHA and run `pnpm build`
+   there: the build log reads `N catalogue models from <short SHA>`, and `public/catalog/v2.json` has the SHA-256 of
+   `git show <SHA>:minibrain/catalog/catalog.json`.
+3. Commit and push the site's `main`; Cloudflare Workers Builds deploys it in a few minutes.
+4. Check it live: `curl -s https://getminibrain.com/catalog/v2.json | shasum -a 256` gives the same SHA-256, and
+   `curl -sI https://getminibrain.com/catalog/v2.json` reads `content-type: application/json`.
+
+Empty `CATALOG_COMMIT` again when the next stable release ships, so the site falls back to the release's file; a
+commit left there keeps serving that commit's file after the release.
+
+A missing or unreadable file only tells installs the catalogue could not be reached; they keep the one bundled with
+their release. A later release that needs a form 0.2.2 cannot read gets its own file (`/catalog/v3.json`, its
 default `MINIBRAIN_CATALOG_URL`), and `/catalog/v2.json` stays at a file 0.2.2 reads.
 
 ### Compatibility with older releases
