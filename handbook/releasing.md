@@ -142,7 +142,9 @@ hand on its published files; the stable version follows once it passes. A fix on
 
    **After a stable release:**
 
-   - Start the upgrade test from it, so every later commit is tested against the release installs now run:
+   - Start the upgrade test from it, so every later commit is tested against the release installs now run. Do it in
+     the first commit that adds a migration after the release: until then nothing upgrades and the test fails
+     (`assert None == 'NNNN'`). If no migration comes, the next `bump` does it.
 
      ```sh
      uv run python -m scripts.release upgrade-from X.Y.Z
