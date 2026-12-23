@@ -139,7 +139,7 @@ export function TestExamples({ slug }: { slug: string }) {
                     examples.error ? (
                         <SectionError error={examples.error} retry={examples.refetch} />
                     ) : (
-                        "No test examples yet. Add or import some, pick rows from the dataset, or use Save as test example on an answer in the Playground."
+                        "No test examples yet."
                     )
                 }
             />

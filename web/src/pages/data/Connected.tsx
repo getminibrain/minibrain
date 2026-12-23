@@ -54,19 +54,17 @@ const CONNECTION_KINDS: Record<ConnectedKind, ConnectionInfo["kind"][]> = {
     database: ["postgres", "mysql"],
 };
 
-type GroupText = { title: string; body: string; choice: string; noun: string };
+type GroupText = { title: string; body: string; noun: string };
 
 const GROUPS: Record<ConnectedKind, GroupText> = {
     s3: {
         title: "Object storage",
         body: "Objects in a bucket, read in place as one table: every Parquet, CSV or JSON file a path or pattern matches. Changes are tracked by each object's ETag and size.",
-        choice: "Object storage",
         noun: "path",
     },
     database: {
         title: "Databases",
         body: "A PostgreSQL or MySQL table, or one read-only query, read in place through a connection. Nothing is ever written back.",
-        choice: "Database",
         noun: "table",
     },
 };
@@ -546,16 +544,10 @@ export function ConnectedGroup({
                             <Link href="/settings/connections">Open connections</Link>
                         </Button>
                     }
-                >
-                    {kind === "database"
-                        ? "Add a PostgreSQL or MySQL connection under Settings, Connections, then pick a table or write a query here."
-                        : "Add an S3-compatible connection under Settings, Connections: endpoint, keys and, if you like, a bucket."}
-                </EmptyState>
+                />
             ) : (
                 <p className="text-muted-foreground">
-                    {members.length === 0
-                        ? `No ${group.noun}s yet. Pick ${group.choice} under Add; each one becomes a table in dataset SQL.`
-                        : "Pick a source to see its columns, rows and how its changes are tracked."}
+                    {members.length === 0 ? `No ${group.noun}s yet.` : "Pick a source."}
                 </p>
             )}
         </div>

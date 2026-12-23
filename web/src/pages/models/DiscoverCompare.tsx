@@ -535,7 +535,7 @@ export function DiscoverComparePage() {
                         </div>
                     }
                 >
-                    {`Add 2 to ${COMPARE_MAX} catalogue models to see them side by side, or select them on Discover and press Compare.`}
+                    Pick 2 or more models on Discover.
                 </EmptyState>
             )}
             {data && entries.length === 1 && (

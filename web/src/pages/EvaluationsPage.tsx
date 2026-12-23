@@ -403,7 +403,6 @@ function Empty({
             <Link href="/models/new" className="text-primary hover:underline">
                 Add a model
             </Link>
-            ; its v0 is scored as soon as there are rows to score it on.
         </p>
     );
 }

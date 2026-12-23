@@ -267,9 +267,7 @@ export function LakehouseGroup({
             </div>
             <ExtensionWarning needed={used.flatMap((format) => EXTENSIONS_FOR[format] ?? [])} />
             <p className="text-muted-foreground">
-                {members.length === 0
-                    ? "No tables yet. Pick Lakehouse table under Add; each one becomes a table in dataset SQL."
-                    : "Pick a table to see its columns, rows and the version or snapshot it is read at."}
+                {members.length === 0 ? "No tables yet." : "Pick a table."}
             </p>
         </div>
     );

@@ -312,9 +312,7 @@ function Runs() {
                     ) : filtering ? (
                         <NoMatches onClear={clear}>No runs match these filters.</NoMatches>
                     ) : (
-                        <p className="text-muted-foreground">
-                            No training runs yet. Train a model to make its first trained version.
-                        </p>
+                        <p className="text-muted-foreground">No training runs yet.</p>
                     )
                 }
                 minWidth="min-w-[960px]"

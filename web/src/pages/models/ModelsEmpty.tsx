@@ -13,9 +13,7 @@ export function ModelsEmpty() {
             />
             <div className="flex flex-col items-center gap-1">
                 <h2 className="text-lg font-semibold">No models yet</h2>
-                <p className="text-base text-muted-foreground">
-                    Create a model from a base and your data, or try one with demo data.
-                </p>
+                <p className="text-base text-muted-foreground">Start from a base and your data.</p>
             </div>
             {can.build && <AddDemoDataButton label="Add a demo model" start={{ model: true }} />}
         </div>

@@ -306,7 +306,7 @@ function Footer({ row, report }: { row: ModelRow; report: TrafficReport | undefi
     const replicas = report?.replicas ?? [];
     const quiet = !report || report.totals.requests === 0;
     if (quiet && !isDeployed(row)) {
-        return "Not deployed yet · deploy it to start receiving requests";
+        return "Not deployed";
     }
     return (
         <>

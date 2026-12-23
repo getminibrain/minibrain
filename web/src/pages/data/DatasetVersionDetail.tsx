@@ -258,9 +258,7 @@ function AppliedSteps({ datasetVersion }: { datasetVersion: DatasetVersionInfo }
             tip="The built-in steps the rows went through when this version was saved."
         >
             {steps.length === 0 ? (
-                <p className="text-muted-foreground">
-                    None. The rows are as the query returned them.
-                </p>
+                <p className="text-muted-foreground">None</p>
             ) : (
                 <StepEffectList steps={steps} />
             )}

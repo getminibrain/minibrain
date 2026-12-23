@@ -509,10 +509,7 @@ export function ReferencesPanel({ row, versions }: { row: ModelRow; versions: Ve
                 <OffLine refusal={data.refusal ?? "Reference models are off"} />
             )}
             {data?.allowed && empty && !found.error && (
-                <p className="text-muted-foreground">
-                    No reference model scored yet. Score one to see how far your own model is from
-                    it, and at what cost.
-                </p>
+                <p className="text-muted-foreground">No reference model scored yet.</p>
             )}
             {!empty || found.error ? (
                 <DataGrid
@@ -555,7 +552,7 @@ export function ReferencesPanel({ row, versions }: { row: ModelRow; versions: Ve
                         found.error ? (
                             <SectionError error={found.error} retry={found.refetch} />
                         ) : (
-                            "No reference model scored yet. Score one to see how far your own model is from it, and at what cost."
+                            "No reference model scored yet."
                         )
                     }
                 />

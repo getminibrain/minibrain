@@ -169,9 +169,7 @@ function StepsPart({ dataset, onEdit }: { dataset: DatasetSummary; onEdit: () =>
             }
         >
             {steps.length === 0 && recognisers.length === 0 ? (
-                <p className="text-muted-foreground">
-                    None. The rows are saved as the query returns them.
-                </p>
+                <p className="text-muted-foreground">None</p>
             ) : (
                 <ul className="flex flex-col gap-1.5 tabular-nums">
                     {steps.map((step) => (
@@ -505,9 +503,7 @@ function DatasetPreview({ dataset }: { dataset: DatasetSummary }) {
     const mapped = Boolean(dataset.mapping.sql);
     const [limit, setLimit] = useState(20);
     const preview = useDatasetPreview(dataset.slug, mapped, limit);
-    const empty = mapped
-        ? "The query returned no rows."
-        : "No query yet. Use Edit query to pick the columns.";
+    const empty = mapped ? "The query returned no rows." : "No query yet.";
     return (
         <RowsPreview
             controlsBelow

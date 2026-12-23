@@ -339,9 +339,7 @@ export function HttpsGroup({
             </div>
             <p className="text-muted-foreground">{WHOLE_RESPONSE}</p>
             <p className="text-muted-foreground">
-                {members.length === 0
-                    ? "No URLs yet. Pick HTTPS JSON under Add; each one becomes a table in dataset SQL."
-                    : "Pick a source to see its columns, rows and how its changes are tracked."}
+                {members.length === 0 ? "No URLs yet." : "Pick a source."}
             </p>
         </div>
     );

@@ -580,9 +580,9 @@ function RecentRequests({ row }: { row: ModelRow }) {
 
 function emptyText(row: ModelRow, range: TrafficRange): string {
     if (!isDeployed(row) || (row.kind === "custom" && row.current_version === null)) {
-        return "Not deployed yet. Deploy it, then connect an app with an API key.";
+        return "Not deployed.";
     }
-    return `No requests ${SPAN[range]}. Connect an app with an API key to see traffic here.`;
+    return `No requests ${SPAN[range]}.`;
 }
 
 function NotRunningSection({ row }: { row: ModelRow }) {

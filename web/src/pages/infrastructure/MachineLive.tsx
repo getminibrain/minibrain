@@ -241,10 +241,7 @@ export function LiveMetrics({ row }: { row: MachineRow }) {
         return (
             <>
                 <ErrorLine error={metrics.error} />
-                <p className="text-muted-foreground">
-                    This machine has not reported live metrics. Workers and engines of this version
-                    send them with each heartbeat.
-                </p>
+                <p className="text-muted-foreground">No live metrics reported yet.</p>
             </>
         );
     }

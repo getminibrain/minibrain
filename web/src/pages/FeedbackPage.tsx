@@ -251,11 +251,10 @@ function itemId(value: string | undefined): number | null {
 function NoFeedback() {
     return (
         <p className="text-muted-foreground">
-            No feedback yet. Mark answers in the{" "}
+            {"No feedback yet · "}
             <Link href="/playground" className="text-primary hover:underline">
-                Playground
-            </Link>{" "}
-            or send them with <span className="font-mono">POST /v1/feedback</span>.
+                Open the Playground
+            </Link>
         </p>
     );
 }

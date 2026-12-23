@@ -390,9 +390,7 @@ function RecentBody({ row }: { row: ModelRow }) {
         return activity.error ? (
             <SectionError error={activity.error} retry={activity.refetch} />
         ) : (
-            <p className="text-muted-foreground">
-                Nothing yet. Training, deploys and keys show here.
-            </p>
+            <p className="text-muted-foreground">No activity yet.</p>
         );
     }
     return <Timeline row={row} shown={shown} />;

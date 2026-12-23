@@ -535,12 +535,11 @@ export function PlaygroundPage() {
                                 target ? (
                                     <ChatEmptyState
                                         title={`Send a message to ${target.model_name}`}
-                                        description="Answers stream in as the model writes them, with any reasoning and tool calls shown apart."
                                     />
                                 ) : (
                                     <ChatEmptyState
                                         title="No model to chat with yet"
-                                        description="Download one from the model picker below, then send a message."
+                                        description="Download one from the model picker below."
                                     />
                                 )
                             }

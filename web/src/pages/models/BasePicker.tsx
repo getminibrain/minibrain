@@ -490,11 +490,7 @@ export function BasePicker({
                         catalog={catalog}
                         onUse={onImport}
                         onBack={imported.length > 0 ? () => setFormOpen(false) : undefined}
-                        intro={
-                            imported.length > 0
-                                ? undefined
-                                : "No imports yet. Import a model from Hugging Face, a bucket or a server folder; it lists here once added."
-                        }
+                        intro={imported.length > 0 ? undefined : "No imports yet."}
                     />
                 ) : (
                     <ImportsList

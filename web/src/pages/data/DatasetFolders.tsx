@@ -145,12 +145,7 @@ export function FolderDetail({
                 index={index}
                 folderId={folder.id}
                 onSelect={onSelect}
-                empty={
-                    <p className="text-muted-foreground">
-                        Empty. Use New dataset above, drag datasets or folders onto it in the list,
-                        or use Move to… on one.
-                    </p>
-                }
+                empty={<p className="text-muted-foreground">Empty folder.</p>}
             />
             <RenameFolderDialog
                 open={renaming}
@@ -221,9 +216,7 @@ export function DatasetsRoot({
                 onSelect={onSelect}
                 empty={
                     <p className="text-muted-foreground">
-                        {empty
-                            ? "No data yet. Add a source, or add demo data to try every step."
-                            : "No datasets yet. Use New dataset above to make one from your sources."}
+                        {empty ? "No data yet." : "No datasets yet."}
                     </p>
                 }
             />

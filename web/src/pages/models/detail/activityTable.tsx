@@ -407,9 +407,7 @@ export function ActivityTab({ row }: { row: ModelRow }) {
                         <SectionError error={activity.error} retry={activity.refetch} />
                     </div>
                 ) : shown.length === 0 ? (
-                    <p className="p-panel text-muted-foreground">
-                        Nothing yet. Training, deploys and keys show here.
-                    </p>
+                    <p className="p-panel text-muted-foreground">No activity yet.</p>
                 ) : (
                     <>
                         <ActivityRows row={row} shown={shown} />

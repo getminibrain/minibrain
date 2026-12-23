@@ -655,15 +655,13 @@ export function DataExplorer() {
                                     rowActions={menuFor}
                                     empty={
                                         <p className="p-3 text-muted-foreground">
-                                            Nothing matches. Search looks in names, column names,
-                                            descriptions and tags.
+                                            Nothing matches.
                                         </p>
                                     }
                                 />
                                 {!text && sourceList.length === 0 && (
                                     <p className="pr-3 pb-3 pl-11 text-muted-foreground">
-                                        No sources yet. Use Add to upload a file or read a folder,
-                                        bucket or database.
+                                        No sources yet.
                                     </p>
                                 )}
                             </>

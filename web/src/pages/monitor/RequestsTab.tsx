@@ -377,12 +377,10 @@ export function NothingYet({ summary, range }: { summary: RequestSummary; range:
     }
     return (
         <p className="text-muted-foreground">
-            No requests yet. Calls to <span className="font-mono">/v1/chat/completions</span> show
-            up here within seconds; create a key in{" "}
+            {"No requests yet · "}
             <Link href={API_KEYS_PATH} className="text-primary hover:underline">
-                API keys
+                Create an API key
             </Link>
-            .
         </p>
     );
 }

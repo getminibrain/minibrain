@@ -262,8 +262,7 @@ export function FoldersGroup({
                         </Button>
                     }
                 >
-                    For safety, minibrain only reads folders an admin allows under Settings, Data,
-                    Folder sources.
+                    Only folders an admin allows are read.
                 </EmptyState>
             ) : (
                 <div className="flex flex-col gap-1">

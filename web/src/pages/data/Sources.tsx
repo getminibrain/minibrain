@@ -96,10 +96,7 @@ export function SourcesOverview({
                 {action}
             </header>
             {sources.length === 0 ? (
-                <EmptyState variant="panel" title="No sources yet" className="mx-0 mt-0">
-                    Use Add to upload a CSV, TSV, JSON or Parquet file, read a folder, a bucket or a
-                    database, or start from demo data.
-                </EmptyState>
+                <EmptyState variant="panel" title="No sources yet" className="mx-0 mt-0" />
             ) : (
                 <>
                     <div className="flex flex-wrap gap-x-8 gap-y-3">

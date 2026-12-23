@@ -250,10 +250,7 @@ function Empty() {
             <span className="flex size-10 items-center justify-center rounded-lg border bg-card text-success">
                 <IconCircleCheck className="size-5" />
             </span>
-            <p className="font-medium">You're all caught up.</p>
-            <p className="max-w-64 text-sm text-muted-foreground">
-                Finished trainings, deploys and anything that needs your attention show up here.
-            </p>
+            <p className="font-medium">No notifications.</p>
         </div>
     );
 }

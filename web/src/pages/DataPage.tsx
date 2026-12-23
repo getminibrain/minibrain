@@ -409,9 +409,7 @@ function DatasetSection({ detail }: { detail: ModelDetail }) {
                     {showGolden && <DataGrid columns={GOLDEN_COLUMNS} rows={golden.data ?? []} />}
                 </div>
             ) : (
-                <p className="text-muted-foreground">
-                    Save a version of the dataset before scoring or training.
-                </p>
+                <p className="text-muted-foreground">No saved version yet.</p>
             )}
         </Section>
     );

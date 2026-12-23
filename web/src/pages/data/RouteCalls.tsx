@@ -367,8 +367,7 @@ export function RouteCallsGroup({
                         ) : undefined
                     }
                 >
-                    An admin adds a route to a reference model under Settings, Reference models.
-                    Apps then call it by name and their calls land here.
+                    {can.admin ? undefined : "An admin adds them in Settings."}
                 </EmptyState>
             )}
         </div>
