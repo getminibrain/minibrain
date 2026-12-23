@@ -88,18 +88,20 @@ export function PanelSection({
         >
             <header className={cn("flex flex-wrap items-end justify-between gap-3", FLASH)}>
                 <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 className="flex items-center gap-2 text-lg font-semibold">
-                        <Icon
-                            aria-hidden="true"
-                            className="size-5 shrink-0 text-muted-foreground"
-                        />
-                        {title}
+                    <div className="flex items-center gap-2">
+                        <h2 className="flex items-center gap-2 text-lg font-semibold">
+                            <Icon
+                                aria-hidden="true"
+                                className="size-5 shrink-0 text-muted-foreground"
+                            />
+                            {title}
+                        </h2>
                         {tip && (
                             <InfoTip label={`About ${title.toLowerCase()}`} side="right">
                                 {tip}
                             </InfoTip>
                         )}
-                    </h2>
+                    </div>
                     {description && (
                         <div className="pl-7 text-sm text-muted-foreground">{description}</div>
                     )}

@@ -2,7 +2,7 @@ import { type APIRequestContext, type Page, expect, test } from "@playwright/tes
 import { demoBase, demoData, signedInAdmin } from "./admin";
 
 const MODEL = { name: "Home order", preset: "classify", dataset: "demo-travel-intents" };
-const ORDER = "needs attention first, then live by requests, then the most recently changed.";
+const ORDER = "Needs attention first, then live by requests, then the most recently changed.";
 const WEEK = [4, 5, 6, 7, 8, 9, 10].map((day) => `2026-12-${String(day).padStart(2, "0")}`);
 
 type Row = {
@@ -93,21 +93,22 @@ test("Home lists five models: what needs attention, then live by requests, then 
 }) => {
     const row = await customRow(page.request);
 
-    await test.step("seven models show five, and the caption says so", async () => {
+    await test.step("seven models show five, the caption counts them and the tip gives the order", async () => {
         await showModels(page, row, MODELS);
         await page.goto("/");
         await expect.poll(() => shownNames(page)).toEqual(FIRST_FIVE);
-        await expect(modelsPanel(page)).toContainText(`5 of 7: ${ORDER}`);
+        await expect(modelsPanel(page)).toContainText("5 of 7");
+        await modelsPanel(page).getByRole("button", { name: "About models" }).hover();
+        await expect(page.getByText(ORDER)).toBeVisible();
     });
 
-    await test.step("five models or fewer show all, with the order alone as the caption", async () => {
+    await test.step("five models or fewer show all, with no count", async () => {
         await page.unroute("**/api/models");
         await showModels(page, row, MODELS.slice(0, 4));
         await page.goto("/");
         await expect
             .poll(() => shownNames(page))
             .toEqual(["Busy live", "Quiet live", "Draft new", "Draft oldest"]);
-        await expect(modelsPanel(page)).toContainText(`Needs${ORDER.slice("needs".length)}`);
         await expect(modelsPanel(page)).not.toContainText(" of 4");
     });
 });
