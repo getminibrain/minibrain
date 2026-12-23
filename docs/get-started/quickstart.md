@@ -8,6 +8,9 @@ sidebar:
 From an empty machine to a trained model that beats its baseline and answers over the API, in about 10 minutes on a
 laptop. Needs Linux or a Mac with Apple silicon, and internet access for the downloads.
 
+On a remote GPU machine, log in with `ssh -L 8000:127.0.0.1:8000 <machine>`, so the setup link opens in your own
+browser. NVIDIA GPUs need a driver that supports CUDA 13.2 ([GPUs](../install/requirements.md#gpus)).
+
 <div class="docs-flow">
 
 1. Install minibrain:
