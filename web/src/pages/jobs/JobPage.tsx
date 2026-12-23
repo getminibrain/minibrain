@@ -664,11 +664,7 @@ function setupFacts(job: JobDetail): Fact[] {
 function InputsSection({ job }: { job: JobDetail }) {
     const facts = setupFacts(job);
     return (
-        <PanelSection
-            icon={IconAdjustmentsHorizontal}
-            title="Inputs"
-            description="What this job ran with."
-        >
+        <PanelSection icon={IconAdjustmentsHorizontal} title="Inputs">
             {facts.length > 0 ? (
                 <Facts items={facts} />
             ) : (

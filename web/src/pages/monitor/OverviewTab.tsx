@@ -262,11 +262,7 @@ export function OverviewTab({ paused }: { paused: boolean }) {
                 <ChartsLoading />
             ) : null}
             {!nothing && (data || overview.isLoading) && (
-                <Section
-                    title="Models"
-                    caption={`Every model that answered ${rangeOf(range).phrase}. A row opens its requests.`}
-                    flush
-                >
+                <Section title="Models" flush>
                     <DataGrid
                         columns={COLUMNS}
                         rows={data?.models ?? []}

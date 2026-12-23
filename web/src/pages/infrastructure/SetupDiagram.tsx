@@ -203,9 +203,8 @@ export function SetupDiagram({
         <PanelSection
             icon={IconSitemap}
             title="Setup"
-            description={
-                setup ? `${setup.title}. ${setup.body}` : <SkeletonBar small className="w-96" />
-            }
+            description={setup ? setup.title : <SkeletonBar small className="w-48" />}
+            tip={setup?.body}
         >
             <div className="overflow-x-auto">
                 <div className={COLUMNS}>

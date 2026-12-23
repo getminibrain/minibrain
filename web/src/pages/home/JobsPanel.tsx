@@ -78,7 +78,6 @@ export function JobsPanel({ data }: { data: HomeData }) {
             flush
             icon={IconListCheck}
             title="Jobs"
-            description="Running first, then the latest."
             actions={
                 can.build && (
                     <Button asChild variant="ghost">

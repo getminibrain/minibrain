@@ -185,7 +185,8 @@ export function JoinRequests({ pools }: { pools: PoolInfo[] }) {
             icon={IconHourglass}
             anchor="waiting-for-approval"
             title="Waiting for approval"
-            description="Machines that ran minibrain worker without a join token. Approve one only if it shows the same code."
+            description="Approve only if the code matches."
+            tip="Machines that ran minibrain worker without a join token."
         >
             <ErrorLine error={requests.error} />
             <div className="overflow-hidden rounded-md border bg-card">

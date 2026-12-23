@@ -18,20 +18,15 @@ import { useTrafficRange } from "./usage";
 
 function DetailsSection({
     title = "Details",
-    description,
+    tip,
     children,
 }: {
     title?: string;
-    description?: string;
+    tip?: string;
     children: ReactNode;
 }) {
     return (
-        <PanelSection
-            icon={IconAdjustmentsHorizontal}
-            title={title}
-            description={description}
-            flush
-        >
+        <PanelSection icon={IconAdjustmentsHorizontal} title={title} tip={tip} flush>
             <div className="@container flex flex-col divide-y py-1">{children}</div>
         </PanelSection>
     );
@@ -96,7 +91,7 @@ export function Details({
     return (
         <DetailsSection
             title="Current setup"
-            description="Used by the next version. Each version page shows what it was trained with."
+            tip="Used by the next version. Each version page shows what it was trained with."
         >
             <GroupColumns
                 left={
@@ -222,7 +217,7 @@ export function Details({
                     </>
                 }
             />
-            <Group title="Integrity" caption="SHA-256, checked each time the weights load.">
+            <Group title="Integrity" tip="SHA-256, checked each time the weights load.">
                 <Row label="Live adapter">
                     {adapter.data?.artifact_id ? (
                         <Mono value={adapter.data.artifact_id} label="Copy live adapter SHA-256" />
@@ -324,7 +319,7 @@ export function BaseDetails({ row, base }: { row: ModelRow; base: BaseModelDetai
                     </>
                 }
             />
-            <Group title="Integrity" caption="SHA-256, checked each time the weights load.">
+            <Group title="Integrity" tip="SHA-256, checked each time the weights load.">
                 <Row label="Weights">
                     {base.content_hash ? (
                         <Mono value={base.content_hash} label="Copy weights SHA-256" />

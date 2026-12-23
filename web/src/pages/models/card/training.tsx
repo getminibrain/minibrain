@@ -60,12 +60,7 @@ export function TrainingSection({ card }: { card: ModelCard }) {
         : [];
     if (training.method === "prompt" || !recipe) {
         return (
-            <PanelSection
-                anchor="training"
-                icon={IconCpu}
-                title="Training"
-                description="How the version was built."
-            >
+            <PanelSection anchor="training" icon={IconCpu} title="Training">
                 <p>
                     {`Prompt-only: no weights were trained. The base model answers with the task prompt, the label list and ${training.few_shot_examples ?? 0} few-shot examples from the training split.`}
                 </p>
@@ -75,12 +70,7 @@ export function TrainingSection({ card }: { card: ModelCard }) {
     }
     const value = (item: number | null | undefined) => <Numeric value={item ?? NONE} />;
     return (
-        <PanelSection
-            anchor="training"
-            icon={IconCpu}
-            title="Training"
-            description="How the version was built."
-        >
+        <PanelSection anchor="training" icon={IconCpu} title="Training">
             <Facts
                 items={[
                     ...copied,

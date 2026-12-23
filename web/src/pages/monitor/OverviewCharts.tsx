@@ -107,7 +107,7 @@ export default function OverviewCharts({
             <div className="grid grid-cols-1 gap-panel-gap xl:grid-cols-2">
                 <Section
                     title="Requests per minute"
-                    caption={`Stacked by model, averaged over ${bucket} buckets.`}
+                    tip={`Stacked by model, averaged over ${bucket} buckets.`}
                 >
                     <TimeChart
                         kind="stacked-area"
@@ -120,7 +120,7 @@ export default function OverviewCharts({
                         dimmed={dimmed}
                     />
                 </Section>
-                <Section title="Error rate" caption="Share of requests that ended in a 4xx or 5xx.">
+                <Section title="Error rate" tip="Share of requests that ended in a 4xx or 5xx.">
                     <TimeChart
                         kind="lines"
                         rows={errors}
@@ -135,7 +135,6 @@ export default function OverviewCharts({
                 </Section>
                 <Section
                     title="Latency"
-                    caption="Time to answer, as measured by the gateway."
                     actions={
                         <Toggle
                             value={latency}
@@ -160,7 +159,6 @@ export default function OverviewCharts({
                 </Section>
                 <Section
                     title="Tokens"
-                    caption={`Tokens per ${bucket} bucket, by model.`}
                     actions={
                         <Toggle
                             value={side}

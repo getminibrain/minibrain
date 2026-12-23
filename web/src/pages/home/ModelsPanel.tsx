@@ -179,9 +179,10 @@ export function ModelsPanel({ data }: { data: HomeData }) {
             title="Models"
             description={
                 data.shown.length > rows.length
-                    ? `${count(rows.length)} of ${count(data.shown.length)}: needs attention first, then live by requests, then the most recently changed.`
-                    : "Needs attention first, then live by requests, then the most recently changed."
+                    ? `${count(rows.length)} of ${count(data.shown.length)}`
+                    : undefined
             }
+            tip="Needs attention first, then live by requests, then the most recently changed."
             actions={
                 <Button asChild variant="ghost">
                     <Link href="/models">

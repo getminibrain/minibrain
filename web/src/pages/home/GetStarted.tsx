@@ -153,7 +153,6 @@ function GetStartedFor({ person }: { person: number }) {
             bare
             icon={IconRocket}
             title="Get started"
-            description="Shown until this install has data or a model."
             actions={
                 <Tip tip="Dismiss">
                     <Button variant="ghost" size="icon" aria-label="Dismiss" onClick={dismiss}>

@@ -63,7 +63,6 @@ export function InfrastructurePage() {
         <Page wide>
             <PageHeader
                 title="Infrastructure"
-                caption="Where minibrain runs and where it keeps its data."
                 actions={adds ? <AddMachine pools={pools.data ?? []} /> : undefined}
             />
             <TabNav label="Infrastructure pages" tabs={SECTIONS} />

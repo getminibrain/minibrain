@@ -235,7 +235,7 @@ function Answers({ row, a, b }: { row: ModelRow; a: VersionInfo; b: VersionInfo 
             caption={
                 answers.data
                     ? `${count(differing.length)} of ${count(all.length)} held-out rows: v${b.number} fixes ${count(fixes)} and breaks ${count(differing.length - fixes)}.`
-                    : "Held-out answers of both versions, row by row."
+                    : undefined
             }
         >
             {answers.isLoading ? (

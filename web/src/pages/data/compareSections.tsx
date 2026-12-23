@@ -96,7 +96,7 @@ export function LabelShifts({
         <PanelSection
             icon={IconTags}
             title="Rows per label"
-            description="Largest change first. Rows with an empty input or label are left out."
+            tip="Largest change first. Rows with an empty input or label are left out."
             flush
         >
             {shifts.length === 0 ? (
@@ -375,7 +375,8 @@ export function HowMade({
         <PanelSection
             icon={IconTool}
             title="How they were made"
-            description={`The query, the source columns and the built-in steps, ${tag(from)} against ${tag(to)}.`}
+            description={`${tag(from)} against ${tag(to)}`}
+            tip="The query, the source columns and the built-in steps."
         >
             <div className="flex flex-col gap-6">
                 <Part title="Query">
@@ -504,7 +505,6 @@ export function ChangedRows({
         <PanelSection
             icon={IconListDetails}
             title="Changed rows"
-            description="Added, removed and relabelled rows, matched by their input."
             tip="Rows match by their input after trimming spaces; rows with an empty input or label are left out. A relabelled row keeps its input and has a new label."
             actions={
                 <>

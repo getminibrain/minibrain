@@ -500,7 +500,7 @@ export function EvaluationsPage() {
         <Page wide>
             <PageHeader
                 title="Evaluations"
-                caption="Each model's live version and its latest candidate, scored on held-out rows. A version goes live only when it meets its deploy rule."
+                tip="Each model's live version and its latest candidate, scored on held-out rows. A version goes live only when it meets its deploy rule."
             />
             <div className="flex flex-wrap items-center gap-2">
                 <SearchInput

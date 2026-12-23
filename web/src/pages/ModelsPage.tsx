@@ -54,7 +54,6 @@ export function ModelsPage() {
         <Page wide>
             <PageHeader
                 title="Models"
-                caption="Models available on this install."
                 actions={
                     <>
                         <ModelsSearchBox />
@@ -83,10 +82,7 @@ export function DiscoverPage() {
     const panel = useDiscoverPanel(search, id);
     return (
         <Page wide>
-            <PageHeader
-                title="Discover"
-                caption="Find supported models to download and run privately."
-            />
+            <PageHeader title="Discover" />
             <Discover
                 search={search}
                 update={update}

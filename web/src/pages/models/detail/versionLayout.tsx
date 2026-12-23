@@ -100,7 +100,7 @@ export function PromptLayoutSection({ slug, version }: { slug: string; version: 
         <PanelSection
             icon={IconPrompt}
             title="Prompt layout"
-            description={`How v${version.number} read the passages in its data. Send passages from your own retrieval the same way.`}
+            tip={`How v${version.number} read the passages in its data. Send passages from your own retrieval the same way.`}
             actions={
                 <Button variant="outline" size="sm" asChild>
                     <a href={GUIDE} target="_blank" rel="noopener noreferrer">

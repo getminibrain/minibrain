@@ -215,7 +215,7 @@ export function SetupPanel({
             icon={IconScale}
             anchor="scoring"
             title="How it's scored"
-            description="The same rows and graders score every version, so scores compare."
+            tip="The same rows and graders score every version, so scores compare."
             flush
         >
             <div className="@container flex flex-col divide-y py-1">
@@ -281,12 +281,8 @@ export function TestExamplesPanel({ row, detail }: { row: ModelRow; detail: Mode
             icon={IconListCheck}
             anchor="test-examples"
             title="Test examples"
-            tip="The golden set: inputs with the answer they should get, checked by a person. Write them, import a file, pick dataset rows or save them from the Playground. Every version is scored on them, and no version trained after one joins trains on it."
-            description={
-                total === undefined
-                    ? "Checked by a person; scored on every version."
-                    : `${count(total)} in the golden set; scored on every version.`
-            }
+            tip="The golden set: inputs with the answer they should get, checked by a person. Every version is scored on them; later versions never train on them."
+            description={total === undefined ? undefined : `${count(total)} examples`}
             actions={<AddExamplesMenu row={row} detail={detail} onAdd={setAdding} />}
             flush
         >

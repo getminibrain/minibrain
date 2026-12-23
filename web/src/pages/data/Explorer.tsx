@@ -588,10 +588,7 @@ export function DataExplorer() {
     return (
         <div className="@container/data flex min-h-0 flex-1 flex-col">
             <div className={pageFrame("full")}>
-                <PageHeader
-                    title="Data"
-                    caption="Datasets, the sources their queries read and the models that train on them."
-                />
+                <PageHeader title="Data" />
                 <ErrorLine error={adder.error} />
                 {adder.picker}
             </div>

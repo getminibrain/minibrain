@@ -287,23 +287,20 @@ function captionOf(
     base: string,
 ): string {
     const against = againstOf(row, versions);
-    const scored = `${count(run.heldOut)} held-out rows${against ? ` against ${against}` : ""}`;
+    const scored = [`${count(run.heldOut)} held-out rows`, against && `against ${against}`];
     if (method === "instructions") {
-        return `Saves new instructions on ${base} and scores them on ${scored}.`;
+        return [base, ...scored].filter(Boolean).join(" · ");
     }
     const dataset = detail.dataset_name ?? detail.dataset ?? "the dataset";
     const data = run.chosen ? `${dataset} v${run.chosen.number ?? "–"}` : dataset;
     const start = run.startVersion === null ? base : `v${run.startVersion}`;
-    if (method === "dpo") {
-        return `Tunes ${start} on preference pairs from accepted feedback, then scores it on ${scored}.`;
-    }
-    if (method === "grpo") {
-        return `Rewards the answers of ${start} to ${data} with its graders, then scores it on ${scored}.`;
-    }
-    if (method === "full") {
-        return `Fine-tunes every weight of ${base} on ${data}, then scores it on ${scored}.`;
-    }
-    return `Fine-tunes ${base} on ${data}, then scores it on ${scored}.`;
+    const facts =
+        method === "dpo"
+            ? [start, "preference pairs"]
+            : method === "grpo"
+              ? [start, data]
+              : [base, data];
+    return [...facts, ...scored].filter(Boolean).join(" · ");
 }
 
 function blockFor(method: TrainMethod, row: ModelRow, detail: ModelDetail): string | null {

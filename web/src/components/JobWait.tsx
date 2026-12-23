@@ -62,9 +62,16 @@ export function WaitSection({ wait }: { wait: JobWait }) {
             icon={IconServer}
             title="Where it can start"
             description={
-                wait.automatic
-                    ? "Automatic placement: the first pool with a free worker and room takes it."
-                    : "Pinned to one pool: only its workers take it."
+                wait.automatic ? (
+                    "Any pool"
+                ) : wait.pools[0] ? (
+                    <>
+                        {"Pinned to "}
+                        <PoolLink name={wait.pools[0].pool} />
+                    </>
+                ) : (
+                    "Pinned to one pool"
+                )
             }
             tip="Free GPU memory is on the roomiest GPU of the pool's online machines, beside live models and running jobs. The job needs the memory of its smallest workable plan."
             flush

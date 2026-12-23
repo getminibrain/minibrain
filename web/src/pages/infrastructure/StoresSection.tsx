@@ -67,12 +67,7 @@ function storeColumns(home: string): ColumnDef<StoreInfo, unknown>[] {
 export function StoresSection({ info }: { info: InfrastructureInfo | undefined }) {
     const home = info?.home ?? "";
     return (
-        <PanelSection
-            bare
-            icon={IconStack2}
-            title="Locations"
-            description="Where each kind of file and record is kept, for backups and moves."
-        >
+        <PanelSection bare icon={IconStack2} title="Locations">
             <div className="flex flex-col gap-3">
                 <DataGrid
                     columns={storeColumns(home)}

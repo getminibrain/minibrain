@@ -26,12 +26,14 @@ const CARD_GRID =
 export function Section({
     title,
     caption,
+    tip,
     actions,
     flush = false,
     children,
 }: {
     title: string;
     caption?: ReactNode;
+    tip?: ReactNode;
     actions?: ReactNode;
     flush?: boolean;
     children: ReactNode;
@@ -39,8 +41,13 @@ export function Section({
     return (
         <Card className={cn(flush && "gap-0 overflow-clip pb-0")}>
             <CardHeader className={cn(flush && "border-b")}>
-                <CardTitle>
+                <CardTitle className={cn(tip && "flex items-center gap-2")}>
                     <h2>{title}</h2>
+                    {tip && (
+                        <InfoTip label={`About ${title.toLowerCase()}`} side="right">
+                            {tip}
+                        </InfoTip>
+                    )}
                 </CardTitle>
                 {caption && <CardDescription>{caption}</CardDescription>}
                 {actions && <CardAction className="flex items-center gap-2">{actions}</CardAction>}

@@ -108,11 +108,7 @@ export function ProgressSection({
     const share = reached(job);
     const note = quietNote(job, facts);
     return (
-        <PanelSection
-            icon={IconHourglass}
-            title="Progress"
-            description="Where the job is and how fast it moves."
-        >
+        <PanelSection icon={IconHourglass} title="Progress">
             <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-3">
                     <ProgressBar
@@ -291,11 +287,7 @@ export function ResultSection({ job }: { job: JobDetail }) {
         job.version !== null &&
         job.version !== undefined;
     return (
-        <PanelSection
-            icon={IconGauge}
-            title="Result"
-            description="What it produced and whether it can go live."
-        >
+        <PanelSection icon={IconGauge} title="Result">
             {done && job.model ? (
                 <Result slug={job.model} number={job.version ?? 0} />
             ) : (

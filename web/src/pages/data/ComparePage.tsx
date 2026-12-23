@@ -248,7 +248,6 @@ function Comparison({
             <PageHeader
                 title={title}
                 crumbs={crumbsOf(dataset, dataset.slug, title)}
-                caption={`What changed in the rows of ${dataset.name} that a model trains on.`}
                 actions={
                     <Pickers
                         slug={dataset.slug}

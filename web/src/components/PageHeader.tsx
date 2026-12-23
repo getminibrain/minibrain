@@ -1,5 +1,5 @@
 import { useRouterState } from "@tanstack/react-router";
-import { Breadcrumbs, Busy, type Crumb, Skeleton } from "obp-ui";
+import { Breadcrumbs, Busy, type Crumb, InfoTip, Skeleton } from "obp-ui";
 import type { ReactNode } from "react";
 import { SkeletonBar } from "~/components/Skeletons";
 import { navEntryFor } from "~/components/navigation";
@@ -9,6 +9,7 @@ export type { Crumb };
 export function PageHeader({
     title,
     caption,
+    tip,
     actions,
     icon,
     badge,
@@ -17,6 +18,7 @@ export function PageHeader({
 }: {
     title: string;
     caption?: ReactNode;
+    tip?: ReactNode;
     subline?: ReactNode;
     actions?: ReactNode;
     icon?: ReactNode;
@@ -32,6 +34,11 @@ export function PageHeader({
                     {title}
                 </span>
             </h1>
+            {tip && (
+                <InfoTip label={`About ${title.toLowerCase()}`} side="right">
+                    {tip}
+                </InfoTip>
+            )}
             {badge && <div className="flex shrink-0 items-center">{badge}</div>}
         </div>
     );

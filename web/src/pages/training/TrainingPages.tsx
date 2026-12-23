@@ -330,7 +330,6 @@ export function TrainingListPage() {
         <Page wide>
             <PageHeader
                 title="Training"
-                caption="Every training run across your models."
                 actions={
                     can.build && (
                         <Button onClick={() => setPicking(true)}>

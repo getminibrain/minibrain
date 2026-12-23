@@ -295,7 +295,7 @@ function Loaded({ rebase }: { rebase: RebaseDetail }) {
                     { label: `Rebase #${rebase.id}` },
                 ]}
                 badge={<RebaseSummary rebase={rebase} />}
-                caption={`Rebuilds models on ${rebase.base_name}. Nothing goes live until you make a rebuilt version live.`}
+                caption={`Onto ${rebase.base_name} · nothing goes live on its own`}
                 actions={
                     can.build &&
                     rebase.counts.rebuilding > 0 && (
@@ -313,12 +313,7 @@ function Loaded({ rebase }: { rebase: RebaseDetail }) {
             />
             <PanelSections>
                 <Overview rebase={rebase} />
-                <PanelSection
-                    icon={IconBoxMultiple}
-                    title="Models"
-                    description="Each rebuilt version beside the version it was rebuilt from, scored on the same held-out rows."
-                    flush
-                >
+                <PanelSection icon={IconBoxMultiple} title="Models" flush>
                     <DataGrid
                         columns={COLUMNS}
                         rows={lines}

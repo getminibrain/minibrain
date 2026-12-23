@@ -12,14 +12,11 @@ const TABS: TabNavItem[] = [
     { label: "Requests", href: REQUESTS_PATH },
 ];
 
-const CAPTIONS: Record<string, string> = {
-    [OVERVIEW_PATH]: "Traffic on the /v1 API by model: request rate, errors, latency and tokens.",
-    [REQUESTS_PATH]: "Calls to the /v1 API as they arrive: model, key, status, latency and tokens.",
-};
+const TAB_PATHS: string[] = [OVERVIEW_PATH, REQUESTS_PATH];
 
 function tabOf(pathname: string): string {
     const trimmed = pathname.replace(/\/+$/, "") || OVERVIEW_PATH;
-    return trimmed in CAPTIONS ? trimmed : OVERVIEW_PATH;
+    return TAB_PATHS.includes(trimmed) ? trimmed : OVERVIEW_PATH;
 }
 
 export function MonitorPage() {
@@ -31,7 +28,6 @@ export function MonitorPage() {
         <Page wide>
             <PageHeader
                 title="Monitoring"
-                caption={CAPTIONS[tab]}
                 actions={
                     <LiveControl
                         paused={paused}

@@ -320,7 +320,7 @@ function CardView({
                     { label: "Model card" },
                 ]}
                 icon={<PublisherLogo name={card.version.name} size="lg" />}
-                caption="Model card and validation report, built from the stored version, its data, its scores and the audit log."
+                caption="Model card and validation report"
                 actions={<Downloads target={target} />}
             />
             <Summary card={card} />

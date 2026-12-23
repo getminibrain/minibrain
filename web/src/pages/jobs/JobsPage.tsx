@@ -152,10 +152,7 @@ function Queue() {
 export function JobsPage() {
     return (
         <Page wide>
-            <PageHeader
-                title="Jobs"
-                caption="Every job on this install: training, scoring, judging, downloads and imports."
-            />
+            <PageHeader title="Jobs" />
             <Queue />
         </Page>
     );

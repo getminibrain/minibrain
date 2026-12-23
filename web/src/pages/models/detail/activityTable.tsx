@@ -378,7 +378,6 @@ export function ActivityTab({ row }: { row: ModelRow }) {
             <PanelSection
                 icon={IconHistory}
                 title="Activity"
-                description="Who changed what, newest first."
                 actions={
                     can.admin && (
                         <Button variant="outline" asChild>

@@ -323,7 +323,6 @@ export function UsageSections({
             <PanelSection
                 icon={IconCpu}
                 title="Compute"
-                description="Where it runs, how long and what it costs."
                 tip="Cost is GPU-hours times the pool's price per hour from Settings › Compute › Compute prices. Time left and the totals come from the step rate."
             >
                 <Facts items={usageFacts(usage, job)} />
@@ -331,7 +330,6 @@ export function UsageSections({
             <PanelSection
                 icon={IconDeviceDesktopAnalytics}
                 title="GPU memory"
-                description="What the run uses against the training planner's estimate."
                 tip="Measured by the machine about every 15 s on the GPUs the run holds. On a GPU shared with a live model, the memory the model holds is left out."
             >
                 <MemoryBody usage={usage} job={job} peak={peak} />

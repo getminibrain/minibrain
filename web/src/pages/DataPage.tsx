@@ -87,7 +87,7 @@ function SourceSection({ detail }: { detail: ModelDetail }) {
     return (
         <Section
             title="Source"
-            caption="A CSV, TSV, JSON, JSON Lines or Parquet file. It is copied into this install."
+            caption="CSV, TSV, JSON, JSON Lines or Parquet"
             actions={
                 <Button asChild variant={source ? "outline" : "default"} size="sm">
                     <Link href="/data">{source ? "Change data" : "Add data"}</Link>
@@ -194,7 +194,7 @@ function MappingSection({
     return (
         <Section
             title={title}
-            caption="Pick the column the model reads and the column it should answer with, or write SQL over the table source."
+            tip="Pick the column the model reads and the column it should answer with, or write SQL over the table source."
             actions={
                 <>
                     <Button variant="ghost" size="sm" onClick={() => setEditing(!editing)}>
@@ -272,10 +272,7 @@ function MappingSection({
 function PreviewSection({ data, error }: { data: PreviewResponse | undefined; error: unknown }) {
     const quality = data?.quality;
     return (
-        <Section
-            title="Preview"
-            caption="The first rows as the model will see them, and checks over all rows."
-        >
+        <Section title="Preview">
             <ErrorLine error={error} />
             {quality && (
                 <div className="mb-4 flex flex-wrap gap-6">
@@ -355,7 +352,7 @@ function DatasetSection({ detail }: { detail: ModelDetail }) {
     return (
         <Section
             title="Dataset version"
-            caption="The saved copy of the dataset's rows that new versions train on, split into a test set, a held-out set, few-shot examples and training rows."
+            tip="The saved copy of the dataset's rows that new versions train on, split into a test set, a held-out set, few-shot examples and training rows."
             actions={
                 <Button size="sm" onClick={() => build.mutate(undefined)} loading={build.isPending}>
                     {datasetVersion ? "Update" : "Save version 1"}
@@ -440,7 +437,7 @@ function DatasetPicker({ detail }: { detail: ModelDetail }) {
     return (
         <Section
             title="Dataset"
-            caption="Datasets are shared: several models can train on the same one. Pick one, or create a new dataset from your files."
+            caption="Shared across models."
             actions={
                 <Link href="/data" className="text-primary hover:underline">
                     All datasets
@@ -552,7 +549,6 @@ function ModelData({ slug }: { slug: string }) {
                           ]
                         : undefined
                 }
-                caption={`The dataset ${model?.name ?? "this model"} trains on, its mapping and its latest version.`}
                 actions={model && <TrainAction slug={slug} />}
             />
             {models.error && !models.data && (

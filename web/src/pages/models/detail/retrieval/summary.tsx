@@ -329,12 +329,8 @@ export function IndexSummary({
         <PanelSection
             icon={IconBooks}
             title="Index"
-            description={
-                <>
-                    The documents this model answers from, with citations.{" "}
-                    <DocsLink href={INDEX_DOCS} />
-                </>
-            }
+            tip="The documents this model answers from, with citations."
+            description={<DocsLink href={INDEX_DOCS} />}
             actions={
                 can.build && (
                     <>

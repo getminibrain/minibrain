@@ -343,7 +343,7 @@ export function FeedbackPage() {
         <Page wide>
             <PageHeader
                 title="Feedback"
-                caption="Answers people marked right or wrong, from the playground and the API, and rows a reference model labelled. Accepted answers join the model's next training data."
+                tip="Answers marked right or wrong in the playground or the API, and rows a reference model labelled. Accepted ones join the model's next training data."
                 actions={
                     <>
                         <LabelRowsButton />

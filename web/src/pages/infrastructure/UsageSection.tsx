@@ -191,12 +191,7 @@ function GroupRow({ kind, group }: { kind: UsageKind; group: UsageGroup | undefi
 export function UsageSection({ info }: { info: InfrastructureInfo | undefined }) {
     const groups = new Map((info?.usage ?? []).map((group) => [group.kind, group]));
     return (
-        <PanelSection
-            flush
-            icon={IconChartPie}
-            title="What's using it"
-            description="minibrain's files and records by what they belong to. Open a group for its biggest items."
-        >
+        <PanelSection flush icon={IconChartPie} title="What's using it">
             <div aria-busy={!info || undefined} className="flex flex-col divide-y">
                 {!info && <output className="sr-only">Loading storage use</output>}
                 {ORDER.map((kind) => (

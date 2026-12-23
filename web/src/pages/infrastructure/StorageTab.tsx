@@ -70,12 +70,7 @@ function MainDisk({ disk }: { disk: Disk }) {
 function MainDisksSection({ info }: { info: InfrastructureInfo | undefined }) {
     const disks = disksOf(info?.stores ?? []);
     return (
-        <PanelSection
-            flush
-            icon={IconCylinder}
-            title="Disks on the coordinator"
-            description="What minibrain keeps on each disk, and what is left."
-        >
+        <PanelSection flush icon={IconCylinder} title="Disks on the coordinator">
             {!info ? (
                 <Busy label="Loading disks" className="flex flex-col gap-2 px-4 py-3">
                     <SkeletonBar className="w-32" />
@@ -177,7 +172,6 @@ function MachineDisksSection({ pools, loading }: { pools: PoolInfo[]; loading: b
             flush
             icon={IconServer}
             title="Disks on other machines"
-            description="Where each worker and engine keeps model copies, downloads and job files."
             tip="As each machine last reported. The cache holds model copies and downloads it can fetch again."
         >
             {loading ? (

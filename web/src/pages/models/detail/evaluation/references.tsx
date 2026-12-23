@@ -490,12 +490,7 @@ export function ReferencesPanel({ row, versions }: { row: ModelRow; versions: Ve
             icon={IconScale}
             anchor="reference-models"
             title="Reference models"
-            tip="Models from OpenAI, Anthropic, Google, Amazon Bedrock or another API, scored on the same held-out rows with the same instructions and graders. They sit beside the versions and are never deployed."
-            description={
-                data?.runs.length
-                    ? "Their scores are dashed lines on the chart above; cost is at the list price an admin set."
-                    : undefined
-            }
+            tip="Hosted API models scored on the same rows, instructions and graders, never deployed. Dashed lines on the chart; cost uses the admin's list price."
             actions={
                 can.build &&
                 (blocked || !data?.plan ? (

@@ -114,7 +114,6 @@ export function RebasesPage() {
             <PageHeader
                 title="Rebases"
                 crumbs={[{ label: "Models", href: modelsHref() }, { label: "Rebases" }]}
-                caption="Models rebuilt on a newer base, each compared with the version it was rebuilt from."
                 actions={
                     can.build && (
                         <Button onClick={() => setStarting(true)}>

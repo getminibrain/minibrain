@@ -56,7 +56,6 @@ export function BaseRebases({ base }: { base: string }) {
         <PanelSection
             icon={IconRefresh}
             title="Rebases"
-            description="Custom models rebuilt on this base, each compared with the version it was rebuilt from."
             actions={
                 <Link href={REBASES_PATH} className="text-sm text-primary hover:underline">
                     All rebases

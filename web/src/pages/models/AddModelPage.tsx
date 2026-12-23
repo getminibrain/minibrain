@@ -472,11 +472,6 @@ export function AddModelPage() {
         <Page>
             <PageHeader
                 title="Add model"
-                caption={
-                    noData
-                        ? "Pick a base model and your data. v0, the untrained base, is scored once it has data."
-                        : "Pick a base model and your data. v0, the untrained base, is scored first."
-                }
                 crumbs={[{ label: "Models", href: modelsHref() }, { label: "Add model" }]}
             />
             <CreateLayout

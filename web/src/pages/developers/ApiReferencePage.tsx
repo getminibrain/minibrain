@@ -32,10 +32,8 @@ const TABS: TabNavItem[] = [
 ];
 
 const CAPTIONS: Record<Kind, string> = {
-    gateway:
-        "Stable. For apps. Drop-in for the OpenAI API: models, chat and text completions, and feedback, with an API key.",
-    management:
-        "For the minibrain UI and automation. May change between versions: data, models, training, keys and settings.",
+    gateway: "Stable · OpenAI-compatible · for apps",
+    management: "For the UI and automation · may change",
 };
 
 const SOURCES = { gateway: "/api/openapi/v1.json", management: "/api/openapi/api.json" } as const;

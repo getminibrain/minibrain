@@ -119,7 +119,7 @@ export function ApiKeysPage() {
         <Page wide>
             <PageHeader
                 title="API keys"
-                caption={
+                tip={
                     can.admin
                         ? "Every key on this install. Apps call /v1 with them; each reaches only the models in its scope."
                         : "Your keys. Apps call /v1 with them; each reaches only the models in its scope."

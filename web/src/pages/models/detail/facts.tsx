@@ -146,16 +146,25 @@ export function GroupColumns({ left, right }: { left: ReactNode; right: ReactNod
 export function Group({
     title,
     caption,
+    tip,
     children,
 }: {
     title: string;
     caption?: string;
+    tip?: ReactNode;
     children: ReactNode;
 }) {
     return (
         <section className="grid gap-x-panel px-panel py-3 @xl:grid-cols-[8rem_minmax(0,1fr)]">
             <div className="flex flex-col">
-                <h3 className="text-base leading-7 font-medium">{title}</h3>
+                <div className="flex items-center gap-2">
+                    <h3 className="text-base leading-7 font-medium">{title}</h3>
+                    {tip && (
+                        <InfoTip label={`About ${title.toLowerCase()}`} side="right">
+                            {tip}
+                        </InfoTip>
+                    )}
+                </div>
                 {caption && <p className="pb-1 text-sm text-muted-foreground">{caption}</p>}
             </div>
             <dl className="flex min-w-0 flex-col">{children}</dl>

@@ -443,7 +443,6 @@ export function PlaygroundPage() {
         <Page wide fill>
             <PageHeader
                 title="Playground"
-                caption="Chat with any of your models or installed bases, with the settings the API takes."
                 actions={
                     models.data && (
                         <div className="flex gap-2">

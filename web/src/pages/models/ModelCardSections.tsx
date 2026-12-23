@@ -73,12 +73,7 @@ const EVENT_BADGES: Record<string, { variant: Variant; label: string }> = {
 export function PurposeSection({ card }: { card: ModelCard }) {
     const purpose = card.purpose;
     return (
-        <PanelSection
-            anchor="purpose"
-            icon={IconTarget}
-            title="Purpose"
-            description="What the model is for."
-        >
+        <PanelSection anchor="purpose" icon={IconTarget} title="Purpose">
             <Facts
                 items={[
                     ["Description", purpose.description || "No description."],
@@ -107,7 +102,6 @@ export function UseSection({ card, onEdit }: { card: ModelCard; onEdit?: () => v
             anchor="use"
             icon={IconUser}
             title="Intended use and owner"
-            description="Written by people; stored with this version and audited on every change."
             actions={
                 onEdit && (
                     <Button variant="outline" onClick={onEdit}>
@@ -148,12 +142,7 @@ export function BaseSection({ card }: { card: ModelCard }) {
         ? "Recorded when training started; the adapter only loads on these files."
         : "From the base model's current files; a prompt-only version records no hash.";
     return (
-        <PanelSection
-            anchor="base-model"
-            icon={IconCube}
-            title="Base model"
-            description="The weights this version runs on."
-        >
+        <PanelSection anchor="base-model" icon={IconCube} title="Base model">
             <Facts
                 items={[
                     [
@@ -216,7 +205,6 @@ export function LimitsSection({ card, onEdit }: { card: ModelCard; onEdit?: () =
             anchor="limits"
             icon={IconAlertTriangle}
             title="Limits"
-            description="Facts read from the data and scores, then what people know beyond them."
             actions={
                 onEdit && (
                     <Button variant="outline" onClick={onEdit}>
@@ -302,7 +290,7 @@ const EVENT_COLUMNS: ColumnDef<CardEvent, unknown>[] = [
 function approvalText(card: ModelCard): string {
     const approvals = card.approvals;
     if (approvals.length === 0) {
-        return "Not deployed: the audit log records no deployment of this version.";
+        return "Not deployed";
     }
     const last = approvals[approvals.length - 1];
     const times = approvals.length === 1 ? "" : `, ${approvals.length} times in all`;
@@ -336,7 +324,7 @@ export function IntegritySection({ sha256, form }: { sha256: string; form: strin
             anchor="integrity"
             icon={IconFingerprint}
             title="Integrity"
-            description="The Markdown and JSON downloads carry this digest, so a reviewer can check the card was not changed."
+            tip="The Markdown and JSON downloads carry this digest, so a reviewer can check the card was not changed."
         >
             <div className="flex flex-wrap items-center gap-2">
                 <span className="text-muted-foreground">SHA-256 of the canonical JSON</span>

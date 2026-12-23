@@ -474,11 +474,7 @@ export function DiscoverComparePage() {
                     { label: "Discover", href: discoverListHref({ selected: shown.join(",") }) },
                     { label: "Compare models" },
                 ]}
-                caption={
-                    data && comparing
-                        ? `${entries.length} models side by side.`
-                        : "Catalogue models side by side."
-                }
+                caption={data && comparing ? `${entries.length} models` : undefined}
                 actions={
                     data && entries.length > 0 ? (
                         <div className="flex flex-col items-end gap-1">

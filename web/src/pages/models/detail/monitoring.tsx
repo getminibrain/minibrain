@@ -454,7 +454,7 @@ function LoadsSection({ report }: { report: TrafficReport }) {
         <PanelSection
             icon={IconPlayerPlay}
             title="Loads on request"
-            description="Each time a request loaded this On demand model, and how long it took to be ready."
+            tip="Each time a request loaded this On demand model, and how long it took to be ready."
             flush
         >
             <Table>
@@ -523,7 +523,7 @@ function RecentRequests({ row }: { row: ModelRow }) {
             tip="Prompts and answers stay on this install."
             description={
                 kept ? (
-                    `The last ${RECENT_ROWS} requests to this model.`
+                    `Last ${RECENT_ROWS}`
                 ) : (
                     <>
                         {"Inputs and answers are not kept · "}

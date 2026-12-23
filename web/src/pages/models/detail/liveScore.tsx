@@ -513,10 +513,10 @@ export function FailureModesSection({ row }: { row: ModelRow }) {
             icon={IconBug}
             anchor="failure-modes"
             title="Failure modes"
-            tip="Live answers that scored below 50% in the last 30 days, grouped by how alike their inputs and reasons are. A group is named by the judge when the model has one, otherwise by its most common words."
+            tip="Live answers scoring under 50% in the last 30 days, grouped by similar inputs and reasons. The judge names each group, else its common words."
             description={
                 report && !report.content
-                    ? "Names and examples come from kept inputs and answers, so they need the Builder role."
+                    ? "Names and examples need the Builder role."
                     : report && report.ungrouped > 0
                       ? `${count(report.ungrouped)} of ${count(report.low)} low-scoring answers are in no group yet.`
                       : undefined

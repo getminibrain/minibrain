@@ -154,12 +154,8 @@ export function FreeUpSection({ info }: { info: InfrastructureInfo | undefined }
             flush
             icon={IconEraser}
             title="Free up space"
-            description={
-                rows.length > 0
-                    ? `${bytes(total)} could go without breaking any model, dataset or source.`
-                    : "What could go without breaking any model, dataset or source."
-            }
-            tip="Each is deleted on its own page, which refuses anything in use."
+            description={rows.length > 0 ? `${bytes(total)} unused` : undefined}
+            tip="What could go without breaking any model, dataset or source. Each is deleted on its own page, which refuses anything in use."
         >
             <FreeUpBody rows={rows} loading={!info} />
             {purge.error ? (
