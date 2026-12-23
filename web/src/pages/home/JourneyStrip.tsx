@@ -102,7 +102,6 @@ function stagesOf(
         {
             id: "run",
             title: "Requests",
-            detail: "Apps call /v1 with the model's API name.",
             action: "Open Monitoring",
             href: "/monitor?range=7d",
             done: requests > 0 && models.some(connected),

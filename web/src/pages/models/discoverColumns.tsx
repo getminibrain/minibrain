@@ -199,7 +199,6 @@ export function columns(
         {
             id: "publisher",
             header: "Publisher",
-            meta: { description: "The company or lab that publishes the weights." },
             accessorFn: (entry) => entry.provider,
         },
         {
@@ -262,7 +261,6 @@ export function columns(
         {
             id: "released",
             header: "Released",
-            meta: { description: "When the publisher released the model." },
             accessorFn: (entry) => timeValue(entry.released),
             sortUndefined: "last",
             cell: ({ row }) => releasedText(row.original) ?? muted("—"),
@@ -327,7 +325,6 @@ export function columns(
         {
             id: "repo",
             header: "Repository",
-            meta: { description: "The Hugging Face repository the weights come from." },
             accessorFn: (entry) => entry.repo,
             cell: ({ row }) => <span className="font-mono">{row.original.repo}</span>,
         },

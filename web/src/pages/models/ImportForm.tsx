@@ -20,10 +20,6 @@ function Prompt({ kind }: { kind: SourceKind }) {
             <span className="text-foreground">
                 {kind === "hub" ? "Paste a model id or link" : "Paste where the model is"}
             </span>
-            <span className="text-sm">
-                minibrain reads its files and checks them before anything is copied: name, size,
-                format, licence and which pool it fits show here.
-            </span>
         </div>
     );
 }
@@ -144,9 +140,7 @@ export function ImportForm({
           ? "Fix the problem above to import it."
           : licencePending
             ? "Accept the licence to continue."
-            : plan.target.kind === "catalogue" || (plan.target.kind === "empty" && kind === "hub")
-              ? "Downloads when you add the model; every file gets a SHA-256."
-              : "Copied in when you add the model and checked file by file.";
+            : "";
     return (
         <div className="flex min-h-0 flex-1 flex-col">
             <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-field overflow-y-auto px-1 pt-1 pb-4">

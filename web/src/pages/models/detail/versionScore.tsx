@@ -351,7 +351,7 @@ export function NoiseNote({
                 {`${pts(delta)} vs ${reference.label} is ${within ? "within" : "beyond"} noise on ${count(rows)} rows`}
             </span>
             <InfoTip label="About the noise check" side="right">
-                {`An approximation: a change counts as noise when it is smaller than twice the binomial standard error of the difference, here ${pts(noiseBand(version.score, theirs, rows)).replace(/^\+/, "±")}. It treats both scores as independent samples of ${count(rows)} rows, which overstates the noise a little since both versions answered the same rows.`}
+                {`A change is noise when under twice the binomial standard error of the difference, here ${pts(noiseBand(version.score, theirs, rows)).replace(/^\+/, "±")}. Treating the rows as independent overstates it slightly.`}
             </InfoTip>
         </p>
     );

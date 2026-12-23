@@ -251,21 +251,13 @@ export function ModelTable({
                             Status
                         </HeaderTip>
                     </TableHead>
-                    <TableHead>
-                        <HeaderTip description="The version the model serves now.">
-                            Live version
-                        </HeaderTip>
-                    </TableHead>
+                    <TableHead>Live version</TableHead>
                     <TableHead className="text-right">
                         <HeaderTip description="Engines running the model, across its pools.">
                             Replicas
                         </HeaderTip>
                     </TableHead>
-                    <TableHead>
-                        <HeaderTip description="The pools the model is deployed on.">
-                            Pools
-                        </HeaderTip>
-                    </TableHead>
+                    <TableHead>Pools</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>

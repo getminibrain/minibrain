@@ -32,7 +32,7 @@ import { SETTINGS_PATHS, settingsHref } from "~/lib/settingsPaths";
 import { bytes } from "~/lib/time";
 import { DATA } from "~/pages/settings/settingsIndex";
 import { usesSource } from "./catalogue";
-import { useDataRefresh, useSourceNameProblem } from "./parts";
+import { GroupHeader, useDataRefresh, useSourceNameProblem } from "./parts";
 
 type FolderFormat = ".csv" | ".tsv" | ".json" | ".jsonl" | ".parquet";
 
@@ -148,12 +148,13 @@ export function AddFolderDialog({
                                 />
                             </FormControl>
                         </FormRow>
-                        <FormRow id="folder-name" label="Name" align="start">
-                            <FormControl
-                                width="full"
-                                hint="The folder's name if empty; a taken one gets a number."
-                                error={nameProblem}
-                            >
+                        <FormRow
+                            id="folder-name"
+                            label="Name"
+                            align="start"
+                            tip="The folder's name if empty; a taken one gets a number."
+                        >
+                            <FormControl width="full" error={nameProblem}>
                                 <Input
                                     id="folder-name"
                                     value={name}
@@ -219,16 +220,11 @@ export function FoldersGroup({
     const allowed = roots.data?.roots ?? [];
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex items-start justify-between gap-6">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 className="text-2xl font-semibold">Folders</h2>
-                    <p className="text-muted-foreground">
-                        Directories on this server, read in place. Every CSV, TSV, JSON, JSON Lines
-                        or Parquet file of one format in a folder and its subfolders is one table.
-                    </p>
-                </div>
-                {action}
-            </header>
+            <GroupHeader
+                title="Folders"
+                tip="Directories on this server, read in place. All files of one format in a folder and its subfolders form one table."
+                action={action}
+            />
             <ErrorLine error={roots.error} onRetry={roots.refetch} />
             <div className="flex flex-wrap gap-x-8 gap-y-3">
                 <Stat label="Folders" value={count(members.length)} />

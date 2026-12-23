@@ -1,5 +1,5 @@
 import { IconAlertTriangle, IconFlask, IconHourglass } from "@tabler/icons-react";
-import { Link } from "obp-ui";
+import { Link, Tip } from "obp-ui";
 import { Fragment } from "react";
 import { SummaryLine } from "~/components/CreateLayout";
 import { NewTabIcon, useNewTab } from "~/components/NewTab";
@@ -66,7 +66,7 @@ export function HeldOutWarning({ heldOut }: { heldOut: number }) {
         >
             <p className="tabular-nums">
                 <span className="font-medium text-warning">{`Only ${count(heldOut)} held-out rows. `}</span>
-                {`One row moves the score by ${Math.round(100 / Math.max(heldOut, 1))} points, so versions are hard to tell apart. Add rows to the dataset so its held-out split grows.`}
+                {`1 row = ${Math.round(100 / Math.max(heldOut, 1))} pts: add rows to tell versions apart.`}
             </p>
         </div>
     );
@@ -152,7 +152,9 @@ function LiveModelsWarning({ live }: { live: LiveModels }) {
 function ShardedNote({ devices }: { devices: number }) {
     return (
         <SummaryLine icon={IconFlask} className="text-muted-foreground tabular-nums">
-            {`Trains on ${devices} GPUs, sharded with FSDP. Beta: a run on several GPUs can need more memory than this plan.`}
+            <Tip tip="A run on several GPUs can need more memory than this plan.">
+                <span>{`${devices} GPUs, FSDP (beta)`}</span>
+            </Tip>
         </SummaryLine>
     );
 }

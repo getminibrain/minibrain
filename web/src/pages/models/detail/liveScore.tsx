@@ -259,12 +259,7 @@ function Blocked({ row, info }: { row: ModelRow; info: LiveScoringInfo }) {
             </p>
         );
     }
-    return (
-        <p className="text-muted-foreground">
-            Off. When on, a share of live answers is scored in the background by the graders that
-            need no expected answer: the judge, JSON valid, or in the label set.
-        </p>
-    );
+    return <p className="text-muted-foreground">Off</p>;
 }
 
 export function LiveScoreSection({ row }: { row: ModelRow }) {
@@ -277,7 +272,7 @@ export function LiveScoreSection({ row }: { row: ModelRow }) {
             icon={IconActivityHeartbeat}
             anchor="live-score"
             title="Live score"
-            tip={`A share of live answers, at most ${count(info?.hourly ?? 200)} an hour, scored by the live version's graders that need no expected answer, as background jobs, never on the request path. The line marks the live version's held-out score on the same metric.`}
+            tip={`Up to ${count(info?.hourly ?? 200)} live answers an hour, scored off the request path by graders needing no expected answer. The line is the held-out score.`}
             actions={can.build && info ? <ShareControl slug={row.key} info={info} /> : undefined}
         >
             {scoring.error ? (

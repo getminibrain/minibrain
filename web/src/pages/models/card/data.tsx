@@ -86,7 +86,6 @@ const SOURCE_COLUMNS: ColumnDef<Source, unknown>[] = [
     },
     {
         header: "Source",
-        meta: { description: "The source's name under Data." },
         accessorFn: (source) => source.name ?? NONE,
     },
     {

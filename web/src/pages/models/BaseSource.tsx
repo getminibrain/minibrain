@@ -247,13 +247,10 @@ export function ConnectionChoice({
         return (
             <FormRow>
                 <p className="text-sm text-muted-foreground">
-                    {
-                        "No S3 connections yet, so the server's environment credentials are used. Add one under "
-                    }
+                    {"Uses server credentials · "}
                     <Link href="/settings/connections" className="text-primary hover:underline">
-                        Settings, Connections
+                        Add a connection
                     </Link>
-                    .
                 </p>
             </FormRow>
         );
@@ -265,7 +262,7 @@ export function ConnectionChoice({
                 hint={
                     found?.connection
                         ? `Reads with ${found.connection}.`
-                        : "No connection is for this bucket: pick one, or the server's environment credentials are used."
+                        : "No connection for this bucket; uses server credentials."
                 }
             >
                 <Select

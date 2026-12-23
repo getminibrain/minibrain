@@ -5,7 +5,7 @@ import { type ReferenceRunInfo, useReferenceRuns } from "~/api/referenceQueries"
 import { PanelSection } from "~/components/Section";
 import { LineChart, type LineMarker, SERIES_COLORS } from "~/components/charts/LineChart";
 import { axisNumber } from "~/components/charts/axis";
-import { count, percent, pointsSize } from "~/lib/format";
+import { percent, pointsSize } from "~/lib/format";
 import { targetPercent } from "~/lib/judging";
 import { metricName } from "~/lib/metrics";
 import { modelDataHref, trainHref } from "~/lib/modelLinks";
@@ -124,15 +124,6 @@ function Headline({
     );
 }
 
-function scoredOn(version: VersionInfo): string {
-    const golden = version.golden_set?.examples ?? 0;
-    const total = version.held_out?.examples ?? 0;
-    if (golden > 0 && total > golden) {
-        return `${count(golden)} golden examples and ${count(total - golden)} held-out rows`;
-    }
-    return golden > 0 ? `its ${count(golden)} golden examples` : `${count(total)} held-out rows`;
-}
-
 export function TargetVerdict({
     row,
     detail,
@@ -156,14 +147,14 @@ export function TargetVerdict({
     }
     const prompts = scoredVersions(versions).filter((version) => version.kind === "prompt");
     const meeting = prompts.find((version) => version.headline?.no_training_needed);
-    const goal = `the ${targetPercent(target)} target`;
+    const goal = targetPercent(target);
     if (meeting) {
         return (
             <p className="flex items-baseline gap-2 tabular-nums">
                 <StatusDot tone="success" />
                 <span>
                     <span className="font-medium">No training needed:</span>
-                    {` v${meeting.number} scores ${percent(meeting.score)} on ${scoredOn(meeting)}, at or above ${goal}. Deploy it as it is.`}
+                    {` v${meeting.number}: ${percent(meeting.score)}, meets ${goal}.`}
                 </span>
             </p>
         );
@@ -177,9 +168,7 @@ export function TargetVerdict({
         <p className="flex items-baseline gap-2 tabular-nums">
             <StatusDot tone="warning" />
             <span>
-                {compact
-                    ? "A trained version has to close the gap. "
-                    : `v${baseline.number} scores ${percent(baseline.score)} on ${scoredOn(baseline)}, ${gap}: a trained version has to close the gap. `}
+                {compact ? `${gap}. ` : `v${baseline.number}: ${percent(baseline.score)}, ${gap}. `}
                 <Link
                     href={detail?.dataset ? trainHref(row.key) : modelDataHref(row.key)}
                     className="whitespace-nowrap text-primary hover:underline"
@@ -233,7 +222,7 @@ export function ScoresPanel({
             icon={IconChartLine}
             anchor="scores"
             title="Scores"
-            tip={`${metricName(metric)} of each ready version on the held-out rows it never trained on. A hollow dot doesn't meet your deploy rule; a dashed line with a name is a reference model.`}
+            tip={`${metricName(metric)} of each ready version on held-out rows. A hollow dot misses your deploy rule; a named dashed line is a reference model.`}
         >
             <div className="flex flex-col gap-3">
                 <Headline

@@ -26,6 +26,7 @@ import {
     Link,
     StatusDot,
     type StatusDotTone,
+    Tip,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
@@ -174,9 +175,11 @@ export function ChangeNotice({
     return (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <p>
-                <StatusText tone="warning">{text}</StatusText>
+                <Tip tip={after}>
+                    <StatusText tone="warning">{text}</StatusText>
+                </Tip>
                 <span className="text-muted-foreground">
-                    {` · ${shortName(datasetVersion)} saved ${relativeTime(takenAt(datasetVersion))}. ${after ?? "Update to save the next version."}`}
+                    {` · ${shortName(datasetVersion)} saved ${relativeTime(takenAt(datasetVersion))}`}
                 </span>
             </p>
             {dataset && can.build && (
@@ -194,9 +197,6 @@ export function FirstVersionNotice({ dataset }: { dataset: DatasetSummary }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <p>
                 <StatusText tone="warning">No version yet</StatusText>
-                <span className="text-muted-foreground">
-                    {" · Models train and score on a saved version of the rows."}
-                </span>
             </p>
             <UpdateVersion dataset={dataset.slug} label="Save version 1" />
         </div>
@@ -379,7 +379,6 @@ const VERSION_COLUMNS: ColumnDef<DatasetVersionInfo, unknown>[] = [
     {
         id: "taken",
         header: "Saved",
-        meta: { description: "When the version's rows were saved." },
         accessorFn: (datasetVersion) => Date.parse(takenAt(datasetVersion)),
         cell: ({ row }) => <When value={takenAt(row.original)} />,
     },
@@ -426,7 +425,6 @@ const VERSION_COLUMNS: ColumnDef<DatasetVersionInfo, unknown>[] = [
     {
         id: "size",
         header: "Size",
-        meta: { description: "Space the version's saved rows take in storage." },
         accessorFn: (datasetVersion) => datasetVersion.size,
         cell: ({ row }) => <span className="tabular-nums">{bytes(row.original.size)}</span>,
     },

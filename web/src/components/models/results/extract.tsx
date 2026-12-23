@@ -15,7 +15,7 @@ import { SectionError } from "~/components/ErrorState";
 import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { percent } from "~/lib/format";
-import { ANSWERS_PAGE, AnswersLoading, type Split, type ViewProps } from "./parts";
+import { ANSWERS_PAGE, AnswersLoading, ResultsHeading, type Split, type ViewProps } from "./parts";
 
 function FieldScores({ split }: { split: Split }) {
     return (
@@ -135,14 +135,15 @@ function WrongFields({ slug, version }: ViewProps) {
     return (
         <div className="flex min-w-0 flex-col gap-2">
             <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h3 className="text-base font-semibold">Wrong fields</h3>
-                    <p className="text-sm text-muted-foreground tabular-nums">
-                        {found
-                            ? `${rows.length} of ${found.examples.length} held-out rows ${rows.length === 1 ? "has" : "have"} a field wrong. Each shows the expected value beside this version's.`
-                            : "Held-out rows with a field wrong, the expected value beside this version's."}
-                    </p>
-                </div>
+                <ResultsHeading
+                    title="Wrong fields"
+                    tip="Held-out rows with a field wrong, the expected value beside this version's."
+                    summary={
+                        found
+                            ? `${rows.length} of ${found.examples.length} held-out rows ${rows.length === 1 ? "has" : "have"} a field wrong`
+                            : undefined
+                    }
+                />
                 <label htmlFor="every-field" className="flex items-center gap-2">
                     <Switch id="every-field" checked={every} onCheckedChange={setEvery} />
                     Every field
@@ -199,14 +200,15 @@ export function ExtractResults({ slug, version }: ViewProps) {
     return (
         <div data-wide className="flex min-w-0 flex-col gap-4">
             <div className="flex min-w-0 flex-col gap-2">
-                <div>
-                    <h3 className="text-base font-semibold">Fields</h3>
-                    <p className="text-sm text-muted-foreground tabular-nums">
-                        {allRight === null || allRight === undefined
-                            ? "Held-out rows with each field right."
-                            : `Held-out rows with each field right. Every field is right on ${percent(allRight)} of them.`}
-                    </p>
-                </div>
+                <ResultsHeading
+                    title="Fields"
+                    tip="Held-out rows with each field right."
+                    summary={
+                        allRight === null || allRight === undefined
+                            ? undefined
+                            : `Every field right on ${percent(allRight)}`
+                    }
+                />
                 <FieldScores split={split} />
             </div>
             <WrongFields slug={slug} version={version} />

@@ -56,8 +56,8 @@ function UnscoredDecision({ decision }: { decision: Decision }) {
             </div>
             <p className="text-muted-foreground">
                 {decision.passed
-                    ? "Nothing measures this version yet. The deploy rule asks for no score, so it can go live as it is."
-                    : "Nothing measures this version yet, and the deploy rule needs a score. Add test examples or pick a dataset to score it."}
+                    ? "The deploy rule needs no score."
+                    : "Add test examples to score it."}
             </p>
         </div>
     );
@@ -76,9 +76,7 @@ export function PromotionDecision({ decision }: { decision: Decision }) {
                 </Badge>
             </div>
             {decision.checks.length === 0 ? (
-                <p className="text-muted-foreground">
-                    The deploy rule asks for nothing, so any ready version can go live.
-                </p>
+                <p className="text-muted-foreground">The deploy rule asks for nothing.</p>
             ) : (
                 <ul className="flex flex-col gap-1">
                     {decision.checks.map((check) => (

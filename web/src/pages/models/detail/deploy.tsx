@@ -172,7 +172,6 @@ export function DeployBaseDialog({
                         target={target}
                         value={replicaValue}
                         onChange={setReplicas}
-                        newTab
                     />
                     <GpuClassRows
                         placement={placement.data}

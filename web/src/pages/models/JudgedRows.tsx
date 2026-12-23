@@ -214,7 +214,7 @@ export function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone
                     id="contract-labels"
                     label="Labels"
                     error={problem}
-                    hint="Labels found in the data join the set on the next version."
+                    hint="New labels in the data join next version."
                 >
                     <ChipInput
                         id="contract-labels"
@@ -231,7 +231,7 @@ export function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone
                     id="contract-schema"
                     label="JSON schema"
                     error={problem}
-                    hint="Every answer is decoded to match it. Adding optional fields later is free."
+                    hint="Answers are decoded to match it."
                 >
                     <JsonEditor
                         id="contract-schema"
@@ -248,7 +248,7 @@ export function ContractEditor({ detail, onDone }: { detail: ModelDetail; onDone
                     id="contract-database"
                     label="Database"
                     error={database ? undefined : DATABASE_PROBLEM}
-                    hint="Its tables and columns are shown to the model, and both queries of every held-out row run on it, read-only."
+                    hint="The model sees its schema; queries run read-only."
                 >
                     <DatabasePicker
                         id="contract-database"

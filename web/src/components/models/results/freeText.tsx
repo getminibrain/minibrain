@@ -5,7 +5,7 @@ import { useVersionAnswers } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
-import { ANSWERS_PAGE, AnswerColumn, AnswersLoading, Conversation } from "./parts";
+import { ANSWERS_PAGE, AnswerColumn, AnswersLoading, Conversation, ResultsHeading } from "./parts";
 
 function AnswerRow({
     example,
@@ -60,14 +60,14 @@ export function FreeTextResults({ slug, version }: { slug: string; version: Vers
     return (
         <div data-wide className="flex min-w-0 flex-col gap-2">
             <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h3 className="text-base font-semibold">Answers</h3>
-                    <p className="text-sm text-muted-foreground">
-                        {found?.live === null || found?.live === undefined
+                <ResultsHeading
+                    title="Answers"
+                    tip={
+                        found?.live === null || found?.live === undefined
                             ? "Each held-out conversation with the expected answer and this version's, with its scores and the judge's reason."
-                            : `Each held-out conversation with the expected answer, this version's and the live v${found.live}'s, with their scores and the judge's reasons.`}
-                    </p>
-                </div>
+                            : `Each held-out conversation with the expected answer, this version's and the live v${found.live}'s, with their scores and the judge's reasons.`
+                    }
+                />
                 <label htmlFor="worse-only" className="flex items-center gap-2">
                     <Switch
                         id="worse-only"

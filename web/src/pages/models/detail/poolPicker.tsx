@@ -59,10 +59,10 @@ function needsText(pool: PoolPlacement | undefined): string | null {
         return null;
     }
     if (pool.machines === 0) {
-        return "waits for a machine to come online";
+        return "Waits for a machine to come online";
     }
     const share = shareText(pool);
-    const needs = share ? `needs ${share}` : `needs ${bytes(pool.fit.needed_bytes)}`;
+    const needs = share ? `Needs ${share}` : `Needs ${bytes(pool.fit.needed_bytes)}`;
     return expertsInRam(pool) ? `${needs}${inRamText(pool)}` : needs;
 }
 
@@ -171,11 +171,9 @@ export function PoolRow({
                 options={placement ? options(placement) : []}
                 onChange={onChange}
             />
-            {target && (
+            {target && needs && (
                 <span className="text-sm text-muted-foreground">
-                    {"Runs on "}
-                    <PoolLink name={target} newTab={newTab} />
-                    {needs && ` · ${needs}`}
+                    {needs}
                     {placement?.pool && placement.pool !== target && (
                         <>
                             {" · moves from "}
@@ -201,7 +199,23 @@ export function replicasText(count: number): string {
 function roomText(placement: Placement | undefined, target: string | null): string {
     const gpus = placement?.pools.find((pool) => pool.name === target)?.fit.gpus ?? 1;
     const each = gpus > 1 ? `per ${gpus} GPUs` : "per GPU";
-    return `One ${each} on NVIDIA machines, else one per machine: `;
+    return `One ${each} on NVIDIA machines, else one per machine`;
+}
+
+export function RoomNote({
+    placement,
+    target,
+}: {
+    placement: Placement | undefined;
+    target: string;
+}) {
+    return (
+        <>
+            {`${roomText(placement, target)}: `}
+            <PoolLink name={target} />
+            {` has room for ${replicaRoom(placement, target)}`}
+        </>
+    );
 }
 
 function replicaRoom(placement: Placement | undefined, target: string | null): number {
@@ -245,7 +259,6 @@ export function ReplicasRow({
     disabled = false,
     note,
     selectClassName,
-    newTab = false,
     children,
 }: {
     placement: Placement | undefined;
@@ -255,12 +268,16 @@ export function ReplicasRow({
     disabled?: boolean;
     note?: ReactNode;
     selectClassName?: string;
-    newTab?: boolean;
     children?: ReactNode;
 }) {
     const room = replicaRoom(placement, target);
     return (
-        <FormRow id="deploy-replicas" label="Replicas" align="start">
+        <FormRow
+            id="deploy-replicas"
+            label="Replicas"
+            align="start"
+            tip={target && !note ? `${roomText(placement, target)}.` : undefined}
+        >
             <div className={selectClassName ?? "w-full"}>
                 <PickSelect
                     id="deploy-replicas"
@@ -277,11 +294,7 @@ export function ReplicasRow({
                 <span className="text-sm text-muted-foreground">{note}</span>
             ) : (
                 target && (
-                    <span className="text-sm text-muted-foreground">
-                        {roomText(placement, target)}
-                        <PoolLink name={target} newTab={newTab} />
-                        {` has room for ${room}`}
-                    </span>
+                    <span className="text-sm text-muted-foreground">{`Room for ${room}`}</span>
                 )
             )}
         </FormRow>

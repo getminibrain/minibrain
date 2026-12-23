@@ -4,17 +4,9 @@ import { useRouter, useRouterState } from "@tanstack/react-router";
 import { cn, useToast } from "obp-ui";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { type CatalogEntry, type DatasetSummary, type ModelRow, api, unwrap } from "~/api/client";
-import { useDatasetVersions } from "~/api/dataQueries";
 import { useAllModels, useCatalog, useDatasets } from "~/api/queries";
 import { CreateLayout } from "~/components/CreateLayout";
-import {
-    FORM_GROUP_GAP,
-    FormControl,
-    FormError,
-    FormHint,
-    FormRow,
-    FormRows,
-} from "~/components/FormRows";
+import { FORM_GROUP_GAP, FormControl, FormError, FormRow, FormRows } from "~/components/FormRows";
 import { PageHeader } from "~/components/PageHeader";
 import { ErrorLine, Page, PanelSection, errorMessage } from "~/components/Section";
 import { type Identity, NameAvatarField, newIdentity } from "~/components/avatar/NameAvatarField";
@@ -90,15 +82,6 @@ function trainsOn(params: Search, dataset: string | null): number | null {
     return params.data !== undefined && Number.isInteger(data) && dataset === String(params.dataset)
         ? data
         : null;
-}
-
-function TrainsOnNote({ slug, data }: { slug: string | null; data: number | null }) {
-    const versions = useDatasetVersions(slug ?? "", data !== null);
-    const number = versions.data?.find((item) => item.id === data)?.number;
-    if (data === null || number === undefined || number === null) {
-        return null;
-    }
-    return <FormHint>{`After creating, Train opens with v${number} picked.`}</FormHint>;
 }
 
 function initialPick(params: Search): Picked | null {
@@ -431,7 +414,6 @@ export function AddModelPage() {
                                 onChange={pickDataset}
                                 onUpload={() => setUploading(true)}
                             />
-                            <TrainsOnNote slug={dataset} data={trainsOn(params, dataset)} />
                             <ErrorLine error={datasets.error} onRetry={datasets.refetch} />
                             {over && chosenSlug && (
                                 <SampleOffer

@@ -446,7 +446,6 @@ function rowColumns(from: string, to: string): ColumnDef<ChangedRow, unknown>[] 
         {
             id: "input",
             header: "Input",
-            meta: { description: "The row's input." },
             cell: ({ row }) => <Clamp text={row.original.input} />,
         },
         {
@@ -505,7 +504,7 @@ export function ChangedRows({
         <PanelSection
             icon={IconListDetails}
             title="Changed rows"
-            tip="Rows match by their input after trimming spaces; rows with an empty input or label are left out. A relabelled row keeps its input and has a new label."
+            tip="Rows match by their trimmed input; rows with an empty input or label are left out. A relabelled row keeps its input with a new label."
             actions={
                 <>
                     <SearchInput

@@ -87,7 +87,7 @@ export const ANSWER_CHOICES: AnswerOption[] = [
         label: "One of these labels",
         short: "Labels",
         meta: "Classify",
-        description: "Exactly one label from a set, scored by accuracy. A classifier.",
+        description: "One label from a set. Scored by accuracy.",
         noun: "a classifier",
     },
     {
@@ -97,7 +97,7 @@ export const ANSWER_CHOICES: AnswerOption[] = [
         label: "Fields pulled out of the text",
         short: "JSON fields",
         meta: "Extract",
-        description: "A JSON object held to a schema, scored field by field. An extractor.",
+        description: "JSON held to a schema. Scored per field.",
         noun: "an extractor",
     },
     {
@@ -107,8 +107,7 @@ export const ANSWER_CHOICES: AnswerOption[] = [
         label: "The input rewritten in your style",
         short: "Rewritten text",
         meta: "Rewrite",
-        description:
-            "The input's facts in your house style, scored against your rewrites. A rewriter.",
+        description: "Your house style. Scored against your rewrites.",
         noun: "a rewriter",
     },
     {
@@ -118,8 +117,7 @@ export const ANSWER_CHOICES: AnswerOption[] = [
         label: "A SQL query on your database",
         short: "SQL query",
         meta: "Text-to-SQL",
-        description:
-            "One read-only query that answers the question, scored by running it on your database. A query writer.",
+        description: "One read-only query. Scored by running it.",
         noun: "a query writer",
     },
     {
@@ -129,8 +127,7 @@ export const ANSWER_CHOICES: AnswerOption[] = [
         label: "Answers from your documents, with citations",
         short: "Answers with citations",
         meta: "Answer",
-        description:
-            "Answers grounded in the chunks its index finds, citing them, scored against your answers. Add its documents on the Index tab.",
+        description: "Cited answers from its index. Scored against yours.",
         noun: "an answerer",
     },
     {
@@ -140,7 +137,7 @@ export const ANSWER_CHOICES: AnswerOption[] = [
         label: "Free text",
         short: "Free text",
         meta: "Chat assistant",
-        description: "Any answer, over a conversation. A chat assistant.",
+        description: "Any answer, over a conversation.",
         noun: "a chat assistant",
     },
     {
@@ -150,8 +147,7 @@ export const ANSWER_CHOICES: AnswerOption[] = [
         label: "A JSON schema, with your own instructions",
         short: "Custom JSON",
         meta: "Custom",
-        description:
-            "JSON held to a schema you paste, with instructions and graders you pick. A custom model.",
+        description: "JSON to your schema, instructions and graders.",
         noun: "a custom model",
     },
 ];

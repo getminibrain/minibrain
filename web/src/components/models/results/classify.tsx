@@ -1,7 +1,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "obp-ui";
 import type { VersionInfo } from "~/api/client";
 import { percent } from "~/lib/format";
-import type { Split } from "./parts";
+import { ResultsHeading, type Split } from "./parts";
 
 const MATRIX_LABELS = 10;
 
@@ -128,21 +128,17 @@ export function ClassifyResults({ version }: { version: VersionInfo }) {
     return (
         <div className="flex min-w-0 flex-col gap-4">
             <div className="flex min-w-0 flex-col gap-2">
-                <div>
-                    <h3 className="text-base font-semibold">Labels</h3>
-                    <p className="text-sm text-muted-foreground">
-                        Held-out rows per label and how many it got right.
-                    </p>
-                </div>
+                <ResultsHeading
+                    title="Labels"
+                    tip="Held-out rows per label and how many it got right."
+                />
                 <LabelCounts split={split} />
             </div>
             <div className="flex min-w-0 flex-col gap-2">
-                <div>
-                    <h3 className="text-base font-semibold">Confusion</h3>
-                    <p className="text-sm text-muted-foreground">
-                        Which label it answered for each expected one.
-                    </p>
-                </div>
+                <ResultsHeading
+                    title="Confusion"
+                    tip="Which label it answered for each expected one."
+                />
                 {(split.labels ?? []).length <= MATRIX_LABELS ? (
                     <ConfusionMatrix split={split} />
                 ) : (

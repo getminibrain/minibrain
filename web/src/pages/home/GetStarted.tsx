@@ -128,15 +128,9 @@ function OwnDataCard() {
 function ClosedNote() {
     return (
         <p className="text-sm text-muted-foreground">
-            {
-                "Get started is closed. To add the demo later, use Demo data and model… in the Add menu on "
-            }
+            {"Add the demo later from "}
             <Link href="/data?add=1" className="text-primary hover:underline">
-                Data
-            </Link>
-            {" or in More actions on "}
-            <Link href="/models" className="text-primary hover:underline">
-                Models
+                Data › Add
             </Link>
             .
         </p>

@@ -9,6 +9,7 @@ import {
     DataGrid,
     DropdownMenuItem,
     Link,
+    Tip,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
@@ -110,13 +111,14 @@ function AnswersNotice({ dataset }: { dataset: DatasetSummary }) {
     }
     const model = dataset.models[0] ?? null;
     const next = model
-        ? " · Label the rows with an open-weight reference model and review its answers on Feedback; accepted answers join the training data."
-        : " · The provider's answers were left out. Add a model on this dataset, then label its rows with an open-weight reference model.";
+        ? "Label the rows with an open-weight reference model and review its answers on Feedback; accepted answers join the training data."
+        : "The provider's answers were left out. Add a model on this dataset, then label its rows with an open-weight reference model.";
     return (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <p>
-                <StatusText tone="info">Inputs only</StatusText>
-                <span className="text-muted-foreground">{next}</span>
+                <Tip tip={next}>
+                    <StatusText tone="info">Inputs only</StatusText>
+                </Tip>
             </p>
             {model && <LabelRowsButton model={model} />}
         </div>
@@ -448,7 +450,6 @@ export const PREVIEW_COLUMNS: ColumnDef<PreviewRow, unknown>[] = [
     },
     {
         header: "Answer",
-        meta: { description: "The answer the row expects, as the dataset's query gives it." },
         id: "label",
         accessorFn: (row) => row.label ?? undefined,
         sortingFn: naturalSort(),

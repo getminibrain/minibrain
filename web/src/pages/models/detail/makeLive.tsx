@@ -270,7 +270,6 @@ export function DeployVersionDialog({
                         target={target}
                         value={replicaValue}
                         onChange={setReplicas}
-                        newTab
                     />
                     <GpuClassRows
                         placement={placement.data}

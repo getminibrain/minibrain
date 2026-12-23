@@ -164,7 +164,7 @@ export function PersonalPatternRow({
         <FormRow
             id="cleanup-personal"
             label="By pattern"
-            tip="Masks or drops emails, phone numbers, card numbers and IBANs found by pattern, in the preview and in every version. Names and addresses can slip through: the scrub below finds them."
+            tip="Masks or drops emails, phone, card numbers and IBANs found by pattern, in every version. Names and addresses can slip through: the scrub below finds them."
             check={{
                 checked: Boolean(cleanup.personal_data),
                 onCheckedChange: (on) => set({ personal_data: on ? "mask" : null }),

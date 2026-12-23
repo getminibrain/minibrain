@@ -29,7 +29,7 @@ import { SwitchBaseDialog } from "../SwitchBaseDialog";
 import { ConfirmAction, type Confirmation, splitTags, useModelsRefresh } from "../dialogs";
 import type { Entry } from "../entries";
 import { DeploymentStatus, baseNameOf, deployConfirmation, isDeployed } from "./header";
-import { ReplicasRow, replicasText } from "./poolPicker";
+import { ReplicasRow, RoomNote, replicasText } from "./poolPicker";
 
 export function useReload(row: ModelRow) {
     const refresh = useModelsRefresh();
@@ -172,7 +172,10 @@ function ReplicasSetting({ row, busy }: { row: ModelRow; busy: string | null }) 
             value={chosen}
             onChange={setPicked}
             disabled={Boolean(blocked) || save.isPending}
-            note={blocked}
+            note={
+                blocked ??
+                (target ? <RoomNote placement={placement.data} target={target} /> : undefined)
+            }
             selectClassName="w-48"
         >
             <Tip tip={blocked}>

@@ -6,7 +6,14 @@ import { SectionError } from "~/components/ErrorState";
 import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { placeOf } from "~/lib/citations";
-import { ANSWERS_PAGE, AnswerColumn, AnswersLoading, Conversation, type ViewProps } from "./parts";
+import {
+    ANSWERS_PAGE,
+    AnswerColumn,
+    AnswersLoading,
+    Conversation,
+    ResultsHeading,
+    type ViewProps,
+} from "./parts";
 
 type AnswerSourceInfo = NonNullable<AnswerSide["sources"]>[number];
 
@@ -101,15 +108,10 @@ export function AnswerResults({ slug, version }: ViewProps) {
     const rows = lowestFirst(found?.examples ?? [], found?.metric);
     return (
         <div data-wide className="flex min-w-0 flex-col gap-2">
-            <div>
-                <h3 className="text-base font-semibold">Answers and their sources</h3>
-                <p className="text-sm text-muted-foreground">
-                    Each held-out question with its sources, the chunks the index found or the
-                    passages its row carried, this version's answer and the expected one, lowest
-                    scores first. A cited source supports the answer when it holds the words of the
-                    sentences citing it.
-                </p>
-            </div>
+            <ResultsHeading
+                title="Answers and their sources"
+                tip="Each held-out question with its sources, this version's answer and the expected one, lowest first. A citation counts when its source holds the cited words."
+            />
             {answers.data ? (
                 <ErrorLine error={answers.error} onRetry={answers.refetch} />
             ) : (

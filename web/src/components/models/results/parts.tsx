@@ -1,3 +1,5 @@
+import { InfoTip } from "obp-ui";
+import type { ReactNode } from "react";
 import type { AnswerSide, ExampleAnswer, VersionInfo } from "~/api/client";
 import { SkeletonRows } from "~/components/Skeletons";
 import { percent } from "~/lib/format";
@@ -8,6 +10,26 @@ export type Split = NonNullable<VersionInfo["held_out"]>;
 export const ANSWERS_PAGE = 10;
 
 const ROLE_NAMES: Record<string, string> = { user: "User", assistant: "Assistant" };
+
+export function ResultsHeading({
+    title,
+    tip,
+    summary,
+}: {
+    title: string;
+    tip: ReactNode;
+    summary?: ReactNode;
+}) {
+    return (
+        <div>
+            <div className="flex items-center gap-1.5">
+                <h3 className="text-base font-semibold">{title}</h3>
+                <InfoTip label={`About ${title.toLowerCase()}`}>{tip}</InfoTip>
+            </div>
+            {summary && <p className="text-sm text-muted-foreground tabular-nums">{summary}</p>}
+        </div>
+    );
+}
 
 export function SideScores({ side, main }: { side: AnswerSide; main: string | null | undefined }) {
     const ordered = Object.entries(side.scores).sort(([left], [right]) =>

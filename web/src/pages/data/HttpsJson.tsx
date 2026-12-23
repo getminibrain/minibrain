@@ -25,7 +25,7 @@ import { count } from "~/lib/format";
 import { useResetWhenOpened } from "~/lib/resetWhenOpened";
 import { bytes } from "~/lib/time";
 import { usesSource } from "./catalogue";
-import { useDataRefresh, useSourceNameProblem } from "./parts";
+import { GroupHeader, useDataRefresh, useSourceNameProblem } from "./parts";
 
 const SECRET_TIP = "Encrypted on this server and never shown again, like a connection's secret.";
 
@@ -305,17 +305,11 @@ export function HttpsGroup({
     );
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex items-start justify-between gap-6">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 className="text-2xl font-semibold">HTTPS JSON</h2>
-                    <p className="text-muted-foreground">
-                        Rows from a URL that answers with JSON, read as one table each time a query
-                        runs. Changes are tracked by a SHA-256 of the response. Each dataset version
-                        copies the rows.
-                    </p>
-                </div>
-                {action}
-            </header>
+            <GroupHeader
+                title="HTTPS JSON"
+                tip="Rows from a URL that answers with JSON, read as one table per query. Changes are tracked by a SHA-256; versions copy the rows."
+                action={action}
+            />
             <div className="flex flex-wrap gap-x-8 gap-y-3">
                 <Stat label="Sources" value={count(members.length)} />
                 <Stat label="Datasets" value={count(built.length)} />
@@ -326,7 +320,6 @@ export function HttpsGroup({
                     />
                 )}
             </div>
-            <p className="text-muted-foreground">{WHOLE_RESPONSE}</p>
             <p className="text-muted-foreground">
                 {members.length === 0 ? "No URLs yet." : "Pick a source."}
             </p>

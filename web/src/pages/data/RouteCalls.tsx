@@ -37,7 +37,7 @@ import { useCan } from "~/lib/access";
 import { count } from "~/lib/format";
 import { ProviderMark } from "~/pages/models/detail/evaluation/references";
 import { usesSource } from "./catalogue";
-import { useDataRefresh, useSourceNameProblem } from "./parts";
+import { GroupHeader, useDataRefresh, useSourceNameProblem } from "./parts";
 
 const SETTINGS_PATH = "/settings/reference-models#upstream-routes";
 
@@ -251,7 +251,7 @@ export function AddRouteCallsDialog({
                                         ? "Label the rows afterwards; answers wait for review."
                                         : "Copied as the provider gave them."
                                 }
-                                tip="Keeping only the inputs never stores the provider's answers. Label the rows with an open-weight reference model, such as gpt-oss-120b, Qwen or DeepSeek, and review its answers on Feedback."
+                                tip="Inputs only never stores the provider's answers. Label the rows with an open-weight reference model, such as gpt-oss-120b, and review them on Feedback."
                             >
                                 <RadioGroup
                                     value={answers}
@@ -332,17 +332,11 @@ export function RouteCallsGroup({
     const none = routes.data !== undefined && routes.data.routes.length === 0;
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex items-start justify-between gap-6">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 className="text-2xl font-semibold">Upstream routes</h2>
-                    <p className="text-muted-foreground">
-                        Calls apps made through an upstream route, with the reference model's
-                        answers, copied for a range of time. Train a model of your own on them and
-                        compare it with the reference model.
-                    </p>
-                </div>
-                {action}
-            </header>
+            <GroupHeader
+                title="Upstream routes"
+                tip="Calls apps made through an upstream route, with the reference model's answers. Train your own model on them and compare it with the reference."
+                action={action}
+            />
             <div className="flex flex-wrap gap-x-8 gap-y-3">
                 <Stat label="Sources" value={count(members.length)} />
                 <Stat label="Datasets" value={count(used.length)} />

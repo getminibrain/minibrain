@@ -242,14 +242,12 @@ export function LimitsSection({ card, onEdit }: { card: ModelCard; onEdit?: () =
 const EVENT_COLUMNS: ColumnDef<CardEvent, unknown>[] = [
     {
         header: "When",
-        meta: { description: "When the change was recorded." },
         id: "at",
         accessorFn: (event) => Date.parse(event.at),
         cell: (info) => <span className="tabular-nums">{when(info.row.original.at)}</span>,
     },
     {
         header: "Who",
-        meta: { description: "Who made the change, as the audit log records it." },
         accessorKey: "actor",
     },
     {

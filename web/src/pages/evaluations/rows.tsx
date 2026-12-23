@@ -403,7 +403,6 @@ export function gridColumns({
         {
             ...sorted("scored"),
             header: "Scored",
-            meta: { description: "When the version's latest scoring finished." },
             cell: lineCell((line) =>
                 line.version.scored_at ? (
                     <When value={line.version.scored_at} className="text-muted-foreground" />
@@ -415,7 +414,6 @@ export function gridColumns({
         {
             ...sorted("created"),
             header: "Created",
-            meta: { description: "When the version was made." },
             cell: lineCell((line) => (
                 <When value={line.version.created_at} className="text-muted-foreground" />
             )),

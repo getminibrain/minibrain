@@ -1,4 +1,4 @@
-import { Button, NumberField, type PickOption, PickSelect } from "obp-ui";
+import { Button, NumberField, type PickOption, PickSelect, Tip } from "obp-ui";
 import type { Placement } from "~/api/client";
 import { FormRow } from "~/components/FormRows";
 import { PoolLink } from "~/components/PoolLink";
@@ -170,6 +170,7 @@ function classOptions(placement: Placement, target: string | null): PickOption[]
     return (Object.keys(CLASS_LABELS) as GpuClass[]).map((value) => ({
         value,
         label: CLASS_LABELS[value],
+        description: CLASS_TEXT[value],
         meta:
             value === "always_on" && gpu?.always_on && !kept
                 ? "No free GPU"
@@ -230,17 +231,27 @@ export function GpuClassRows({
                     options={classOptions(placement, target)}
                     onChange={(next) => onChange({ ...choice, gpuClass: next as GpuClass })}
                 />
-                <span className="text-sm text-muted-foreground">
-                    {CLASS_TEXT[plan.gpuClass]}
-                    {reason && ` ${reason}`}
-                    {plan.gpuClass === "on_demand" &&
-                        !sizing.sharing &&
-                        " With GPU sharing off it takes a whole GPU."}
-                </span>
+                {(reason || (plan.gpuClass === "on_demand" && !sizing.sharing)) && (
+                    <span className="text-sm text-muted-foreground">
+                        {[
+                            reason,
+                            plan.gpuClass === "on_demand" &&
+                                !sizing.sharing &&
+                                "With GPU sharing off it takes a whole GPU.",
+                        ]
+                            .filter(Boolean)
+                            .join(" ")}
+                    </span>
+                )}
                 <EngineNote placement={placement} modelKey={modelKey} />
             </FormRow>
             {plan.sized && (
-                <FormRow id="deploy-longest" label="Longest request" align="start">
+                <FormRow
+                    id="deploy-longest"
+                    label="Longest request"
+                    align="start"
+                    tip="Prompt and answer, up to the model's context. A longer request is refused."
+                >
                     <NumberField
                         id="deploy-longest"
                         min={LEAST_TOKENS}
@@ -252,12 +263,17 @@ export function GpuClassRows({
                         onValueChange={(next) => onChange({ ...choice, longest: next })}
                     />
                     <span className="text-sm text-muted-foreground">
-                        {`Prompt and answer. Up to ${tokens(sizing.context_tokens)}, the model's context; a longer request is refused.`}
+                        {`Max ${tokens(sizing.context_tokens)}`}
                     </span>
                 </FormRow>
             )}
             {plan.sized && plan.gpuClass === "fixed" && (
-                <FormRow id="deploy-memory" label="Memory" align="start">
+                <FormRow
+                    id="deploy-memory"
+                    label="Memory"
+                    align="start"
+                    tip="The weights, the engine's own memory and one request of the longest size."
+                >
                     <NumberField
                         id="deploy-memory"
                         min={0.5}
@@ -268,7 +284,7 @@ export function GpuClassRows({
                         onValueChange={(next) => onChange({ ...choice, memoryGb: next })}
                     />
                     <span className="text-sm text-muted-foreground">
-                        {`At least ${gb(plan.least)}: the weights, the engine's own memory and one request of ${tokens(plan.longest)} tokens.`}
+                        {`At least ${gb(plan.least)}`}
                     </span>
                 </FormRow>
             )}
@@ -302,12 +318,14 @@ export function GpuClassRows({
                         </span>
                     ) : (
                         <span className="flex flex-col gap-0.5 text-sm" data-testid="gpu-holds">
-                            <span className="tabular-nums">{holdsText(sizing, plan)}</span>
-                            {typical && (
-                                <span className="text-muted-foreground tabular-nums">
-                                    {`Measured on ${typical.source}: half the requests are under ${tokens(typical.median_tokens)} tokens, 95% under ${tokens(typical.high_tokens)}.`}
-                                </span>
-                            )}
+                            <Tip
+                                tip={
+                                    typical &&
+                                    `Measured on ${typical.source}: half the requests are under ${tokens(typical.median_tokens)} tokens, 95% under ${tokens(typical.high_tokens)}.`
+                                }
+                            >
+                                <span className="tabular-nums">{holdsText(sizing, plan)}</span>
+                            </Tip>
                         </span>
                     )}
                 </FormRow>

@@ -29,7 +29,6 @@ const COLUMNS: ColumnDef<RebaseInfo, unknown>[] = [
     {
         id: "base",
         header: "New base",
-        meta: { description: "The base model the custom models are rebuilt on." },
         accessorFn: (rebase) => rebase.base_name.toLowerCase(),
         cell: ({ row }) => (
             <Link href={modelPageHref(row.original.base_model)} className="hover:underline">
@@ -73,13 +72,11 @@ const COLUMNS: ColumnDef<RebaseInfo, unknown>[] = [
     {
         id: "by",
         header: "Started by",
-        meta: { description: "Who started the rebase." },
         accessorFn: (rebase) => rebase.created_by,
     },
     {
         id: "started",
         header: "Started",
-        meta: { description: "When the rebase started." },
         accessorFn: (rebase) => rebase.created_at,
         cell: ({ row }) => <When value={row.original.created_at} />,
     },

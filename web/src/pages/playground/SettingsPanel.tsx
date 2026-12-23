@@ -220,7 +220,7 @@ function ReasoningControl({
         <Labelled
             id="playground-reasoning"
             label="Reasoning"
-            help="Whether the model thinks before it answers, and how hard, where its family supports it: Qwen3 thinks or not, gpt-oss takes an effort. The reasoning shows apart from the answer. Model default leaves it to the model."
+            help="Whether and how hard the model thinks first, where its family supports it. The reasoning shows apart from the answer."
         >
             <Select
                 value={settings.reasoning ?? MODEL_DEFAULT}
@@ -270,7 +270,7 @@ function FormatControl({
         <Labelled
             id="playground-format"
             label="Response format"
-            help="Text leaves the answer free. JSON object makes it a JSON object; JSON schema holds it to your schema. SGLang and llama.cpp constrain while generating; other engines check the answer after, and a mismatch is an error."
+            help="JSON object makes the answer a JSON object; JSON schema holds it to yours. Engines without constrained decoding check it after, and a mismatch errors."
         >
             <Select
                 value={settings.response_format}
@@ -385,7 +385,7 @@ function FunctionsControl({
         <Labelled
             id={null}
             label="Functions"
-            help="Tools the model may call. It answers with a call and its arguments; paste the result into the chat to let it continue. Each family's chat template renders them (Qwen, Llama 3.1 and later, Mistral, gpt-oss)."
+            help="Tools the model may call. It answers with a call and its arguments; paste the result into the chat to let it continue."
         >
             {unsupported && (
                 <Note>This base has no tool-call format minibrain reads in its chat template.</Note>

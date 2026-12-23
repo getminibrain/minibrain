@@ -38,6 +38,28 @@ export const FILL_GRID = "min-h-64 flex-1 rounded-lg bg-card [--data-grid-surfac
 
 export type Described = { name: string; description: string; tags: string[] };
 
+export function GroupHeader({
+    title,
+    tip,
+    action,
+}: {
+    title: string;
+    tip: ReactNode;
+    action?: ReactNode;
+}) {
+    return (
+        <header className="flex items-start justify-between gap-6">
+            <div className="flex min-w-0 items-center gap-2">
+                <h2 className="text-2xl font-semibold">{title}</h2>
+                <InfoTip label={`About ${title.toLowerCase()}`} side="right">
+                    {tip}
+                </InfoTip>
+            </div>
+            {action}
+        </header>
+    );
+}
+
 export function useDataRefresh() {
     const client = useQueryClient();
     return () =>

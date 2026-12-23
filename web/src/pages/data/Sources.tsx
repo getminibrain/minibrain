@@ -13,7 +13,7 @@ import {
     itemHref,
     usesSource,
 } from "./catalogue";
-import { FILL, FILL_GRID } from "./parts";
+import { FILL, FILL_GRID, GroupHeader } from "./parts";
 
 type KindRow = {
     kind: SourceGroupId;
@@ -41,7 +41,6 @@ const KIND_COLUMNS: ColumnDef<KindRow, unknown>[] = [
     {
         id: "sources",
         header: "Sources",
-        meta: { description: "How many sources of this kind are added." },
         accessorKey: "sources",
         cell: ({ row }) => (
             <span className="tabular-nums">{plural(row.original.sources, row.original.noun)}</span>
@@ -50,7 +49,6 @@ const KIND_COLUMNS: ColumnDef<KindRow, unknown>[] = [
     {
         id: "datasets",
         header: "Datasets reading them",
-        meta: { description: "Datasets whose queries read at least one source of this kind." },
         accessorKey: "datasets",
         cell: ({ row }) => <span className="tabular-nums">{count(row.original.datasets)}</span>,
     },
@@ -85,16 +83,11 @@ export function SourcesOverview({
         .reduce((sum, source) => sum + source.size, 0);
     return (
         <div className={`${FILL} gap-6`}>
-            <header className="flex items-start justify-between gap-6">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 className="text-2xl font-semibold">Sources</h2>
-                    <p className="text-muted-foreground">
-                        Files, folders, buckets and tables minibrain reads. Each one is a table that
-                        dataset SQL reads by name.
-                    </p>
-                </div>
-                {action}
-            </header>
+            <GroupHeader
+                title="Sources"
+                tip="Files, folders, buckets and tables minibrain reads. Each one is a table that dataset SQL reads by name."
+                action={action}
+            />
             {sources.length === 0 ? (
                 <EmptyState variant="panel" title="No sources yet" className="mx-0 mt-0" />
             ) : (

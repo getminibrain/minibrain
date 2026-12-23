@@ -7,7 +7,7 @@ import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
 import { type DiffPart, differs, wordDiff } from "~/lib/wordDiff";
 import { type DiffSide, DiffText } from "~/pages/feedback/AnswerDiff";
-import { ANSWERS_PAGE, AnswersLoading, SideScores, type ViewProps } from "./parts";
+import { ANSWERS_PAGE, AnswersLoading, ResultsHeading, SideScores, type ViewProps } from "./parts";
 
 function Marked({ text, parts, side }: { text: string; parts: DiffPart[] | null; side: DiffSide }) {
     return (
@@ -98,13 +98,10 @@ export function RewriteResults({ slug, version }: ViewProps) {
     return (
         <div data-wide className="flex min-w-0 flex-col gap-2">
             <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h3 className="text-base font-semibold">Rewrites</h3>
-                    <p className="text-sm text-muted-foreground">
-                        Each held-out original beside the expected rewrite and this version's,
-                        lowest scores first, with the words they differ in marked.
-                    </p>
-                </div>
+                <ResultsHeading
+                    title="Rewrites"
+                    tip="Each held-out original beside the expected rewrite and this version's, lowest scores first, with the words they differ in marked."
+                />
                 <div className="flex flex-wrap items-center gap-4">
                     <label htmlFor="mark-differences" className="flex items-center gap-2">
                         <Switch

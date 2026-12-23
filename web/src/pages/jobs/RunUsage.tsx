@@ -295,11 +295,7 @@ function MemoryBody({
         return <LiveMemory usage={usage} />;
     }
     if (phase === "running") {
-        return (
-            <p className="text-muted-foreground">
-                {`The machine measures memory per GPU on NVIDIA, AMD and Intel GPUs; this run trains on ${job.device ?? "a device it does not report"}.`}
-            </p>
-        );
+        return <p className="text-muted-foreground">No GPU memory readings for this device.</p>;
     }
     if (phase === "paused") {
         return (
@@ -323,14 +319,14 @@ export function UsageSections({
             <PanelSection
                 icon={IconCpu}
                 title="Compute"
-                tip="Cost is GPU-hours times the pool's price per hour from Settings › Compute › Compute prices. Time left and the totals come from the step rate."
+                tip="Cost is GPU-hours times the pool's price per hour from Settings › Compute. Time left and the totals come from the step rate."
             >
                 <Facts items={usageFacts(usage, job)} />
             </PanelSection>
             <PanelSection
                 icon={IconDeviceDesktopAnalytics}
                 title="GPU memory"
-                tip="Measured by the machine about every 15 s on the GPUs the run holds. On a GPU shared with a live model, the memory the model holds is left out."
+                tip="Measured about every 15 s on the GPUs the run holds. On a GPU shared with a live model, that model's memory is left out."
             >
                 <MemoryBody usage={usage} job={job} peak={peak} />
             </PanelSection>

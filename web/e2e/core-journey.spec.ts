@@ -44,7 +44,7 @@ function getStarted(page: Page) {
     });
 }
 
-const CLOSED_NOTE = "Get started is closed.";
+const CLOSED_NOTE = "Add the demo later from";
 
 function journeyStrip(page: Page) {
     return page.getByRole("main").locator("section", {

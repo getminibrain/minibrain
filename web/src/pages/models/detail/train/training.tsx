@@ -136,10 +136,9 @@ export function TrainingBody({ run }: { run: TrainRun }) {
                         method={run.method}
                     />
                     <FormHint>
-                        {"The defaults and what each setting does: "}
-                        <DocsLink href={RECIPE_DOCS}>Training recipes</DocsLink>
-                        {". Which rows train and which only score: "}
-                        <DocsLink href={SPLITS_DOCS}>Splits</DocsLink>.
+                        <DocsLink href={RECIPE_DOCS}>Recipes</DocsLink>
+                        {" · "}
+                        <DocsLink href={SPLITS_DOCS}>Splits</DocsLink>
                     </FormHint>
                 </>
             )}

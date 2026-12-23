@@ -70,12 +70,6 @@ type Choice = number | typeof NONE | null;
 type Fact = [string, ReactNode];
 type Smoothing = typeof RAW | typeof SMOOTH;
 
-const SHARE = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
-const SCHEDULES: Record<string, string> = {
-    cosine: "eases down to near 0 on a cosine schedule",
-    linear: "falls in a straight line to 0 on a linear schedule",
-    constant: "stays at its set value on a constant schedule",
-};
 const SCHEDULE_NAMES: Record<string, string> = {
     cosine: "Cosine schedule",
     linear: "Linear schedule",
@@ -274,27 +268,16 @@ function heldOutText(training: Training | null | undefined): string {
     if (rows === null || rows === undefined) {
         return "";
     }
-    return ` Held-out loss is measured on the first ${count(rows)} held-out ${rows === 1 ? "row" : "rows"}; the final score uses every held-out row.`;
+    return ` Held-out loss uses the first ${count(rows)} held-out ${rows === 1 ? "row" : "rows"}.`;
 }
 
 function lossTip(job: JobDetail, metrics: JobMetrics | undefined): string {
+    const training = job.setup?.training;
     const curves = metrics?.comparable?.length
-        ? "Training and held-out loss per step, with another trained version's run behind them in grey."
+        ? "Training and held-out loss per step; grey is another version's run."
         : "Training loss per step, held-out loss at each evaluation.";
-    return `${curves}${heldOutText(job.setup?.training)} ${rateTip(job.setup?.training)}`;
-}
-
-function rateTip(training: Training | null | undefined): string {
-    const schedule = SCHEDULES[training?.scheduler ?? "cosine"] ?? SCHEDULES.cosine;
-    const warmup = training?.warmup;
-    const lead = "The learning rate below sets how far each step moves the weights:";
-    if (warmup === null || warmup === undefined) {
-        return `${lead} it warms up, then ${schedule}.`;
-    }
-    if (warmup === 0) {
-        return `${lead} no warmup, it starts at its set value and ${schedule}.`;
-    }
-    return `${lead} it ramps up from 0 over the first ${SHARE.format(warmup)} of steps (shaded), then ${schedule}.`;
+    const warmup = training?.warmup ? " Shading marks the learning-rate warmup." : "";
+    return `${curves}${heldOutText(training)}${warmup}`;
 }
 
 export function LossSection({ job, metrics }: { job: JobDetail; metrics: JobMetrics | undefined }) {

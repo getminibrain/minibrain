@@ -45,7 +45,7 @@ import { count } from "~/lib/format";
 import { bytes } from "~/lib/time";
 import { FORMAT_LABELS } from "./Folders";
 import { usesSource } from "./catalogue";
-import { useDataRefresh, useSourceNameProblem } from "./parts";
+import { GroupHeader, useDataRefresh, useSourceNameProblem } from "./parts";
 
 type ConnectedKind = "s3" | "database";
 
@@ -59,7 +59,7 @@ type GroupText = { title: string; body: string; noun: string };
 const GROUPS: Record<ConnectedKind, GroupText> = {
     s3: {
         title: "Object storage",
-        body: "Objects in a bucket, read in place as one table: every Parquet, CSV or JSON file a path or pattern matches. Changes are tracked by each object's ETag and size.",
+        body: "Bucket objects a path or pattern matches, read in place as one table. Changes are tracked by each object's ETag and size.",
         noun: "path",
     },
     database: {
@@ -230,12 +230,13 @@ export function NameField({
     onChange,
 }: { value: string; problem: string | null; onChange: (value: string) => void }) {
     return (
-        <FormRow id="connected-name" label="Name" align="start">
-            <FormControl
-                width="full"
-                hint="Taken from the path or table if empty; a taken one gets a number."
-                error={problem}
-            >
+        <FormRow
+            id="connected-name"
+            label="Name"
+            align="start"
+            tip="Taken from the path or table if empty; a taken one gets a number."
+        >
+            <FormControl width="full" error={problem}>
                 <Input
                     id="connected-name"
                     value={value}
@@ -304,11 +305,13 @@ export function AddS3Dialog({
                 value={chosen}
                 onChange={setConnection}
             />
-            <FormRow id="s3-path" label="Path or pattern" align="start">
-                <FormControl
-                    width="full"
-                    hint="A prefix reads every file of one format under it; * and ** match names."
-                >
+            <FormRow
+                id="s3-path"
+                label="Path or pattern"
+                align="start"
+                tip="A prefix reads every file of one format under it; * and ** match names."
+            >
+                <FormControl width="full">
                     <Input
                         id="s3-path"
                         value={path}
@@ -465,11 +468,13 @@ export function AddDatabaseDialog({
                     )}
                 </FormControl>
             </FormRow>
-            <FormRow id="database-change-column" label="Updated-at column" align="start">
-                <FormControl
-                    width="full"
-                    hint="Optional. With it, minibrain tells when the data changed; without it, every read counts as new data."
-                >
+            <FormRow
+                id="database-change-column"
+                label="Updated-at column"
+                align="start"
+                tip="Optional. With it, minibrain tells when the data changed; without it, every read counts as new data."
+            >
+                <FormControl width="full">
                     <Input
                         id="database-change-column"
                         value={changeColumn}
@@ -510,13 +515,7 @@ export function ConnectedGroup({
             : EXTENSIONS_FOR[kind];
     return (
         <div className="flex flex-col gap-6">
-            <header className="flex items-start justify-between gap-6">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 className="text-2xl font-semibold">{group.title}</h2>
-                    <p className="text-muted-foreground">{group.body}</p>
-                </div>
-                {action}
-            </header>
+            <GroupHeader title={group.title} tip={group.body} action={action} />
             <ErrorLine error={connections.error} onRetry={connections.refetch} />
             <div className="flex flex-wrap gap-x-8 gap-y-3">
                 <Stat label="Sources" value={count(members.length)} />

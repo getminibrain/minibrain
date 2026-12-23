@@ -71,7 +71,7 @@ async function deployDialogOf(page: Page, slug: string, number: number) {
         .first()
         .click();
     const dialog = page.getByRole("dialog", { name: `Deploy v${number}?` });
-    await expect(dialog.getByText(/^Runs on /)).toBeVisible();
+    await expect(dialog.getByText(/^(Needs|Waits for) /).first()).toBeVisible();
     return dialog;
 }
 

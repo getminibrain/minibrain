@@ -7,6 +7,7 @@ import {
     DialogHeader,
     DialogTitle,
     Link,
+    Tip,
 } from "obp-ui";
 import type { ReactNode } from "react";
 import {
@@ -63,65 +64,50 @@ function Note({ children }: { children: ReactNode }) {
     return <p className="text-muted-foreground">{children}</p>;
 }
 
-function RequestLogsLink() {
-    const can = useCan();
-    if (!can.admin) {
-        return <>Settings, Request logs</>;
+function notKeptReason(detail: RequestDetail, builds: boolean): string {
+    if (detail.body === "missing") {
+        return "It did not get an answer, or it came before this model kept inputs and answers.";
     }
-    return (
-        <Link href={REQUEST_LOGS_SETTINGS_PATH} className="text-primary hover:underline">
-            Settings, Request logs
-        </Link>
-    );
+    if (detail.body_locked) {
+        return "Request inputs and answers is off for every model under Settings, Request logs.";
+    }
+    if (detail.deleted) {
+        return "This model has since been deleted.";
+    }
+    if (!detail.custom) {
+        return "Base models follow Request inputs and answers under Settings, Request logs.";
+    }
+    return builds
+        ? "Keep request inputs and answers is off in this model's Settings."
+        : "A Builder can turn on Keep request inputs and answers in its Settings.";
+}
+
+function turnOnHref(detail: RequestDetail, can: { admin: boolean; build: boolean }): string | null {
+    if (detail.body === "missing" || detail.deleted) {
+        return null;
+    }
+    if (detail.body_locked || !detail.custom) {
+        return can.admin ? REQUEST_LOGS_SETTINGS_PATH : null;
+    }
+    return can.build ? `${deploymentPageHref(detail.model_key)}#${REQUEST_BODIES_ID}` : null;
 }
 
 function NotKept({ detail }: { detail: RequestDetail }) {
     const can = useCan();
-    if (detail.body === "missing") {
-        return (
-            <Note>
-                Not kept for this request: it did not get an answer, or it came before this model
-                kept inputs and answers.
-            </Note>
-        );
-    }
-    if (detail.body_locked) {
-        return (
-            <Note>
-                Not kept for this model: Request inputs and answers is off for every model under{" "}
-                <RequestLogsLink />.
-            </Note>
-        );
-    }
-    if (detail.deleted) {
-        return <Note>Not kept for this model, which has since been deleted.</Note>;
-    }
-    if (!detail.custom) {
-        return (
-            <Note>
-                Not kept for this model. Base models follow Request inputs and answers under{" "}
-                <RequestLogsLink />.
-            </Note>
-        );
-    }
-    if (!can.build) {
-        return (
-            <Note>
-                Not kept for this model. A Builder can turn on Keep request inputs and answers in
-                its Settings.
-            </Note>
-        );
-    }
+    const href = turnOnHref(detail, can);
     return (
         <Note>
-            {"Not kept for this model. Turn on "}
-            <Link
-                href={`${deploymentPageHref(detail.model_key)}#${REQUEST_BODIES_ID}`}
-                className="text-primary hover:underline"
-            >
-                Keep request inputs and answers
-            </Link>
-            {" in its Settings to keep them with each request log."}
+            <Tip tip={notKeptReason(detail, can.build)}>
+                <span>Not kept</span>
+            </Tip>
+            {href && (
+                <>
+                    {" · "}
+                    <Link href={href} className="text-primary hover:underline">
+                        Turn on
+                    </Link>
+                </>
+            )}
         </Note>
     );
 }

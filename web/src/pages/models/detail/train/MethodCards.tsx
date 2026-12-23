@@ -33,10 +33,10 @@ const TITLES: Record<Training, string> = {
 };
 
 const SUMMARY: Record<Training, string> = {
-    sft: "Learns to answer like your examples, with a small adapter on the base.",
-    full: "Updates every weight of the base. Learns more from large datasets.",
-    dpo: "Learns from answers a reviewer corrected in feedback.",
-    grpo: "Answers several times and learns from what your graders score best.",
+    sft: "Learns your examples with a small adapter.",
+    full: "Updates every weight. Best for large datasets.",
+    dpo: "Learns from answers reviewers corrected.",
+    grpo: "Learns from the answers your graders score best.",
 };
 
 const FACTS: Record<Training, string> = {
@@ -104,7 +104,7 @@ export function MethodCards({
                     value="instructions"
                     icon={<IconScript />}
                     title="Instructions only"
-                    description="No training: changes the instructions on the base and is scored in a minute."
+                    description="No training. Scored in a minute."
                 />
                 {more &&
                     MORE.map((method) => (
@@ -118,9 +118,7 @@ export function MethodCards({
                 disabled={more && isMore(value)}
                 className="flex h-8 w-fit items-center gap-2 rounded-md px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
             >
-                {more
-                    ? "Fewer methods"
-                    : "More methods, in beta: preference (DPO), full fine-tuning, reinforcement (GRPO)"}
+                {more ? "Fewer methods" : "More methods (beta)"}
                 <IconChevronDown
                     aria-hidden="true"
                     className={cn(

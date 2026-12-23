@@ -8,6 +8,7 @@ import {
 } from "@tabler/icons-react";
 import {
     Button,
+    InfoTip,
     Link,
     NumberField,
     StatusDot,
@@ -756,18 +757,20 @@ export function QualityChecks({ shape, counting, dataset }: QualityState) {
     }
     return (
         <div className="flex flex-col">
-            <section aria-label="All checks" className="flex flex-col gap-2 px-4 pt-4">
-                <h3 className="text-sm font-medium">All checks</h3>
+            <section aria-label="All checks" className="flex flex-col gap-2 px-4 pt-4 pb-4">
+                <div className="flex items-center gap-1.5">
+                    <h3 className="text-sm font-medium">All checks</h3>
+                    <InfoTip label="About all checks">
+                        Train and test overlap and near duplicates are checked when the version is
+                        saved, after its built-in steps.
+                    </InfoTip>
+                </div>
                 <AllChecks
                     checks={shape.checks}
                     total={shape.checked ?? shape.rows}
                     dismiss={dismiss}
                 />
             </section>
-            <p className="px-4 pt-3 pb-4 text-sm text-muted-foreground">
-                Train and test overlap and near duplicates are checked when the version is saved,
-                after its built-in steps.
-            </p>
             <DismissError dismissing={dismissing} />
         </div>
     );

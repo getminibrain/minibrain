@@ -30,7 +30,6 @@ const COLUMNS: ColumnDef<SourceSummary, unknown>[] = [
     {
         id: "name",
         header: "Name",
-        meta: { description: "The source's name; it opens the source." },
         accessorFn: (source) => source.name.toLowerCase(),
         cell: ({ row }) => (
             <span className="flex min-w-0 items-center gap-2">
@@ -76,7 +75,6 @@ const COLUMNS: ColumnDef<SourceSummary, unknown>[] = [
     {
         id: "datasets",
         header: "Datasets",
-        meta: { description: "Datasets whose queries read this source." },
         accessorFn: (source) => source.datasets.length,
         cell: ({ row }) => (
             <span className="tabular-nums">{count(row.original.datasets.length)}</span>
@@ -85,7 +83,6 @@ const COLUMNS: ColumnDef<SourceSummary, unknown>[] = [
     {
         id: "added",
         header: "Added",
-        meta: { description: "When the source was added." },
         accessorFn: (source) => Date.parse(source.created_at),
         cell: ({ row }) => <When value={row.original.created_at} />,
     },

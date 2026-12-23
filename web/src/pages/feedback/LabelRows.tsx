@@ -271,7 +271,7 @@ function LabelDialog({
                             id="label-samples"
                             label="Ask each row"
                             detail="3 times finds unsure rows."
-                            tip="Asked three times, the answer most of them gave is suggested, and rows whose answers differ come first in the review queue. It costs three times as much."
+                            tip="Asked three times, the majority answer is suggested and rows whose answers differ come first in review. It costs three times as much."
                         >
                             <RadioGroup
                                 value={String(draft.samples)}

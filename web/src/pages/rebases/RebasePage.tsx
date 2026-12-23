@@ -51,7 +51,6 @@ function columnsOf(): ColumnDef<Line, unknown>[] {
         {
             id: "model",
             header: "Model",
-            meta: { description: "The custom model being rebuilt." },
             accessorFn: (line) => line.item.model_name.toLowerCase(),
             cell: ({ row }) => <ModelCell item={row.original.item} row={row.original.row} />,
         },

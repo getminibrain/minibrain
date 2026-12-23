@@ -18,7 +18,7 @@ function StartRow({ run, versions }: { run: TrainRun; versions: VersionInfo[] })
         <FormRow
             id="train-start"
             label="Start from"
-            tip="The base, or a ready LoRA version to keep training. The new version is still one adapter on the base, and the deploy rule judges it like any other."
+            tip="The base, or a ready LoRA version to keep training. The new version is still one adapter on the base, judged by the deploy rule."
         >
             <FormControl width="full">
                 <PickSelect
@@ -56,7 +56,7 @@ function PairsRow({ run, error }: { run: TrainRun; error: string | undefined }) 
             id="train-pairs"
             label="Preference pairs"
             align="start"
-            tip="A pair is accepted feedback whose right answer differs from the model's answer: the right answer is preferred. Test examples stay out, so they remain unseen for scoring."
+            tip="Accepted feedback whose right answer differs from the model's; the right answer is preferred. Test examples stay out, unseen for scoring."
         >
             <FormControl width="full">
                 <p className="tabular-nums">
@@ -99,7 +99,7 @@ function RewardsRows({ run, error }: { run: TrainRun; error: string | undefined 
                 id="train-generations"
                 label="Answers per prompt"
                 align="start"
-                tip="How many answers the model samples for each prompt to compare. More answers give a clearer signal and cost more."
+                tip={`How many answers the model samples per prompt, each up to ${count(facts?.completion_tokens ?? 256)} tokens, to compare. More give a clearer signal and cost more.`}
             >
                 <FormControl width="full">
                     <PickSelect
@@ -113,9 +113,7 @@ function RewardsRows({ run, error }: { run: TrainRun; error: string | undefined 
                             meta: `about ${value * GRPO_WORK_PER_ANSWER}× the time of SFT`,
                         }))}
                     />
-                    <FormHint>
-                        {`Every step samples ${answers} answers per prompt of up to ${count(facts?.completion_tokens ?? 256)} tokens and scores each one, so a run takes about ${answers * GRPO_WORK_PER_ANSWER} times as long as supervised fine-tuning on the same rows. The time on the right includes it.`}
-                    </FormHint>
+                    <FormHint>{`About ${answers * GRPO_WORK_PER_ANSWER}× the time of SFT.`}</FormHint>
                 </FormControl>
             </FormRow>
         </>

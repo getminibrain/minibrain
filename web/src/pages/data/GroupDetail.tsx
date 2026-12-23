@@ -16,7 +16,7 @@ import { LakehouseGroup } from "./Lakehouse";
 import { RouteCallsGroup } from "./RouteCalls";
 import { SourceTable } from "./SourceTable";
 import { type ItemRef, type SourceGroupId, groupOf } from "./catalogue";
-import { FILL } from "./parts";
+import { FILL, GroupHeader } from "./parts";
 
 const GROUP_ADD: Record<SourceGroupId, string> = {
     upload: "Upload file",
@@ -143,15 +143,11 @@ export function GroupDetail({
     );
     return (
         <div className={`${FILL} gap-6`}>
-            <header className="flex items-start justify-between gap-6">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 className="text-2xl font-semibold">Uploads</h2>
-                    <p className="text-muted-foreground">
-                        Files copied into this install, stored once and shared by every model.
-                    </p>
-                </div>
-                {action}
-            </header>
+            <GroupHeader
+                title="Uploads"
+                tip="Files copied into this install, stored once and shared by every model."
+                action={action}
+            />
             <div className="flex flex-wrap gap-x-8 gap-y-3">
                 <Stat label="Files" value={count(members.length)} />
                 <Stat label="Datasets" value={count(built.length)} />
@@ -165,11 +161,7 @@ export function GroupDetail({
                 disabled={adder.pending !== null}
                 title={adder.pending === "upload" ? "Uploading…" : "Drop a data file here"}
                 activeTitle="Drop to upload"
-                description={
-                    members.length === 0
-                        ? "CSV, TSV, JSON, JSON Lines or Parquet. Then make a dataset from it, or start from demo data under Add."
-                        : "CSV, TSV, JSON, JSON Lines or Parquet. A file already uploaded is not stored twice."
-                }
+                description="CSV, TSV, JSON, JSON Lines or Parquet"
                 inputLabel="Data file to upload"
                 onFiles={adder.drop}
             />

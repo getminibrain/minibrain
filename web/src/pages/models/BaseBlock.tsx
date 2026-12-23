@@ -1,5 +1,5 @@
 import { IconBox, IconListSearch, IconPackages } from "@tabler/icons-react";
-import { Button, Link, PickSelect } from "obp-ui";
+import { Badge, Button, Link, PickSelect, Tip } from "obp-ui";
 import type { ReactNode } from "react";
 import type { CatalogResponse, CatalogVariantInfo } from "~/api/client";
 import { NewTabIcon, useNewTab } from "~/components/NewTab";
@@ -230,11 +230,17 @@ function ImportBlock({
                     />
                 )}
                 {found?.ok && (
-                    <p className="text-muted-foreground">
-                        {found.match
-                            ? `Matches ${found.match}; files are checked against its catalogue checksums.`
-                            : "No catalogue match: it imports as not verified."}
-                    </p>
+                    <Tip
+                        tip={
+                            found.match
+                                ? `Matches ${found.match}; files are checked against its catalogue checksums.`
+                                : "No catalogue match: it imports as not verified."
+                        }
+                    >
+                        <Badge variant={found.match ? "success" : "neutral"}>
+                            {found.match ? "Verified" : "Not verified"}
+                        </Badge>
+                    </Tip>
                 )}
                 <DiskLine need={need} />
             </PickFooter>

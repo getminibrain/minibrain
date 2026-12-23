@@ -5,7 +5,7 @@ import { useVersionAnswers } from "~/api/queries";
 import { SectionError } from "~/components/ErrorState";
 import { ErrorLine } from "~/components/Section";
 import { useCan } from "~/lib/access";
-import { ANSWERS_PAGE, AnswersLoading, SideScores, type ViewProps } from "./parts";
+import { ANSWERS_PAGE, AnswersLoading, ResultsHeading, SideScores, type ViewProps } from "./parts";
 
 type QueryState = "failed" | "differ" | "match" | "pending";
 
@@ -139,14 +139,15 @@ export function SqlResults({ slug, version }: ViewProps) {
     return (
         <div data-wide className="flex min-w-0 flex-col gap-2">
             <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h3 className="text-base font-semibold">Queries</h3>
-                    <p className="text-sm text-muted-foreground tabular-nums">
-                        {found
-                            ? `${counts.match} of ${all.length} held-out questions return the expected rows; ${counts.differ} return other rows and ${counts.failed} failed to run. Each shows the expected query beside this version's, with their row counts.`
-                            : "Each held-out question with the expected query beside this version's, whether their rows match, and the error when one failed."}
-                    </p>
-                </div>
+                <ResultsHeading
+                    title="Queries"
+                    tip="Each held-out question with the expected query beside this version's, their row counts, and the error when one failed."
+                    summary={
+                        found
+                            ? `${counts.match} of ${all.length} match · ${counts.differ} differ · ${counts.failed} failed`
+                            : undefined
+                    }
+                />
                 <label htmlFor="queries-wrong" className="flex items-center gap-2">
                     <Switch
                         id="queries-wrong"

@@ -142,7 +142,6 @@ export const REQUEST_COLUMNS: ColumnDef<RequestRow, unknown>[] = [
     {
         id: "at",
         header: "Time",
-        meta: { description: "When the call arrived." },
         enableHiding: false,
         accessorFn: (row) => new Date(row.at).getTime(),
         cell: ({ row }) => <TimeCell at={row.original.at} />,
@@ -167,7 +166,6 @@ export const REQUEST_COLUMNS: ColumnDef<RequestRow, unknown>[] = [
     {
         id: "key",
         header: "Key",
-        meta: { description: "The API key that made the call." },
         accessorFn: (row) => (row.key_name ?? "").toLowerCase(),
         cell: ({ row }) =>
             row.original.key_name ? (

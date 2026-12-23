@@ -188,11 +188,13 @@ function EditDialog({
                         </DialogDescription>
                     </DialogHeader>
                     <FormRows labels="narrow">
-                        <FormRow id="card-use" label="Intended use" align="start">
-                            <FormControl
-                                width="full"
-                                hint="Who should use it, for what, and what it must not be used for."
-                            >
+                        <FormRow
+                            id="card-use"
+                            label="Intended use"
+                            align="start"
+                            tip="Who should use it, for what, and what it must not be used for."
+                        >
+                            <FormControl width="full">
                                 <Textarea
                                     id="card-use"
                                     autoFocus={focus === "intended_use"}

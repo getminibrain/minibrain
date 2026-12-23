@@ -3,6 +3,9 @@ import { useRouter } from "@tanstack/react-router";
 import {
     Badge,
     Button,
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
     DataGrid,
     Dialog,
     DialogContent,
@@ -394,15 +397,17 @@ export function Discover({
                         minWidth="min-w-[840px]"
                     />
                     {needsAccess && (
-                        <div className="flex flex-col gap-2 rounded-md border px-3 py-2">
-                            <p className="font-semibold">
-                                Models that need access from their publisher first
-                            </p>
-                            <AccessSteps catalog={data} />
-                        </div>
+                        <Collapsible className="flex flex-col gap-2 rounded-md border px-3 py-2">
+                            <CollapsibleTrigger className="self-start">
+                                Some models need publisher access
+                            </CollapsibleTrigger>
+                            <CollapsibleContent>
+                                <AccessSteps catalog={data} />
+                            </CollapsibleContent>
+                        </Collapsible>
                     )}
                     <p className="text-sm text-muted-foreground">
-                        Models run on your infrastructure. Offline?{" "}
+                        Offline?{" "}
                         <button
                             type="button"
                             onClick={onImport}

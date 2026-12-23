@@ -73,7 +73,7 @@ export function WaitSection({ wait }: { wait: JobWait }) {
                     "Pinned to one pool"
                 )
             }
-            tip="Free GPU memory is on the roomiest GPU of the pool's online machines, beside live models and running jobs. The job needs the memory of its smallest workable plan."
+            tip="Free memory on the pool's roomiest online GPU, beside live models and jobs. The job needs the memory of its smallest workable plan."
             flush
         >
             <Table>

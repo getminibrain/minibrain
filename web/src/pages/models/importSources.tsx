@@ -20,7 +20,7 @@ const KINDS: KindInfo[] = [
         label: "Model id or link",
         start: "",
         placeholder: "Qwen/Qwen3-1.7B",
-        hint: "An id or a huggingface.co link. Downloaded at a fixed revision; every file gets a SHA-256.",
+        hint: "Hugging Face id or link.",
     },
     {
         kind: "s3",
@@ -28,7 +28,7 @@ const KINDS: KindInfo[] = [
         label: "S3 path",
         start: "s3://",
         placeholder: "s3://bucket/models/qwen3",
-        hint: "A folder of model files in a bucket. Copied in; the bucket is left as it was.",
+        hint: "s3://bucket/prefix",
     },
     {
         kind: "folder",
@@ -36,7 +36,7 @@ const KINDS: KindInfo[] = [
         label: "Folder on the server",
         start: "",
         placeholder: "/srv/models/qwen3",
-        hint: "An absolute path on the machine running minibrain, not on this computer. Copied in; the original is left as it was.",
+        hint: "Path on the server, not this computer.",
     },
 ];
 
@@ -70,9 +70,8 @@ export function KindIcon({ kind, className }: { kind: SourceKind; className?: st
 function FormatHelp() {
     return (
         <p className="p-1.5 text-left text-pretty">
-            Files must be in Hugging Face format: config.json, tokenizer files and .safetensors
-            weights. Quantized weights, such as FP8 or GPTQ, serve but can't be fine-tuned. Every
-            file gets a SHA-256 record, so the model can be verified and repaired later.
+            Hugging Face format: config.json, tokenizer files and .safetensors. Quantized weights
+            (FP8, GPTQ) serve but can't be fine-tuned. Every file gets a SHA-256.
         </p>
     );
 }

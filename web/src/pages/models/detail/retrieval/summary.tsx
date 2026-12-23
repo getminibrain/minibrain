@@ -406,7 +406,7 @@ export function IndexSummary({
                             </Row>
                             <Row
                                 label="Embedding model"
-                                tip="Turns documents and questions into vectors so the search finds them by meaning as well as by words. Changing it embeds every document again at the next sync."
+                                tip="Turns documents and questions into vectors, so search finds them by meaning too. Changing it embeds every document again at the next sync."
                             >
                                 <EmbedderValue index={index} />
                             </Row>

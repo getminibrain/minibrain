@@ -178,7 +178,6 @@ function versionColumns(
         {
             id: "note",
             header: "Note",
-            meta: { description: "The note written on the version, such as what changed in it." },
             accessorFn: (version) => version.note ?? "",
             cell: ({ row: { original: version } }) =>
                 version.note ? (
@@ -192,7 +191,6 @@ function versionColumns(
         {
             id: "data",
             header: "Data",
-            meta: { description: "The dataset version the version was made from." },
             accessorFn: (version) => version.dataset_version_number ?? -1,
             cell: ({ row: { original: version } }) => {
                 const data = version.dataset_version_number;

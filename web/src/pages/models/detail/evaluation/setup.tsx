@@ -281,7 +281,7 @@ export function TestExamplesPanel({ row, detail }: { row: ModelRow; detail: Mode
             icon={IconListCheck}
             anchor="test-examples"
             title="Test examples"
-            tip="The golden set: inputs with the answer they should get, checked by a person. Every version is scored on them; later versions never train on them."
+            tip="The golden set: inputs and their expected answers, checked by a person. Every version is scored on them; later ones never train on them."
             description={total === undefined ? undefined : `${count(total)} examples`}
             actions={<AddExamplesMenu row={row} detail={detail} onAdd={setAdding} />}
             flush

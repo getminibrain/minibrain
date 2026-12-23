@@ -236,7 +236,6 @@ const CANDIDATE_COLUMNS: ColumnDef<CandidateRow, unknown>[] = [
     {
         id: "input",
         header: "Input",
-        meta: { description: "The row's input, as the dataset version holds it." },
         accessorFn: (row) => row.input,
         cell: ({ row }) => (
             <span className="line-clamp-2 min-w-72 whitespace-normal">{row.original.input}</span>

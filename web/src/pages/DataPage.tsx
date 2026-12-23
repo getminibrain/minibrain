@@ -194,7 +194,7 @@ function MappingSection({
     return (
         <Section
             title={title}
-            tip="Pick the column the model reads and the column it should answer with, or write SQL over the table source."
+            tip="Pick the column the model reads and the one it answers with, or write SQL. Queries are read-only and cannot reach files or the network."
             actions={
                 <>
                     <Button variant="ghost" size="sm" onClick={() => setEditing(!editing)}>
@@ -217,9 +217,8 @@ function MappingSection({
                         aria-label="SQL"
                     />
                     <p className="text-sm text-muted-foreground">
-                        Return two columns named <span className="font-mono">input</span> and{" "}
-                        <span className="font-mono">label</span>; Cmd/Ctrl+Enter runs it. Queries
-                        are read-only and cannot reach files or the network.
+                        Return <span className="font-mono">input</span> and{" "}
+                        <span className="font-mono">label</span>. Cmd/Ctrl+Enter runs it.
                     </p>
                     <div className="flex gap-2">
                         <Button variant="outline" size="sm" onClick={() => runSql(sql)}>
@@ -323,7 +322,6 @@ const GOLDEN_COLUMNS: ColumnDef<ExampleInfo, unknown>[] = [
     },
     {
         header: "Label",
-        meta: { description: "The label the test set row expects." },
         accessorKey: "expected",
         sortingFn: naturalSort(),
         cell: (info) => <span className="font-mono">{String(info.getValue())}</span>,

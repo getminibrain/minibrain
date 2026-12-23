@@ -131,7 +131,6 @@ function columnsFor(
         id: "expected",
         header: "Expected",
         accessorFn: (item) => item.answer.expected,
-        meta: { description: "The answer the held-out row should get." },
         cell: ({ row }) => <Clipped text={row.original.answer.expected} />,
     };
     const actual: ColumnDef<FailureRow, unknown> = {
@@ -154,14 +153,12 @@ function columnsFor(
         id: "expected",
         header: "Expected",
         accessorFn: (item) => wrongValues(item.answer, "expected"),
-        meta: { description: "The expected value of each wrong field." },
         cell: ({ row }) => <Clipped text={wrongValues(row.original.answer, "expected")} />,
     };
     const actualFields: ColumnDef<FailureRow, unknown> = {
         id: "actual",
         header: "Answer",
         accessorFn: (item) => wrongValues(item.answer, "answer"),
-        meta: { description: "The value the version gave for each wrong field." },
         cell: ({ row }) => (
             <Clipped text={wrongValues(row.original.answer, "answer")} tone="text-destructive" />
         ),

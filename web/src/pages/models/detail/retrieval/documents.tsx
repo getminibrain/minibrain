@@ -39,7 +39,6 @@ function documentColumns(sources: Map<string, string>): ColumnDef<IndexDocumentI
         {
             id: "source",
             header: "Source",
-            meta: { description: "The source the document came from." },
             accessorFn: (document) => sources.get(document.source) ?? document.source,
             cell: ({ getValue }) => (
                 <Clipped text={String(getValue())} className="block max-w-72" />
@@ -79,7 +78,6 @@ function documentColumns(sources: Map<string, string>): ColumnDef<IndexDocumentI
         {
             id: "synced",
             header: "Synced",
-            meta: { description: "When the document was last read into the index." },
             accessorFn: (document) => document.synced_at,
             cell: ({ row }) => <When value={row.original.synced_at} />,
         },

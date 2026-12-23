@@ -123,8 +123,7 @@ function ScoreButton({ slug, version }: { slug: string; version: VersionInfo }) 
     );
 }
 
-const SLOW_NOTE =
-    "No machine has a GPU: the 600 questions take hours on a CPU, so this runs only when you start it.";
+const SLOW_NOTE = "No GPU: this takes hours on a CPU.";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
     return (
@@ -217,7 +216,7 @@ export function GeneralAbilitySection({ slug, version }: { slug: string; version
             icon={IconBrain}
             anchor="general-ability"
             title="General ability"
-            tip="A fixed set that ships with the release and runs offline: 200 rows each of instruction following (IFEval), maths word problems (GSM8K) and general knowledge (MMLU), answered without the model's instructions. The base is scored once, on a prompt-only version."
+            tip="200 offline rows each of IFEval, GSM8K and MMLU, answered without the model's instructions. The base is scored once, on a prompt-only version."
             actions={<ScoreButton slug={slug} version={version} />}
             flush
         >

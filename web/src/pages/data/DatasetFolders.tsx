@@ -19,7 +19,7 @@ import {
     itemHref,
 } from "./catalogue";
 import { MoveDialog, type MoveTarget, RenameFolderDialog, folderRef } from "./folderDialogs";
-import { FILL, ItemHeader, ItemMenu, useDataRefresh } from "./parts";
+import { FILL, GroupHeader, ItemHeader, ItemMenu, useDataRefresh } from "./parts";
 
 export function PathLinks({ index, folderId }: { index: FolderIndex; folderId: number | null }) {
     const steps = [
@@ -188,22 +188,19 @@ export function DatasetsRoot({
     const sql = datasets.filter((dataset) => dataset.mode === "sql").length;
     return (
         <div className={`${FILL} gap-6`}>
-            <header className="flex items-start justify-between gap-6">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                    <h2 className="text-2xl font-semibold">Datasets</h2>
-                    <p className="text-muted-foreground">
-                        Saved queries that turn one or more sources into input and label rows.
-                        Models train on a saved version of one.
-                    </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                    {empty && <AddDemoDataButton />}
-                    <Button onClick={onNewDataset}>
-                        <IconLayoutGridAdd />
-                        New dataset
-                    </Button>
-                </div>
-            </header>
+            <GroupHeader
+                title="Datasets"
+                tip="Saved queries that turn one or more sources into input and label rows. Models train on a saved version of one."
+                action={
+                    <div className="flex shrink-0 items-center gap-2">
+                        {empty && <AddDemoDataButton />}
+                        <Button onClick={onNewDataset}>
+                            <IconLayoutGridAdd />
+                            New dataset
+                        </Button>
+                    </div>
+                }
+            />
             <div className="flex flex-wrap gap-x-8 gap-y-3">
                 <Stat label="Datasets" value={count(datasets.length)} />
                 <Stat label="Folders" value={count(index.byId.size)} />

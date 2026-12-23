@@ -87,11 +87,7 @@ function ReviewHeader({ id, back }: { id: number | null; back: string }) {
         <PageHeader
             title="Review feedback"
             crumbs={[{ label: "Feedback", href: back }, { label: id === null ? "Next" : `#${id}` }]}
-            caption={
-                model
-                    ? `An answer from ${model}. Accept it, edit it or reject it.`
-                    : "Accept the answer, edit it or reject it."
-            }
+            caption={model ? `From ${model}` : undefined}
         />
     );
 }
@@ -192,7 +188,6 @@ function feedbackColumns(href: (item: FeedbackInfo) => string): ColumnDef<Feedba
         {
             id: "model",
             header: "Model",
-            meta: { description: "The model the feedback is about." },
             cell: ({ row }) => (
                 <span className="block max-w-56">
                     <ModelCell name={row.original.model_name} modelKey={row.original.model} />
@@ -225,7 +220,6 @@ function feedbackColumns(href: (item: FeedbackInfo) => string): ColumnDef<Feedba
         {
             id: "version",
             header: "Version",
-            meta: { description: "The version that gave the answer." },
             cell: ({ row }) => (
                 <span className="tabular-nums">
                     {row.original.version === null ? "–" : `v${row.original.version}`}
@@ -235,7 +229,6 @@ function feedbackColumns(href: (item: FeedbackInfo) => string): ColumnDef<Feedba
         {
             id: "received",
             header: "Received",
-            meta: { description: "When the feedback arrived." },
             cell: ({ row }) => (
                 <When value={row.original.created_at} className="text-muted-foreground" />
             ),

@@ -146,7 +146,7 @@ export function SourceMenu({
             <PopoverContent align="start" className={cn(PANEL, "w-[26rem]")}>
                 <PanelHead
                     title="Rows come from"
-                    sub="Pick a source. Combine sources that share column names."
+                    sub="Pick one, or several sharing column names."
                 />
                 <div className="px-3 pb-2">
                     <SearchInput
@@ -231,19 +231,19 @@ const SHAPES: { key: Shape; label: string; icon: TablerIcon; text: string }[] = 
         key: "pair",
         label: "Pairs",
         icon: IconArrowsRight,
-        text: "Each row is one example: an input and its answer, such as a ticket and its label.",
+        text: "One example per row: input and answer.",
     },
     {
         key: "chat",
         label: "Chats",
         icon: IconMessages,
-        text: "Each row holds a whole conversation in one column, in OpenAI's chat format. The last assistant message is the answer.",
+        text: "A whole OpenAI-format conversation per row.",
     },
     {
         key: "turns",
         label: "Messages",
         icon: IconList,
-        text: "Each row is one message. Rows with the same conversation id become one chat, in time order.",
+        text: "One message per row, grouped by conversation.",
     },
 ];
 
@@ -359,7 +359,6 @@ function ColumnButton({
     tip,
     title,
     sub,
-    foot,
     children,
 }: {
     name: string;
@@ -367,7 +366,6 @@ function ColumnButton({
     tip: string;
     title: string;
     sub: string;
-    foot?: ReactNode;
     children: (needle: string) => ReactNode;
 }) {
     const [query, setQuery] = useState("");
@@ -400,11 +398,6 @@ function ColumnButton({
                 <div className="flex min-h-0 flex-col overflow-y-auto">
                     {children(query.trim().toLowerCase())}
                 </div>
-                {foot && (
-                    <p className="shrink-0 border-t px-4 py-2.5 text-sm text-muted-foreground">
-                        {foot}
-                    </p>
-                )}
             </PopoverContent>
         </Popover>
     );
@@ -475,8 +468,7 @@ function PairPickers({
                 label={inputLabel && `${inputLabel}${contextNote}`}
                 tip="Input: what the model is given"
                 title="Input: what the model is given"
-                sub="Tick one or more. Several are read one after the other, a line each."
-                foot="The answer columns are left out of this list."
+                sub="Tick one or more, read one per line."
             >
                 {(needle) => (
                     <>
@@ -507,8 +499,7 @@ function PairPickers({
                 label={joinedLabel(mapping.answers)}
                 tip="Answer: what the model should reply"
                 title="Answer: what the model should reply"
-                sub="One column is a plain answer. Several become one JSON answer with a field each."
-                foot="Answers that repeat a few values make a classifier."
+                sub="Several columns become one JSON answer."
             >
                 {(needle) => (
                     <CheckList
@@ -577,7 +568,7 @@ function ChatPicker({
                 label={mapping.messages || null}
                 tip="The column that holds each conversation"
                 title="Conversation"
-                sub="The column of user and assistant messages, in OpenAI's chat format."
+                sub="User and assistant messages, OpenAI chat format."
             >
                 {(needle) => (
                     <RadioList

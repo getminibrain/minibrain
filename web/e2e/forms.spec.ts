@@ -91,6 +91,6 @@ test("the train page marks a plan on several GPUs as beta", async ({ page }) => 
         });
     });
     await page.goto(`/models/${slug}/train`);
-    await expect(page.getByText("Trains on 2 GPUs, sharded with FSDP. Beta:")).toBeVisible();
+    await expect(page.getByText("2 GPUs, FSDP (beta)")).toBeVisible();
     await page.unrouteAll({ behavior: "ignoreErrors" });
 });

@@ -98,7 +98,6 @@ const COLUMNS: ColumnDef<JobInfo, unknown>[] = [
     {
         id: "model",
         header: "Model",
-        meta: { description: "The model the run trains a new version of." },
         accessorFn: (job) => ownerName(job).toLowerCase(),
         cell: ({ row }) => (
             <ModelCell

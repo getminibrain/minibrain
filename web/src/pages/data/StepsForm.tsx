@@ -200,7 +200,7 @@ function LongInputsRow({
             id="step-long"
             label="Long inputs"
             align="start"
-            tip="Drop a row whose input runs past a number of tokens, estimated from its length, or split the input into pieces at a paragraph, line, sentence or word, each piece keeping the row's answer."
+            tip="Drop a row whose input runs past a token count, or split it at a paragraph, line, sentence or word. Each piece keeps the row's answer."
             check={{
                 checked: choice !== "keep",
                 onCheckedChange: (on) => choose(on ? (cleanup ? "drop" : "split") : "keep"),
@@ -451,7 +451,7 @@ export function PersonalSteps({
                 <FormRow
                     label="Your patterns"
                     align="start"
-                    tip="Regular expressions for internal IDs, such as customer numbers or employee IDs. The checks count them as personal data, and the scrub can act on them."
+                    tip="Regular expressions for internal IDs, such as customer numbers. The checks count them as personal data, and the scrub can act on them."
                 >
                     <PatternRows
                         recognisers={recognisers}

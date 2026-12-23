@@ -814,16 +814,16 @@ function DatasetWorkbench({
             {unshared && (
                 <Notice>
                     <p className="text-muted-foreground">
-                        These sources share no column names.{" "}
+                        No shared columns.{" "}
                         <Button
                             variant="link"
                             size="sm"
                             className="h-auto p-0 text-sm"
                             onClick={toSql}
                         >
-                            Switch to SQL
+                            Use SQL
                         </Button>{" "}
-                        to join them or map their columns.
+                        to join them.
                     </p>
                 </Notice>
             )}
@@ -1039,8 +1039,6 @@ function backFrom(picked: SourceSummary[], folder: number | null): ItemRef {
     return picked.length === 1 ? sourceRef(picked[0]) : DATASETS_GROUP;
 }
 
-const NEW_DATASET_HELP = "Creating the dataset saves version 1 of its rows.";
-
 export function NewDatasetPage({
     sources,
     datasets,
@@ -1069,11 +1067,7 @@ export function NewDatasetPage({
     return (
         <DatasetWorkbench
             title="New dataset"
-            detail={
-                folder === null
-                    ? NEW_DATASET_HELP
-                    : `In ${folderPath(index, folder)}. ${NEW_DATASET_HELP}`
-            }
+            detail={folder === null ? null : `In ${folderPath(index, folder)}.`}
             dataset={null}
             creating
             initialDraft={initialDraft}
@@ -1129,7 +1123,7 @@ export function EditDatasetPage({
     return (
         <DatasetWorkbench
             title={`Edit ${dataset.name}`}
-            detail="Saving a changed query makes the next version of the dataset."
+            detail={null}
             dataset={dataset.slug}
             alias={
                 dataset.sources.length === 1

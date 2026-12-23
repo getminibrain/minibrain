@@ -157,7 +157,6 @@ const COLUMNS: ColumnDef<OverviewModel, unknown>[] = [
     {
         id: "last",
         header: "Last request",
-        meta: { description: "When the model last answered a call." },
         accessorFn: (row) => timeValue(row.last_at),
         sortUndefined: "last",
         cell: ({ row }) =>

@@ -50,7 +50,7 @@ async function openDeploy(page: Page, slug: string) {
     await page.goto(`/models/${slug}/versions/0`);
     await page.getByRole("button", { name: "Deploy v0" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Deploy v0?" });
-    await expect(dialog.getByText(/^Runs on /)).toBeVisible();
+    await expect(dialog.getByText(/^(Needs|Waits for) /).first()).toBeVisible();
     return dialog;
 }
 
@@ -75,7 +75,6 @@ test("the Deploy dialog sizes a Fixed deployment and says what its memory holds"
         await expect(dialog.getByRole("combobox", { name: "GPU class" })).toContainText(
             "Always on",
         );
-        await expect(dialog).toContainText("Whole GPUs, never unloaded.");
         await expect(dialog).toContainText("has a free GPU for it.");
         await dialog.getByRole("button", { name: "Cancel" }).click();
     });
@@ -84,11 +83,9 @@ test("the Deploy dialog sizes a Fixed deployment and says what its memory holds"
         const dialog = await openDeploy(page, slug);
         await dialog.getByRole("combobox", { name: "GPU class" }).click();
         await page.getByRole("option", { name: /^Fixed/ }).click();
-        await expect(dialog.getByLabel("Longest request")).toBeVisible();
-        const memory = dialog.getByLabel("Memory");
-        await expect(dialog).toContainText(
-            /At least [\d.]+ GB: the weights, the engine's own memory and one request of [\d,]+ tokens\./,
-        );
+        await expect(dialog.getByLabel("Longest request", { exact: true })).toBeVisible();
+        const memory = dialog.getByLabel("Memory", { exact: true });
+        await expect(dialog).toContainText(/At least [\d.]+ GB/);
         await memory.fill("1");
         await memory.blur();
         await expect(dialog.getByRole("alert")).toContainText(/^Fixed needs at least [\d.]+ GB/);

@@ -39,7 +39,6 @@ const CONTENT_COLUMNS: ColumnDef<ContentRow, unknown>[] = [
     {
         id: "name",
         header: "Name",
-        meta: { description: "The folder or dataset; it opens it." },
         accessorFn: (row) => row.name.toLowerCase(),
         cell: ({ row }) => (
             <span className="flex min-w-0 items-center gap-2">
@@ -71,7 +70,6 @@ const CONTENT_COLUMNS: ColumnDef<ContentRow, unknown>[] = [
     {
         id: "updated",
         header: "Updated",
-        meta: { description: "When the dataset last changed." },
         accessorFn: (row) => timeValue(row.updated),
         sortUndefined: "last",
         cell: ({ row }) => <When value={row.original.updated} />,

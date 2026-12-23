@@ -50,9 +50,9 @@ export function FilesSheet({
 
 export function verifiedText(model: BaseModelDetail): string {
     if (!model.verified_at) {
-        return "Each file is checked against the SHA-256 saved at install.";
+        return "Not verified yet";
     }
-    return `Each file is checked against the SHA-256 saved at install; last verified ${relativeTime(model.verified_at)}.`;
+    return `Verified ${relativeTime(model.verified_at)}`;
 }
 
 function storageFacts(model: BaseModelDetail): [string, ReactNode][] {

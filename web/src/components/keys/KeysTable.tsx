@@ -148,7 +148,6 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
         },
         {
             header: "Created by",
-            meta: { description: "The account that created the key." },
             id: "created_by",
             accessorFn: (key) => key.created_by?.toLowerCase(),
             sortUndefined: "last",
@@ -163,7 +162,6 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
         },
         {
             header: "Created",
-            meta: { description: "When the key was created." },
             id: "created",
             accessorFn: (key) => timeValue(key.created_at),
             size: 120,
@@ -171,7 +169,6 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
         },
         {
             header: "Last used",
-            meta: { description: "When the key last made a call." },
             id: "used",
             accessorFn: (key) => timeValue(key.last_used_at),
             sortUndefined: "last",
@@ -180,7 +177,6 @@ function columns(index: Map<string, Choice>, me: string | null): ColumnDef<KeyIn
         },
         {
             header: "Expires",
-            meta: { description: "When the key stops working; Never when it has no expiry." },
             id: "expires",
             accessorFn: (key) => timeValue(key.expires_at) ?? Number.POSITIVE_INFINITY,
             size: 120,

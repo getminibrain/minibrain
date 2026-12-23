@@ -246,7 +246,6 @@ function bySupport(scores: LabelScore[]): LabelScore[] {
 const CONFUSION_COLUMNS: ColumnDef<Confusion, unknown>[] = [
     {
         header: "Expected",
-        meta: { description: "The label the held-out row should get." },
         accessorKey: "expected",
         cell: (info) => <Mono>{String(info.getValue())}</Mono>,
     },
@@ -266,7 +265,6 @@ const CONFUSION_COLUMNS: ColumnDef<Confusion, unknown>[] = [
     },
     {
         header: "Rows",
-        meta: { description: "Held-out rows with this mistake." },
         accessorKey: "count",
         cell: (info) => <Numeric value={count(info.row.original.count)} />,
     },
@@ -384,17 +382,14 @@ function Evaluation({ card }: { card: ModelCard }) {
                     <Facts items={runFacts(evaluation.run)} />
                 </div>
             </Panel>
-            <Subhead
-                title="Comparison"
-                caption="Against the latest earlier prompt-only version and the version before."
-            />
+            <Subhead title="Comparison" caption="Against the previous and prompt-only versions." />
             <ComparisonTable card={card} />
             <Subhead
                 title="Per label"
                 caption={
                     labels.length > FOLDED_LABELS
-                        ? "Held-out precision, recall and F1: the 10 labels with the most held-out rows and the 10 with the fewest."
-                        : "Held-out precision, recall and F1 for each label."
+                        ? "The 10 largest and 10 smallest labels."
+                        : "Held-out precision, recall and F1."
                 }
             />
             {evaluation.per_label ? (
@@ -407,10 +402,7 @@ function Evaluation({ card }: { card: ModelCard }) {
             ) : (
                 <Muted>Per-label scores were not recorded for this version.</Muted>
             )}
-            <Subhead
-                title="Confusions"
-                caption="Held-out rows answered with the wrong label, most frequent first."
-            />
+            <Subhead title="Confusions" caption="Wrong labels on held-out rows, most first." />
             {evaluation.confusion ? (
                 <Confusions rows={evaluation.confusion} />
             ) : (

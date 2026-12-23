@@ -4,7 +4,6 @@ import { type ModelTab, modelPageHref } from "~/lib/modelLinks";
 export type Step = {
     id: string;
     title: string;
-    detail: string;
     action: string;
     href: string;
     done: boolean;
@@ -41,7 +40,6 @@ export function stepsOf(models: ModelRow[], datasets: number): Step[] {
         {
             id: "data",
             title: "Add data",
-            detail: "Upload a CSV or JSONL, connect a database, or add the demo data.",
             action: "Add data",
             href: "/data?add=1",
             done: datasets > 0,
@@ -49,7 +47,6 @@ export function stepsOf(models: ModelRow[], datasets: number): Step[] {
         {
             id: "model",
             title: "Add a model",
-            detail: "Pick a base model and a dataset. Version 0 is scored at once.",
             action: "Add model",
             href: "/models/new",
             done: models.length > 0,
@@ -57,7 +54,6 @@ export function stepsOf(models: ModelRow[], datasets: number): Step[] {
         {
             id: "train",
             title: "Train",
-            detail: "Fine-tune a version on the dataset, scored on the same held-out rows.",
             action: "Train",
             href: latest ? `${modelPageHref(latest.key)}/train` : "/models/new",
             done: models.some(trained),
@@ -65,7 +61,6 @@ export function stepsOf(models: ModelRow[], datasets: number): Step[] {
         {
             id: "evaluate",
             title: "Evaluate",
-            detail: "Add test examples or a dataset so versions get a score, version 0 included.",
             action: "Open Evaluation",
             href: modelHref("evaluation"),
             done: models.some((model) => scoredVersions(model) > 0),
@@ -73,7 +68,6 @@ export function stepsOf(models: ModelRow[], datasets: number): Step[] {
         {
             id: "deploy",
             title: "Deploy",
-            detail: "Make the version that meets the deploy rule live.",
             action: "Deploy",
             href: modelHref("overview"),
             done: models.some(deployedModel),
@@ -81,7 +75,6 @@ export function stepsOf(models: ModelRow[], datasets: number): Step[] {
         {
             id: "connect",
             title: "Connect an app",
-            detail: "Create an API key; apps call /v1 with the model's API name.",
             action: "Create a key",
             href: modelHref("api"),
             done: models.some(connected),
