@@ -351,8 +351,7 @@ export function CompareDialog({
                             : "Compare versions"}
                     </DialogTitle>
                     <DialogDescription>
-                        Scores are on the model's held-out rows; latency and cost are measured when
-                        each version was scored.
+                        Held-out scores; latency and cost as measured when scored.
                     </DialogDescription>
                 </DialogHeader>
                 {model && pair.length === 2 && (

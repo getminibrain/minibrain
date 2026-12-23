@@ -90,11 +90,7 @@ export function AddExampleDialog({
                 <form noValidate onSubmit={submit} className="flex flex-col gap-6">
                     <DialogHeader>
                         <DialogTitle>Add a test example</DialogTitle>
-                        <DialogDescription>
-                            {found
-                                ? `A live answer of ${detail.name} that scored low. Write the answer it should give; the next version is scored on it.`
-                                : `A message and the answer ${detail.name} should give. The next version is scored on it.`}
-                        </DialogDescription>
+                        <DialogDescription>Write the answer it should give.</DialogDescription>
                     </DialogHeader>
                     <FormRows labels="narrow">
                         <FormRow id="example-input" label="Message" align="start">

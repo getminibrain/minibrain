@@ -184,8 +184,7 @@ function EditDialog({
                     <DialogHeader>
                         <DialogTitle>{`Edit the card for v${card.version.number}`}</DialogTitle>
                         <DialogDescription>
-                            Stored with this version only. Each change is written to the audit log
-                            and changes the card's digest.
+                            Stored with this version; every change is audited.
                         </DialogDescription>
                     </DialogHeader>
                     <FormRows labels="narrow">

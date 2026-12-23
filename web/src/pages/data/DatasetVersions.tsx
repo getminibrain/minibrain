@@ -468,9 +468,7 @@ function AllVersionsDialog({
                 <DialogHeader>
                     <DialogTitle>Versions</DialogTitle>
                     <DialogDescription>
-                        Saved copies of the query's rows, newest first. Models train and score on a
-                        version: saving the query or Update makes the next one, and identical rows
-                        are stored once. Tick two to compare them.
+                        Saved copies of the rows. Tick two to compare.
                     </DialogDescription>
                 </DialogHeader>
                 <DataGrid

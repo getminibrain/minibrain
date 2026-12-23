@@ -181,7 +181,7 @@ export function ImportExamplesDialog({
                     <DialogHeader>
                         <DialogTitle>Import test examples</DialogTitle>
                         <DialogDescription>
-                            {`Paste or choose JSON Lines, JSON, CSV or TSV: an input (or messages) and the answer ${detail.name} should give, as expected, answer or label.`}
+                            JSONL, JSON, CSV or TSV: input and expected answer.
                         </DialogDescription>
                     </DialogHeader>
                     <FormRows labels="compact">
@@ -312,7 +312,7 @@ export function PickExamplesDialog({
                 <DialogHeader>
                     <DialogTitle>Pick test examples from the dataset</DialogTitle>
                     <DialogDescription>
-                        {`Rows of ${detail.dataset_name ?? "the dataset"}${version ? ` v${version}` : ""}. Picked rows join the golden set, and versions trained from now on leave them out of their training data.`}
+                        {`Rows of ${detail.dataset_name ?? "the dataset"}${version ? ` v${version}` : ""}. Picked rows leave training from now on.`}
                     </DialogDescription>
                 </DialogHeader>
                 <SearchInput

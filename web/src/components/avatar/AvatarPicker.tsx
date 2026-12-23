@@ -4,7 +4,6 @@ import {
     Dialog,
     DialogClose,
     DialogContent,
-    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -127,10 +126,6 @@ export function PickerDialog({
             >
                 <DialogHeader>
                     <DialogTitle>Choose an avatar</DialogTitle>
-                    <DialogDescription>
-                        Give {displayName} a face your team can spot at a glance in lists, pickers
-                        and logs.
-                    </DialogDescription>
                 </DialogHeader>
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto lg:grid lg:grid-cols-[24rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:content-start lg:gap-x-6 lg:gap-y-4">
                     <div className="min-w-0 lg:col-start-1 lg:row-start-1">

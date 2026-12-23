@@ -134,8 +134,7 @@ export function SearchDialog({
                 <DialogHeader>
                     <DialogTitle>Try a search</DialogTitle>
                     <DialogDescription>
-                        The chunks a request with this question gets, ranked by meaning and by
-                        words.
+                        The chunks this question retrieves, ranked by meaning and words.
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={submit} noValidate>

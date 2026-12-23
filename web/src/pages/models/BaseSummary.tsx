@@ -208,10 +208,7 @@ function RunElsewhere({
             <DialogContent className="sm:max-w-xl">
                 <DialogHeader>
                     <DialogTitle>{`Where to run ${option.name}`}</DialogTitle>
-                    <DialogDescription>
-                        You can add it now either way: the weights download to this install, and it
-                        trains or serves once a machine that fits joins a pool.
-                    </DialogDescription>
+                    <DialogDescription>Add it now; it runs once a machine fits.</DialogDescription>
                 </DialogHeader>
                 <div className="flex min-w-0 flex-col gap-panel-gap">
                     <section className="flex min-w-0 flex-col gap-1.5">
@@ -236,9 +233,7 @@ function RunElsewhere({
                     <section className="flex min-w-0 flex-col gap-1.5">
                         <h3 className="font-medium">A GPU machine in a new pool</h3>
                         <p className="text-muted-foreground">
-                            Install minibrain on it and run this. It waits until an admin approves
-                            it under Infrastructure, Machines, then trains and serves what the pool
-                            is given:
+                            Run this on the GPU machine, then approve it.
                         </p>
                         <CodeBlock code={commands} language="bash" copyLabel="Copy the command" />
                         <Link

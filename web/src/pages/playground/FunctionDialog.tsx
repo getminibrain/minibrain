@@ -283,8 +283,7 @@ function FunctionForm({
             <DialogHeader>
                 <DialogTitle>{spec ? "Edit function" : "Add function"}</DialogTitle>
                 <DialogDescription>
-                    The model reads the name, description and parameters, and may answer with a call
-                    to it.
+                    The model may answer with a call to this function.
                 </DialogDescription>
             </DialogHeader>
             <Tabs

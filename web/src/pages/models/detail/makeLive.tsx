@@ -94,18 +94,11 @@ export function canGoLive(row: ModelRow, version: VersionInfo): boolean {
     return !live && version.status === "ready";
 }
 
-function direction(version: VersionInfo, live: VersionInfo | undefined): string {
-    if (!live || live.number === version.number) {
+function deltaText(version: VersionInfo, live: VersionInfo | undefined): string {
+    if (!live || live.number === version.number || live.score === null || version.score === null) {
         return "";
     }
-    const scored = live.score !== null && version.score !== null;
-    const delta = scored ? (version.score ?? 0) - (live.score ?? 0) : null;
-    if (version.number < live.number) {
-        return `v${version.number} replaces live v${live.number}${delta === null ? "" : ` (${points(delta)})`}.`;
-    }
-    return delta === null
-        ? `v${version.number} replaces live v${live.number}.`
-        : `v${version.number} scores ${points(delta)} over live v${live.number}.`;
+    return ` (${points(version.score - live.score)} vs v${live.number})`;
 }
 
 export function deployable(versions: VersionInfo[]): VersionInfo[] {
@@ -240,13 +233,12 @@ export function DeployVersionDialog({
                     {version && !already && (
                         <DialogDescription>
                             {[
-                                direction(version, live),
-                                `Requests to ${row.key} are answered by v${version.number} from now on.`,
+                                `v${version.number} answers ${row.key} from now on${deltaText(version, live)}.`,
                                 replacing
-                                    ? `v${live.number} stays callable as ${row.key}@${live.number}${rebased ? "." : ", and you can deploy it again at any time."}`
+                                    ? `v${live.number} stays callable as ${row.key}@${live.number}.`
                                     : "",
                                 rebased && version
-                                    ? `${row.name} moves onto ${baseNameOf(models.data, version.base_model)}: new versions are made there, and versions made on its old base stay as history.`
+                                    ? `${row.name} moves onto ${baseNameOf(models.data, version.base_model)}; old-base versions stay as history.`
                                     : "",
                             ]
                                 .filter(Boolean)

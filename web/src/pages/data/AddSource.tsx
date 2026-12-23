@@ -289,7 +289,7 @@ export function AlreadyAddedDialog({
                     <DialogTitle>{upload ? "Already uploaded" : "Already added"}</DialogTitle>
                     <DialogDescription>
                         {source
-                            ? `${alreadyText(source)} ${upload ? "Each file is stored once and is one source" : "Each location is one source"}, so every dataset that reads these rows reads the same table.`
+                            ? `${alreadyText(source)} Datasets reading it share one table.`
                             : ""}
                     </DialogDescription>
                 </DialogHeader>

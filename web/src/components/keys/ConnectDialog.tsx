@@ -16,7 +16,6 @@ import {
     CollapsibleTrigger,
     Dialog,
     DialogContent,
-    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -585,10 +584,6 @@ export function ConnectDialog({
             <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-3xl">
                 <DialogHeader className="gap-3 border-b p-7 pb-6">
                     <DialogTitle>{title}</DialogTitle>
-                    <DialogDescription>
-                        Call it from code over the OpenAI-compatible API, or let an agent drive
-                        minibrain over MCP.
-                    </DialogDescription>
                     <div className="pt-2 empty:hidden">
                         <KeyArea row={row} secret={secret} onCreated={setMade} onLeave={close} />
                     </div>

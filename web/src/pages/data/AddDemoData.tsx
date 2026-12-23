@@ -167,8 +167,7 @@ function DemoDataDialog({
                 <DialogHeader>
                     <DialogTitle>Add demo data and a model</DialogTitle>
                     <DialogDescription>
-                        Small invented or public sets to try every step on. They delete like your
-                        own data.
+                        Sample data and a model to try every step.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col divide-y rounded-lg border">

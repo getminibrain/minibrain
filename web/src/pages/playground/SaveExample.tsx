@@ -103,7 +103,7 @@ export function SaveExample({
                     <DialogHeader>
                         <DialogTitle>Save as a test example</DialogTitle>
                         <DialogDescription>
-                            {`Adds this conversation to ${target.model_name}'s data as a held-out example, so the next version is scored on it. Fix the expected answer if the model got it wrong.`}
+                            The next version is scored on this conversation.
                         </DialogDescription>
                     </DialogHeader>
                     {messages ? (

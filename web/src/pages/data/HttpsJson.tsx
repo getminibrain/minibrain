@@ -9,7 +9,6 @@ import {
     DialogHeader,
     DialogTitle,
     Input,
-    Link,
 } from "obp-ui";
 import { type ReactNode, useEffect, useState } from "react";
 import {
@@ -24,12 +23,9 @@ import { ErrorLine, Stat } from "~/components/Section";
 import { StatusText } from "~/components/models/StatusText";
 import { count } from "~/lib/format";
 import { useResetWhenOpened } from "~/lib/resetWhenOpened";
-import { SETTINGS_PATHS } from "~/lib/settingsPaths";
 import { bytes } from "~/lib/time";
 import { usesSource } from "./catalogue";
 import { useDataRefresh, useSourceNameProblem } from "./parts";
-
-const NETWORK_PATH = SETTINGS_PATHS.network;
 
 const SECRET_TIP = "Encrypted on this server and never shown again, like a connection's secret.";
 
@@ -199,14 +195,7 @@ export function HttpsDialog({
                         <DialogTitle>
                             {editing ? `Change ${source.name}` : "Add an HTTPS JSON source"}
                         </DialogTitle>
-                        <DialogDescription>
-                            Rows from a URL that answers with JSON: a list, or a list inside the
-                            response. {WHOLE_RESPONSE} Its host must be allowed by the{" "}
-                            <Link href={NETWORK_PATH} className="text-primary hover:underline">
-                                Network policy
-                            </Link>
-                            .
-                        </DialogDescription>
+                        <DialogDescription>A URL that returns a JSON list.</DialogDescription>
                     </DialogHeader>
                     <FormRows labels="narrow">
                         <FormRow
@@ -214,7 +203,7 @@ export function HttpsDialog({
                             label="URL"
                             detail="HTTPS only"
                             align={problem ? "start" : undefined}
-                            tip="With its query string. Plain http:// and a user name or password in the URL are refused, and redirects are not followed."
+                            tip="With its query string; its host must be allowed by the Network policy. http://, a password in the URL and redirects are refused."
                         >
                             <FormControl width="full" error={problem ?? undefined}>
                                 <Input

@@ -78,7 +78,7 @@ export function IndexSettingsDialog({
                     <DialogHeader>
                         <DialogTitle>Index settings</DialogTitle>
                         <DialogDescription>
-                            How much of the index each request gets, and the model that embeds it.
+                            Context per request and the embedding model.
                         </DialogDescription>
                     </DialogHeader>
                     <FormRows labels="wide">

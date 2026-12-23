@@ -96,8 +96,7 @@ export function AddFolderDialog({
                     <DialogHeader>
                         <DialogTitle>No folders allowed yet</DialogTitle>
                         <DialogDescription>
-                            For safety, minibrain only reads folders an admin allows under Settings,
-                            Data, Folder sources.
+                            Only folders an admin allows are read.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
@@ -134,8 +133,7 @@ export function AddFolderDialog({
                     <DialogHeader>
                         <DialogTitle>Add a folder</DialogTitle>
                         <DialogDescription>
-                            minibrain reads the files where they are, as one table, each time a
-                            query runs. Nothing is copied until a dataset saves a version.
+                            Read in place; copied when a dataset saves.
                         </DialogDescription>
                     </DialogHeader>
                     <FormRows labels="narrow">

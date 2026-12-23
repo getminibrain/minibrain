@@ -26,7 +26,7 @@ function workLeft(row: MachineRow): string {
 }
 
 function drainText(row: MachineRow): string {
-    return `Jobs running on ${row.node.host} finish; no new job starts there. Each engine keeps serving until another machine in pool ${row.pool.name} has its model ready, then stops. A model no other machine can take keeps serving here. Undrain to take work again.`;
+    return `Running work on ${row.node.host} finishes. Engines move once another machine is ready.`;
 }
 
 function removeBlock(row: MachineRow): string | null {

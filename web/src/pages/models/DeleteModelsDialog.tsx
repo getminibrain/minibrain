@@ -229,8 +229,7 @@ export function DeleteModelsDialog({
                     <DialogHeader>
                         <DialogTitle>Some could not be deleted</DialogTitle>
                         <DialogDescription>
-                            The list shows what is left. Fix the reasons below, then delete them
-                            again.
+                            Fix the reasons below, then try again.
                         </DialogDescription>
                     </DialogHeader>
                     <PartialOutcome outcome={outcome} done="Deleted" failed="Could not delete" />

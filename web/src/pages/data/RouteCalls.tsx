@@ -169,10 +169,7 @@ export function AddRouteCallsDialog({
                     <DialogHeader>
                         <DialogTitle>Add upstream route calls</DialogTitle>
                         <DialogDescription>
-                            Copies the inputs of the calls apps made through an upstream route into
-                            a source, with the reference model's answers or for a reference model of
-                            your choice to answer again, so a model of your own can learn from them.
-                            Later calls do not change it.
+                            Copy logged calls into a source to train on.
                         </DialogDescription>
                     </DialogHeader>
                     {routes.data && list.length === 0 ? (

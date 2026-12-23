@@ -1,11 +1,4 @@
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    SearchList,
-} from "obp-ui";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, SearchList } from "obp-ui";
 import type { CatalogEntry } from "~/api/client";
 import { PublisherLogo } from "~/components/PublisherLogo";
 import { bytes } from "~/lib/time";
@@ -66,10 +59,6 @@ export function ComparePicker({
             <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Add model to compare</DialogTitle>
-                    <DialogDescription>
-                        Catalogue models not in the comparison yet. Models from the same families
-                        come first.
-                    </DialogDescription>
                 </DialogHeader>
                 <SearchList
                     items={items}

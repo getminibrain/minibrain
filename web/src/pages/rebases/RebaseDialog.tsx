@@ -3,6 +3,9 @@ import { useRouter } from "@tanstack/react-router";
 import {
     Button,
     Checkbox,
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
     Dialog,
     DialogContent,
     DialogDescription,
@@ -31,7 +34,7 @@ import { PublisherLogo } from "~/components/PublisherLogo";
 import { ErrorLine } from "~/components/Section";
 import { SkeletonRows } from "~/components/Skeletons";
 
-const ABOUT = "Move your models to a newer base model. Nothing goes live until you choose.";
+const ABOUT = "Nothing goes live until you choose.";
 const STEPS = [
     "Takes each model's live version, or its newest finished one.",
     "Trains it again on the new base, with the same data and settings.",
@@ -226,11 +229,18 @@ export function RebaseDialog({
                                 Past rebases
                             </Link>
                         </DialogDescription>
-                        <ol className="list-decimal pl-5 text-base text-muted-foreground">
-                            {STEPS.map((step) => (
-                                <li key={step}>{step}</li>
-                            ))}
-                        </ol>
+                        <Collapsible className="flex flex-col gap-2">
+                            <CollapsibleTrigger className="self-start font-normal text-muted-foreground hover:text-foreground">
+                                How it works
+                            </CollapsibleTrigger>
+                            <CollapsibleContent>
+                                <ol className="list-decimal pl-5 text-base text-muted-foreground">
+                                    {STEPS.map((step) => (
+                                        <li key={step}>{step}</li>
+                                    ))}
+                                </ol>
+                            </CollapsibleContent>
+                        </Collapsible>
                     </DialogHeader>
                     {!base && (
                         <FormRows labels="compact">

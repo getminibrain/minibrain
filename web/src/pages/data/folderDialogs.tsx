@@ -209,7 +209,7 @@ export function NewFolderDialog({
         <NameDialog
             open={open}
             title="New folder"
-            description={`In ${folderPath(index, parentId)}. Folders only organise datasets; they change nothing a model trains on.`}
+            description={`In ${folderPath(index, parentId)}.`}
             initial=""
             submitLabel="Create folder"
             problem={(name) => {

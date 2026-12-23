@@ -265,7 +265,7 @@ export function Presets({
                 open={deleting}
                 onOpenChange={setDeleting}
                 title={`Delete ${current?.name ?? "this preset"}?`}
-                description="The settings stay as they are on screen; only the saved preset goes."
+                description="Only the saved preset goes; the settings on screen stay."
                 confirmLabel="Delete"
                 destructive
                 onConfirm={() =>

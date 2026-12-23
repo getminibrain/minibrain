@@ -148,8 +148,7 @@ function BulkDeployDialog({
                     <DialogHeader>
                         <DialogTitle>Some could not be deployed</DialogTitle>
                         <DialogDescription>
-                            The list shows what is deployed now. Fix the reasons below, then deploy
-                            them again.
+                            Fix the reasons below, then try again.
                         </DialogDescription>
                     </DialogHeader>
                     <PartialOutcome outcome={outcome} done="Deployed" failed="Could not deploy" />
@@ -167,9 +166,6 @@ function BulkDeployDialog({
             <DialogContent className="sm:max-w-xl">
                 <DialogHeader>
                     <DialogTitle>{`Deploy ${plural(rows.length, "variant")}?`}</DialogTitle>
-                    <DialogDescription>
-                        Each becomes callable on the OpenAI-compatible API with its own keys.
-                    </DialogDescription>
                 </DialogHeader>
                 <FormRows labels="narrow">
                     <FormRow id="bulk-deploy-pool" label="Pool">

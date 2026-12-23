@@ -4,7 +4,6 @@ import {
     Button,
     Dialog,
     DialogContent,
-    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -370,9 +369,6 @@ export function EditDialog({
                 >
                     <DialogHeader>
                         <DialogTitle>{`Edit ${noun}`}</DialogTitle>
-                        <DialogDescription>
-                            Name, description and tags help people find it in search.
-                        </DialogDescription>
                     </DialogHeader>
                     <FormRows labels="narrow">
                         <FormRow id="data-edit-name" label="Name" align="start">

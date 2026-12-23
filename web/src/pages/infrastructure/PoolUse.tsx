@@ -124,10 +124,7 @@ export function PoolSettingsDialog({
                 >
                     <DialogHeader>
                         <DialogTitle>{`Pool settings · ${pool}`}</DialogTitle>
-                        <DialogDescription>
-                            Say what the pool is for and which work runs on it. The pool keeps its
-                            name.
-                        </DialogDescription>
+                        <DialogDescription>The pool keeps its name.</DialogDescription>
                     </DialogHeader>
                     <FormRows labels="narrow">
                         <FormRow id="pool-description" label="Description" align="start">

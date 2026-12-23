@@ -368,7 +368,7 @@ function ScoreDialog({
                     <DialogHeader>
                         <DialogTitle>Score reference models</DialogTitle>
                         <DialogDescription>
-                            {`They answer the rows v${plan.baseline} was scored on, with the same instructions and answer format, through the same graders. Their scores sit beside the versions; they are never deployed and never the deploy rule's baseline.`}
+                            Same rows, same graders. Never deployed.
                         </DialogDescription>
                     </DialogHeader>
                     {references.error && (

@@ -393,7 +393,7 @@ function ModeDialog({
                         <DialogTitle>{mode?.name ?? "Failure mode"}</DialogTitle>
                         <DialogDescription>
                             {mode
-                                ? `${count(mode.count)} low-scoring answers in the last 30 days. The newest are below; send them to the review queue, where an accepted answer becomes a training row, or save one as a test example.`
+                                ? `${count(mode.count)} low scores in 30 days. Review them or save as test examples.`
                                 : ""}
                         </DialogDescription>
                     </DialogHeader>

@@ -16,7 +16,7 @@ export function RemoveMachineDialog({
         <ConfirmDialog
             trigger={trigger}
             title={`Remove ${host} from pool ${pool}?`}
-            description={`${host} leaves pool ${pool}. If its worker still runs, it stops at its next heartbeat; run minibrain worker there again to rejoin. Its finished jobs keep their history.`}
+            description={`${host} leaves pool ${pool}. Its worker stops; finished jobs keep their history.`}
             confirmLabel="Remove"
             destructive
             onConfirm={onConfirm}

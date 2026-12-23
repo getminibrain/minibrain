@@ -211,9 +211,7 @@ function LabelDialog({
                     <DialogHeader>
                         <DialogTitle>Label rows with a reference model</DialogTitle>
                         <DialogDescription>
-                            A reference model answers the rows of a model's dataset that have no
-                            answer, with the model's instructions and answer format. Its answers
-                            wait here for review, the uncertain ones first.
+                            A reference model answers unlabelled rows for review.
                         </DialogDescription>
                     </DialogHeader>
                     <FormRows>

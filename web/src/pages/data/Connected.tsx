@@ -289,7 +289,7 @@ export function AddS3Dialog({
         <AddDialog
             open={open}
             title="Add a bucket path"
-            description="minibrain lists the matching objects and reads them in place as one table each time a query runs. Nothing is copied until a dataset saves a version."
+            description="Read in place; copied when a dataset saves."
             pending={add.isPending}
             ready={chosen !== null && path.trim().startsWith("s3://") && !nameProblem}
             submitLabel="Add path"
@@ -387,7 +387,7 @@ export function AddDatabaseDialog({
         <AddDialog
             open={open}
             title="Add a database table or query"
-            description="Read in place through the connection, with read-only access and the 30 second query limit. Nothing is ever written to the database."
+            description="Read-only, in place. 30 s query limit."
             pending={add.isPending}
             ready={ready}
             submitLabel="Add source"

@@ -102,9 +102,7 @@ export function UploadDatasetDialog({
                 <DialogHeader>
                     <DialogTitle>Upload a dataset</DialogTitle>
                     <DialogDescription>
-                        A CSV, TSV, JSON, JSON Lines or Parquet file with a question and an answer
-                        per row. It becomes a dataset with held-out rows set aside, picked for this
-                        model.
+                        A file with a question and an answer per row.
                     </DialogDescription>
                 </DialogHeader>
                 {adder.asking ?? (
