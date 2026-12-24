@@ -6,6 +6,11 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ## Unreleased
 
+### Changed
+
+- **The installer names the usage counts.** It says that minibrain sends anonymous usage counts once a day and that
+  `MINIBRAIN_TELEMETRY=0` turns them off, before it asks to start minibrain.
+
 ### Fixed
 
 - **Deletes at the same moment.** Deleting or undeploying a model, or deleting or promoting a version, just as another

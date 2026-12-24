@@ -71,6 +71,10 @@ say_thanks() {
     say "Thank you for trying minibrain. Ideas or problems: https://github.com/getminibrain/minibrain/discussions"
 }
 
+say_usage_counts() {
+    say "It sends anonymous usage counts once a day, never prompts, data or names. MINIBRAIN_TELEMETRY=0 turns them off."
+}
+
 styled() {
     [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]
 }
@@ -347,6 +351,7 @@ add_to_path() {
 print_native_next_steps() {
     say ""
     headline "minibrain $release installed in $(elapsed) · $(hardware)"
+    say_usage_counts
     command="minibrain serve"
     later=""
     path_note=""
@@ -461,6 +466,7 @@ print_docker_next_steps() {
         runs_on="the CPU image: runs on the CPU"
     fi
     headline "Pulled ${image}:${tag} in $(elapsed) · $runs_on"
+    say_usage_counts
     say ""
     say "  Start:    docker run -d --name minibrain --restart unless-stopped --stop-timeout 30${gpu} \\"
     say "              -p 127.0.0.1:8000:8000 -v minibrain-data:/data ${pinned}"

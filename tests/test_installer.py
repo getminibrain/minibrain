@@ -124,6 +124,17 @@ def test_no_start_never_starts_it(tmp_path: Path) -> None:
     assert not (bin_dir / "started-with").exists()
 
 
+@pytest.mark.skipif(os.name != "posix", reason="the installer is a POSIX shell script")
+@pytest.mark.parametrize("args", [("--no-start",), ("--start",), ("--docker", "--cpu")])
+def test_it_says_usage_counts_are_sent_and_how_to_turn_them_off(tmp_path: Path, args: tuple[str, ...]) -> None:
+    run, _ = install(tmp_path, *args, fakes={"docker": FAKE_DOCKER})
+    assert run.returncode == 0, run.stderr
+    lines = run.stdout.splitlines()
+    said = next(line for line in lines if "anonymous usage counts" in line)
+    assert "MINIBRAIN_TELEMETRY=0" in said
+    assert " in " in lines[lines.index(said) - 1]
+
+
 def installed_from(tmp_path: Path, bin_dir: Path) -> str:
     return (bin_dir / "installed-from").read_text().strip().replace(str(tmp_path), "<tmp>")
 
