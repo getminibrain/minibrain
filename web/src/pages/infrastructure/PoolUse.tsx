@@ -28,7 +28,7 @@ const USES: { key: UseKey; label: string; hint: string; workloads: Workload[] }[
     { key: "training", label: "Training", hint: "Training and scoring", workloads: ["training"] },
 ];
 
-function useOf(workloads: readonly string[] | undefined): UseKey {
+function workloadUse(workloads: readonly string[] | undefined): UseKey {
     const serving = workloads?.includes("serving") ?? true;
     const training = workloads?.includes("training") ?? true;
     if (serving && !training) {
@@ -38,7 +38,7 @@ function useOf(workloads: readonly string[] | undefined): UseKey {
 }
 
 export function UseBadge({ workloads }: { workloads: readonly string[] | undefined }) {
-    const found = USES.find((item) => item.key === useOf(workloads));
+    const found = USES.find((item) => item.key === workloadUse(workloads));
     if (!found) {
         return null;
     }
@@ -101,7 +101,7 @@ export function PoolSettingsDialog({
     onClose: () => void;
 }) {
     const save = usePoolSettings(pool);
-    const current = useOf(workloads);
+    const current = workloadUse(workloads);
     const [text, setText] = useState(description);
     const [picked, setPicked] = useState<UseKey>(current);
     const target = USES.find((item) => item.key === picked);

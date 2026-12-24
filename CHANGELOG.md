@@ -13,6 +13,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Fixed
 
+- **Deploy ends cleanly.** Right after a deploy started, the Deploy dialog showed a React error for a moment as it closed.
+  The deploy itself was not affected.
 - **Deletes at the same moment.** Deleting or undeploying a model, or deleting or promoting a version, just as another
   request deleted it failed with a server error. Two deletes at once are now one delete, what is already gone answers
   404, and any other change that loses such a race answers 409

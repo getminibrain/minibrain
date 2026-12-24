@@ -137,9 +137,9 @@ export function DeployBaseDialog({
                 title: `${row.name}: deploy started${target ? ` on ${target}` : ""}`,
                 tone: "success",
             });
-            useResetWhenOpened(open, deploy);
         },
     });
+    useResetWhenOpened(open, deploy);
     return (
         <Dialog open={open} onOpenChange={close}>
             <DialogContent className="sm:max-w-lg">

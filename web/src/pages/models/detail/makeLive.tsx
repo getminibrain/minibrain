@@ -217,9 +217,9 @@ export function DeployVersionDialog({
                         : undefined,
                 tone: "success",
             });
-            useResetWhenOpened(open, promote);
         },
     });
+    useResetWhenOpened(open, promote);
     const blocked = version && !already ? liveBlock(row, version) : null;
     const replacing = version && live && live.number !== version.number;
     return (
