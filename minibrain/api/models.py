@@ -413,7 +413,7 @@ def read_custom(session: Session, settings: Settings, model: Model) -> ModelDeta
     return found.model_copy(update={"dataset_version": found.dataset_version.model_copy(update={"checks": checks})})
 
 
-DEMO_FILE = "demo_travel_intents.jsonl"
+DEMO_FILE = "demo_card_payments.jsonl"
 DEMO_PRESET = "classify"
 
 

@@ -64,17 +64,17 @@ function largeLine(demos: DemoDataInfo[]): string {
 
 function modelLine(base: DemoBase | null, admin: boolean): string {
     if (!base) {
-        return "A classifier on Demo travel intents.";
+        return "A classifier on Demo card payments.";
     }
     const name = base.entry.name;
     if (base.here) {
-        return `A classifier on Demo travel intents, on ${name}.`;
+        return `A classifier on Demo card payments, on ${name}.`;
     }
     const size = base.entry.variants[0]?.size_bytes;
     const download = size ? ` (${bytes(size)})` : "";
     return admin
-        ? `A classifier on Demo travel intents. Downloads ${name}${download} first, under the ${licenceName(base.entry.license_name)}; adding it accepts it.`
-        : `A classifier on Demo travel intents, on ${name}, which an admin downloads first.`;
+        ? `A classifier on Demo card payments. Downloads ${name}${download} first, under the ${licenceName(base.entry.license_name)}; adding it accepts it.`
+        : `A classifier on Demo card payments, on ${name}, which an admin downloads first.`;
 }
 
 function addedText(added: DemoDataAdded): string {

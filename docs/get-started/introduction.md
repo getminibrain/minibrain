@@ -11,8 +11,8 @@ hero:
 minibrain trains AI models on your data, proves each version with evals, and serves the best one behind an
 OpenAI-compatible API, all on your own machines. It runs models of any size.
 
-<img class="docs-hero dark:sl-hidden" src="../assets/screenshots/hero-light.webp" alt="Travel desk's Overview in minibrain: deployed v1 on local; 367 requests in 24 hours at p95 83 ms with no errors; v1 live at 90.2% label accuracy, 30.4 points above v0's 59.8%; and its latest activity">
-<img class="docs-hero light:sl-hidden" src="../assets/screenshots/hero-dark.webp" alt="Travel desk's Overview in minibrain: deployed v1 on local; 367 requests in 24 hours at p95 83 ms with no errors; v1 live at 90.2% label accuracy, 30.4 points above v0's 59.8%; and its latest activity">
+<img class="docs-hero dark:sl-hidden" src="../assets/screenshots/hero-light.webp" alt="Card support's Overview in minibrain: deployed v1 on local; 365 requests in 24 hours at p95 98 ms with no errors; v1 live at 94.0% label accuracy, 38.7 points above v0's 55.3%; and its latest activity">
+<img class="docs-hero light:sl-hidden" src="../assets/screenshots/hero-dark.webp" alt="Card support's Overview in minibrain: deployed v1 on local; 365 requests in 24 hours at p95 98 ms with no errors; v1 live at 94.0% label accuracy, 38.7 points above v0's 55.3%; and its latest activity">
 
 ## Where to go
 

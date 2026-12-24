@@ -23,7 +23,7 @@ Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Codex CLI, Gemini CLI, Z
 2. Press **Y** to start it, and create your admin account in the page that opens.
 
 3. On **Home**, click **Add the demo model and data**, then **Add demo data and model**. It downloads the base, Qwen3
-   0.6B, and scores **Demo travel intents** version 0 in about 3 minutes. Agents never download a base: accepting its
+   0.6B, and scores **Demo card payments** version 0 in about 3 minutes. Agents never download a base: accepting its
    licence is an Admin's step.
 
    <img class="dark:sl-hidden" src="../assets/screenshots/demo-dialog-light.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
@@ -46,12 +46,12 @@ Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Codex CLI, Gemini CLI, Z
 
 6. Ask your agent:
 
-   > Train the Demo travel intents model on minibrain until a version beats v0, deploy the best one, and ask it "my
-   > suitcase did not arrive".
+   > Train the Demo card payments model on minibrain until a version beats v0, deploy the best one, and ask it "my
+   > refund has not arrived".
 
    It calls `train_model` and follows the run with `get_job`, about 6 minutes on an Apple silicon Mac. Then
-   `compare_versions` puts v1 beside v0, `deploy_version` makes the better one live as `demo-travel-intents`, and
-   `call_model` asks it. The answer is one of the 5 intents, such as `lost_luggage`.
+   `compare_versions` puts v1 beside v0, `deploy_version` makes the better one live as `demo-card-payments`, and
+   `call_model` asks it. The answer is one of the 10 intents, such as `refund_missing`.
 
 </div>
 
@@ -63,9 +63,9 @@ Ask each on its own:
 
 | Ask | Tools | Result |
 |---|---|---|
-| Train a new version of Demo travel intents and tell me when it is scored. | `train_model`, `get_job` | v1, scored |
-| Compare it with version 0, and deploy it if it is better. | `compare_versions`, `deploy_version` | `demo-travel-intents` answers with v1 |
-| Ask the model: my suitcase did not arrive. | `call_model` | An intent, such as `lost_luggage` |
+| Train a new version of Demo card payments and tell me when it is scored. | `train_model`, `get_job` | v1, scored |
+| Compare it with version 0, and deploy it if it is better. | `compare_versions`, `deploy_version` | `demo-card-payments` answers with v1 |
+| Ask the model: my refund has not arrived. | `call_model` | An intent, such as `refund_missing` |
 | Undeploy it. | `undeploy_model` | Calls stop; versions, scores and data stay |
 
 ## Next

@@ -14,14 +14,25 @@ from tests.conftest import Harness, tickets_csv
 DEMO_SETS = [
     "Demo Banking77",
     "Demo CLINC150",
+    "Demo card payments",
     "Demo invoice fields",
     "Demo reply drafts",
     "Demo shop questions",
-    "Demo travel intents",
 ]
 DOCUMENTS = "demo_hr_policies.jsonl"
-TRAVEL = "demo-travel-intents"
-TRAVEL_LABELS = ["book_flight", "book_hotel", "car_rental", "flight_status", "lost_luggage"]
+CARD_PAYMENTS = "demo-card-payments"
+CARD_LABELS = [
+    "charged_twice",
+    "extra_charge",
+    "payment_declined",
+    "payment_fee_charged",
+    "payment_not_recognised",
+    "payment_pending",
+    "payment_reverted",
+    "refund_missing",
+    "refund_request",
+    "wrong_exchange_rate",
+]
 
 
 def names(client: TestClient, path: str) -> list[str]:
@@ -83,15 +94,15 @@ def test_the_demo_model_is_a_classifier_so_no_label_suggestion_shows(harness: Ha
     body = add(harness.client, datasets=False, model=True, accept_license=True)
     model = body["model"]
     assert (model["name"], model["preset"], model["dataset_name"]) == (
-        "Demo travel intents",
+        "Demo card payments",
         "classify",
-        "Demo travel intents",
+        "Demo card payments",
     )
-    assert model["contract"]["labels"] == TRAVEL_LABELS
+    assert model["contract"]["labels"] == CARD_LABELS
     assert model["label_proposal"] is None
-    assert body["datasets"] == [] and names(harness.client, "/api/datasets") == ["Demo travel intents"]
-    assert add(harness.client, datasets=False, model=True)["model"]["name"] == "Demo travel intents 2"
-    assert audited(harness, "demo_data.add")[0]["model"] == "Demo travel intents"
+    assert body["datasets"] == [] and names(harness.client, "/api/datasets") == ["Demo card payments"]
+    assert add(harness.client, datasets=False, model=True)["model"]["name"] == "Demo card payments 2"
+    assert audited(harness, "demo_data.add")[0]["model"] == "Demo card payments"
 
 
 def test_a_free_text_demo_dataset_stays_free_text(harness: Harness) -> None:
@@ -121,11 +132,11 @@ def test_only_an_admin_adds_the_demo_model_while_its_base_must_download(harness:
 def test_the_demo_badge_follows_the_dataset_to_its_model(harness: Harness) -> None:
     add(harness.client)
     client = harness.client
-    created = client.post("/api/models", json={"name": "Travel desk", "preset": "classify", "dataset": TRAVEL})
+    created = client.post("/api/models", json={"name": "Card support", "preset": "classify", "dataset": CARD_PAYMENTS})
     assert created.status_code == 201, created.text
-    assert (created.json()["dataset_name"], created.json()["dataset_demo"]) == ("Demo travel intents", True)
-    row = next(item for item in client.get("/api/models").json() if item["key"] == "travel-desk")
-    assert (row["dataset"]["name"], row["dataset"]["demo"]) == ("Demo travel intents", True)
+    assert (created.json()["dataset_name"], created.json()["dataset_demo"]) == ("Demo card payments", True)
+    row = next(item for item in client.get("/api/models").json() if item["key"] == "card-support")
+    assert (row["dataset"]["name"], row["dataset"]["demo"]) == ("Demo card payments", True)
     source = client.post("/api/sources", files={"file": ("tickets.csv", tickets_csv(), "text/csv")}).json()
     own = client.post("/api/datasets", json={"name": "Tickets", "source_id": source["id"]}).json()
     assert (source["demo"], own["demo"]) == (False, False)
@@ -149,10 +160,10 @@ def jobs_of(harness: Harness) -> list[tuple[str, str]]:
 
 def test_the_demo_model_scores_v0_only_after_its_base_finishes_downloading(harness: Harness, room: None) -> None:
     add(harness.client, datasets=False, model=True, accept_license=True)
-    versions = f"/api/models/{TRAVEL}/versions"
+    versions = f"/api/models/{CARD_PAYMENTS}/versions"
     assert jobs_of(harness) == [("download", "queued")]
     assert harness.client.get(versions).json()[0]["status"] == "ready"
-    assert harness.client.get(f"/api/models/{TRAVEL}").json()["active_jobs"] == 1
+    assert harness.client.get(f"/api/models/{CARD_PAYMENTS}").json()["active_jobs"] == 1
     with harness.sessions() as session:
         download = session.scalars(select(Job).where(Job.kind == JobKind.DOWNLOAD)).one()
         DomainEffects(harness.settings).transferred(session, download)

@@ -84,7 +84,7 @@ CSRF=$(curl -s -c cookies.txt http://127.0.0.1:8000/api/auth/login \
 Send the cookie on every call, and the token on every change:
 
 ```sh
-curl -b cookies.txt http://127.0.0.1:8000/api/models/demo-travel-intents/deploy \
+curl -b cookies.txt http://127.0.0.1:8000/api/models/demo-card-payments/deploy \
   -H "X-CSRF-Token: $CSRF" -H "Content-Type: application/json" -d '{"deployed": false}'
 ```
 
@@ -94,7 +94,7 @@ have no password here: use a key.
 
 ## Examples
 
-These run against the demo model, **Demo travel intents** (`demo-travel-intents`), added with
+These run against the demo model, **Demo card payments** (`demo-card-payments`), added with
 [Demo data](../build/data.md#demo-data), with a Builder key in `MINIBRAIN_API_KEY`. `jq` trims each answer to the
 fields shown.
 
@@ -107,10 +107,10 @@ curl -s http://127.0.0.1:8000/api/models -H "Authorization: Bearer $MINIBRAIN_AP
 
 ```json
 {
-  "key": "demo-travel-intents",
+  "key": "demo-card-payments",
   "kind": "custom",
   "current_version": 1,
-  "score": 0.9017857142857143,
+  "score": 0.94,
   "deployment": "v1 · Running"
 }
 {
@@ -131,7 +131,7 @@ Custom and base models share one list, keyed by their API name; `?kind=custom` o
 answers at once with the version and its job:
 
 ```sh
-curl -s http://127.0.0.1:8000/api/models/demo-travel-intents/versions \
+curl -s http://127.0.0.1:8000/api/models/demo-card-payments/versions \
   -H "Authorization: Bearer $MINIBRAIN_API_KEY" -H "Content-Type: application/json" \
   -d '{"kind": "lora", "epochs": 2}' | jq '{number, status, job: .job.id}'
 ```
@@ -162,7 +162,7 @@ curl -s http://127.0.0.1:8000/api/jobs/7 -H "Authorization: Bearer $MINIBRAIN_AP
 {
   "id": 7,
   "kind": "train",
-  "model": "demo-travel-intents",
+  "model": "demo-card-payments",
   "version": 2,
   "status": "succeeded",
   "progress": 1.0,
@@ -174,14 +174,14 @@ Scoring runs as its own job after training ([How jobs run](../reference/jobs.md)
 its `status` goes `training`, `evaluating`, then `ready`, or `failed` or `cancelled`.
 
 ```sh
-curl -s http://127.0.0.1:8000/api/models/demo-travel-intents/versions \
+curl -s http://127.0.0.1:8000/api/models/demo-card-payments/versions \
   -H "Authorization: Bearer $MINIBRAIN_API_KEY" | jq -c '.[] | {number, status, score}'
 ```
 
 ```json
-{"number":2,"status":"ready","score":0.9017857142857143}
-{"number":1,"status":"ready","score":0.9017857142857143}
-{"number":0,"status":"ready","score":0.5982142857142857}
+{"number":2,"status":"ready","score":0.94}
+{"number":1,"status":"ready","score":0.94}
+{"number":0,"status":"ready","score":0.5533333333333333}
 ```
 
 ### Deploy a version
@@ -190,14 +190,14 @@ curl -s http://127.0.0.1:8000/api/models/demo-travel-intents/versions \
 the pool where it fits; left out, the model stays on its pool:
 
 ```sh
-curl -s http://127.0.0.1:8000/api/models/demo-travel-intents/versions/2/promote \
+curl -s http://127.0.0.1:8000/api/models/demo-card-payments/versions/2/promote \
   -H "Authorization: Bearer $MINIBRAIN_API_KEY" -H "Content-Type: application/json" \
   -d '{"pool": "auto"}' | jq '{slug, current_version, deployed}'
 ```
 
 ```json
 {
-  "slug": "demo-travel-intents",
+  "slug": "demo-card-payments",
   "current_version": 2,
   "deployed": true
 }
@@ -217,7 +217,7 @@ import time
 import requests
 
 BASE = os.environ.get("MINIBRAIN_URL", "http://127.0.0.1:8000")
-MODEL = "demo-travel-intents"
+MODEL = "demo-card-payments"
 DONE = ("ready", "failed", "cancelled")
 
 api = requests.Session()

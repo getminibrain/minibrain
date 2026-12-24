@@ -62,7 +62,7 @@ Settled once, the same on every page:
   your own are `db.internal`, `minio.internal` and the like. Another name only when the page's own demo has one.
 - **API paths.** As the API reference writes them, parameter names included: `/api/models/{name}/versions/{number}`,
   never `<name>` or `{slug}`.
-- **Scores.** As the UI prints them, with one decimal: `v1 90.2%`, `+30.4 pts vs v0`.
+- **Scores.** As the UI prints them, with one decimal: `v1 94.0%`, `+38.7 pts vs v0`.
 - **Pointers.** A topic owned by another page is one line, "Topic: [Page](page.md)", or a link in brackets at the
   end of the sentence.
 

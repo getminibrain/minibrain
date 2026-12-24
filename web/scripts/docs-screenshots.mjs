@@ -19,6 +19,7 @@ const SETTLE_MS = 600;
 const SHOWN_ORIGIN = "http://127.0.0.1:8000";
 const SHOWN_HOME = "/var/lib/minibrain";
 const HERO_VIEWPORT = { width: 1360, height: 850 };
+const HERO_FRAME = { x: 69, y: 164, width: 1462, height: 915, radius: 22 };
 const TALL_VIEWPORT = { width: 1440, height: 1240 };
 const ROOM = 20;
 const SETUP_ROOM = 48;
@@ -93,7 +94,7 @@ const GPU_MACHINES = [
     machine("a100-02", 64, 512, [A100, A100], { gpu: 0.08, ram: 0.06, cpu: 3, disk: 0.12 }),
 ];
 
-const TRAVEL = { name: "Travel desk", slug: "travel-desk", dataset: "demo-travel-intents" };
+const CARDS = { name: "Card support", slug: "card-support", dataset: "demo-card-payments" };
 const BANKING = { name: "Banking support", slug: "banking-support", dataset: "demo-banking77" };
 const INVOICES = { name: "Invoice fields", slug: "invoice-fields", dataset: "demo-invoice-fields" };
 const POLICIES = { name: "Policy answers", slug: "policy-answers" };
@@ -131,25 +132,33 @@ const POLICY_EXAMPLES = [
     ],
 ];
 
-const TRAVEL_FEEDBACK = [
+const CARDS_FEEDBACK = [
     {
-        input: "my bag never showed up at the carousel",
-        correction: "lost_luggage",
-        comment: "Bag missing on arrival",
+        input: "my money never came back after i returned the jacket",
+        correction: "refund_missing",
+        comment: "Returned it, still waiting",
     },
-    { input: "the airline misplaced my suitcase", correction: "lost_luggage", comment: null },
     {
-        input: "will we leave on time tonight",
-        correction: "flight_status",
-        comment: "Asks about a departure",
+        input: "i want to send this back and get my cash",
+        correction: "refund_request",
+        comment: null,
     },
-    { input: "i need somewhere to stay in oslo", correction: "book_hotel", comment: null },
     {
-        input: "can i pick up a vehicle at the airport",
-        correction: "car_rental",
-        comment: "A vehicle, not a flight",
+        input: "i never made this purchase",
+        correction: "payment_not_recognised",
+        comment: "Asks who made a payment",
     },
-    { input: "are we boarding yet", correction: null, comment: "Not sure which label fits" },
+    { input: "the till said no when i tapped", correction: "payment_declined", comment: null },
+    {
+        input: "the shop took a euro more than the price",
+        correction: "extra_charge",
+        comment: "One payment, a wrong amount",
+    },
+    {
+        input: "is this still going through",
+        correction: null,
+        comment: "Not sure which label fits",
+    },
 ];
 
 const POLICY_CALLS = [
@@ -161,12 +170,12 @@ const POLICY_CALLS = [
     "When do I need a receipt for expenses?",
 ];
 
-const TRAVEL_CALL_COUNT = 360;
+const CARDS_CALL_COUNT = 360;
 const POLICY_CALL_COUNT = 45;
 const PARALLEL_CALLS = 6;
 const TRAFFIC_HOURS = 23.5;
 const ASKED = "How many days of leave can I carry over into next year?";
-const REVIEWED = TRAVEL_FEEDBACK[0].input;
+const REVIEWED = CARDS_FEEDBACK[0].input;
 
 function freePort() {
     return new Promise((resolve, reject) => {
@@ -329,8 +338,8 @@ async function call(api, secret, model, content) {
     );
 }
 
-function travelMessages() {
-    const lines = readFileSync(join(REPO, "demo_data/demo_travel_intents.jsonl"), "utf8")
+function cardMessages() {
+    const lines = readFileSync(join(REPO, "demo_data/demo_card_payments.jsonl"), "utf8")
         .trim()
         .split("\n");
     return lines.map((line) => JSON.parse(line).message);
@@ -357,9 +366,9 @@ async function traffic(api, calls) {
 }
 
 async function feedback(api, secret) {
-    for (const sent of TRAVEL_FEEDBACK) {
-        const reply = await call(api, secret, TRAVEL.slug, sent.input);
-        const body = { model: TRAVEL.slug, response_id: reply.id, rating: "down", ...sent };
+    for (const sent of CARDS_FEEDBACK) {
+        const reply = await call(api, secret, CARDS.slug, sent.input);
+        const body = { model: CARDS.slug, response_id: reply.id, rating: "down", ...sent };
         await api("POST", "/v1/feedback", body, { Authorization: `Bearer ${secret}` });
     }
 }
@@ -374,34 +383,34 @@ async function seed(api) {
     await downloadBase(api);
     await api("POST", "/api/demo-data", {});
 
-    await createModel(api, { name: TRAVEL.name, preset: "classify", dataset: TRAVEL.dataset });
+    await createModel(api, { name: CARDS.name, preset: "classify", dataset: CARDS.dataset });
     await createModel(api, { name: BANKING.name, preset: "classify", dataset: BANKING.dataset });
     await createModel(api, { name: INVOICES.name, preset: "extract", dataset: INVOICES.dataset });
     const examples = POLICY_EXAMPLES.map(([input, expected]) => ({ input, expected }));
     await createModel(api, { name: POLICIES.name, preset: "answer", test_examples: examples });
     await syncedIndex(api, POLICIES.slug);
 
-    await scored(api, TRAVEL.slug, 0);
-    await trainAndScore(api, TRAVEL.slug);
-    await api("PUT", `/api/models/${TRAVEL.slug}/target`, { target: 0.85 });
-    await api("POST", `/api/models/${TRAVEL.slug}/versions/1/promote`, {});
-    await api("PUT", `/api/models/${TRAVEL.slug}/request-bodies`, { kept: true });
+    await scored(api, CARDS.slug, 0);
+    await trainAndScore(api, CARDS.slug);
+    await api("PUT", `/api/models/${CARDS.slug}/target`, { target: 0.85 });
+    await api("POST", `/api/models/${CARDS.slug}/versions/1/promote`, {});
+    await api("PUT", `/api/models/${CARDS.slug}/request-bodies`, { kept: true });
     await scored(api, BANKING.slug, 0);
     await trainAndScore(api, BANKING.slug);
     await scored(api, INVOICES.slug, 0);
     await scored(api, POLICIES.slug, 0);
     await api("POST", `/api/models/${POLICIES.slug}/versions/0/promote`, {});
 
-    const travelKey = await key(api, "travel-app", [TRAVEL.slug]);
+    const cardsKey = await key(api, "cards-app", [CARDS.slug]);
     const intranetKey = await key(api, "intranet", [POLICIES.slug]);
     await key(api, "support-tools", [BANKING.slug, INVOICES.slug]);
-    const messages = travelMessages();
+    const messages = cardMessages();
     await until("the gateway to know the keys", async () =>
-        call(api, travelKey, TRAVEL.slug, messages[0]).catch(() => null),
+        call(api, cardsKey, CARDS.slug, messages[0]).catch(() => null),
     );
-    const travel = cycled(messages, TRAVEL_CALL_COUNT).map((content) => [
-        travelKey,
-        TRAVEL.slug,
+    const asked = cycled(messages, CARDS_CALL_COUNT).map((content) => [
+        cardsKey,
+        CARDS.slug,
         content,
     ]);
     const policies = cycled(POLICY_CALLS, POLICY_CALL_COUNT).map((content) => [
@@ -409,8 +418,8 @@ async function seed(api) {
         POLICIES.slug,
         content,
     ]);
-    await traffic(api, interleaved(travel, policies));
-    await feedback(api, travelKey);
+    await traffic(api, interleaved(asked, policies));
+    await feedback(api, cardsKey);
     await api("POST", "/e2e/backdate", { hours: TRAFFIC_HOURS });
 }
 
@@ -614,11 +623,11 @@ function panel(page, name) {
 const SCREENS = [
     {
         name: "hero",
-        path: `/models/${TRAVEL.slug}`,
+        path: `/models/${CARDS.slug}`,
         viewport: HERO_VIEWPORT,
         async show(page) {
             await heading(page, "Versions").waitFor();
-            await page.getByText("90.2%").first().waitFor();
+            await page.getByText("94.0%").first().waitFor();
             return null;
         },
     },
@@ -642,13 +651,13 @@ const SCREENS = [
         name: "models-list",
         path: "/models",
         async show(page) {
-            await page.getByText(TRAVEL.name).first().waitFor();
+            await page.getByText(CARDS.name).first().waitFor();
             return mainArea(page);
         },
     },
     {
         name: "connect",
-        path: `/models/${TRAVEL.slug}`,
+        path: `/models/${CARDS.slug}`,
         async show(page) {
             const dialog = await connectDialog(page);
             await dialog.getByRole("tab", { name: "API" }).waitFor();
@@ -818,7 +827,7 @@ const SCREENS = [
     },
     {
         name: "model-monitoring",
-        path: `/models/${TRAVEL.slug}/monitoring`,
+        path: `/models/${CARDS.slug}/monitoring`,
         async show(page) {
             await page.getByRole("heading", { name: "Traffic" }).first().waitFor();
             return mainArea(page);
@@ -833,8 +842,8 @@ const SCREENS = [
             await page.getByRole("combobox", { name: "Search base models" }).fill("Qwen3 0.6B");
             await page.getByRole("option", { name: /^Qwen3 0\.6B/ }).click();
             await page.getByRole("button", { name: "Dataset" }).click();
-            await page.getByRole("option", { name: /^Demo travel intents/ }).click();
-            await page.getByRole("textbox", { name: "Name", exact: true }).fill("Trip support");
+            await page.getByRole("option", { name: /^Demo card payments/ }).click();
+            await page.getByRole("textbox", { name: "Name", exact: true }).fill("Card questions");
             await page.getByText("The task's default").waitFor();
             await settle(page);
             const create = page.getByRole("button", { name: "Create model" });
@@ -844,7 +853,7 @@ const SCREENS = [
     },
     {
         name: "model-overview",
-        path: `/models/${TRAVEL.slug}`,
+        path: `/models/${CARDS.slug}`,
         async show(page) {
             await heading(page, "Versions").waitFor();
             return mainArea(page);
@@ -868,7 +877,7 @@ const SCREENS = [
     },
     {
         name: "training-run",
-        path: `/models/${TRAVEL.slug}/versions/1`,
+        path: `/models/${CARDS.slug}/versions/1`,
         async show(page) {
             await page.getByText("Held-out loss").first().waitFor();
             return around(page, panel(page, "Training"));
@@ -883,14 +892,14 @@ const SCREENS = [
     },
     {
         name: "version-results",
-        path: `/evaluations?version=${TRAVEL.slug}@1`,
+        path: `/evaluations?version=${CARDS.slug}@1`,
         async show(page) {
             return aroundDialog(page, page.getByRole("dialog"));
         },
     },
     {
         name: "version-headline",
-        path: `/evaluations?version=${TRAVEL.slug}@1`,
+        path: `/evaluations?version=${CARDS.slug}@1`,
         async show(page) {
             const dialog = page.getByRole("dialog");
             const whole = await aroundDialog(page, dialog);
@@ -910,7 +919,7 @@ const SCREENS = [
     },
     {
         name: "qs-use-menu",
-        path: `/models/${TRAVEL.slug}`,
+        path: `/models/${CARDS.slug}`,
         async show(page) {
             const use = page.getByRole("button", { name: "Use" });
             await use.click();
@@ -960,7 +969,7 @@ const SCREENS = [
     },
     {
         name: "dataset",
-        path: `/data/datasets/${TRAVEL.dataset}`,
+        path: `/data/datasets/${CARDS.dataset}`,
         async show(page) {
             await page.getByText("Data quality").waitFor();
             return mainArea(page);
@@ -1024,6 +1033,35 @@ async function servedAs(context, base) {
             if (!String(error).includes("disposed")) throw error;
         }
     });
+}
+
+async function frameHero(encoder, theme) {
+    const encoded = (name) => readFileSync(join(OUT, `${name}-${theme}.webp`)).toString("base64");
+    const data = await encoder.evaluate(
+        async ([frame, hero, box, quality]) => {
+            const [around, inside] = await Promise.all(
+                [frame, hero].map(async (source) => {
+                    const image = new Image();
+                    image.src = `data:image/webp;base64,${source}`;
+                    await image.decode();
+                    return image;
+                }),
+            );
+            const canvas = document.createElement("canvas");
+            canvas.width = around.naturalWidth;
+            canvas.height = around.naturalHeight;
+            const context = canvas.getContext("2d");
+            context.drawImage(around, 0, 0);
+            context.beginPath();
+            context.roundRect(box.x, box.y, box.width, box.height, [0, 0, box.radius, box.radius]);
+            context.clip();
+            const height = (inside.naturalHeight * box.width) / inside.naturalWidth;
+            context.drawImage(inside, box.x, box.y, box.width, height);
+            return canvas.toDataURL("image/webp", quality).split(",")[1];
+        },
+        [encoded("hero-framed"), encoded("hero"), HERO_FRAME, WEBP_QUALITY],
+    );
+    writeFileSync(join(OUT, `hero-framed-${theme}.webp`), Buffer.from(data, "base64"));
 }
 
 async function capture(browser, server, storageState, theme, encoder, only, keepGpuPoolOnline) {
@@ -1160,6 +1198,9 @@ async function main() {
         const keepGpuPoolOnline = () => registerGpuMachines(client(admin), secret);
         for (const theme of THEMES) {
             await capture(browser, server, storageState, theme, encoder, only, keepGpuPoolOnline);
+            if (!only.length || only.includes("hero")) {
+                await frameHero(encoder, theme);
+            }
         }
     } finally {
         await browser.close();

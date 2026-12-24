@@ -379,7 +379,7 @@ def add_demo_source(
 
 ADD_DEMO_HELP = (
     "Adds what the body asks for, once: the small demo sources and datasets in the Demo folder with the demo "
-    "documents, the large demo sets built on this install, and the demo model, a classifier on Demo travel intents. "
+    "documents, the large demo sets built on this install, and the demo model, a classifier on Demo card payments. "
     "A demo set already here is reused, and each call adds another demo model. Nothing is added when the model "
     "cannot be: its base must be on this install, or the caller an admin who accepts its licence."
 )

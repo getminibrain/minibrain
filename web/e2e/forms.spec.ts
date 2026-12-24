@@ -44,7 +44,7 @@ test("the train page shows a long fit error whole, not cut at two lines", async 
             base_model: base,
             name: "Fit message",
             preset: "classify",
-            dataset: "demo-travel-intents",
+            dataset: "demo-card-payments",
         },
     });
     expect(made.ok(), await made.text()).toBeTruthy();
@@ -74,7 +74,7 @@ test("the train page marks a plan on several GPUs as beta", async ({ page }) => 
             base_model: base,
             name: "Sharded plan",
             preset: "classify",
-            dataset: "demo-travel-intents",
+            dataset: "demo-card-payments",
         },
     });
     expect(made.ok(), await made.text()).toBeTruthy();

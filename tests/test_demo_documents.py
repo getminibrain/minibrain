@@ -44,7 +44,7 @@ def test_the_demo_documents_are_small_invented_markdown_files() -> None:
 def test_data_add_lists_the_documents_and_adds_them_as_one_demo_source(harness: Harness) -> None:
     listed = {item["file"]: item for item in harness.client.get("/api/demo-data").json()}
     assert (listed[FILE]["documents"], listed[FILE]["rows"], listed[FILE]["task"]) == (True, 5, "Answer")
-    assert listed["demo_travel_intents.jsonl"]["documents"] is False
+    assert listed["demo_card_payments.jsonl"]["documents"] is False
     source = add_demo_documents(harness)
     assert (source["name"], source["demo"], source["rows"]) == (FILE, True, 5)
     assert [column["name"] for column in source["columns"]] == ["file", "title", "text"]

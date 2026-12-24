@@ -9,8 +9,8 @@ Feedback is how a model gets better on the answers it gets wrong. People mark an
 Playground or from your app. A reviewer accepts, edits or rejects each one. The accepted answers join the data of the
 model's next version. Feedback is collected for custom models only.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/feedback-review-light.webp" alt="Review feedback on Travel desk: the input, the model's answer book_flight marked wrong, the suggested answer lost_luggage and the sender's comment, then Accept as book_flight (model) or book_hotel (often confused), Other…, Accept, Edit answer, Reject and Skip, each with its key">
-<img class="light:sl-hidden" src="../assets/screenshots/feedback-review-dark.webp" alt="Review feedback on Travel desk: the input, the model's answer book_flight marked wrong, the suggested answer lost_luggage and the sender's comment, then Accept as book_flight (model) or book_hotel (often confused), Other…, Accept, Edit answer, Reject and Skip, each with its key">
+<img class="dark:sl-hidden" src="../assets/screenshots/feedback-review-light.webp" alt="Review feedback on Card support: the input, the model's answer charged_twice marked wrong, the suggested answer refund_missing and the sender's comment, then Accept as charged_twice (model) or payment_pending (often confused), Other…, Accept, Edit answer, Reject and Skip, each with its key">
+<img class="light:sl-hidden" src="../assets/screenshots/feedback-review-dark.webp" alt="Review feedback on Card support: the input, the model's answer charged_twice marked wrong, the suggested answer refund_missing and the sender's comment, then Accept as charged_twice (model) or payment_pending (often confused), Other…, Accept, Edit answer, Reject and Skip, each with its key">
 
 | Step | Where | Who |
 |---|---|---|

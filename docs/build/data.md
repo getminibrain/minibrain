@@ -84,7 +84,7 @@ install has a dataset or a model. Any time later, **Demo data and model…** in 
 - **Demo sources and datasets**: the small demo datasets below, in a **Demo** folder, each saved as version 1, and the
   **Demo HR policies** documents.
 - **Large demo datasets**, once built (above).
-- **A demo model**: **Demo travel intents**, a classifier on the travel intents with their 5 labels, on Qwen3 0.6B.
+- **A demo model**: **Demo card payments**, a classifier on the card payment questions with their 10 labels, on Qwen3 0.6B.
   While the base is not on the install, only an admin can add it: it downloads the base first, and adding it accepts
   the base's licence for the install. Version 0 waits for that download and is scored once it finishes. Each time
   adds another model.
@@ -95,7 +95,7 @@ dataset picker and data line, and the **Data** column of **Models**.
 
 | Dataset | Rows | For |
 |---|---|---|
-| Demo travel intents | 750 | Labels: 5 travel support intents. The quick demo |
+| Demo card payments | 1,000 | Labels: 10 card payment intents. The quick demo |
 | Demo Banking77 | 13,083 | Labels: 77 similar banking intents, where training pays |
 | Demo CLINC150 | 23,850 | Labels: 150 intents plus out of scope |
 | Demo invoice fields | 300 | [Extract](extract.md): vendor, number, total, currency, due date and order number from invoice emails |
@@ -455,8 +455,8 @@ tabs:
 
 A version is a saved copy of the query's rows. Models train and are scored on a version, never on the live sources.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/dataset-light.webp" alt="Data with the dataset Demo travel intents open: its version menu at v1 · latest and Train a model, the rows, labels and splits of the version, its data quality, its query, and its first records">
-<img class="light:sl-hidden" src="../assets/screenshots/dataset-dark.webp" alt="Data with the dataset Demo travel intents open: its version menu at v1 · latest and Train a model, the rows, labels and splits of the version, its data quality, its query, and its first records">
+<img class="dark:sl-hidden" src="../assets/screenshots/dataset-light.webp" alt="Data with the dataset Demo card payments open: its version menu at v1 · latest and Train a model, the rows, labels and splits of the version, its data quality, its query, and its first records">
+<img class="light:sl-hidden" src="../assets/screenshots/dataset-dark.webp" alt="Data with the dataset Demo card payments open: its version menu at v1 · latest and Train a model, the rows, labels and splits of the version, its data quality, its query, and its first records">
 
 - Saving a changed query (**Edit dataset**, then **Save**) makes the next version. When a source changes, the dataset
   page says "Sources changed since v1" and **Update** saves the next version. Until then, models keep training on the

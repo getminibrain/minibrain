@@ -19,8 +19,8 @@ Train, evaluate and run your own AI models. Open source.<br>
 
 <br>
 
-<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/hero-framed-light.webp#gh-light-mode-only" alt="Travel desk's Overview in minibrain: deployed v1 on local; 367 requests in 24 hours at p95 83 ms with no errors; v1 live at 90.2% label accuracy, 30.4 points above v0's 59.8%; and its latest activity" width="920">
-<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/hero-framed-dark.webp#gh-dark-mode-only" alt="Travel desk's Overview in minibrain: deployed v1 on local; 367 requests in 24 hours at p95 83 ms with no errors; v1 live at 90.2% label accuracy, 30.4 points above v0's 59.8%; and its latest activity" width="920">
+<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/hero-framed-light.webp#gh-light-mode-only" alt="Card support's Overview in minibrain: deployed v1 on local; 365 requests in 24 hours at p95 98 ms with no errors; v1 live at 94.0% label accuracy, 38.7 points above v0's 55.3%; and its latest activity" width="920">
+<img src="https://raw.githubusercontent.com/getminibrain/minibrain/main/docs/assets/screenshots/hero-framed-dark.webp#gh-dark-mode-only" alt="Card support's Overview in minibrain: deployed v1 on local; 365 requests in 24 hours at p95 98 ms with no errors; v1 live at 94.0% label accuracy, 38.7 points above v0's 55.3%; and its latest activity" width="920">
 
 </div>
 
@@ -83,8 +83,8 @@ from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="mb_...")
 reply = client.chat.completions.create(
-    model="demo-travel-intents",
-    messages=[{"role": "user", "content": "My suitcase did not arrive"}],
+    model="demo-card-payments",
+    messages=[{"role": "user", "content": "My refund has not arrived"}],
 )
 print(reply.choices[0].message.content)
 ```

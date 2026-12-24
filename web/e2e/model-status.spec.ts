@@ -1,7 +1,7 @@
 import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
 import { demoBase, demoData, signedInAdmin } from "./admin";
 
-const MODEL = { name: "Status check", preset: "classify", dataset: "demo-travel-intents" };
+const MODEL = { name: "Status check", preset: "classify", dataset: "demo-card-payments" };
 const PORT_WAIT = {
     label: "Waiting for a free port on gpu-7.internal",
     fix: "Undeploy another model in local, or restart the worker with more --engine-ports.",
@@ -193,7 +193,7 @@ test("a model with no data offers Add data where Train was, and About links to i
         await demoData(page.request, headers);
         const chosen = await page.request.put(`/api/models/${slug}/dataset`, {
             headers,
-            data: { dataset: "demo-travel-intents" },
+            data: { dataset: "demo-card-payments" },
         });
         expect(chosen.ok(), await chosen.text()).toBeTruthy();
         await page.reload();

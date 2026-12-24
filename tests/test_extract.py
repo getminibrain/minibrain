@@ -273,7 +273,7 @@ def test_the_output_suggestion_and_demo_data_offer_extract(harness: Harness) -> 
     demos = {demo["file"]: demo for demo in harness.client.get("/api/demo-data").json()}
     demo = demos["demo_invoice_fields.jsonl"]
     assert (demo["task"], demo["labels"], demo["rows"]) == ("Extract", 0, 300)
-    assert demos["demo_travel_intents.jsonl"]["task"] == "Classify"
+    assert demos["demo_card_payments.jsonl"]["task"] == "Classify"
     added = harness.client.post("/api/demo-data/demo_invoice_fields.jsonl")
     assert added.status_code in (200, 201), added.text
     made = harness.client.post("/api/datasets", json={"name": "Demo invoices", "source_id": added.json()["id"]})

@@ -500,13 +500,13 @@ It prints the run's trace ID first; its jobs carry it ([Logs](../operate/logs.md
 live version misses:
 
 ```sh
-minibrain run models/demo-travel-intents/model.yaml
+minibrain run models/demo-card-payments/model.yaml
 ```
 
 ```text
-demo-travel-intents: trace ad14b77d5f9598c0a9b496b64fe8aa79
-demo-travel-intents: target: label_accuracy >= 0.95
-demo-travel-intents: v1 misses the target: label_accuracy is 0.9018
+demo-card-payments: trace ad14b77d5f9598c0a9b496b64fe8aa79
+demo-card-payments: target: label_accuracy >= 0.95
+demo-card-payments: v1 misses the target: label_accuracy is 0.94
 ```
 
 | Option | Default | Does |

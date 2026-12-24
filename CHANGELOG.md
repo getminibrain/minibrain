@@ -8,6 +8,10 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
 ### Changed
 
+- **A demo where training pays.** The demo model and its dataset are now **Demo card payments**: 1,000 customer
+  questions in 10 intents, from Banking77. On an Apple M1 Pro, training lifts Qwen3 0.6B from 55.3% to 94.0% on held-out
+  rows in about 6 minutes. It replaces the travel intents, which the untrained base already got right; travel data and
+  models you added stay. The docs' screenshots now show scores measured on real runs.
 - **The installer names the usage counts.** It says that minibrain sends anonymous usage counts once a day and that
   `MINIBRAIN_TELEMETRY=0` turns them off, before it asks to start minibrain.
 
@@ -68,7 +72,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/feedback-review-dark.webp">
-    <img src="docs/assets/screenshots/feedback-review-light.webp" alt="Review feedback on Travel desk: an input, the model's answer, a suggested answer, and Accept, Edit answer, Reject and Skip, each with its key" width="720">
+    <img src="docs/assets/screenshots/feedback-review-light.webp" alt="Review feedback on Card support: an input, the model's answer, a suggested answer, and Accept, Edit answer, Reject and Skip, each with its key" width="720">
   </picture>
 
 ### Added
@@ -513,7 +517,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/version-results-dark.webp">
-    <img src="docs/assets/screenshots/version-results-light.webp" alt="Travel desk v1 opened from Evaluations: 90.2%, meets the 85% target, 30.4 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, and each check of the deploy rule, met" width="720">
+    <img src="docs/assets/screenshots/version-results-light.webp" alt="Card support v1 opened from Evaluations: 94.0%, meets the 85% target, 38.7 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, and each check of the deploy rule, met" width="720">
   </picture>
 
 - **More ways to train, and pause any run.** Full fine-tuning, DPO and GRPO join LoRA, and a run can be paused and
@@ -521,7 +525,7 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/training-run-dark.webp">
-    <img src="docs/assets/screenshots/training-run-light.webp" alt="The Training panel of Travel desk v1: 60 of 60 steps, how long it took, its GPU-hours, cost and machine, and the loss chart with training and held-out loss" width="720">
+    <img src="docs/assets/screenshots/training-run-light.webp" alt="The Training panel of Card support v1: 110 of 110 steps, how long it took, its GPU-hours, cost and machine, and the loss chart with training and held-out loss" width="720">
   </picture>
 
 - **Drive it from your agent.** Claude Code, Cursor and other agents add, train, compare and deploy your models over

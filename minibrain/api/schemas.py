@@ -1633,7 +1633,7 @@ class DemoDataRequest(BaseModel):
     large: bool = Field(default=False, description="The large demo sets built on this install, as sources only.")
     model: bool = Field(
         default=False,
-        description="The demo model: a classifier on Demo travel intents, on the demo base. When the base is not on "
+        description="The demo model: a classifier on Demo card payments, on the demo base. When the base is not on "
         "this install, only an admin's call adds it, downloading the base first, which needs accept_license.",
     )
     accept_license: bool = Field(default=False, description="Accepts the demo base's licence for this install.")
@@ -2914,7 +2914,7 @@ class TypicalRequest(BaseModel):
     median_tokens: int = Field(description="Half the rows are shorter, prompt and answer, in the base's tokens.")
     high_tokens: int = Field(description="95% of the rows are shorter.")
     rows: int = Field(description="Rows measured.")
-    source: str = Field(description="The dataset or test examples measured, such as Demo travel intents v1.")
+    source: str = Field(description="The dataset or test examples measured, such as Demo card payments v1.")
 
 
 class EngineClass(BaseModel):

@@ -94,7 +94,7 @@ function DemoCard() {
         <StartCard
             icon={IconFlask}
             title="Try the demo"
-            text="A travel-support classifier with its data, scored in about 2 minutes."
+            text="A classifier of card payment questions with its data, scored in about 2 minutes."
             note={baseNote(base, can.admin, catalog.isLoading)}
         >
             <AddDemoDataButton

@@ -58,8 +58,8 @@ Needs: the Builder role. Downloading a base needs the Admin role.
 7. **Instructions**: keep the default, which follows the output and its labels.
 8. Click **Create model**.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/add-model-light.webp" alt="Add model with Qwen3 0.6B as the base, the name Trip support, Demo travel intents as the dataset, Labels suggested as the output with the five labels found in the data, and the task's default instructions, beside the memory and storage the base needs on the local pool, above the Create model button, marked">
-<img class="light:sl-hidden" src="../assets/screenshots/add-model-dark.webp" alt="Add model with Qwen3 0.6B as the base, the name Trip support, Demo travel intents as the dataset, Labels suggested as the output with the five labels found in the data, and the task's default instructions, beside the memory and storage the base needs on the local pool, above the Create model button, marked">
+<img class="dark:sl-hidden" src="../assets/screenshots/add-model-light.webp" alt="Add model with Qwen3 0.6B as the base, the name Card questions, Demo card payments as the dataset, Labels suggested as the output with the ten labels found in the data, and the task's default instructions, beside the memory and storage the base needs on the local pool, above the Create model button, marked">
+<img class="light:sl-hidden" src="../assets/screenshots/add-model-dark.webp" alt="Add model with Qwen3 0.6B as the base, the name Card questions, Demo card payments as the dataset, Labels suggested as the output with the ten labels found in the data, and the task's default instructions, beside the memory and storage the base needs on the local pool, above the Create model button, marked">
 
 The model page opens. A base that downloads first shows its progress under the model's name.
 
@@ -108,11 +108,11 @@ greyed out while the base downloads or when the dataset has too few rows; its to
 ## Compare on Evaluations
 
 Open **Evaluations** in the sidebar and click the model's row to list v0 and v1. Click v1. Its headline reads like
-`v1 90.2%, meets the 85% target; +30.4 pts vs v0`, above its latency, cost, scores per grader and up to 20 rows it
+`v1 94.0%, meets the 85% target; +38.7 pts vs v0`, above its latency, cost, scores per grader and up to 20 rows it
 got wrong.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/version-results-light.webp" alt="Travel desk v1 opened from Evaluations: 90.2%, meets the 85% target, 30.4 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, its quality, speed and cost, and each check of the deploy rule, met">
-<img class="light:sl-hidden" src="../assets/screenshots/version-results-dark.webp" alt="Travel desk v1 opened from Evaluations: 90.2%, meets the 85% target, 30.4 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, its quality, speed and cost, and each check of the deploy rule, met">
+<img class="dark:sl-hidden" src="../assets/screenshots/version-results-light.webp" alt="Card support v1 opened from Evaluations: 94.0%, meets the 85% target, 38.7 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, its quality, speed and cost, and each check of the deploy rule, met">
+<img class="light:sl-hidden" src="../assets/screenshots/version-results-dark.webp" alt="Card support v1 opened from Evaluations: 94.0%, meets the 85% target, 38.7 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, its quality, speed and cost, and each check of the deploy rule, met">
 
 A version deploys only when it passes the model's deploy rule. By default it must score at least as well as the live
 version; with nothing live, every scored version passes ([The deploy rule](../build/evaluation.md#the-deploy-rule)).

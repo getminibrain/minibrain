@@ -1,9 +1,9 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { demoBase, demoData, signedInAdmin } from "./admin";
 
-const MODEL = { name: "Feedback loop", preset: "classify", dataset: "demo-travel-intents" };
+const MODEL = { name: "Feedback loop", preset: "classify", dataset: "demo-card-payments" };
 const PAIRS = 20;
-const LABELS = ["lost_luggage", "flight_status", "book_hotel", "car_rental"];
+const LABELS = ["refund_missing", "payment_pending", "refund_request", "extra_charge"];
 
 type Csrf = Record<string, string>;
 type Version = { number: number; status: string };
@@ -26,7 +26,7 @@ async function ready(request: APIRequestContext, slug: string, number: number) {
 
 async function correction(request: APIRequestContext, secret: string, slug: string, index: number) {
     const headers = { Authorization: `Bearer ${secret}` };
-    const content = `trip question ${index}: my plans changed, what can I do`;
+    const content = `card question ${index}: my plans changed, what can I do`;
     const body = { model: slug, messages: [{ role: "user", content }] };
     let reply = await request.post("/v1/chat/completions", { headers, data: body });
     await expect

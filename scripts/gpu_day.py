@@ -14,7 +14,7 @@ from typing import Any
 import httpx
 
 from scripts.release_smoke import MODEL, Api, SmokeError, wait
-from scripts.release_smoke import QUESTION as TRAVEL_QUESTION
+from scripts.release_smoke import QUESTION as CARD_QUESTION
 
 MIB = 2**20
 SMI = ["nvidia-smi", "--query-gpu=index,memory.used,memory.total,utilization.gpu", "--format=csv,noheader,nounits"]
@@ -186,7 +186,7 @@ class Day:
         body = {"name": f"gpu-day {key} {time.time():.0f}", "models": [{"kind": kind, "key": key.split("@")[0]}]}
         return str(self.api.call("POST", "/api/keys", body)["secret"])
 
-    def ask(self, secret: str, model: str, text: str = TRAVEL_QUESTION, tokens: int = 32) -> dict[str, Any] | None:
+    def ask(self, secret: str, model: str, text: str = CARD_QUESTION, tokens: int = 32) -> dict[str, Any] | None:
         body = {"model": model, "messages": [{"role": "user", "content": text}], "max_tokens": tokens}
         headers = {"Authorization": f"Bearer {secret}"}
         response = httpx.post(f"{self.base}/v1/chat/completions", json=body, headers=headers, timeout=600)

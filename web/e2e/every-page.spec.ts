@@ -2,7 +2,7 @@ import { type APIRequestContext, type Page, expect, test } from "@playwright/tes
 import { demoBase, demoData, signedInAdmin } from "./admin";
 import { guardBrowser } from "./browserGuard";
 
-const MODEL = { name: "Every page", preset: "classify", dataset: "demo-travel-intents" };
+const MODEL = { name: "Every page", preset: "classify", dataset: "demo-card-payments" };
 const PAGES = [
     "/",
     "/models",

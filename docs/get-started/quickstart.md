@@ -29,7 +29,7 @@ browser. NVIDIA GPUs need a driver that supports CUDA 13.2 ([GPUs](../install/re
    <img class="dark:sl-hidden" src="../assets/screenshots/demo-dialog-light.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
    <img class="light:sl-hidden" src="../assets/screenshots/demo-dialog-dark.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
 
-4. Click **Add demo data and model**. You land on **Demo travel intents**, a classifier for travel support messages.
+4. Click **Add demo data and model**. You land on **Demo card payments**, a classifier for customers' card payment questions.
    It downloads its base, Qwen3 0.6B (1.4 GB), and scores version 0, the untrained baseline, in about 3 minutes.
 
 5. Click **Train**, keep the **Balanced** preset, and click **Train v1**. It trains and scores in about 6 minutes on
@@ -41,8 +41,8 @@ browser. NVIDIA GPUs need a driver that supports CUDA 13.2 ([GPUs](../install/re
 6. When it finishes, the version page shows how v1 compares with v0, tested on the same rows that training never
    saw:
 
-   <img class="dark:sl-hidden" src="../assets/screenshots/version-headline-light.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
-   <img class="light:sl-hidden" src="../assets/screenshots/version-headline-dark.webp" alt="A trained v1 against its untrained baseline: v1 90.2%, meets the 85% target, +30.4 points vs v0, with v1 at 90.2% and v0 at 59.8% side by side, and v1 cheaper and faster">
+   <img class="dark:sl-hidden" src="../assets/screenshots/version-headline-light.webp" alt="A trained v1 against its untrained baseline: v1 94.0%, meets the 85% target, +38.7 points vs v0, with v1 at 94.0% and v0 at 55.3% side by side, and v1 cheaper and faster">
+   <img class="light:sl-hidden" src="../assets/screenshots/version-headline-dark.webp" alt="A trained v1 against its untrained baseline: v1 94.0%, meets the 85% target, +38.7 points vs v0, with v1 at 94.0% and v0 at 55.3% side by side, and v1 cheaper and faster">
 
 7. Click **Deploy**, then **Deploy v1**. The status under the model's name reads **Deployed v1 on local**.
 
@@ -54,8 +54,8 @@ browser. NVIDIA GPUs need a driver that supports CUDA 13.2 ([GPUs](../install/re
    <img class="dark:sl-hidden" src="../assets/screenshots/qs-use-menu-light.webp" alt="The model's Use menu open, with Connect ringed">
    <img class="light:sl-hidden" src="../assets/screenshots/qs-use-menu-dark.webp" alt="The model's Use menu open, with Connect ringed">
 
-9. Click **Create a key**, and run the call from the **API** tab. The answer is one of the 5 intents, such as
-   `lost_luggage`.
+9. Click **Create a key**, and run the call from the **API** tab. The answer is one of the 10 intents, such as
+   `refund_missing`.
 
 </div>
 
@@ -65,7 +65,7 @@ The same call by hand, with your key in `MINIBRAIN_API_KEY`:
 curl http://127.0.0.1:8000/v1/chat/completions \
   -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"model": "demo-travel-intents", "messages": [{"role": "user", "content": "My suitcase did not arrive"}]}'
+  -d '{"model": "demo-card-payments", "messages": [{"role": "user", "content": "My refund has not arrived"}]}'
 ```
 
 ```python title="app.py"
@@ -75,13 +75,13 @@ from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key=os.environ["MINIBRAIN_API_KEY"])
 reply = client.chat.completions.create(
-    model="demo-travel-intents",
-    messages=[{"role": "user", "content": "My suitcase did not arrive"}],
+    model="demo-card-payments",
+    messages=[{"role": "user", "content": "My refund has not arrived"}],
 )
 print(reply.choices[0].message.content)
 ```
 
-`demo-travel-intents` calls the live version, v1. `demo-travel-intents@0` still calls the baseline.
+`demo-card-payments` calls the live version, v1. `demo-card-payments@0` still calls the baseline.
 
 ## If something goes wrong
 

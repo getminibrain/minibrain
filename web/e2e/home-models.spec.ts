@@ -1,7 +1,7 @@
 import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
 import { demoBase, demoData, signedInAdmin } from "./admin";
 
-const MODEL = { name: "Home order", preset: "classify", dataset: "demo-travel-intents" };
+const MODEL = { name: "Home order", preset: "classify", dataset: "demo-card-payments" };
 const ORDER = "Needs attention first, then live by requests, then the most recently changed.";
 const WEEK = [4, 5, 6, 7, 8, 9, 10].map((day) => `2026-12-${String(day).padStart(2, "0")}`);
 

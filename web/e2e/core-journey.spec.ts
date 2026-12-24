@@ -3,9 +3,9 @@ import { expectProblems, noPosts } from "./forms";
 import { setupLink } from "./install";
 
 const ADMIN = { email: "admin@example.com", password: "correct horse battery staple" };
-const MODEL = { name: "Travel desk", api: "travel-desk" };
-const DEMO_MODEL = { name: "Demo travel intents", api: "demo-travel-intents" };
-const DATASET = "Demo travel intents";
+const MODEL = { name: "Card support", api: "card-support" };
+const DEMO_MODEL = { name: "Demo card payments", api: "demo-card-payments" };
+const DATASET = "Demo card payments";
 const BASE = "Qwen3 0.6B";
 const STEPS = ["Data", "Models", "Trained", "Evaluated", "Live", "Connected", "Requests"];
 const MODELS_API = "**/api/models";
@@ -192,7 +192,9 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await page.getByRole("option", { name: new RegExp(`^${BASE}`) }).click();
         await page.getByRole("button", { name: "Dataset" }).click();
         const datasets = page.getByRole("dialog", { name: "Choose a dataset" });
-        await datasets.getByRole("combobox", { name: "Search: Choose a dataset" }).fill("travel");
+        await datasets
+            .getByRole("combobox", { name: "Search: Choose a dataset" })
+            .fill("card payments");
         await expect(datasets.getByRole("option")).toHaveCount(1);
         await datasets.getByRole("option", { name: new RegExp(`^${DATASET}`) }).click();
         await expect(datasets).toBeHidden();
@@ -203,7 +205,7 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         );
         await instructions.getByRole("button", { name: "Edit instructions" }).click();
         await expect(instructions.getByRole("textbox", { name: "Instructions" })).toHaveValue(
-            /^Classify the input into exactly one label from this list:\nbook_flight\n/,
+            /^Classify the input into exactly one label from this list:\ncharged_twice\n/,
         );
         await instructions.getByRole("button", { name: "Reset to default" }).click();
         await expect(instructions).toContainText("The task's default");
@@ -211,7 +213,7 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await expect(page.getByRole("checkbox", { name: /I accept/ })).toHaveCount(0);
         await page.getByRole("button", { name: "Create model" }).click();
         await expect(page.getByRole("heading", { name: MODEL.name, level: 1 })).toBeVisible();
-        await expect(page.getByRole("link", { name: "Classify · 5 labels" })).toBeVisible();
+        await expect(page.getByRole("link", { name: "Classify · 10 labels" })).toBeVisible();
         const baseline = page
             .getByRole("listitem")
             .filter({ has: page.getByRole("link", { name: "v0 · Baseline" }) });
@@ -280,7 +282,7 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         await tabs.getByRole("link", { name: "API keys" }).click();
         await page.getByRole("main").getByRole("button", { name: "Create key" }).first().click();
         const form = page.getByRole("dialog", { name: "Create key" });
-        await form.getByRole("textbox", { name: "Name" }).fill("travel-app");
+        await form.getByRole("textbox", { name: "Name" }).fill("cards-app");
         await form.getByRole("button", { name: "Create key" }).click();
         const shown = page.getByRole("dialog", { name: `Connect to ${MODEL.name}` });
         key = (await shown.getByText(/^mb_\S+$/).textContent()) ?? "";
@@ -294,7 +296,7 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
                 headers: { Authorization: `Bearer ${key}` },
                 data: {
                     model: MODEL.api,
-                    messages: [{ role: "user", content: "my luggage did not arrive" }],
+                    messages: [{ role: "user", content: "my refund never arrived" }],
                 },
             });
         await expect.poll(async () => (await call()).status(), { timeout: 10_000 }).toBe(200);
@@ -302,7 +304,7 @@ test("core journey on a fresh install: data, model, train, deploy, key, call", a
         expect(response.status()).toBe(200);
         const reply = await response.json();
         expect(reply.model).toBe(MODEL.api);
-        expect(reply.choices[0].message.content).toBe("lost_luggage");
+        expect(reply.choices[0].message.content).toBe("refund_missing");
     });
 
     await test.step("Home shows every step of the journey done", async () => {

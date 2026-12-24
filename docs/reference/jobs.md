@@ -9,8 +9,8 @@ Every long task is a job: training, scoring, downloads, imports, exports and the
 its database, and a worker or the coordinator itself runs it. A job is stored before it runs, so the API answers with
 its ID at once, and **Jobs** lists every one ([Jobs](../build/monitoring.md#jobs)).
 
-<img class="dark:sl-hidden" src="../assets/screenshots/jobs-light.webp" alt="Jobs: training, scoring and download jobs for Travel desk and Banking support with their status, pool and time">
-<img class="light:sl-hidden" src="../assets/screenshots/jobs-dark.webp" alt="Jobs: training, scoring and download jobs for Travel desk and Banking support with their status, pool and time">
+<img class="dark:sl-hidden" src="../assets/screenshots/jobs-light.webp" alt="Jobs: training, scoring and download jobs for Card support and Banking support with their status, pool and time">
+<img class="light:sl-hidden" src="../assets/screenshots/jobs-dark.webp" alt="Jobs: training, scoring and download jobs for Card support and Banking support with their status, pool and time">
 
 ## Kinds
 

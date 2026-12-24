@@ -118,15 +118,15 @@ def test_demo_creates_a_model_with_mapped_data_each_time(harness: Harness, monke
     assert first.status_code == 201, first.text
     body = first.json()["model"]
     assert (body["name"], body["preset"], body["source"]["file"]) == (
-        "Demo travel intents",
+        "Demo card payments",
         "classify",
-        "demo_travel_intents.jsonl",
+        "demo_card_payments.jsonl",
     )
     assert body["mapping"]["template"] == {"input_column": "message", "label_column": "intent"}
-    assert body["dataset_version"]["rows"] == 750
-    assert len(body["contract"]["labels"]) == 5
+    assert body["dataset_version"]["rows"] == 1000
+    assert len(body["contract"]["labels"]) == 10
     again = harness.client.post("/api/demo-data", json={"datasets": False, "model": True}).json()["model"]
-    assert (again["name"], again["dataset"]) == ("Demo travel intents 2", body["dataset"])
+    assert (again["name"], again["dataset"]) == ("Demo card payments 2", body["dataset"])
 
 
 def test_each_version_is_reported_with_its_own_status_and_requests(harness: Harness) -> None:

@@ -618,7 +618,7 @@ def test_demo_starts_its_base_download_once(harness: Harness, hub: Path, monkeyp
     assert (model["base_name"], model["download_bytes"] > GIB) == ("Qwen3 0.6B", True)
     assert rows(harness)["qwen3-0.6b"]["availability"]["state"] == "downloading"
     second = harness.client.post("/api/demo-data", json={"datasets": False, "model": True}).json()["model"]
-    assert (second["name"], second["download_bytes"]) == ("Demo travel intents 2", None)
+    assert (second["name"], second["download_bytes"]) == ("Demo card payments 2", None)
 
 
 def test_the_demo_downloads_its_base_only_once_its_licence_is_accepted(

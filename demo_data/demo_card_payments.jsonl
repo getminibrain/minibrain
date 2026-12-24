@@ -1,0 +1,1000 @@
+{"message": "I got a \u20ac1 extra fee in my statement", "intent": "extra_charge"}
+{"message": "Why have you declined my card payment?", "intent": "payment_declined"}
+{"message": "My card got charged twice for the same thing!", "intent": "charged_twice"}
+{"message": "Hi, is everything in good standing with my card? I am receiving multiple \"decline\" messages.", "intent": "payment_declined"}
+{"message": "I did a card payment but its status is still coming as pending. Please check and inform when it would complete.", "intent": "payment_pending"}
+{"message": "Why do I have a strange payment on my statement?", "intent": "payment_not_recognised"}
+{"message": "There is an extra $1 charge", "intent": "extra_charge"}
+{"message": "How will I know when I get my refund?", "intent": "refund_missing"}
+{"message": "My refund for a purchase hasn't  cone through yet.", "intent": "refund_missing"}
+{"message": "It looks like a payment I've made hasn't made it through yet.", "intent": "payment_pending"}
+{"message": "Could you please tell me why my card payment didn't work?", "intent": "payment_declined"}
+{"message": "I was charged an extra pound for no reason. Why is that?", "intent": "extra_charge"}
+{"message": "I don't know if I made this payment on my card.", "intent": "payment_not_recognised"}
+{"message": "My payment is taking a long time to go through.", "intent": "payment_pending"}
+{"message": "Why was I charged twice?", "intent": "charged_twice"}
+{"message": "Why is there are there two of the same transaction?", "intent": "charged_twice"}
+{"message": "Is it normal to get charged extra when i use my card?", "intent": "payment_fee_charged"}
+{"message": "I am angry that I got charged for using my card.", "intent": "payment_fee_charged"}
+{"message": "Can I receive a refund for an item I purchased?", "intent": "refund_request"}
+{"message": "I need to know what these extra charges are on my statement?", "intent": "extra_charge"}
+{"message": "Can you explain why I am now getting charged a fee for using my card?", "intent": "payment_fee_charged"}
+{"message": "I contacted the seller for a direct refund last week but he still hasn't give me my money. What should I do?", "intent": "refund_missing"}
+{"message": "The app reverted the payment I made.", "intent": "payment_reverted"}
+{"message": "What is the longest that a payment will show pending?  There is one showing that has been sitting there a few days.", "intent": "payment_pending"}
+{"message": "The item i bought exchanged rate was incorrect.", "intent": "wrong_exchange_rate"}
+{"message": "My card payment was cancelled.", "intent": "payment_reverted"}
+{"message": "What is taking so long with my refund?", "intent": "refund_missing"}
+{"message": "When do you charge fees on accounts? I just saw a charge on my statement.", "intent": "payment_fee_charged"}
+{"message": "Why is my purchase showing as pending?", "intent": "payment_pending"}
+{"message": "I was refunded the money for something I bought already.", "intent": "payment_reverted"}
+{"message": "the exchange rate at which my card payment is at is wrong", "intent": "wrong_exchange_rate"}
+{"message": "There is a payment that i made that i noticed has not gone thru yet. Can i ask why?", "intent": "payment_pending"}
+{"message": "My card is showing multiple charges for the same items on my recent statement. I was wondering what actions of needed to take to fix this issue", "intent": "charged_twice"}
+{"message": "There must have been a mistake, why was I charged an extra pound?", "intent": "extra_charge"}
+{"message": "I got charged twice", "intent": "charged_twice"}
+{"message": "There is some odd 1\u00a3 charge that appears as pending on my statement. What's that about? Pretty sure I haven't purchased anything for a pound there.", "intent": "extra_charge"}
+{"message": "I had a decline on my card. Why?", "intent": "payment_declined"}
+{"message": "My payment has been returned.", "intent": "payment_reverted"}
+{"message": "Do you know why my card payment has been declined?", "intent": "payment_declined"}
+{"message": "My order needs to be canceled.", "intent": "refund_request"}
+{"message": "I would like to know why my purchases from this morning are still pending.", "intent": "payment_pending"}
+{"message": "My card payment wasn't accepted.", "intent": "payment_declined"}
+{"message": "What does it mean if my payment is pending?", "intent": "payment_pending"}
+{"message": "I did not make this payment that I see in the App.", "intent": "payment_not_recognised"}
+{"message": "I was supposed to get a refund but I do not see it on my statement. When is it going to be updated?", "intent": "refund_missing"}
+{"message": "Why do you keep declining my payment? I tried several times already with this card and it's just not working", "intent": "payment_declined"}
+{"message": "I would like to know why I was charged twice for my purchase.", "intent": "charged_twice"}
+{"message": "I see a charge of 1L I do not recognize on my statement", "intent": "extra_charge"}
+{"message": "When will my payment go through?", "intent": "payment_pending"}
+{"message": "A transaction is showing more than once.", "intent": "charged_twice"}
+{"message": "There is a duplicate payment on my card. Why?", "intent": "charged_twice"}
+{"message": "I had a duplicate card and got charged twice. How do I resolve this?", "intent": "charged_twice"}
+{"message": "I was out today looking forward to paying with my new card, turns out the payment kept getting declined. This is really sad, what's going on?", "intent": "payment_declined"}
+{"message": "Why would my card payment be reverted?", "intent": "payment_reverted"}
+{"message": "I wanted to know about a pending dollar that is on my statement.", "intent": "extra_charge"}
+{"message": "I made a payment that is not yet complete.", "intent": "payment_pending"}
+{"message": "I keep checking my statements but nothing shows up.I requested a refund a long time ago but seems like it's not submitting my account for some reason. Can you please help me get the money back from the seller for me", "intent": "refund_missing"}
+{"message": "I think a card payment I made was cancelled.", "intent": "payment_reverted"}
+{"message": "I bought something and I take issue with the exchange rate applied.", "intent": "wrong_exchange_rate"}
+{"message": "My card was refused", "intent": "payment_declined"}
+{"message": "I need to cancel my card.  There are a few charges from a couple days ago that I didn't make.  Can I get credit for these charges?", "intent": "payment_not_recognised"}
+{"message": "Please help me to know the status of my card payment as its pending since a while.", "intent": "payment_pending"}
+{"message": "There's a \u20ac1 fee on my statement, why?", "intent": "extra_charge"}
+{"message": "What does a pending transaction mean?", "intent": "payment_pending"}
+{"message": "I was charged twice.", "intent": "charged_twice"}
+{"message": "There's a recent charge on my card that I know I didn't make because I've never seen the name before. Can we investigate this?", "intent": "payment_not_recognised"}
+{"message": "How do I get refunded?", "intent": "refund_request"}
+{"message": "I am waiting on the refund", "intent": "refund_missing"}
+{"message": "There is a payment with my card which i definitely did not do.", "intent": "payment_not_recognised"}
+{"message": "Do I have a $1 extra fee on the statement?", "intent": "extra_charge"}
+{"message": "Is there a reason to why I was charged twice for a transaction?", "intent": "charged_twice"}
+{"message": "My card payment has been cancelled", "intent": "payment_reverted"}
+{"message": "Where is the refund on my statement?", "intent": "refund_missing"}
+{"message": "Why is my card payment still listed as pending?", "intent": "payment_pending"}
+{"message": "Unknowingly to me the payment sent to seller has been redeposied back in my account. I do not know why it would take out the payment and then put it back in my account. Can you resolve this as soon as possible?", "intent": "payment_reverted"}
+{"message": "I still have not received an answer as to why I was charged $1.00 in a transaction?", "intent": "extra_charge"}
+{"message": "There is a payment I don't recognize", "intent": "payment_not_recognised"}
+{"message": "How can I find out about an extra fee on my statement?", "intent": "extra_charge"}
+{"message": "I made a purchase a few weeks ago but wasn't happy with it so recently requested a refund from the supplier.  Can you check where the money is?", "intent": "refund_missing"}
+{"message": "My card couldn't pay in a shop.", "intent": "payment_declined"}
+{"message": "What is this extra pound charge for?", "intent": "extra_charge"}
+{"message": "How long does a payment show as pending before i should worry about it?", "intent": "payment_pending"}
+{"message": "I was charged the wrong exchange rate on a purchase", "intent": "wrong_exchange_rate"}
+{"message": "Can I cancel an order if I haven't received the item yet? And how can I get my money back? Please help. Thanks.", "intent": "refund_request"}
+{"message": "What is your exchange rate between UK pounds and Russian rubles for my last transaction", "intent": "wrong_exchange_rate"}
+{"message": "Why does a payment show up twice?", "intent": "charged_twice"}
+{"message": "I got double charged!", "intent": "charged_twice"}
+{"message": "I have an unusual payment in my statement", "intent": "payment_not_recognised"}
+{"message": "I have duplicated transactions on my statement", "intent": "charged_twice"}
+{"message": "Why was a payment cancelled on my account?", "intent": "payment_reverted"}
+{"message": "Is there a fee for making a payment? If so, let me know why.", "intent": "payment_fee_charged"}
+{"message": "What do I do if I have been charged twice?", "intent": "charged_twice"}
+{"message": "I'm noticing a payment/purchase at a company that I don't recognise.", "intent": "payment_not_recognised"}
+{"message": "The exchange rate given to me wasn't correct, after i purchased an item", "intent": "wrong_exchange_rate"}
+{"message": "I have paid by my card but payment is still its coming as pending. I think there is some issue please check and let me know when the status will complete.", "intent": "payment_pending"}
+{"message": "I wasn't charged the correct amount for an item I purchased, how can I fix this?", "intent": "refund_request"}
+{"message": "I think there has been a purchase made that wasn't by me.", "intent": "payment_not_recognised"}
+{"message": "My card payment has been declined, why?", "intent": "payment_declined"}
+{"message": "I noticed that my card was charged more than once for one thing.", "intent": "charged_twice"}
+{"message": "I need information about an extra \u20ac1 fee in my statement.", "intent": "extra_charge"}
+{"message": "A payment shows up on the app that I never made.", "intent": "payment_not_recognised"}
+{"message": "Looks like my card payment was made twice by mistake. I went to pay at the store earlier which rejected once, second time it worked. App is on pending for one of the payments. Can you please remove one of them as it's wrong and clearly was declined?", "intent": "charged_twice"}
+{"message": "Why was my card payment cancelled?", "intent": "payment_reverted"}
+{"message": "The exchange rate you are using is bad.This can't be the official interbank exchange rate.", "intent": "wrong_exchange_rate"}
+{"message": "There is an unauthorized payment in my statement.", "intent": "payment_not_recognised"}
+{"message": "Around one or two weeks ago I purchased something but there's seems to be an issue. I have already received one of the items, but today the money was placed back into my account. What is happening?", "intent": "payment_reverted"}
+{"message": "Are you sure this is the interbank exchange rate? This rate is really bad.", "intent": "wrong_exchange_rate"}
+{"message": "What is this extra fee?", "intent": "payment_fee_charged"}
+{"message": "I don't recognize a purchase that was made with my card.", "intent": "payment_not_recognised"}
+{"message": "My card payment didn't go through.", "intent": "payment_declined"}
+{"message": "Where did the  \u20ac1 fee in my statement come from", "intent": "extra_charge"}
+{"message": "I would like my refund for this item I bought.", "intent": "refund_request"}
+{"message": "Why was an extra charge added when I used my card?", "intent": "payment_fee_charged"}
+{"message": "My latest payment was declined! What happened! I was told everything had been resolved and was back to working order again.", "intent": "payment_declined"}
+{"message": "Can you explain the various transaction times shown on my statement?", "intent": "charged_twice"}
+{"message": "Your foreign exchange rate is wrong.", "intent": "wrong_exchange_rate"}
+{"message": "My card payment had the wrong exchange rate", "intent": "wrong_exchange_rate"}
+{"message": "I have a charge I did not make.", "intent": "payment_not_recognised"}
+{"message": "I was wondering why my payment hasn't gone through yet, its been a while.", "intent": "payment_pending"}
+{"message": "The exchange rate for my electronic payment is incorrect.", "intent": "wrong_exchange_rate"}
+{"message": "I got double charged from something, what can I do?", "intent": "charged_twice"}
+{"message": "Why is the exchange rate on my card wrong?", "intent": "wrong_exchange_rate"}
+{"message": "I paid with card and I was charged a fee", "intent": "payment_fee_charged"}
+{"message": "What does it mean if my payment has been reverted?", "intent": "payment_reverted"}
+{"message": "I'm sure I have enough money so why didn't the store accept my card?", "intent": "payment_declined"}
+{"message": "I need my refund", "intent": "refund_missing"}
+{"message": "I didn't make this payment and it's on my app", "intent": "payment_not_recognised"}
+{"message": "There is a payment showing as pending and hasn't posted for a few days.  When will it post?", "intent": "payment_pending"}
+{"message": "The exchange rate was wrong when I bought something outside the country.", "intent": "wrong_exchange_rate"}
+{"message": "Transaction showing up many times.", "intent": "charged_twice"}
+{"message": "I looked at my statement, and there is a charge for 1\u00a3 that I don't recognize.  Why is it on there?", "intent": "extra_charge"}
+{"message": "I was double charged at a restaurant can you take the second charge off?", "intent": "charged_twice"}
+{"message": "When I look at my statement there is an extra fee, that is for what?", "intent": "extra_charge"}
+{"message": "There is a record of payment I never submitted on the app.", "intent": "payment_not_recognised"}
+{"message": "I don't understand where this charge came from.", "intent": "payment_not_recognised"}
+{"message": "I'm not sure why my account has been refunded a payment for an item I've already received about 2 weeks ago. Can you please tell me what is going on?", "intent": "payment_reverted"}
+{"message": "Why on earth is the exchange rate so bad?   Can I get a rate closer to the actual interbank rate?", "intent": "wrong_exchange_rate"}
+{"message": "I requested a refund for a large order the other day and don't think I received the funds. Can you tell me if you see them or not?", "intent": "refund_missing"}
+{"message": "My account shows I have been charged twice for the same meal. How do I get the second payment voided and returned to me? I do not eat out much and my family is living paycheck to paycheck,  mostly. I cannot afford to spend more money than necessary, as is, so I must see to it that the cost be promptly credited back onto my card.", "intent": "charged_twice"}
+{"message": "is there a reason that my payment didnt go through", "intent": "payment_declined"}
+{"message": "I need to have an item refunded.", "intent": "refund_request"}
+{"message": "I an not sure but it looks as if a card payment I made was cancelled.", "intent": "payment_reverted"}
+{"message": "Where can I check to see if there will be a fee added to my payment? Are there specific instances that will result in a fee added?", "intent": "payment_fee_charged"}
+{"message": "I have been double charged for a couple of things this week, and would appreciate a refund for the duplicate charges.", "intent": "charged_twice"}
+{"message": "I want to know about your refund policy.", "intent": "refund_request"}
+{"message": "I made a purchase and would like to get a refund for what I bought can you have the money put back in my account?", "intent": "refund_request"}
+{"message": "The exchange rate from my card payment isn't right.", "intent": "wrong_exchange_rate"}
+{"message": "I'm due a refund and it is not on my statement.", "intent": "refund_missing"}
+{"message": "I question today's exchange rate for rubles into pounds. I was hoping for a better return.", "intent": "wrong_exchange_rate"}
+{"message": "It looks like my card payment might have been reverted.", "intent": "payment_reverted"}
+{"message": "I have a charge for something I didn't buy.", "intent": "payment_not_recognised"}
+{"message": "How long does it take for my payment to process?", "intent": "payment_pending"}
+{"message": "I requested a refund and it is missing.", "intent": "refund_missing"}
+{"message": "I would like to cancel a purchase.", "intent": "refund_request"}
+{"message": "I checked my statement and saw a charge of one pound, where is this charge coming from?", "intent": "extra_charge"}
+{"message": "Why is their a charge pending on my card still?", "intent": "payment_pending"}
+{"message": "I requested a refund but can't see it.", "intent": "refund_missing"}
+{"message": "I was charged twice for a restaurant, can you take the second charge off?", "intent": "charged_twice"}
+{"message": "I'm being charged for using my card!", "intent": "payment_fee_charged"}
+{"message": "I've been waiting for a refund where is it?", "intent": "refund_missing"}
+{"message": "A fee that shouldn't be there is there after using my card!", "intent": "payment_fee_charged"}
+{"message": "Why was the exchange rate so wrong when I bought something!", "intent": "wrong_exchange_rate"}
+{"message": "My app shows a payment I didn't make", "intent": "payment_not_recognised"}
+{"message": "Why does my statement have an extra fee?", "intent": "extra_charge"}
+{"message": "Please update me on whether you have received the funds for the refund of the large purchase I made recently. I have requested this from the merchant days ago but still haven't got anything.", "intent": "refund_missing"}
+{"message": "There is a charge on my card that I did not make", "intent": "payment_not_recognised"}
+{"message": "I think my statement has a fraudulent charge", "intent": "payment_not_recognised"}
+{"message": "I have been charged two times for one transaction.", "intent": "charged_twice"}
+{"message": "It's been more than a week since I had a return charged to my card, why hasn't it showed up?", "intent": "refund_missing"}
+{"message": "Who charged me a fee for paying by card?", "intent": "payment_fee_charged"}
+{"message": "has my card payment been reverted?", "intent": "payment_reverted"}
+{"message": "Why am I being charged the wrong currency exchange when I purchased something abroad?", "intent": "wrong_exchange_rate"}
+{"message": "I received a message from a seller stating they hadn't received my money even though it definitely came out of my account. The money has now been deposited back into my account. Please get this resolved as soon as possible.", "intent": "payment_reverted"}
+{"message": "It appears that I am being double charged for some items that I have purchased this past week.  Please review and correct.", "intent": "charged_twice"}
+{"message": "I received a fee I should not have.", "intent": "payment_fee_charged"}
+{"message": "Why was I charged extra using my card?", "intent": "payment_fee_charged"}
+{"message": "Please check the exchange rate for my payment last Saturday. I believe I have been overcharged.", "intent": "wrong_exchange_rate"}
+{"message": "Why did I have to pay extra because I paid with card?", "intent": "payment_fee_charged"}
+{"message": "My payment did not go through because the app reverted it", "intent": "payment_reverted"}
+{"message": "Why was I charged twice for the same thing?", "intent": "charged_twice"}
+{"message": "Why was my card payment declined?", "intent": "payment_declined"}
+{"message": "A transaction on my card shows as pending.", "intent": "payment_pending"}
+{"message": "I used foreign currency to buy something and I think the rate applied is incorrect.", "intent": "wrong_exchange_rate"}
+{"message": "I just found out from the seller that my money didn't go through. I checked my account and it was deducted at first but now it's back in my account. Can you  please fix this for me quickly?", "intent": "payment_reverted"}
+{"message": "There was a problem with the exchange rate on a purchase.", "intent": "wrong_exchange_rate"}
+{"message": "There is a pending payment on my account that is very strange. I don't remember making this and it won't go away. Can you help me figure this out?", "intent": "extra_charge"}
+{"message": "There was an extra fee when I paid with my card, why was i charged this extra fee?", "intent": "payment_fee_charged"}
+{"message": "I need to cancel a purchase I made.", "intent": "refund_request"}
+{"message": "I think that the exchange rate was wrong for the payment made last Saturday - I was charged extra.", "intent": "wrong_exchange_rate"}
+{"message": "My card payment was reverted", "intent": "payment_reverted"}
+{"message": "The exchange rate looks wrong on a holiday purchase", "intent": "wrong_exchange_rate"}
+{"message": "I think my card is being used by someone else to make purchases that I didn't authorize! I checked my account and see that there have been quite a few purchases over the last two days that I have no idea where they came from. We need to freeze my card now! And I need to find a way to get my money back.", "intent": "payment_not_recognised"}
+{"message": "What is the refund policy?", "intent": "refund_request"}
+{"message": "I tried to pay with my card and it didn't work", "intent": "payment_declined"}
+{"message": "Why doesn't a return show up im my account from a purchase I made?", "intent": "refund_missing"}
+{"message": "Why was a fee added to my bill when I used my card?", "intent": "payment_fee_charged"}
+{"message": "I made a card payment which is showing me pending.", "intent": "payment_pending"}
+{"message": "I don't recognize this payment at all!  Help!", "intent": "payment_not_recognised"}
+{"message": "Some of my card payments look different than where I purchased products from. Why is that?", "intent": "payment_not_recognised"}
+{"message": "Why has my card payment not yet been applied to my account?", "intent": "payment_pending"}
+{"message": "My card payments have stopped.", "intent": "payment_reverted"}
+{"message": "My statement contained a one pound extra fee", "intent": "extra_charge"}
+{"message": "I don't recall making that payment?", "intent": "payment_not_recognised"}
+{"message": "It says pending status for my payment. Why?", "intent": "payment_pending"}
+{"message": "The currency exchange rate was wrong for a purchase I made.", "intent": "wrong_exchange_rate"}
+{"message": "The purchase I made is still pending.", "intent": "payment_pending"}
+{"message": "Is it possible to refund an item?", "intent": "refund_request"}
+{"message": "Am I getting charged for making a payment?", "intent": "payment_fee_charged"}
+{"message": "In my statement there is a payment that is I do not recognize", "intent": "payment_not_recognised"}
+{"message": "Hello. I checked my transactions and saw I was double charged on my card for a restaurant visit. I would like to get my money back.", "intent": "charged_twice"}
+{"message": "The exchange rate used on your app is really bad. I'm considering closing my account because of it.", "intent": "wrong_exchange_rate"}
+{"message": "What was the extra charge for using my card?", "intent": "payment_fee_charged"}
+{"message": "I paid two weeks ago and just got refunded", "intent": "payment_reverted"}
+{"message": "What's the procedure for canceling a purchase?", "intent": "refund_request"}
+{"message": "I purchased an item and the exchange rate was wrong", "intent": "wrong_exchange_rate"}
+{"message": "I've got charges on my account I did not authorize. Can I get this money back from the last couple of days that it's been coming out? I also need to freeze my card.", "intent": "payment_not_recognised"}
+{"message": "Why hasn't my return cleared my account?", "intent": "refund_missing"}
+{"message": "How come my card payment has been declined?", "intent": "payment_declined"}
+{"message": "I have multiple of the same transaction", "intent": "charged_twice"}
+{"message": "There are duplicate transactions on my account", "intent": "charged_twice"}
+{"message": "Hello, I see that I have been charged an extra $1 on my app.  Could you please provide me with a reason for this charge?", "intent": "extra_charge"}
+{"message": "I was charged a hidden fee when I paid with card.", "intent": "payment_fee_charged"}
+{"message": "I see a charge on my account that I don't recall making. I feel like my account may have been compromised.", "intent": "payment_not_recognised"}
+{"message": "I have a duplicate payment showing", "intent": "charged_twice"}
+{"message": "Why is my refund missing from my  statement?", "intent": "refund_missing"}
+{"message": "Why was I charged an additional fee when paying with card?", "intent": "payment_fee_charged"}
+{"message": "Why would my card payment get reverted?", "intent": "payment_reverted"}
+{"message": "There are a couple of payments with my card shown in the app that I really didn't make myself. Why is it happened?", "intent": "payment_not_recognised"}
+{"message": "Was I charged more than I should of been for a currency exchange?", "intent": "wrong_exchange_rate"}
+{"message": "the conversion value for my card payments is incorrect.", "intent": "wrong_exchange_rate"}
+{"message": "Where did this fee come from?", "intent": "extra_charge"}
+{"message": "Why would the app revert my payment?", "intent": "payment_reverted"}
+{"message": "do you offer refunds? i would like to return purchase.", "intent": "refund_request"}
+{"message": "The exchange rate is incorrect for my payment.", "intent": "wrong_exchange_rate"}
+{"message": "I only made one transaction at this place, but it's appearing multiple times.", "intent": "charged_twice"}
+{"message": "Why do I get charged additional fees on some payments, but not others?", "intent": "payment_fee_charged"}
+{"message": "This fee shouldn't be there after I paid with a card.", "intent": "payment_fee_charged"}
+{"message": "The rate of exchange for my card payment is incorrect", "intent": "wrong_exchange_rate"}
+{"message": "Payment i did not do", "intent": "payment_not_recognised"}
+{"message": "Why do I have duplicate transactions for one purchase?", "intent": "charged_twice"}
+{"message": "There is an extra 1\u00a3 charge on my app. Why did you charge me extra?", "intent": "extra_charge"}
+{"message": "What is the reason my payment was not accepted?", "intent": "payment_declined"}
+{"message": "I was mistakenly charged a fee for using my card.", "intent": "payment_fee_charged"}
+{"message": "I made a purchase and it says it's pending. What does that mean?", "intent": "payment_pending"}
+{"message": "I want to cancel a purchase", "intent": "refund_request"}
+{"message": "What happens if a merchant doesn't accept a payment?", "intent": "payment_reverted"}
+{"message": "I would like a refund for something I bought", "intent": "refund_request"}
+{"message": "As advised by you, i requested seller to refund my money. A week has passed but i haven't got any update from seller. Please track the refund with the seller.", "intent": "refund_missing"}
+{"message": "Why was a payment I made reverted?", "intent": "payment_reverted"}
+{"message": "I don't think the charges made when I had currency exchanged are right.", "intent": "wrong_exchange_rate"}
+{"message": "I purchased something and already received it, why hasn't the money taken out?", "intent": "payment_reverted"}
+{"message": "They used the wrong rate when I made a purchase with foreign currency.", "intent": "wrong_exchange_rate"}
+{"message": "I noticed an extra charge on the purchase that I made last Saturday on my account. Can you see if I received the correct exchange rate?", "intent": "wrong_exchange_rate"}
+{"message": "Is using my card free?", "intent": "payment_fee_charged"}
+{"message": "I was made to pay a fee for making a transaction with card.", "intent": "payment_fee_charged"}
+{"message": "I have been charged twice on my statement.", "intent": "charged_twice"}
+{"message": "The app reverted my recent payment", "intent": "payment_reverted"}
+{"message": "My card payment is pending.", "intent": "payment_pending"}
+{"message": "Why was my Payment declined", "intent": "payment_declined"}
+{"message": "There's a payment with my card that I didn't perform. I don't know that name shown.", "intent": "payment_not_recognised"}
+{"message": "Is there a fee when you pay with your card?", "intent": "payment_fee_charged"}
+{"message": "My purchases from this morning are showing up as payment pending. Can you tell me why?", "intent": "payment_pending"}
+{"message": "the exchange rate on my payment was wrong", "intent": "wrong_exchange_rate"}
+{"message": "I paid with my card and ended up being charged a fee.", "intent": "payment_fee_charged"}
+{"message": "There's a problem - I bought something about a week or two ago but just today the payment somehow came back into my account! I already received the item though, what's going on here?", "intent": "payment_reverted"}
+{"message": "What is this fee debit on my account?", "intent": "extra_charge"}
+{"message": "I checked my account today and saw that I was charged an extra pound that I did not spend.", "intent": "extra_charge"}
+{"message": "My foreign currency exchange has been applied incorrectly.", "intent": "wrong_exchange_rate"}
+{"message": "What do I need to do for a refund?", "intent": "refund_request"}
+{"message": "Why isn't my payment showing?", "intent": "payment_reverted"}
+{"message": "Can you tell my why my card payment has been reverted.", "intent": "payment_reverted"}
+{"message": "Why do you charge fees on card payments?", "intent": "payment_fee_charged"}
+{"message": "I need to cancel a payment. Something i purchased a while ago still has not arrived and i'm not going to pay them if they won't send me what I purchased.", "intent": "refund_request"}
+{"message": "My card payment is being declined and I've tried several times.", "intent": "payment_declined"}
+{"message": "I have noticed that my account was double charged for a couple of items this week. Please review and refund the double charged items back.", "intent": "charged_twice"}
+{"message": "I had to pay a pound more than I anticipated!", "intent": "extra_charge"}
+{"message": "I cannot view the refunded amount in my account.", "intent": "refund_missing"}
+{"message": "Why didn't my card payment work?", "intent": "payment_declined"}
+{"message": "There is a refund missing.", "intent": "refund_missing"}
+{"message": "There is the same transaction showing more than once.", "intent": "charged_twice"}
+{"message": "I think my card payment has been stopped", "intent": "payment_reverted"}
+{"message": "I am quite aggravated that I ordered online almost a month ago and I never got my package and I paid for it. I would really appreciate it if I could get a full refund back now.", "intent": "refund_request"}
+{"message": "My app is displaying a payment I didn't make", "intent": "payment_not_recognised"}
+{"message": "i was supposed to get a refund but my balance hasn't changed, why not?", "intent": "refund_missing"}
+{"message": "Is the 1 pound charge I can see an error or an incorrect entry?", "intent": "extra_charge"}
+{"message": "Is there a reason why there is an extra \u00a31 charge on my account?", "intent": "extra_charge"}
+{"message": "I paid with my card and got charged an extra fee, what's up with that?", "intent": "payment_fee_charged"}
+{"message": "Why have I been charged an extra pound?", "intent": "extra_charge"}
+{"message": "Why hasn't my payment shown up yet?", "intent": "payment_pending"}
+{"message": "My card declined", "intent": "payment_declined"}
+{"message": "I am suppose to be getting a refund from something I purchased but it hasn't showed up in my account.", "intent": "refund_missing"}
+{"message": "I have a payment that shows twice", "intent": "charged_twice"}
+{"message": "It looks like my card payment was sent back.", "intent": "payment_reverted"}
+{"message": "I was double-charged for a transaction", "intent": "charged_twice"}
+{"message": "What does it mean by pending payment?", "intent": "payment_pending"}
+{"message": "The app is showing a payment I never made.", "intent": "payment_not_recognised"}
+{"message": "My payment still hasn't processed!", "intent": "payment_pending"}
+{"message": "Are purchases returnable for full refund?", "intent": "refund_request"}
+{"message": "Do you know why my card payment did not work?", "intent": "payment_declined"}
+{"message": "I have been waiting for my card payment to be moved from pending status for an unusually long time.  What is going on here and do you have an idea of when I can expect it to go through?", "intent": "payment_pending"}
+{"message": "i didnt do this charge", "intent": "payment_not_recognised"}
+{"message": "my payment was rejected", "intent": "payment_declined"}
+{"message": "I couldn't pay with card in a shop", "intent": "payment_declined"}
+{"message": "I paid with card and was charged a fee that shouldn't be there!", "intent": "payment_fee_charged"}
+{"message": "I have a confusing payment appear on my statement and I don't recognise it!", "intent": "payment_not_recognised"}
+{"message": "Why am I getting a fee on a card payment?", "intent": "payment_fee_charged"}
+{"message": "I have been charged way to much so something is apparently wrong with my exchange. I changed Russian Ruble into UK pounds.", "intent": "wrong_exchange_rate"}
+{"message": "I have waited 15 days, but my payment still hasn't cleared.", "intent": "payment_pending"}
+{"message": "I think there is a mistake.  I am being charged twice.", "intent": "charged_twice"}
+{"message": "I need to do a refund", "intent": "refund_request"}
+{"message": "Why has my card payment been cancelled?", "intent": "payment_reverted"}
+{"message": "I bought something abroad and the exchange rate applied is wrong", "intent": "wrong_exchange_rate"}
+{"message": "the app reverted my payment", "intent": "payment_reverted"}
+{"message": "I want to get an item refunded", "intent": "refund_request"}
+{"message": "The exchange rate was not correct for the item I bought.", "intent": "wrong_exchange_rate"}
+{"message": "In reviewing my statement, I show I have two charges for the same purchase at the same time, which I have not made in duplicate? How do I get this solved?", "intent": "charged_twice"}
+{"message": "My order hasn't shown up yet, what can I do?", "intent": "refund_request"}
+{"message": "I've tried several times to make a payment and every time my card is declined? Could my card be locked? I don't know what to do.", "intent": "payment_declined"}
+{"message": "Is there a problem that makes my payments show pending?", "intent": "payment_pending"}
+{"message": "I do not understand why there is a pending 1\u00a3 charge on my statement, I do not recall making this transaction. Can you please tell me what this is about?", "intent": "extra_charge"}
+{"message": "I had to pay one pound more than the set price!", "intent": "extra_charge"}
+{"message": "Hi, status of one of my card payment is still pending from a while. Please let e know how much time it will take to complete.", "intent": "payment_pending"}
+{"message": "I need a refund for something I bought.", "intent": "refund_request"}
+{"message": "Hello- It is urgent I get a refund on this product. The merchant has not been helpful, what can I do now to get this resolved ASAP?", "intent": "refund_request"}
+{"message": "how do i avoid charges in the future", "intent": "payment_fee_charged"}
+{"message": "why is there a service fee on my statement?", "intent": "extra_charge"}
+{"message": "Why did my card get charged twice for a transaction?", "intent": "charged_twice"}
+{"message": "A card payment on my account is shown as pending.", "intent": "payment_pending"}
+{"message": "Why would my card payment not work?", "intent": "payment_declined"}
+{"message": "Hi, Today i have tried to make payment by my new card, but payment got declined many times. I am very disappointed, please look into this.", "intent": "payment_declined"}
+{"message": "the exchange rate is wrong from something I got in another country", "intent": "wrong_exchange_rate"}
+{"message": "I just saw a fee on my account. When do these get charged?", "intent": "payment_fee_charged"}
+{"message": "When will I be able to see my refund?", "intent": "refund_missing"}
+{"message": "A fee came along with me paying with card", "intent": "payment_fee_charged"}
+{"message": "I was unaware of the additional charge that was added onto my previous payment. A notification of extra charges would be appreciated in the future.", "intent": "payment_fee_charged"}
+{"message": "Why would you decline my card?", "intent": "payment_declined"}
+{"message": "I don't think I made this payment that is showing up", "intent": "payment_not_recognised"}
+{"message": "I made a purchase recently but I have decided that I'm not buying it and I need to receive my money back. Can you please give me a refund ASAP. It's extremely urgent.", "intent": "refund_request"}
+{"message": "Do you give refunds?", "intent": "refund_request"}
+{"message": "I am not receiving the correct exchange rate on my card.", "intent": "wrong_exchange_rate"}
+{"message": "How do I reverse a transaction on my account?", "intent": "refund_request"}
+{"message": "Please stop my purchase.", "intent": "refund_request"}
+{"message": "I could not use my card in a store.", "intent": "payment_declined"}
+{"message": "Why is this fee being charged to me after using my card?", "intent": "payment_fee_charged"}
+{"message": "My refund is not showing up in my account. Where is it?", "intent": "refund_missing"}
+{"message": "What is the charge for paying with my card?", "intent": "payment_fee_charged"}
+{"message": "Why would I be charged a fee for card payment?", "intent": "payment_fee_charged"}
+{"message": "Why was my card declined in a shop?", "intent": "payment_declined"}
+{"message": "One of my card payments has reverted", "intent": "payment_reverted"}
+{"message": "Hello, there seems to be a billing mistake associated with my account.  My app was charged $1 more than it should have.  Could you please explain why this may have happened?", "intent": "extra_charge"}
+{"message": "A duplicated payment was made for something.", "intent": "charged_twice"}
+{"message": "I tried to make a purchase in the store but my card was declined.", "intent": "payment_declined"}
+{"message": "$1 charge in transaction.", "intent": "extra_charge"}
+{"message": "Why is the purchase I made this morning still pending?", "intent": "payment_pending"}
+{"message": "What does it mean when it says I have a payment pending?", "intent": "payment_pending"}
+{"message": "I made a purchase and was charged at the wrong foreign exchange rate.", "intent": "wrong_exchange_rate"}
+{"message": "How do I cancel a previous purchase", "intent": "refund_request"}
+{"message": "The exchange rate given to me after a purchase, was incorrect", "intent": "wrong_exchange_rate"}
+{"message": "Why would a card payment be declined?", "intent": "payment_declined"}
+{"message": "My card payment failed.", "intent": "payment_declined"}
+{"message": "I made a payment that seems to be stuck. It's been a couple of days already. Can you tell me how long it will take?", "intent": "payment_pending"}
+{"message": "I'm checking the app and I see a payment that's not mine.", "intent": "payment_not_recognised"}
+{"message": "I think the rate that was applied to my purchase using foreign currency is wrong. Help!", "intent": "wrong_exchange_rate"}
+{"message": "Hello, I was just went through my recent transaction on my bank account and I just noticed that I was charged twice at a place that ate at this past week. Can I get that second transaction removed from my account?", "intent": "charged_twice"}
+{"message": "I need to find out why my pending payment hasn't gone through.", "intent": "payment_pending"}
+{"message": "tell me why I was charged more with my card?", "intent": "payment_fee_charged"}
+{"message": "Let me know when I get charged extra for payments. I saw on the app a fee I wasn't forewarned about.", "intent": "payment_fee_charged"}
+{"message": "I know I have enough funds in my account but my card payment hasn't worked for some reason. What do I do?", "intent": "payment_declined"}
+{"message": "I noticed my card payment was cancelled, can you tell me why?", "intent": "payment_reverted"}
+{"message": "What does it mean if it says my card payment has been cancelled?", "intent": "payment_reverted"}
+{"message": "I keep checking my statements but no progress.I requested a refund but seems it's not reaching my account for some reason. Can you please help me get the money back from the seller for me", "intent": "refund_missing"}
+{"message": "The exchange rate that was applied for an international purchase was wrong.", "intent": "wrong_exchange_rate"}
+{"message": "I received the wrong color and size, can I return it?", "intent": "refund_request"}
+{"message": "My credit card cancelled a payment for a purchase.", "intent": "payment_reverted"}
+{"message": "Why did my payment go back to my account when I bought something?", "intent": "payment_reverted"}
+{"message": "Can you tell me why my card payment was cancelled?", "intent": "payment_reverted"}
+{"message": "I ordered something, and now I have buyer's remorse. Since what I ordered hasn't come yet, can you just cancel the payment since I already know I want a refund for it?", "intent": "refund_request"}
+{"message": "what was the $1 fee i got", "intent": "extra_charge"}
+{"message": "Why did my payment not go through why did it cancel?", "intent": "payment_reverted"}
+{"message": "It seems like my card payment didn't work.", "intent": "payment_declined"}
+{"message": "I put in a payment a while ago and it has still not cleared and is showing up as \"pending\", how long does it take to clear?", "intent": "payment_pending"}
+{"message": "Why was I charged an additional $1?", "intent": "extra_charge"}
+{"message": "Do you also have this extra fee on your statement?", "intent": "extra_charge"}
+{"message": "Hi I'm waiting for a refund for an item I bought. I have contacted the merchant directly but had nothing back. Can you tell me whether or not you are able to refund me for the item?", "intent": "refund_missing"}
+{"message": "I have been charged with a fee for paying with my card.", "intent": "payment_fee_charged"}
+{"message": "I got charged a service fee on my account. Can it be waived since I didn't know about it before?", "intent": "payment_fee_charged"}
+{"message": "where is my unknown payment from?", "intent": "payment_not_recognised"}
+{"message": "There is an extra charge on my app that I was not told about or I was aware of!", "intent": "extra_charge"}
+{"message": "I would like it if I could get an item refunded", "intent": "refund_request"}
+{"message": "Can you please advise if there is something wrong with my card? I have had multiple rejections and do not know the reason. Thanks!", "intent": "payment_declined"}
+{"message": "The refund I asked for isn't showing up", "intent": "refund_missing"}
+{"message": "I need to figure out who has access to my card there are some payments I didn't make that are showing on the app.  Could you please help?", "intent": "payment_not_recognised"}
+{"message": "Why is there a random payment in my statement?", "intent": "payment_not_recognised"}
+{"message": "How do I avoid getting charged a fee on my card?", "intent": "payment_fee_charged"}
+{"message": "I've got a weird problem: I purchased something a week or maybe it was two weeks ago, and the funds have come back into my account! Can you explain this?", "intent": "payment_reverted"}
+{"message": "I went to use my new card today and the card was repeatedly declined. I would really like to use this card and need to know what to do about it.", "intent": "payment_declined"}
+{"message": "I have a payment that I didn't make.", "intent": "payment_not_recognised"}
+{"message": "Please explain why my payment was declined? I thought everything was good.", "intent": "payment_declined"}
+{"message": "Why is my payment in pending status?", "intent": "payment_pending"}
+{"message": "\u20ac1 was in my statement as an extra fee.", "intent": "extra_charge"}
+{"message": "There are a couple payments with my card shown in the app that i really didn't make myself. What's happenning with this, does someone has access to my card?!", "intent": "payment_not_recognised"}
+{"message": "There is a pending payment on my account, what does this mean?", "intent": "payment_pending"}
+{"message": "Can you please explain to me why there is an extra \u20ac1 fee in my statement?", "intent": "extra_charge"}
+{"message": "The exchange rate for my card payment doesn't seem right.", "intent": "wrong_exchange_rate"}
+{"message": "I recently got charged twice from a restaurant that I was at this week and I would like for one of those payments to be removed from my account.", "intent": "charged_twice"}
+{"message": "I have cancelled payments to this card.", "intent": "payment_reverted"}
+{"message": "I requested a refund from a merchant several days ago, but don't see anything showing up in my account yet.  Can you check on your end to see if the money has reached you guys?", "intent": "refund_missing"}
+{"message": "It seems my card payment was completed twice. I paid at the store previously and the first one did not seem to go through. After a second attempt, it did go through. I now see within the app that I have been charged twice with one of them pending. Can you please remove the pending amount because it is clearly something that was declined?", "intent": "charged_twice"}
+{"message": "Why are you declining my payment? Everything was fine.", "intent": "payment_declined"}
+{"message": "Can you explain your refund policy, please?", "intent": "refund_request"}
+{"message": "There is a vendor name I don't recognize on a payment from my account. I don't think I made this payment.", "intent": "payment_not_recognised"}
+{"message": "How can I fix this?  There is a double charge on my account.", "intent": "charged_twice"}
+{"message": "Can you tell me why my card is not working? I keep trying to use it but it keeps rejecting my payment. I am being careful and entering the info correctly but it still happens.", "intent": "payment_declined"}
+{"message": "The first payment I attempted for my card at the store earlier did not process so I had to make a second attempt. The second time it worked. It now appears I was charged twice. After looking at the app I see a pending charge. Please remove the pending amount because it is clearly not accurate and was declined.", "intent": "charged_twice"}
+{"message": "the card payment exchange rate is wrong", "intent": "wrong_exchange_rate"}
+{"message": "Why is there a payment I didn't do in my app?", "intent": "payment_not_recognised"}
+{"message": "Is there something wrong with my card payment? It's been pending a really, really long time.", "intent": "payment_pending"}
+{"message": "I was charged $1 in a transaction.", "intent": "extra_charge"}
+{"message": "My card has an issue, the payment has been deferred.", "intent": "payment_reverted"}
+{"message": "I am very upset that i went to use my new card today and it kept getting declined. Why is this happening and what do I do to not have it declined?", "intent": "payment_declined"}
+{"message": "I made an online purchase and the order has not shown up. Give me my money back.", "intent": "refund_request"}
+{"message": "Why did a transaction I made charge me $1?", "intent": "extra_charge"}
+{"message": "A payment is pending", "intent": "payment_pending"}
+{"message": "My payment had a wrong exchange rate.", "intent": "wrong_exchange_rate"}
+{"message": "When I use my card, it says decline?", "intent": "payment_declined"}
+{"message": "The exchange rate is incorrect on an item I recently purchased in a foreign country.", "intent": "wrong_exchange_rate"}
+{"message": "I have been overcharged.", "intent": "charged_twice"}
+{"message": "What is the fee on my card payment?", "intent": "payment_fee_charged"}
+{"message": "I bought something in another country but the exchange rate is wrong", "intent": "wrong_exchange_rate"}
+{"message": "I just looked over my statement and I don't recognize the name of a card payment.", "intent": "payment_not_recognised"}
+{"message": "I made a card payment by my card but it failed. Please let me know when the payment will get completed as its still pending.", "intent": "payment_pending"}
+{"message": "Why is this payment pending?", "intent": "payment_pending"}
+{"message": "Hi something is going on with the app.  I see some payments I didn't make?", "intent": "payment_not_recognised"}
+{"message": "I think something may have happened that caused a charge to show up twice.", "intent": "charged_twice"}
+{"message": "I am inquiring about a $1 charge on my statement.", "intent": "extra_charge"}
+{"message": "My account seems a bit off and getting weird charges.", "intent": "charged_twice"}
+{"message": "Im not sure if a seller is giving me my money back! I asked them to refund my money for the item but It's been a week now and still nothing has been given back to me. Can you resolve this for me?", "intent": "refund_missing"}
+{"message": "Why are there so many fees on my statement?", "intent": "extra_charge"}
+{"message": "I think my card payment had been return", "intent": "payment_reverted"}
+{"message": "Why was my new card declined?", "intent": "payment_declined"}
+{"message": "Explain the extra fee on my card when paying.", "intent": "payment_fee_charged"}
+{"message": "My exchange rate isn't correct.", "intent": "wrong_exchange_rate"}
+{"message": "My payment didn't work and the money is in back in my account.", "intent": "payment_reverted"}
+{"message": "There's a card payment I didn't make", "intent": "payment_not_recognised"}
+{"message": "Why was I charged an extra fee when paying with my card?", "intent": "payment_fee_charged"}
+{"message": "I would appreciate that someone let me know when there is an extra charge for payments. I was checking the app earlier and saying a charge on one of my payments that was additional that no one made me aware of before.", "intent": "payment_fee_charged"}
+{"message": "Can i have the item refunded?", "intent": "refund_request"}
+{"message": "Why is my card payment pending?", "intent": "payment_pending"}
+{"message": "A payment I didn't do shows in my app", "intent": "payment_not_recognised"}
+{"message": "I got billed an extra pound!", "intent": "extra_charge"}
+{"message": "I was charged for the same thing twice", "intent": "charged_twice"}
+{"message": "I have a transaction that shows multiple times.", "intent": "charged_twice"}
+{"message": "Is there a way you can have money from a purchase I made refunded to my account.", "intent": "refund_request"}
+{"message": "Is it possible that my card payment was reverted?", "intent": "payment_reverted"}
+{"message": "I still don't have a refund.", "intent": "refund_missing"}
+{"message": "I see that I have been charged multiple times for the same transaction.", "intent": "charged_twice"}
+{"message": "Card payment declined?", "intent": "payment_declined"}
+{"message": "My transaction history is looking a little off. I have been charged twice for multiple different purchases, and would like to have those duplicate charges refunded.", "intent": "charged_twice"}
+{"message": "I  have been charged more than I should for the presents I bought  when abroad, the problem seems to be the exchange rate.", "intent": "wrong_exchange_rate"}
+{"message": "I made this payment days ago so why hasn't it gone through yet?", "intent": "payment_pending"}
+{"message": "Why does my statement show an extra fee?", "intent": "extra_charge"}
+{"message": "Why am I missing my refund", "intent": "refund_missing"}
+{"message": "Why am I being charged again?", "intent": "charged_twice"}
+{"message": "What is this \u20ac1 charge?", "intent": "extra_charge"}
+{"message": "My account was charged twice for one purchase", "intent": "charged_twice"}
+{"message": "How long does it actually take my card payment to make it to the account? I've made a payment a couple of days ago but it hasn't moved since.", "intent": "payment_pending"}
+{"message": "I noticed after looking over my transactions that I have been charged twice from an earlier restaurant visit this week. Is it possible that one of these can be removed so I get the money back for the one that is not accurate?", "intent": "charged_twice"}
+{"message": "Why are the things I bought earlier today still showing as pending?", "intent": "payment_pending"}
+{"message": "What is your refund policy for products I have purchased?", "intent": "refund_request"}
+{"message": "There is a strange payment on my card.", "intent": "payment_not_recognised"}
+{"message": "I'm cancelling this charge. I still have not received what I bought from these people a while ago.", "intent": "refund_request"}
+{"message": "I have a card payment that has been pending for some time and would like to know when it is going to go through.", "intent": "payment_pending"}
+{"message": "Can you please help me in canceling my order.", "intent": "refund_request"}
+{"message": "I'm supposed to have a refund but it isn't there", "intent": "refund_missing"}
+{"message": "I noticed an extra fee when I paid with my card.", "intent": "payment_fee_charged"}
+{"message": "I am getting charged fees on some payments.  Please help me understand, where are these fees disclosed?", "intent": "payment_fee_charged"}
+{"message": "There is a strange payment on my card and I don't know what to do.", "intent": "payment_not_recognised"}
+{"message": "Can I return an item?", "intent": "refund_request"}
+{"message": "Tell me why my card payment would be reverted.", "intent": "payment_reverted"}
+{"message": "Why was I charged a fee when I paid with card?", "intent": "payment_fee_charged"}
+{"message": "I got double charged for a payment so how do I fix that?", "intent": "charged_twice"}
+{"message": "I have an incorrect charge and would like a refund.", "intent": "refund_request"}
+{"message": "Can you tell me about why the account I have was charged an extra 1$", "intent": "extra_charge"}
+{"message": "Why was a transaction on my card declined?", "intent": "payment_declined"}
+{"message": "I saw a payment come out of my account for a merchant I don't remember.", "intent": "payment_not_recognised"}
+{"message": "I was charged for using my card?", "intent": "payment_fee_charged"}
+{"message": "Why was I double charged?", "intent": "charged_twice"}
+{"message": "Can I check somewhere if there will be a fee on my payment or not? Seems you are charging in some cases, what's the pattern there?", "intent": "payment_fee_charged"}
+{"message": "Why am I charged an extra fee on my card?", "intent": "payment_fee_charged"}
+{"message": "Do you know why my card payment was reverted?", "intent": "payment_reverted"}
+{"message": "why do I have an unknown payment?", "intent": "payment_not_recognised"}
+{"message": "The payment I made with my card is not showing up.", "intent": "payment_reverted"}
+{"message": "Why hasn't my refund appeared on my statement?", "intent": "refund_missing"}
+{"message": "I am concerned that I am being doubled charged for several items purchased in the past week.  Please review my statement and correct.", "intent": "charged_twice"}
+{"message": "What's your refund policy if I bought an item from you?", "intent": "refund_request"}
+{"message": "I tried to make a payment with my card and it was declined. Why is it pending?", "intent": "payment_pending"}
+{"message": "Can you please refund my item?", "intent": "refund_request"}
+{"message": "I have a card payment which shows as pending", "intent": "payment_pending"}
+{"message": "I need help. I asked for a refund from a merchant a while ago, but I have not gotten my money back. I keep checking my account, but nothing is showing up. What should I do now?", "intent": "refund_missing"}
+{"message": "There is a charge for an additional pound.", "intent": "extra_charge"}
+{"message": "I noticed a new fee on my account. I didn't know there were fees for these payments. What is the policy?", "intent": "payment_fee_charged"}
+{"message": "there is a charge i dont recognize", "intent": "payment_not_recognised"}
+{"message": "What happens when a payment is reverted?", "intent": "payment_reverted"}
+{"message": "My transaction is showing several times.", "intent": "charged_twice"}
+{"message": "What do I do if I've been charged twice for the same transaction?", "intent": "charged_twice"}
+{"message": "Why is there a pending hold on one pound on my statement?", "intent": "extra_charge"}
+{"message": "I want to return an item for a refund can I do that?", "intent": "refund_request"}
+{"message": "Hi, I was at a restaurant later the week and when I went to look at my account I noticed that I got charged twice. I would like to get my money back from one of those transactions.", "intent": "charged_twice"}
+{"message": "My transaction to pay for an item was returned to my account.", "intent": "payment_reverted"}
+{"message": "Why do I have to pay extra for using my card?", "intent": "payment_fee_charged"}
+{"message": "Why do I see an extra \u00a31 charge on my statement?", "intent": "extra_charge"}
+{"message": "I purchased something abroad and the incorrect exchange rate was applied.", "intent": "wrong_exchange_rate"}
+{"message": "Why is my payment still pending?", "intent": "payment_pending"}
+{"message": "Tell me why there is a fee for a card payment.", "intent": "payment_fee_charged"}
+{"message": "Everything seems fine with my account, so why did it decline my payment?", "intent": "payment_declined"}
+{"message": "I have received my statement but I do not see my refund, why is that?", "intent": "refund_missing"}
+{"message": "There is a  \u20ac1 fee on my account I didn't authorize", "intent": "extra_charge"}
+{"message": "Someone might have access to my card!  There are some strange payments showing up on my account.  What do I do?", "intent": "payment_not_recognised"}
+{"message": "Why is there an uknown charge showing on my account?", "intent": "payment_not_recognised"}
+{"message": "Can I get a refund on an item?", "intent": "refund_request"}
+{"message": "Why do i have an extra fee on my statement?", "intent": "extra_charge"}
+{"message": "Do you have any idea on when I will receive my refund? I got my statement and it was not there.", "intent": "refund_missing"}
+{"message": "You promised no fees but now I've got one. What the hell!?", "intent": "payment_fee_charged"}
+{"message": "How come my card payment is still pending?", "intent": "payment_pending"}
+{"message": "I need my refund as soon as possible. What else do I have to do?", "intent": "refund_missing"}
+{"message": "I cannot seem to buy something online with my card? the payment comes back, what's going on?", "intent": "payment_reverted"}
+{"message": "why cant you just refund me instead of a merchant", "intent": "refund_missing"}
+{"message": "The App shows a fraudulent payment made on my account.", "intent": "payment_not_recognised"}
+{"message": "I was made to pay an additional pound!", "intent": "extra_charge"}
+{"message": "Card payment still pending.", "intent": "payment_pending"}
+{"message": "My card payment reverted back, I think.", "intent": "payment_reverted"}
+{"message": "When will my refund come through", "intent": "refund_missing"}
+{"message": "I can't find my refund. Please help.", "intent": "refund_missing"}
+{"message": "Why have I been charged a small fee to use my card?", "intent": "payment_fee_charged"}
+{"message": "My card has been pending for a while, what should I do?", "intent": "payment_pending"}
+{"message": "How long does it take to get a refund on something I bought?", "intent": "refund_request"}
+{"message": "Why does is payment not going through? Did my account get frozen or some other issue I don't know about. What can I do to fix this problem?", "intent": "payment_declined"}
+{"message": "My card payment didn't work, can you help?", "intent": "payment_declined"}
+{"message": "How long will my payment be pending?", "intent": "payment_pending"}
+{"message": "They declined my card payment.", "intent": "payment_declined"}
+{"message": "I have an issue. I bought something within the past one to two weeks and have received one of the products; however, today the total was returned to my account. What's going on here?", "intent": "payment_reverted"}
+{"message": "Why would I be charged more than once for the same transaction?", "intent": "charged_twice"}
+{"message": "There's a payment that isn't mine on my app", "intent": "payment_not_recognised"}
+{"message": "What fees apply when using a card?", "intent": "payment_fee_charged"}
+{"message": "Why is the refund not on my statement?", "intent": "refund_missing"}
+{"message": "Why was I charged an extra fee when using the card?", "intent": "payment_fee_charged"}
+{"message": "Why hasn't my payment gone through yet?", "intent": "payment_pending"}
+{"message": "What is this $1 charge on my account?", "intent": "extra_charge"}
+{"message": "What is the dollar that I have pending on my statement there?", "intent": "extra_charge"}
+{"message": "I am interested in cancelling a purchase", "intent": "refund_request"}
+{"message": "I purchased an item and the exchange rate I was given was incorrect.", "intent": "wrong_exchange_rate"}
+{"message": "Can you tell me why I was charged $1 for a transaction?", "intent": "extra_charge"}
+{"message": "Why isn't my refund on my statement?", "intent": "refund_missing"}
+{"message": "I asked for a refund but its not here yet", "intent": "refund_missing"}
+{"message": "I have been charged twice this week for a couple of things on my card. Can you please check this out for me and return the double charged items back?", "intent": "charged_twice"}
+{"message": "Why is this payment on my app", "intent": "payment_not_recognised"}
+{"message": "Somebody used my card to make a purchase", "intent": "payment_not_recognised"}
+{"message": "I am seeing and extra 1$ charged to my account and wanted to know about it.", "intent": "extra_charge"}
+{"message": "I need to refund my item, can you please help?", "intent": "refund_request"}
+{"message": "I had a duplicate card and bought something and it showed up twice. I canceled my card, how do I get my money back?", "intent": "charged_twice"}
+{"message": "Why did I get charged more than once?", "intent": "charged_twice"}
+{"message": "Why am I being charged twice fro a restaurant?", "intent": "charged_twice"}
+{"message": "I have multiple charges on the same transaction.", "intent": "charged_twice"}
+{"message": "It seems that the rate I got is incorrect.", "intent": "wrong_exchange_rate"}
+{"message": "I am being charged a pound out of nowhere. What is this?", "intent": "extra_charge"}
+{"message": "Hello I changed my mind and really need a refund on one of things I bought recently. Can you please cancel the transaction and get my money back. Please it's urgent.", "intent": "refund_request"}
+{"message": "I should only have one charge, but it shows two.", "intent": "charged_twice"}
+{"message": "I made a payment with my card and it hasn't changed. How long do you think this will take?", "intent": "payment_pending"}
+{"message": "My account shows the card payment cancelled.", "intent": "payment_reverted"}
+{"message": "I have been charged twice for the same thing!", "intent": "charged_twice"}
+{"message": "I've been charged an extra \u00a31 and I don't know what it's for", "intent": "extra_charge"}
+{"message": "Can you please check why I am having this extra fee on my statement.", "intent": "extra_charge"}
+{"message": "Why didn;t my payment work", "intent": "payment_declined"}
+{"message": "I bought something and received it, but the payment went back to my account. Is the seller okay?", "intent": "payment_reverted"}
+{"message": "I am unhappy with my purchase, how do I cancel the order?", "intent": "refund_request"}
+{"message": "what is this extra charge with my purchase?", "intent": "payment_fee_charged"}
+{"message": "why is there a fee for a payment on my card?", "intent": "payment_fee_charged"}
+{"message": "Hey I want to get a refund on something I bought, but not sure how to go about it. Can you please just cancel the payment, I have not received the item yet.", "intent": "refund_request"}
+{"message": "Whats the reason for my payment being declined? It looked like everything went through ok and my account was good.", "intent": "payment_declined"}
+{"message": "I bought some stuff this morning but the payment shows as pending", "intent": "payment_pending"}
+{"message": "How do I get my money back for a duplicated charge?", "intent": "charged_twice"}
+{"message": "What can i pay with out  fees", "intent": "payment_fee_charged"}
+{"message": "why does my statement contain an extra fee?", "intent": "extra_charge"}
+{"message": "I ordered something online a while ago and I haven't gotten it. I would like a refund.", "intent": "refund_request"}
+{"message": "There is a payment with my card which i definitely did not make by me .Never seen that it before.", "intent": "payment_not_recognised"}
+{"message": "I do not remember purchasing anything for 1\u00a3, and it is on my statement. Can you please tell me what that is about?", "intent": "extra_charge"}
+{"message": "There is a payment that I was charged two times for.", "intent": "charged_twice"}
+{"message": "Where is my refund? I have been checking my account all day.", "intent": "refund_missing"}
+{"message": "Just today there was a purchase on my card that wasn't done by me. Can this be reversed and my card be frozen? I can't have this continue!", "intent": "payment_not_recognised"}
+{"message": "I've made a card payment a couple of days ago now but it looks like the money is stuck. How long does it typically take for the payment to go through?", "intent": "payment_pending"}
+{"message": "Are you ripping people off with the exchange rate?  It can't be that atrocious between banks.", "intent": "wrong_exchange_rate"}
+{"message": "I just bought an item and changed my mind.  I have not received it yet how can I get refunded.  Thank you.", "intent": "refund_request"}
+{"message": "I made a purchase with my card and I was charged a fee for using it", "intent": "payment_fee_charged"}
+{"message": "I still haven't seen a refund on my account", "intent": "refund_missing"}
+{"message": "What is the reason that my card payment was cancelled?", "intent": "payment_reverted"}
+{"message": "I noticed an extra pound charge?", "intent": "extra_charge"}
+{"message": "Why is there a fee added to my statement?", "intent": "extra_charge"}
+{"message": "Please help! I need a refund on a transaction on something I bought and I need the refund right away!", "intent": "refund_request"}
+{"message": "Is it possible to have an item refunded?", "intent": "refund_request"}
+{"message": "Is there a place to check for fee for payments? I feel like I'm getting charged too much at times.", "intent": "payment_fee_charged"}
+{"message": "Looking at my statement I see that I was double charged for a payment I made.", "intent": "charged_twice"}
+{"message": "Why is the exchange rate for my payment incorrect?", "intent": "wrong_exchange_rate"}
+{"message": "Why was I charged for card payment?", "intent": "payment_fee_charged"}
+{"message": "I have a transaction that shows several times", "intent": "charged_twice"}
+{"message": "Was my card payment reverted?", "intent": "payment_reverted"}
+{"message": "How do I apply for a refund?", "intent": "refund_request"}
+{"message": "Please tell me why I would have to pay a fee for a recent payment. Thanks.", "intent": "payment_fee_charged"}
+{"message": "i dont recognize a charge on my card", "intent": "payment_not_recognised"}
+{"message": "I need help to resolve mix up on my card payment. My account shows the money was taken out and then put back in the account. Then I received a message from the seller, It said that they did not get my payment.", "intent": "payment_reverted"}
+{"message": "I'm expecting a large refund from a store I returned merchandise to recently.  They say they have sent the money but I don't see it in my account, can you help.", "intent": "refund_missing"}
+{"message": "The payment on my card shows as pending.", "intent": "payment_pending"}
+{"message": "Are the funds I requested from a merchant a few days ago in my account? I do not see them.", "intent": "refund_missing"}
+{"message": "I have no idea why there is a dollar that has been charged to my account.", "intent": "extra_charge"}
+{"message": "there were two of the same charge to my account", "intent": "charged_twice"}
+{"message": "There was a charge applied when I used my card.", "intent": "payment_fee_charged"}
+{"message": "I contacted a seller about a refund last week but he still hasn't returned my money. I am frustrated and need these funds. Please help me get my money back.", "intent": "refund_missing"}
+{"message": "Can i cancel this purchase?", "intent": "refund_request"}
+{"message": "How come there is a duplicate charge on my card?", "intent": "charged_twice"}
+{"message": "I purchased something abroad but the exchange rate is incorrect.", "intent": "wrong_exchange_rate"}
+{"message": "There were a couple of payments that I have noticed on my account with my card that I didn't make. Is it possible that somebody else has my card information?", "intent": "payment_not_recognised"}
+{"message": "How do I cancel a purchase?", "intent": "refund_request"}
+{"message": "There is more than one charge on my account for a transaction.", "intent": "charged_twice"}
+{"message": "Can you look at my account ans see why my card was declined", "intent": "payment_declined"}
+{"message": "There is a fee on my account. Why?", "intent": "payment_fee_charged"}
+{"message": "Why is there a fee for using my card?", "intent": "payment_fee_charged"}
+{"message": "I was charged and shouldn't have been charged when using my card!", "intent": "payment_fee_charged"}
+{"message": "A payment is showing twice. Why is that?", "intent": "charged_twice"}
+{"message": "My statement shows a 1\u00a3 purchase pending. I do not remember making this purchase, please let me know what this is about.", "intent": "extra_charge"}
+{"message": "What's taking so long for this payment to go through?", "intent": "payment_pending"}
+{"message": "I returned something to a  store but can't see my refund.", "intent": "refund_missing"}
+{"message": "Why can't I see a recent refund in my statement?", "intent": "refund_missing"}
+{"message": "I bought something and already paid for it but now I don't see it.", "intent": "payment_reverted"}
+{"message": "Can you tell me what this fee is on my statement?", "intent": "extra_charge"}
+{"message": "Why isn't my card working? I was pumped to use my new card but it keeps getting declined. Help please.", "intent": "payment_declined"}
+{"message": "There are a couple payments with my card in the app I see that I didn't create. What is happening? Maybe someone gained access to my account.", "intent": "payment_not_recognised"}
+{"message": "I would like to report an issue with my product and want to get it refunded", "intent": "refund_request"}
+{"message": "Please could you give me a refund", "intent": "refund_request"}
+{"message": "How do I get a refund for something I bought?", "intent": "refund_request"}
+{"message": "What was I charged a fee for card payment?", "intent": "payment_fee_charged"}
+{"message": "You advertise no fee when paying with a card then my statement shows a fee.", "intent": "payment_fee_charged"}
+{"message": "Can you tell me why my card payment did not work?", "intent": "payment_declined"}
+{"message": "What are the reasons to be charged a fee on card payments?", "intent": "payment_fee_charged"}
+{"message": "I do not know why I was charged for the $1 transaction.", "intent": "extra_charge"}
+{"message": "I'm going to cancel a purchase.", "intent": "refund_request"}
+{"message": "When I bought something abroad, the exchange rate was wrong.", "intent": "wrong_exchange_rate"}
+{"message": "My card did not work at store.", "intent": "payment_declined"}
+{"message": "Why is there more then one charge on my card I only paid for one not twice how can I fix this?", "intent": "charged_twice"}
+{"message": "My client was converting their Russian ruble into UK pound currency when they noticed their bill was much too high for the exchange. What happened?", "intent": "wrong_exchange_rate"}
+{"message": "I don't see a refund in my account.", "intent": "refund_missing"}
+{"message": "My statement is showing an extra \u00a31 charge and I am unsure why. Is there an explanation for this?", "intent": "extra_charge"}
+{"message": "I received my new card and tried using it today, just to have it show declined over and over again.  Why is this happening?", "intent": "payment_declined"}
+{"message": "You have declined my  payment.", "intent": "payment_declined"}
+{"message": "Why did I get charged twice for the same thing", "intent": "charged_twice"}
+{"message": "How can i get a refund for something i just bought?", "intent": "refund_request"}
+{"message": "Can you explain why I was charged extra when I used the card?", "intent": "payment_fee_charged"}
+{"message": "Why was the exchange wrong for the item I purchased?", "intent": "wrong_exchange_rate"}
+{"message": "I need to figure out what these charges are on my account. They've been coming out for a couple of days. Can i get all of this money back? Also, I need to freeze my card.", "intent": "payment_not_recognised"}
+{"message": "Hi, I have been overcharged for my payment last Saturday. I guess exchange rate was wrong.", "intent": "wrong_exchange_rate"}
+{"message": "Why is there a 1 euro fee on my statement?", "intent": "extra_charge"}
+{"message": "What is this \u20ac1 fee in my statement?", "intent": "extra_charge"}
+{"message": "My card payment did not complete.", "intent": "payment_declined"}
+{"message": "My card payment has not been withdrawn from my account", "intent": "payment_reverted"}
+{"message": "A shop I go to didn't let me pay.", "intent": "payment_declined"}
+{"message": "What is the fee on my statement for?", "intent": "extra_charge"}
+{"message": "I used my card for a purchase and was charged a fee", "intent": "payment_fee_charged"}
+{"message": "Why did you charge me extra?", "intent": "extra_charge"}
+{"message": "The new card that was just sent to me was declined multiple times yesterday when I tried to use it at a restaurant to pay for my dinner.  I am really disappointed  and embarrassed that my card was denied when I tried to use it to pay for my friend's birthday dinner.", "intent": "payment_declined"}
+{"message": "I tried to buy something online but my funds were transferred back to my account. What is happening?", "intent": "payment_reverted"}
+{"message": "My refund has not arrived, and I am unsure why. Who do I contact?", "intent": "refund_missing"}
+{"message": "A payment on my statement is wrong.", "intent": "payment_not_recognised"}
+{"message": "Why was my account assessed a fee?", "intent": "extra_charge"}
+{"message": "I was charged an additional amount of money for making a purchase with my card", "intent": "payment_fee_charged"}
+{"message": "I was charged several times for something", "intent": "charged_twice"}
+{"message": "My statement shows an extra fee - what is it?", "intent": "extra_charge"}
+{"message": "Why was I charged multiple times for the same thing?", "intent": "charged_twice"}
+{"message": "What would be the reason there's an extra fee on my statement?", "intent": "extra_charge"}
+{"message": "I'm not sure why the card payment didn't work.", "intent": "payment_declined"}
+{"message": "My exchange rate was wrong for an Item I bought!", "intent": "wrong_exchange_rate"}
+{"message": "I paid with card and I think there was a fee applied.", "intent": "payment_fee_charged"}
+{"message": "I didn't receive the correct exchange rate for an item that I bought.", "intent": "wrong_exchange_rate"}
+{"message": "I was overcharged a pound.", "intent": "extra_charge"}
+{"message": "When do I see my recent refund in my statement", "intent": "refund_missing"}
+{"message": "The rate for a currency exchange was wrong when I bought something.", "intent": "wrong_exchange_rate"}
+{"message": "I think I was wrongly charged in a recent transaction when I used my card.", "intent": "payment_fee_charged"}
+{"message": "I cannot see a refund in my account", "intent": "refund_missing"}
+{"message": "There is a card payment I'm not familiar with.", "intent": "payment_not_recognised"}
+{"message": "How do I query a payment on my card? It looks like I have paid for the same thing twice.", "intent": "charged_twice"}
+{"message": "I am chatting about an order from a long while back.  I never got it to this day and am deeply upset by this!  I want all of my money back!  I just can not accept paying for something I never got.", "intent": "refund_request"}
+{"message": "Why did my payment fail?", "intent": "payment_declined"}
+{"message": "Why is my debit card being declined when I have money?", "intent": "payment_declined"}
+{"message": "Why i'm I being charged an extra pound", "intent": "extra_charge"}
+{"message": "Why is your exchange rate for my card payment wrong", "intent": "wrong_exchange_rate"}
+{"message": "Could you please tell me why my purchases from this morning say payment is pending?", "intent": "payment_pending"}
+{"message": "I do not recognise this card payment.", "intent": "payment_not_recognised"}
+{"message": "Why has my payment been declined? I paid by card.", "intent": "payment_declined"}
+{"message": "I do not recongize a payment in my account.", "intent": "payment_not_recognised"}
+{"message": "I have a pending payment in my account that I paid a while back ago and it still hasnt gone through. Why would it show pending for so long?", "intent": "payment_pending"}
+{"message": "The card payment I attempted to make failed.", "intent": "payment_declined"}
+{"message": "The store card reader would not accept my card.", "intent": "payment_declined"}
+{"message": "Where can I see the refund in my account", "intent": "refund_missing"}
+{"message": "I don't recognize this payment on my app, I am sure I didn't spend any money there.", "intent": "payment_not_recognised"}
+{"message": "They said I would get a refund but I don't see it on my statement.", "intent": "refund_missing"}
+{"message": "Am I able to return an item for a refund?", "intent": "refund_request"}
+{"message": "The amount of exchange was not correct for the item i bought.", "intent": "wrong_exchange_rate"}
+{"message": "My card payment has been on pending forever. What is the problem? It should have gone through at some time by now.", "intent": "payment_pending"}
+{"message": "I am unhappy with an item I bought. How do I get a refund?", "intent": "refund_request"}
+{"message": "What is the reason for my card payment to be reverted?", "intent": "payment_reverted"}
+{"message": "When will a refund post to my account?", "intent": "refund_missing"}
+{"message": "I  see an extra 1\u00a3 charge on my app. Why did It charge me extra?", "intent": "extra_charge"}
+{"message": "I think that there is a payment on my card that I did not authorize.  I don't recognize the name attached to the transaction.", "intent": "payment_not_recognised"}
+{"message": "I can't see all the refunds in my statement", "intent": "refund_missing"}
+{"message": "It looks like the exchange rates on my card payment are wrong", "intent": "wrong_exchange_rate"}
+{"message": "I was wondering how I could have two charges for the same item happen more than once in a 7 day period. Is there anyway I could get this corrected asap.", "intent": "charged_twice"}
+{"message": "Hello! I randomly got charged an extra fee today as i was shopping online and i have no idea why! Are there extra fees for card payments? Or am i missing something here?", "intent": "payment_fee_charged"}
+{"message": "Ive been trying to use my card for two weeks now to purchase somethings online but nothing is going through. It keeps returning my payment to my account. There shouldn't be anything wrong with my account, is it the card?", "intent": "payment_reverted"}
+{"message": "I have been overcharged. I just changed over Russian Ruble to UK pounds and it was too much. It seems something was wrong with my exchange.", "intent": "wrong_exchange_rate"}
+{"message": "Why is my card payment still a pending transaction?", "intent": "payment_pending"}
+{"message": "Why was I charged twice for my item!", "intent": "charged_twice"}
+{"message": "Is there an allowance on cards?", "intent": "payment_fee_charged"}
+{"message": "Why does it cost more to pay with my card?", "intent": "payment_fee_charged"}
+{"message": "Will I always be charged a fee for using my card?", "intent": "payment_fee_charged"}
+{"message": "Hello, I made a payment with my card and it's not working. It's been a while and still says its pending. Can you tell when this will go through?", "intent": "payment_pending"}
+{"message": "I want a refund on the things i bought", "intent": "refund_request"}
+{"message": "I looked at my statement and found a payment I and found a mistake.", "intent": "payment_not_recognised"}
+{"message": "I swear that there are 2 payments on the app that I didn't make.  Could my card me stolen?  Please advise what I should do.", "intent": "payment_not_recognised"}
+{"message": "I bought something and returned it and the money from the return isn't in my account.", "intent": "refund_missing"}
+{"message": "Is there a fee for paying by card?", "intent": "payment_fee_charged"}
+{"message": "What is the cause of the delay in applying my card payment to my account?", "intent": "payment_pending"}
+{"message": "Please send my refund now.", "intent": "refund_missing"}
+{"message": "I use this card all the time so why did it get declined at the store today?", "intent": "payment_declined"}
+{"message": "A seller is stating that they haven't received money yet when the money has already deducted from my account.", "intent": "payment_reverted"}
+{"message": "Where can I find out the fee structure for my account? I have been charged fees for some transactions, but not for other ones. I can't find a pattern in these fees.", "intent": "payment_fee_charged"}
+{"message": "Looks like my card payment was duplicated after all. I went to pay at the store earlier, got declined once,second time it works. App still stays pending for one of the payments. Can you remove one of them as it's wrong and clearly was declined?", "intent": "charged_twice"}
+{"message": "One of my card payments, I don't recognise the name of the merchant.", "intent": "payment_not_recognised"}
+{"message": "I used my card to make a payment a while ago and its still pending, Why is it taking so long?", "intent": "payment_pending"}
+{"message": "Would you please tell me the status of my refund request for a large purchase I made not long ago? I contacted the merchant nearly a week ago, but haven't received it.", "intent": "refund_missing"}
+{"message": "I tried to pay through my account but the payment is not going through. What's going on?", "intent": "payment_pending"}
+{"message": "After purchasing an item I noticed the exchange rate was incorrect.", "intent": "wrong_exchange_rate"}
+{"message": "I don't understand why my card payment is pending.  It has been pending for too long.  Why is this and when might it go through?", "intent": "payment_pending"}
+{"message": "I tried using my card and it kept getting declined, Why?", "intent": "payment_declined"}
+{"message": "Why am I getting charged more for using my card?", "intent": "payment_fee_charged"}
+{"message": "I want to get a refund.", "intent": "refund_request"}
+{"message": "I initiated a payment a while ago and it is still showing as \"pending\", how long will it take to clear?", "intent": "payment_pending"}
+{"message": "I received a refund, however I cannot see it in my account", "intent": "refund_missing"}
+{"message": "Why would a merchant revert a card payment?", "intent": "payment_reverted"}
+{"message": "Please explain the extra fee when I paid with the card.", "intent": "payment_fee_charged"}
+{"message": "Why was my payment reversed?", "intent": "payment_reverted"}
+{"message": "How come I was charged a transaction of $1?", "intent": "extra_charge"}
+{"message": "My purchase from this morning still is pending.", "intent": "payment_pending"}
+{"message": "Can you let me know where my refund money is? I requested a refund a few days back, but it's not showing up yet.  Do you guys have the money yet? Maybe it's just not in my account.  Let me know when it will become available, please.", "intent": "refund_missing"}
+{"message": "Could you please put a freeze on my card?  There are some payments on it that I don't know where they came from.", "intent": "payment_not_recognised"}
+{"message": "Can you tell me why my card isn't letting me make purchases online? It's been 2 weeks I've been trying.", "intent": "payment_reverted"}
+{"message": "Why have I received a rebate for my payment after a week?", "intent": "payment_reverted"}
+{"message": "I was supposed to get a refund but I do not see it.", "intent": "refund_missing"}
+{"message": "One of my charges was declined, but the second one went through.  But I notice on my App that one of them has gone through, and the other one is still pending.  Please ensure that only one charge is processed. Thanks", "intent": "charged_twice"}
+{"message": "There is a transaction showing up several times.", "intent": "charged_twice"}
+{"message": "It appears as though my card payment was duplicated. I paid at the store earlier today. The first time it was declined and the second time it worked. The app is still showing one of the payments to be pending. Please take one of these off because clearly the first was declined and is not correct.", "intent": "charged_twice"}
+{"message": "My refund has not shown up in my account.   Where is it?", "intent": "refund_missing"}
+{"message": "How long does it take for a refund to appear?", "intent": "refund_missing"}
+{"message": "Why did the funds for one of my purchase come back to my account?", "intent": "payment_reverted"}
+{"message": "How long will this card payment stay pending?", "intent": "payment_pending"}
+{"message": "What is the extra \u20ac1 on my statement for?", "intent": "extra_charge"}
+{"message": "What is the refund process?", "intent": "refund_request"}
+{"message": "what happens to the funds if a merchant refuses the payment", "intent": "payment_reverted"}
+{"message": "I'd like to get a refund for something I bought, is that possible?", "intent": "refund_request"}
+{"message": "I want to change the wrong exchange rate.", "intent": "wrong_exchange_rate"}
+{"message": "It's been a few days since I've tried to pay a seller but the funds aren't going through. What is happening?", "intent": "payment_pending"}
+{"message": "Why did I get charged one pound seemingly randomly?", "intent": "extra_charge"}
+{"message": "I see an unfamiliar payment on my statement.", "intent": "payment_not_recognised"}
+{"message": "How come I was charged an extra fee when paying with the card?", "intent": "payment_fee_charged"}
+{"message": "Why has my card payment been declined?", "intent": "payment_declined"}
+{"message": "How do I get my refund back?", "intent": "refund_request"}
+{"message": "I was supposed to get a purchase refunded but I don't see the money in my account", "intent": "refund_missing"}
+{"message": "What do I do if a transaction shows up twice?", "intent": "charged_twice"}
+{"message": "Hi, I am facing issue with my card payment while shopping online as payment is getting reverted. I am struggling with this issue around two weeks. Please advise.", "intent": "payment_reverted"}
+{"message": "Hello, I noticed there is a payment from my card to a business that I am not familiar with. I definitely did not make this payment.", "intent": "payment_not_recognised"}
+{"message": "Would I be able to get a refund for something I bought?", "intent": "refund_request"}
+{"message": "What does pending payment mean?", "intent": "payment_pending"}
+{"message": "what is the status of my refund", "intent": "refund_missing"}
+{"message": "What is this fee showing up in my account for?", "intent": "payment_fee_charged"}
+{"message": "Why are my payments not working and show pending?", "intent": "payment_pending"}
+{"message": "I need a refund?", "intent": "refund_request"}
+{"message": "There is a payment in the app I did not make", "intent": "payment_not_recognised"}
+{"message": "After taking over my card transactions I noticed that was charged twice for a restaurant purchased from earlier this week. Can you please remove one of these transactions from my account since it is not accurate?", "intent": "charged_twice"}
+{"message": "My product hasn't arrived even though I ordered it a while ago. I want a refund!", "intent": "refund_request"}
+{"message": "What is this fee for card payment?", "intent": "payment_fee_charged"}
+{"message": "Who should I talk to or go to resolve a duplicate charge on my statement?", "intent": "charged_twice"}
+{"message": "Why are my purchases from this morning still pending?", "intent": "payment_pending"}
+{"message": "why did my payment revert", "intent": "payment_reverted"}
+{"message": "Hey there, I just went through my most recent credit card payments and I notice the same charge for a restaurant was processed twice. There was only one meal at this place, so I would like one of the charges to be reversed and my money to be put back in the account.", "intent": "charged_twice"}
+{"message": "Can I request a refund", "intent": "refund_request"}
+{"message": "when should I receive my refund", "intent": "refund_missing"}
+{"message": "When will my card payment be done pending?", "intent": "payment_pending"}
+{"message": "I have a strange payment in my statement", "intent": "payment_not_recognised"}
+{"message": "Can I get a refund?", "intent": "refund_request"}
+{"message": "What is the meaning of a pending payment?", "intent": "payment_pending"}
+{"message": "How do I request a refund?", "intent": "refund_request"}
+{"message": "I have been charged an extra fee when buying from your store. Why is this?", "intent": "payment_fee_charged"}
+{"message": "This rate is too low. Are you sure your using the right exchange rate.", "intent": "wrong_exchange_rate"}
+{"message": "I was just contacted by a seller that let me know they didn't get my money even though I'm very sure it was removed from my account. Now it's back in my account. Get this resolved quickly.", "intent": "payment_reverted"}
+{"message": "The refund on my account hasn't shown up", "intent": "refund_missing"}
+{"message": "When is a payment I made with my card going to clear>", "intent": "payment_pending"}
+{"message": "my payment was rejected, do you know why?", "intent": "payment_declined"}
+{"message": "Why wasn't my payment accepted by the app", "intent": "payment_reverted"}
+{"message": "The exchange rate I was charged for a purchase was not right.", "intent": "wrong_exchange_rate"}
+{"message": "My card was not accepted in a shop", "intent": "payment_declined"}
+{"message": "Let me know when applying extra charges for payments. I just checked the app and saw a fee that I wasn't warned about.", "intent": "payment_fee_charged"}
+{"message": "There are some card payments that I haven't done myself. What is going on with my card and does somebody else have access to my card?", "intent": "payment_not_recognised"}
+{"message": "After I used my card I saw I was charged a fee for using it", "intent": "payment_fee_charged"}
+{"message": "I was charged twice for the same purchase!", "intent": "charged_twice"}
+{"message": "What happens when I am charged twice?", "intent": "charged_twice"}
+{"message": "I've tried many times to make a payment, but it's not going through.  What's wrong?", "intent": "payment_declined"}
+{"message": "Why, when paying with the card, was I charged an extra fee?", "intent": "payment_fee_charged"}
+{"message": "I made a card payment but it didn't work. Why not?", "intent": "payment_declined"}
+{"message": "Hi, I am new to this. Are there any additional fees or charges that I should be aware of? I was looking through the app and I thought I saw something in regards to fee-free allowances.", "intent": "payment_fee_charged"}
+{"message": "What is the reason for the extra fee on my statement?", "intent": "extra_charge"}
+{"message": "My statement does not reflect that a refund has been issued", "intent": "refund_missing"}
+{"message": "pending transaction?", "intent": "payment_pending"}
+{"message": "I had a card payment that was declined.  Why?", "intent": "payment_declined"}
+{"message": "Why is my payment declined? It looked like everything worked ok and my account was fine.", "intent": "payment_declined"}
+{"message": "I need to know where this charge is coming from?", "intent": "payment_not_recognised"}
+{"message": "My card is showing a fee from when I used it, but I thought this card was supposed to be fee free?", "intent": "payment_fee_charged"}
+{"message": "Why isn't a refund showing on my statement?", "intent": "refund_missing"}
+{"message": "A payment that I didn't make appears in my app.", "intent": "payment_not_recognised"}
+{"message": "For some reason my card payment hasn't worked. what can I do to look into that?", "intent": "payment_declined"}
+{"message": "There are a few payments in the app that I didn't make! Does someone else have my card?  What should I do?", "intent": "payment_not_recognised"}
+{"message": "Hi, I am disappointed to see such a bad exchange rate and hope you can assist me. Would you be able to confirm the official interbank exchange rate for me?", "intent": "wrong_exchange_rate"}
+{"message": "Why is there a charged fee for debit or credit card payment?", "intent": "payment_fee_charged"}
+{"message": "What is the return policy?", "intent": "refund_request"}
+{"message": "I've changed my mind on an item.  How do I get a refund?", "intent": "refund_request"}
+{"message": "Why was I charged extra on my app?", "intent": "extra_charge"}
+{"message": "There is a \u20ac1 extra fee in my statement", "intent": "extra_charge"}
+{"message": "Several items I have charged this week are appearing twice.  Please review my statement and remove any duplicate charges.", "intent": "charged_twice"}
+{"message": "Give me back my money, I'm not paying the sellers. It has been a long time ago that I made an order and it just isn't coming.", "intent": "refund_request"}
+{"message": "They is a payment I don't recognize on my statement.", "intent": "payment_not_recognised"}
+{"message": "When did I get a $1 extra fee on my statement?", "intent": "extra_charge"}
+{"message": "I have a pending payment from stuff I bought this morning.", "intent": "payment_pending"}
+{"message": "Good day, in reviewing my credit card activity over the last several days, I see a repeated charge for a restaurant that I went to. The charge was put through twice, so I would like one of the charges corrected and the amount that was withdrawn to be reinstated please.", "intent": "charged_twice"}
+{"message": "Hi, As suggested by you, i have asked the seller to initiate the refund, it has been a week and i haven't received my money. Please advise.", "intent": "refund_missing"}
+{"message": "I was just shopping online for some tickets and the payment was declined by you.  Why has this happened?  I am certain I have the right amount of funds in my account.", "intent": "payment_declined"}
+{"message": "I went to the store and tried to make a purchase.  The first time, it was declined, but the second one went through.  But my App shows me that I've already been charged once and the second charge is still pending.  Can you make sure that I'm not charged twice?", "intent": "charged_twice"}
+{"message": "Hey, I got charged extra for some reason when I purchased an app. Is this a hidden fee or something? I don't think it's very cool.", "intent": "extra_charge"}
+{"message": "Why is a payment I made reverted back to my account?", "intent": "payment_reverted"}
+{"message": "I returned an item but don't see it on my account?", "intent": "refund_missing"}
+{"message": "One of my card payments looks like it's stuck but I have made the payment days ago. How long until the payment will be applied to my account?", "intent": "payment_pending"}
+{"message": "It's been two weeks, why has the transaction for $1.00 not been reversed?", "intent": "extra_charge"}
+{"message": "Apparently, I went out today to use my new card and was informed my payment was decline. This is really embarrassing, what happen?", "intent": "payment_declined"}
+{"message": "An extra fee has been added to my card payment is this correct?", "intent": "payment_fee_charged"}
+{"message": "Can you please assist on my item that needs to be refunded?", "intent": "refund_request"}
+{"message": "Why is there an additional fee showing on the statement I received?", "intent": "extra_charge"}
+{"message": "Can I exchange an item for a refund?", "intent": "refund_request"}
+{"message": "My statement doesn't show that a refund has processed", "intent": "refund_missing"}
+{"message": "I have a strange transaction for \u00a31 on my statement, what is that?", "intent": "extra_charge"}
+{"message": "My exchange seems to have something wrong with it. I changed over Russian Ruble to UK pounds and it appears I was charged way more than I was supposed to be.", "intent": "wrong_exchange_rate"}
+{"message": "The exchange rate applied is wrong for my international purchase.", "intent": "wrong_exchange_rate"}
+{"message": "How long will the $1 charge show as pending?", "intent": "extra_charge"}
+{"message": "Why did I get charged more for using my card?", "intent": "payment_fee_charged"}
+{"message": "I want a refund for an item", "intent": "refund_request"}
+{"message": "It's been some time ago that I placed an order and it just isn't coming. At this point just give me back my money because I'm not paying them.", "intent": "refund_request"}
+{"message": "I want to reverse a purchase. Can I cancel it?", "intent": "refund_request"}
+{"message": "Why is it saying my card payment is declined when I made it?", "intent": "payment_declined"}
+{"message": "My card was declined", "intent": "payment_declined"}
+{"message": "I think I may have been charged $1 extra on my app.  Could you provide some insight as to why this may have happened?", "intent": "extra_charge"}
+{"message": "My exchange went wrong. I swapped Russian Ruble for UK pounds and was charged too much.", "intent": "wrong_exchange_rate"}
+{"message": "$1 extra has been charged on my statement, why is that?", "intent": "extra_charge"}
+{"message": "I have duplicate charges for the same transaction", "intent": "charged_twice"}
+{"message": "Why did I not get my refund yet?", "intent": "refund_missing"}
+{"message": "why do I have a pending payment?", "intent": "payment_pending"}
+{"message": "I bought something while traveling, and the exchange rate was wrong.", "intent": "wrong_exchange_rate"}
+{"message": "Why is there an extra charge on my statement.", "intent": "extra_charge"}
+{"message": "I made a payment but it's still pending", "intent": "payment_pending"}
+{"message": "I have a payment listed as cancelled.", "intent": "payment_reverted"}
+{"message": "who should i contact if my refund doesn't go through?", "intent": "refund_missing"}
+{"message": "I was suppose to be getting a refund for something I purchased a while ago, but It still hasnt been applied to my account. When will I get my money back?", "intent": "refund_missing"}
+{"message": "I seem to have been charged to much for my holiday purchases, the exchange rate is wrong.", "intent": "wrong_exchange_rate"}
+{"message": "I was told I would be getting a refund but I have yet to see it", "intent": "refund_missing"}
+{"message": "How do I return something for a full refund?", "intent": "refund_request"}
+{"message": "My payment was declined", "intent": "payment_declined"}
+{"message": "I had a dollar charged to my account that's still pending and wanted to know what the charge is for?", "intent": "extra_charge"}
+{"message": "I recently bought something in foreign currency and I am unsure of the exchange rate. Is this rate applied correctly?", "intent": "wrong_exchange_rate"}
+{"message": "My card wasn't working in a shop", "intent": "payment_declined"}
+{"message": "My card was not accepted.", "intent": "payment_declined"}
+{"message": "How long do card transactions take to clear?", "intent": "payment_pending"}
+{"message": "There is a weird payment in my statement.", "intent": "payment_not_recognised"}
+{"message": "There is a payment that is not mine in the app.  Please advise/", "intent": "payment_not_recognised"}
+{"message": "There's a refund missing from my statement", "intent": "refund_missing"}
+{"message": "I wasn't applied the correct exchange rate for an item I bought", "intent": "wrong_exchange_rate"}
+{"message": "I would like to cancel my previous purchase.", "intent": "refund_request"}
+{"message": "I am missing a refund.", "intent": "refund_missing"}
+{"message": "I don't think I made this transaction on my statement", "intent": "payment_not_recognised"}
+{"message": "There is a single payment on my card which shows as pending.", "intent": "payment_pending"}
+{"message": "I bought an item then noticed the exchange rate was wrong.", "intent": "wrong_exchange_rate"}
+{"message": "I don't recognise a card payment", "intent": "payment_not_recognised"}
+{"message": "Is it on purpose that my payment has been returned to my account?", "intent": "payment_reverted"}
+{"message": "I did a payment but the app cancelled it.", "intent": "payment_reverted"}
+{"message": "I was using a foreign currecy to make a payment and the applied the wrong rate.", "intent": "wrong_exchange_rate"}
+{"message": "My refund is not showing.", "intent": "refund_missing"}
+{"message": "There are some strange charges on my card that I didn't make from a few days ago.  Is my card stolen and if so should I cancel it?  Will I get refunded the charges?", "intent": "payment_not_recognised"}
+{"message": "I have an odd payment in my statement", "intent": "payment_not_recognised"}
+{"message": "Why would there be a payment on my account I don't recognize?", "intent": "payment_not_recognised"}
+{"message": "Can you tell me why the card payment came back?", "intent": "payment_reverted"}
+{"message": "There is a transaction for $1 and I don't know why it was charged.", "intent": "extra_charge"}
+{"message": "I completed a payment with my card a while ago. It's still showing up as pending. What time frame does this normally take? It doesn't appear to have worked.", "intent": "payment_pending"}
+{"message": "I bought something and now I want a refund.", "intent": "refund_request"}
+{"message": "I would like to make a purchase, however my card has been declined. I would like to ask the reason for this. The past two weeks, the card has been working fine.", "intent": "payment_reverted"}
+{"message": "I need help with some transactions in my account that I dont recognize or remember purchasing. Im not sure if the name is just different or what. Should my card be put on hold while the issue gets figured out to be safe or is it ok?", "intent": "payment_not_recognised"}
+{"message": "There is an extra small charge on my card! What do I do?", "intent": "extra_charge"}
+{"message": "How do you fix  my card payment?", "intent": "payment_declined"}
+{"message": "I believe my card payment were reverted", "intent": "payment_reverted"}
+{"message": "I don't see my refund money yet in my account. I asked the merchant a while ago for a refund, so I don't know what's taking so long.  Can you look into it and see if the money is there, just not in my account yet?", "intent": "refund_missing"}
+{"message": "I did a payment with my card but seem that didn't work, it's still listed as pending since a while ago. When does this actually go through?", "intent": "payment_pending"}
+{"message": "The exchange rate on my purchase is wrong.", "intent": "wrong_exchange_rate"}
+{"message": "I made a payment that's pending. Will it go through?", "intent": "payment_pending"}
+{"message": "Can I check my recent refund in my statement?", "intent": "refund_missing"}
+{"message": "What does it mean if my payment was reverted?", "intent": "payment_reverted"}
+{"message": "Please put a freeze on my card,  I am worried there has been some payments on it and I don't know what for.", "intent": "payment_not_recognised"}
+{"message": "I can not find my refund.", "intent": "refund_missing"}
+{"message": "Why would there be an extra charge on my app?", "intent": "extra_charge"}
+{"message": "I have been charged to much for the object I bought when abroad, the exchange rate seems to be wrong.", "intent": "wrong_exchange_rate"}
+{"message": "I would like a refund on one of your products that has been sold to me", "intent": "refund_request"}
+{"message": "Is there a reason my payment is still pending?", "intent": "payment_pending"}
+{"message": "I have not received an item i ordered yet so i want to cancel it and get a refund. Can you please guide me on how to go about it?", "intent": "refund_request"}
+{"message": "I have a card payment that I don't recognize. What should I do?", "intent": "payment_not_recognised"}
+{"message": "I can't see my refund on my account", "intent": "refund_missing"}
+{"message": "What should I do if I see a payment I didn't make?", "intent": "payment_not_recognised"}
+{"message": "Why has payment been returned?", "intent": "payment_reverted"}
+{"message": "i bought the wrong size and would like a refund", "intent": "refund_request"}
+{"message": "I don't understand why my payment was declined. I thought everything was ok.", "intent": "payment_declined"}
+{"message": "Why haven't I received a refund yet?", "intent": "refund_missing"}
+{"message": "Please help me in this, as i was unable to make any payment by my new card,  it was getting declined repeatedly. I am not very happy with this incident.", "intent": "payment_declined"}
+{"message": "Give me a refund now!! I am still waiting.", "intent": "refund_missing"}
+{"message": "I recently made a payment, and it is showing up in my account as \"pending\". What does that mean?", "intent": "payment_pending"}
+{"message": "why couldn't I use my card at a store?", "intent": "payment_declined"}
+{"message": "I purchased this item and would like a refund", "intent": "refund_request"}
+{"message": "How do I claim a refund?", "intent": "refund_request"}
+{"message": "I wasn't charged the correct exchange rate for an item I purchased.", "intent": "wrong_exchange_rate"}
+{"message": "A refund for a recent return has not arrived on my card.", "intent": "refund_missing"}
+{"message": "when will I get my refund?", "intent": "refund_missing"}
+{"message": "I already got my item but just got my money back", "intent": "payment_reverted"}
+{"message": "How long will it take for my payment to go through?", "intent": "payment_pending"}
+{"message": "How do I find out how or where this transaction on my account came from?", "intent": "payment_not_recognised"}
+{"message": "I bought something, but the exchange rate looks wrong.", "intent": "wrong_exchange_rate"}
+{"message": "Where is my refund? it appears to be missing.", "intent": "refund_missing"}
+{"message": "How many days does a regular transaction take to complete?  I see a pending payment that hasn't changed in the last several days.", "intent": "payment_pending"}
+{"message": "I made a payment but it was returned.", "intent": "payment_reverted"}
+{"message": "There's a payment with my card that I definitely didn't do myself, never seen that name before.", "intent": "payment_not_recognised"}
+{"message": "My card payment is just showing up as pending since forever, what's going on with that, it should be going through at some point?", "intent": "payment_pending"}
+{"message": "My payment has been declined several times.  Can you help me?", "intent": "payment_declined"}
+{"message": "I bought something this morning and the payment is still pending", "intent": "payment_pending"}
+{"message": "Do you know why my card payment is declined?", "intent": "payment_declined"}
+{"message": "something is wrong with my exchange rate charge", "intent": "wrong_exchange_rate"}
+{"message": "Why was I charged extra on my last UK pound to Russian ruble exchange?", "intent": "wrong_exchange_rate"}
+{"message": "The seller just told me he didn't get paid. After reviewing my account it did subtract the balance but now it has added it back to my account. I need you to please take care of this promptly.", "intent": "payment_reverted"}
+{"message": "I believe my card payment has reverted", "intent": "payment_reverted"}
+{"message": "Why is my refund not showing up on the statement?", "intent": "refund_missing"}
+{"message": "I am waiting patiently for a week now for the seller to get back to me and there has been no response, could you please help me further with getting my money back.  Thank you.", "intent": "refund_missing"}
+{"message": "I have made a card payment but it did not completed still showing as pending. Please tell me when it will be completed.", "intent": "payment_pending"}
+{"message": "I think a payment I made with a card was cancelled.", "intent": "payment_reverted"}
+{"message": "My card payment won't work.", "intent": "payment_declined"}
+{"message": "Please, I need your help as to whether or not you have money for a large refunded purchase I made. I requested it some time ago from the seller, but nothing is showing up.", "intent": "refund_missing"}
+{"message": "Hi there! I need to cancel an order I recently made and start processing a refund. Can you please help me with this and set up the refund as soon as possible? It's very urgent.", "intent": "refund_request"}
+{"message": "Why wasn't my card payment accepted?", "intent": "payment_declined"}
+{"message": "How come I can't find my payment?", "intent": "payment_reverted"}
+{"message": "Was my transaction reverted with my card?", "intent": "payment_reverted"}
+{"message": "Did a card payment that I made get cancelled?", "intent": "payment_reverted"}
+{"message": "Hello, i just checked my statement and there seems to be a payment from my card that I have never seen before.", "intent": "payment_not_recognised"}
+{"message": "Please help.  There is a payment in the app that isn't mine.", "intent": "payment_not_recognised"}
+{"message": "the product is not working, can I get a refund?", "intent": "refund_request"}
+{"message": "I received the wrong exchange rate for an item i bought.", "intent": "wrong_exchange_rate"}
+{"message": "Please help me.  I am still waiting on a refund.", "intent": "refund_missing"}
+{"message": "I keep trying to use my card to buy some things and you keep declining it. Why? I've tried multiple times to make it go through but it won't.", "intent": "payment_declined"}
+{"message": "I've got a problem - I purchased an item maybe a week or two ago, but to the payment came back to my account! I've already got what I ordered, so why are the payment funds showing up in my account?", "intent": "payment_reverted"}
+{"message": "I've never been to that store.  That's a fraudulent charge.", "intent": "payment_not_recognised"}
+{"message": "Do you know the reason why my card payment was declined?", "intent": "payment_declined"}
+{"message": "An incorrect exchange rate was applied to an item I bought.", "intent": "wrong_exchange_rate"}
+{"message": "I think the exchange rate on my card payment is incorrect.", "intent": "wrong_exchange_rate"}
+{"message": "Explain the payment that was declined!", "intent": "payment_declined"}
+{"message": "I can't see my refund in my history.", "intent": "refund_missing"}
+{"message": "What do i do if the exchange rate was wrong for the item i bought overseas?", "intent": "wrong_exchange_rate"}
+{"message": "Can you tell me why my refund is not showing in my statement?", "intent": "refund_missing"}
+{"message": "I've got a problem - I bought something with my card one or two weeks ago, but now exact same amount of the purchase is showing up in my account. I like more money in my account, but this is too good to be true. Can you tell me what's happening?", "intent": "payment_reverted"}
+{"message": "I want a refund for my purchase", "intent": "refund_request"}
+{"message": "My card is being declined for a purchase. I bought items before and the card worked. Do you know what the problem is?", "intent": "payment_reverted"}
+{"message": "I think my card payment has been reverted", "intent": "payment_reverted"}
+{"message": "Why was the payment on my card declined?", "intent": "payment_declined"}
+{"message": "Hello, My money went through for my purchase but now I got contacted from the seller noting that they didn't receive it. Then the money was returned to my account and I'm not sure why this occurred. So if you can resolve this issue please.", "intent": "payment_reverted"}
+{"message": "Why is the exchange rate wrong when I purchase something abroad?", "intent": "wrong_exchange_rate"}
+{"message": "I need this item refunded", "intent": "refund_request"}
+{"message": "I decided I no long want something that I ordered, and want a refund. How do I go about doing that?", "intent": "refund_request"}
+{"message": "The wrong rate was applied to an item I bought in a currency different from mine. Can this be changed?", "intent": "wrong_exchange_rate"}
+{"message": "I have enough money in my account, so why is my card being declined?", "intent": "payment_declined"}
+{"message": "why would a merchant refuse a payment", "intent": "payment_reverted"}
+{"message": "I just got my new card and tried using it and it was declined?", "intent": "payment_declined"}
+{"message": "The exchange rate for my payment last Saturday must be wrong because I was charged extra.", "intent": "wrong_exchange_rate"}
+{"message": "Can you tell me why my card keeps getting declined every time I try to use it?", "intent": "payment_declined"}
+{"message": "The exchange rate is incorrect for something I bought", "intent": "wrong_exchange_rate"}
+{"message": "The correct exchange rate wasn't given to me for an item I purchased.", "intent": "wrong_exchange_rate"}
+{"message": "I made a purchase but the exchange rate is wrong?", "intent": "wrong_exchange_rate"}
+{"message": "Exchange rate on a purchase was incorrect", "intent": "wrong_exchange_rate"}
+{"message": "Last Saturday, I made a payment and the exchange rate was wrong.  I was charged too much.", "intent": "wrong_exchange_rate"}

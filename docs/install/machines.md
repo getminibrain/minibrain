@@ -13,8 +13,8 @@ the same minibrain package and needs only to reach the coordinator over HTTP.
 - Run one worker per machine. Machines need no internet access.
 :::
 
-<img class="dark:sl-hidden" src="../assets/screenshots/machines-light.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its two L40S GPUs serving Policy answers and Travel desk, and a100, with two machines of two A100 GPUs each, a100-01 serving Invoice fields, with the GPU memory, CPU and RAM each one uses">
-<img class="light:sl-hidden" src="../assets/screenshots/machines-dark.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its two L40S GPUs serving Policy answers and Travel desk, and a100, with two machines of two A100 GPUs each, a100-01 serving Invoice fields, with the GPU memory, CPU and RAM each one uses">
+<img class="dark:sl-hidden" src="../assets/screenshots/machines-light.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its two L40S GPUs serving Policy answers and Card support, and a100, with two machines of two A100 GPUs each, a100-01 serving Invoice fields, with the GPU memory, CPU and RAM each one uses">
+<img class="light:sl-hidden" src="../assets/screenshots/machines-dark.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its two L40S GPUs serving Policy answers and Card support, and a100, with two machines of two A100 GPUs each, a100-01 serving Invoice fields, with the GPU memory, CPU and RAM each one uses">
 
 ## Add a machine
 

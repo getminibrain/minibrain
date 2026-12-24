@@ -1,7 +1,7 @@
 import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
 import { demoBase, demoData, signedInAdmin } from "./admin";
 
-const MODEL = { name: "Rule check", preset: "classify", dataset: "demo-travel-intents" };
+const MODEL = { name: "Rule check", preset: "classify", dataset: "demo-card-payments" };
 
 type Version = { number: number; status: string };
 type Csrf = Record<string, string>;

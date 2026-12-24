@@ -6,7 +6,7 @@ are detected automatically.
 
 | File | Rows | Labels | Format | What it shows |
 |---|---|---|---|---|
-| `demo_travel_intents.jsonl` | 750 | 5 | JSON Lines | The quick demo. Prompting is already enough; training only buys speed |
+| `demo_card_payments.jsonl` | 1,000 | 10 | JSON Lines | The quick demo: similar questions about card payments, where training clearly helps |
 | `demo_banking77.csv` | 13,083 | 77 | CSV | Where training pays: many similar labels |
 | `demo_clinc150.parquet` | 23,850 | 151 | Parquet | The hard one: 150 intents plus `oos` (out of scope) |
 
@@ -37,12 +37,15 @@ the folder to an air-gapped one. Once built, Add demo data offers them as Large 
 A dataset version holds at most 200,000 rows by default (Settings › Data). Raise the limit, or sample in the
 dataset's query, for example `USING SAMPLE reservoir(100000 ROWS) REPEATABLE (7)`.
 
-## Measured on an Apple M1 Pro (Qwen3-0.6B, CPU training)
+## Measured on an Apple M1 Pro (Qwen3-0.6B)
+
+Card payments trained on the GPU (MPS) with the Balanced preset, on 24 December 2026 with minibrain 0.2.2; the
+Banking77 runs are older and trained on the CPU.
 
 | File | Version | Held-out accuracy | Invalid labels | p50 latency | Prompt tokens | Training time |
 |---|---|---|---|---|---|---|
-| `demo_travel_intents.jsonl` | Prompt-only | 100% | 0% | 202 ms | 247 | – |
-| `demo_travel_intents.jsonl` | Trained, 400 rows | 100% | 0% | 160 ms | 44 | 2.9 min |
+| `demo_card_payments.jsonl` | Prompt-only | 55.3% | – | – | – | – |
+| `demo_card_payments.jsonl` | Trained, 878 rows | 94.0% | 0% | – | – | 5.5 min |
 | `demo_banking77.csv` | Prompt-only | 42.8% | 6.4% | 608 ms | 696 | – |
 | `demo_banking77.csv` | Trained, 400 rows | 14.4% | 77.8% | 163 ms | 43 | 2.9 min |
 | `demo_banking77.csv` | Trained, 5,000 rows (spike) | 83.6% | 2.2% | 188 ms | 45 | 39 min |
@@ -62,5 +65,5 @@ for Banking77 and CLINC150.
   [fancyzhx/amazon_polarity](https://huggingface.co/datasets/fancyzhx/amazon_polarity), Apache 2.0.
 
 Changes from the originals: train, validation and test splits merged and shuffled (seed 7), label ids replaced by
-their names, and `demo_travel_intents.jsonl` filtered from CLINC150 to `book_flight`, `book_hotel`, `car_rental`,
-`flight_status` and `lost_luggage`; the large files keep only the content and label columns. Rebuild with `uv run python demo_data/build.py`; dataset commits are pinned there.
+their names, and `demo_card_payments.jsonl` filtered from Banking77 to 10 card payment intents, 100 rows each, with shorter
+label names (`CARD_INTENTS` in `build.py`); the large files keep only the content and label columns. Rebuild with `uv run python demo_data/build.py`; dataset commits are pinned there.

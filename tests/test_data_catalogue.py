@@ -174,7 +174,7 @@ def test_demo_data_is_listed_and_can_be_added_again_after_a_delete(
     large_built_in(monkeypatch, tmp_path)
     demos = harness.client.get("/api/demo-data").json()
     assert [(demo["file"], demo["large"]) for demo in demos] == [
-        ("demo_travel_intents.jsonl", False),
+        ("demo_card_payments.jsonl", False),
         ("demo_banking77.csv", False),
         ("demo_clinc150.parquet", False),
         ("demo_invoice_fields.jsonl", False),
@@ -220,8 +220,8 @@ def test_large_demo_data_is_listed_and_added_once_built(
 def test_a_new_file_never_reads_a_deleted_file_staging(harness: Harness) -> None:
     first = upload(harness)
     assert harness.client.delete(f"/api/sources/{first['id']}").status_code == 204
-    second = harness.client.post("/api/demo-data/demo_travel_intents.jsonl").json()
-    assert second["rows"] == 750
+    second = harness.client.post("/api/demo-data/demo_card_payments.jsonl").json()
+    assert second["rows"] == 1000
     assert {column["name"] for column in second["columns"]} != {column["name"] for column in first["columns"]}
 
 
@@ -238,7 +238,7 @@ def test_tags_keep_key_value_form_and_refuse_the_system_prefix(harness: Harness)
 
 
 def test_editing_tags_keeps_the_system_tags(harness: Harness) -> None:
-    demo = harness.client.post("/api/demo-data/demo_travel_intents.jsonl").json()
+    demo = harness.client.post("/api/demo-data/demo_card_payments.jsonl").json()
     assert demo["tags"] == ["minibrain:demo"]
     edited = harness.client.patch(f"/api/sources/{demo['id']}", json={"tags": ["demo"]}).json()
     assert edited["tags"] == ["minibrain:demo", "demo"]

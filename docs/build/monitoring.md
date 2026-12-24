@@ -13,8 +13,8 @@ tools, see [Your own monitoring tools](#your-own-monitoring-tools).
 - Open to every role. Request logs are deleted after 30 days by default.
 :::
 
-<img class="dark:sl-hidden" src="../assets/screenshots/monitoring-light.webp" alt="Monitoring › Overview over the last 24 hours: requests, error rate, p50 and p95 latency and tokens for Travel desk and Policy answers, then the requests per minute, error rate, latency and tokens charts">
-<img class="light:sl-hidden" src="../assets/screenshots/monitoring-dark.webp" alt="Monitoring › Overview over the last 24 hours: requests, error rate, p50 and p95 latency and tokens for Travel desk and Policy answers, then the requests per minute, error rate, latency and tokens charts">
+<img class="dark:sl-hidden" src="../assets/screenshots/monitoring-light.webp" alt="Monitoring › Overview over the last 24 hours: requests, error rate, p50 and p95 latency and tokens for Card support and Policy answers, then the requests per minute, error rate, latency and tokens charts">
+<img class="light:sl-hidden" src="../assets/screenshots/monitoring-dark.webp" alt="Monitoring › Overview over the last 24 hours: requests, error rate, p50 and p95 latency and tokens for Card support and Policy answers, then the requests per minute, error rate, latency and tokens charts">
 
 | Question | Where to look |
 |---|---|
@@ -43,7 +43,7 @@ minutes** to **All kept logs** (default **Last 24 hours**).
 
 ## Requests
 
-**Monitoring › Requests** lists calls as they arrive, newest first: time, model and version (such as "Travel desk
+**Monitoring › Requests** lists calls as they arrive, newest first: time, model and version (such as "Card support
 v1"; hover for the API name), endpoint, key, status, latency and tokens.
 
 - Filter by **Model**, **Version**, **API key** and **Status**, or search by response ID (the `id` an app got back,
@@ -59,8 +59,8 @@ Request logs are deleted after **Settings › Request logs › Log retention**, 
 
 A model's **Monitoring** tab covers that model alone, over 24 hours, 7 days or 30 days.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/model-monitoring-light.webp" alt="Travel desk's Monitoring tab over 24 hours: 367 requests, p95 87 ms, p99 88 ms, no errors and GPU-minutes per 1M tokens, with a chart for each">
-<img class="light:sl-hidden" src="../assets/screenshots/model-monitoring-dark.webp" alt="Travel desk's Monitoring tab over 24 hours: 367 requests, p95 87 ms, p99 88 ms, no errors and GPU-minutes per 1M tokens, with a chart for each">
+<img class="dark:sl-hidden" src="../assets/screenshots/model-monitoring-light.webp" alt="Card support's Monitoring tab over 24 hours: 365 requests, p95 98 ms, p99 185 ms, no errors and GPU-minutes per 1M tokens, with a chart for each">
+<img class="light:sl-hidden" src="../assets/screenshots/model-monitoring-dark.webp" alt="Card support's Monitoring tab over 24 hours: 365 requests, p95 98 ms, p99 185 ms, no errors and GPU-minutes per 1M tokens, with a chart for each">
 
 | Section | Shows |
 |---|---|
@@ -134,8 +134,8 @@ judge's reason, the schema field that broke, or "not one of the labels"). A grou
 **Home** opens first, for every role: how far the install has come, each model with its next step, the latest jobs
 and [Health](#health).
 
-<img class="dark:sl-hidden" src="../assets/screenshots/home-light.webp" alt="Home: the seven steps from data to an app, all done, and Travel desk, Policy answers, Invoice fields and Banking support with their state, score, requests and next step">
-<img class="light:sl-hidden" src="../assets/screenshots/home-dark.webp" alt="Home: the seven steps from data to an app, all done, and Travel desk, Policy answers, Invoice fields and Banking support with their state, score, requests and next step">
+<img class="dark:sl-hidden" src="../assets/screenshots/home-light.webp" alt="Home: the seven steps from data to an app, all done, and Card support, Policy answers, Invoice fields and Banking support with their state, score, requests and next step">
+<img class="light:sl-hidden" src="../assets/screenshots/home-dark.webp" alt="Home: the seven steps from data to an app, all done, and Card support, Policy answers, Invoice fields and Banking support with their state, score, requests and next step">
 
 - **Get started** opens Home for Builders while the install has no dataset and no model: **Add the demo model and
   data** adds the [demo data](data.md#demo-data) and model in one click and opens the model, and **Add data** starts

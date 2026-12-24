@@ -1223,7 +1223,7 @@ export interface paths {
         put?: never;
         /**
          * Add demo data
-         * @description Adds what the body asks for, once: the small demo sources and datasets in the Demo folder with the demo documents, the large demo sets built on this install, and the demo model, a classifier on Demo travel intents. A demo set already here is reused, and each call adds another demo model. Nothing is added when the model cannot be: its base must be on this install, or the caller an admin who accepts its licence.
+         * @description Adds what the body asks for, once: the small demo sources and datasets in the Demo folder with the demo documents, the large demo sets built on this install, and the demo model, a classifier on Demo card payments. A demo set already here is reused, and each call adds another demo model. Nothing is added when the model cannot be: its base must be on this install, or the caller an admin who accepts its licence.
          */
         post: operations["add_demo_sets_api_demo_data_post"];
         delete?: never;
@@ -8038,7 +8038,7 @@ export interface components {
             large?: boolean;
             /**
              * Model
-             * @description The demo model: a classifier on Demo travel intents, on the demo base. When the base is not on this install, only an admin's call adds it, downloading the base first, which needs accept_license.
+             * @description The demo model: a classifier on Demo card payments, on the demo base. When the base is not on this install, only an admin's call adds it, downloading the base first, which needs accept_license.
              * @default false
              */
             model?: boolean;
@@ -17580,7 +17580,7 @@ export interface components {
             rows: number;
             /**
              * Source
-             * @description The dataset or test examples measured, such as Demo travel intents v1.
+             * @description The dataset or test examples measured, such as Demo card payments v1.
              */
             source: string;
         };

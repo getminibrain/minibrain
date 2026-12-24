@@ -10,10 +10,16 @@ from minibrain.registry.models import VersionKind
 from minibrain.tasks.general_ability import SUITES, suite_rows
 
 ACCURACY = {VersionKind.PROMPT: 0.6, VersionKind.LORA: 0.9}
-TRAIN_STEPS = 60
-STEP_SECONDS = 0.02
-STEPS_PER_EPOCH = 20
-EVAL_EVERY = 15
+MEASURED_BY_DISTINCT_ANSWERS = {
+    6: {VersionKind.PROMPT: 0.6667},
+    10: {VersionKind.PROMPT: 0.5534, VersionKind.LORA: 0.94},
+    75: {VersionKind.PROMPT: 0.8445},
+    77: {VersionKind.PROMPT: 0.428, VersionKind.LORA: 0.836},
+}
+TRAIN_STEPS = 110
+STEP_SECONDS = 0.01
+STEPS_PER_EPOCH = 55
+EVAL_EVERY = 11
 WARMUP_STEPS = 6
 PEAK_LEARNING_RATE = 2e-4
 SECONDS_PER_STEP = 2.4
@@ -112,7 +118,8 @@ def evaluate(spec: JobSpec) -> None:
     kind = VersionKind(spec.raw["version_kind"])
     splits = scoring_splits(spec.optional_path("dataset_version"), spec.optional_path("golden_set"))
     labels = sorted({row.expected for rows in splits.values() for row in rows})
-    accuracy = ACCURACY.get(kind, ACCURACY[VersionKind.PROMPT])
+    known = MEASURED_BY_DISTINCT_ANSWERS.get(len(labels), ACCURACY)
+    accuracy = known.get(kind, known[VersionKind.PROMPT])
     answers = {name: answers_at(rows, labels, accuracy) for name, rows in splits.items()}
     prompt_tokens = PROMPT_TOKENS.get(kind, PROMPT_TOKENS[VersionKind.PROMPT])
     cost = device_time(spec, kind, len(splits["eval"]), prompt_tokens)

@@ -19,8 +19,8 @@ To create one: [Your first model](../get-started/first-model.md#add-the-model). 
 
 **Models** lists **Your models**, then **Base models**, one row each; a base's formats share its row.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/models-list-light.webp" alt="Models: Travel desk, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the base models Granite Embedding 30M English and Qwen3 0.6B">
-<img class="light:sl-hidden" src="../assets/screenshots/models-list-dark.webp" alt="Models: Travel desk, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the base models Granite Embedding 30M English and Qwen3 0.6B">
+<img class="dark:sl-hidden" src="../assets/screenshots/models-list-light.webp" alt="Models: Card support, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the base models Granite Embedding 30M English and Qwen3 0.6B">
+<img class="light:sl-hidden" src="../assets/screenshots/models-list-dark.webp" alt="Models: Card support, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the base models Granite Embedding 30M English and Qwen3 0.6B">
 
 | Column | Shows |
 |---|---|
@@ -79,8 +79,8 @@ A custom model's tabs are **Overview**, **Versions**, [**Evaluation**](evaluatio
 
 ### Overview
 
-<img class="dark:sl-hidden" src="../assets/screenshots/model-overview-light.webp" alt="Travel desk's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, model card, target, base, data, replicas and GPU class; and beside them its latest activity and versions">
-<img class="light:sl-hidden" src="../assets/screenshots/model-overview-dark.webp" alt="Travel desk's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, model card, target, base, data, replicas and GPU class; and beside them its latest activity and versions">
+<img class="dark:sl-hidden" src="../assets/screenshots/model-overview-light.webp" alt="Card support's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, model card, target, base, data, replicas and GPU class; and beside them its latest activity and versions">
+<img class="light:sl-hidden" src="../assets/screenshots/model-overview-dark.webp" alt="Card support's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, model card, target, base, data, replicas and GPU class; and beside them its latest activity and versions">
 
 | Section | Shows |
 |---|---|
@@ -130,7 +130,7 @@ The **Versions** tab lists every version, newest first: **Version** (v0 · Basel
 - The "…" menu has **Deploy vN**, **Compare with…**, **Train again**, **Logs · job #N** and **Delete vN**.
 - Tick two scored versions for [**Compare vA and vB**](evaluation.md#compare-two-versions), or any to delete them.
 
-A version's page has the model page's header and tabs, with **Versions** selected. The title reads "Travel desk · v2",
+A version's page has the model page's header and tabs, with **Versions** selected. The title reads "Card support · v2",
 and the status line under it shows the version's own status (Queued, Training, Scoring, Paused, Failed, Ready, or its
 deployment for the live one), then how it was made and when. Below come **Summary** (scores against live and v0,
 base, data, settings, job, GPU-hours, `name@N` and SHA-256), **Training** ([Follow the run](training.md#follow-the-run)),

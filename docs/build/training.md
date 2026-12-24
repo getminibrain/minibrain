@@ -123,8 +123,8 @@ memory plan counts them. Requests with images or audio are refused ([Chat comple
 
 ## Follow the run
 
-<img class="dark:sl-hidden" src="../assets/screenshots/training-run-light.webp" alt="The Training panel of Travel desk v1: supervised fine-tuning on 583 rows, 60 of 60 steps in 2 min, 0.04 GPU-hours and $0.044 on gpu-01 in local, and the loss chart with training and held-out loss over the learning rate, its warmup and the epochs">
-<img class="light:sl-hidden" src="../assets/screenshots/training-run-dark.webp" alt="The Training panel of Travel desk v1: supervised fine-tuning on 583 rows, 60 of 60 steps in 2 min, 0.04 GPU-hours and $0.044 on gpu-01 in local, and the loss chart with training and held-out loss over the learning rate, its warmup and the epochs">
+<img class="dark:sl-hidden" src="../assets/screenshots/training-run-light.webp" alt="The Training panel of Card support v1: supervised fine-tuning on 790 rows, 110 of 110 steps in 4 min, 0.07 GPU-hours and $0.0806 on gpu-01 in local, and the loss chart with training and held-out loss over the learning rate, its warmup and the epochs">
+<img class="light:sl-hidden" src="../assets/screenshots/training-run-dark.webp" alt="The Training panel of Card support v1: supervised fine-tuning on 790 rows, 110 of 110 steps in 4 min, 0.07 GPU-hours and $0.0806 on gpu-01 in local, and the loss chart with training and held-out loss over the learning rate, its warmup and the epochs">
 
 The version page's **Training** panel shows the step, elapsed time, time left, GPU-hours or cost so far, GPU memory
 against the plan, and where it runs: pool, machine and GPU.

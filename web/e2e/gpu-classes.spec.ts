@@ -1,7 +1,7 @@
 import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
 import { demoBase, demoData, signedInAdmin } from "./admin";
 
-const MODEL = { name: "GPU class check", preset: "classify", dataset: "demo-travel-intents" };
+const MODEL = { name: "GPU class check", preset: "classify", dataset: "demo-card-payments" };
 const GIB = 1024 ** 3;
 
 type Csrf = Record<string, string>;

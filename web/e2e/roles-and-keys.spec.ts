@@ -3,7 +3,7 @@ import { demoBase, demoData, signedInAdmin } from "./admin";
 
 const VIEWER = { email: "viewer@example.com", password: "a viewer's own long passphrase" };
 const BUILDER = { email: "builder@example.com", password: "a builder's own long passphrase" };
-const MODEL = { name: "Roles check", preset: "classify", dataset: "demo-travel-intents" };
+const MODEL = { name: "Roles check", preset: "classify", dataset: "demo-card-payments" };
 
 const AGENTS = [
     "Claude Code",

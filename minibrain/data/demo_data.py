@@ -57,13 +57,13 @@ KEY_COLUMN = "file"
 
 DEMO_DATA = (
     DemoData(
-        file="demo_travel_intents.jsonl",
-        name="Demo travel intents",
+        file="demo_card_payments.jsonl",
+        name="Demo card payments",
         format="JSON Lines",
-        rows=750,
-        labels=5,
-        description="Sort travel support messages into intents such as lost luggage or refunds. The quick demo.",
-        credit="Filtered from CLINC150 (Larson et al., EMNLP 2019), CC BY 3.0.",
+        rows=1_000,
+        labels=10,
+        description="Sort card payment questions into 10 intents, such as a missing refund. The quick demo.",
+        credit="Filtered from Banking77 (Casanueva et al., PolyAI 2020), labels renamed, CC BY 4.0.",
     ),
     DemoData(
         file="demo_banking77.csv",

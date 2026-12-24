@@ -321,25 +321,30 @@ def test_a_threshold_names_a_metric_the_graders_produce(harness: Harness) -> Non
     )
 
 
-def test_the_demo_model_is_a_classifier_on_the_travel_intents(harness: Harness) -> None:
+def test_the_demo_model_is_a_classifier_on_the_card_payments(harness: Harness) -> None:
     created = harness.client.post("/api/demo-data", json={"datasets": False, "model": True, "accept_license": True})
     assert created.status_code == 201, created.text
     found = created.json()["model"]
     assert (found["name"], found["preset"], found["dataset_name"]) == (
-        "Demo travel intents",
+        "Demo card payments",
         "classify",
-        "Demo travel intents",
+        "Demo card payments",
     )
     assert found["contract"]["labels"] == [
-        "book_flight",
-        "book_hotel",
-        "car_rental",
-        "flight_status",
-        "lost_luggage",
+        "charged_twice",
+        "extra_charge",
+        "payment_declined",
+        "payment_fee_charged",
+        "payment_not_recognised",
+        "payment_pending",
+        "payment_reverted",
+        "refund_missing",
+        "refund_request",
+        "wrong_exchange_rate",
     ]
     assert found["label_proposal"] is None
     again = harness.client.post("/api/demo-data", json={"datasets": False, "model": True}).json()
-    assert again["model"]["name"] == "Demo travel intents 2"
+    assert again["model"]["name"] == "Demo card payments 2"
 
 
 def test_a_trained_version_keeps_instructions_written_for_it(harness: Harness) -> None:

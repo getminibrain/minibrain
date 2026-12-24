@@ -105,7 +105,7 @@ gateway does: the OpenAI Python SDK waits 10 minutes by default.
 
 **Infrastructure › Machines › machine** shows each GPU as a bar of what holds it, with each model's class and GB, each
 job's GB and the free GB; under the bars, what waits in the pool with the reason, and the latest unloads and loads,
-each one line such as "Unloaded Ops classifier, the least recently used on-demand model, to load Travel desk".
+each one line such as "Unloaded Ops classifier, the least recently used on-demand model, to load Card support".
 
 ## Example
 
@@ -114,8 +114,8 @@ A machine with two 48 GB GPUs gives out 43.2 GB of each, with GPU sharing on.
 | Deployed | Class | Lands on | Holds |
 |---|---|---|---|
 | Support triage, 8B | Always on | GPU 0, whole | 43.2 GB |
-| Travel desk, 4B | Fixed, 16 GB, longest request 12,288 | GPU 1 | 16.0 GB |
-| Ops classifier, 0.6B | On demand | GPU 1, beside Travel desk | 10.8 GB, its minimum |
+| Card support, 4B | Fixed, 16 GB, longest request 12,288 | GPU 1 | 16.0 GB |
+| Ops classifier, 0.6B | On demand | GPU 1, beside Card support | 10.8 GB, its minimum |
 
 GPU 1 has 16.4 GB free. A training run that plans 24 GB does not fit there and never touches GPU 0, so it unloads Ops
 classifier, the least recently used on-demand model, and starts with 27.2 GB free. Ops classifier loads again on its

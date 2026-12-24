@@ -21,7 +21,7 @@ test("names, descriptions and model answers render as text, never as markup or s
             name: `Hostile ${MARKUP}`.slice(0, 80),
             description: `${MARKUP} ${LINKS}`.slice(0, 280),
             preset: "classify",
-            dataset: "demo-travel-intents",
+            dataset: "demo-card-payments",
         },
     });
     expect(made.ok(), await made.text()).toBeTruthy();
