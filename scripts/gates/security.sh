@@ -12,8 +12,12 @@ install_wheel "$GATE_WORK/venv" "minibrain @ $(wheel_uri)"
 python=$GATE_WORK/venv/bin/python
 
 cd "$GATES_ROOT"
+uv pip freeze --quiet --python "$python" >"$GATE_WORK/runtime.txt"
 uv export --quiet --frozen --only-group dev --no-hashes --no-emit-project -o "$GATE_WORK/dev.txt"
+uv pip compile --quiet --python "$python" --constraints "$GATE_WORK/runtime.txt" \
+    --group pyproject.toml:dev -o "$GATE_WORK/dev.txt"
 uv pip install --quiet --python "$python" -r "$GATE_WORK/dev.txt"
+uv pip check --python "$python" || fail "the test tools clash with the versions the wheel installs"
 cd "$GATE_WORK"
 installed=$("$python" -I -c 'import minibrain, pathlib; print(pathlib.Path(minibrain.__file__).resolve())')
 case "$installed" in
