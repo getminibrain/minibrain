@@ -646,7 +646,7 @@ Principles: easy, any size, own hardware or cloud, private, gated on scores
   List every MCP tool, its role and what it costs.
   Docs: reference/mcp-tools.md · Tests: tests/test_mcp_reference.py::test_the_mcp_tools_page_lists_every_tool_as_the_server_does
 - **MCP quickstart** · shipped · engineer, ml
-  Docs path from install to an agent training and deploying a model.
+  Docs path to an agent training and deploying a model.
   Docs: get-started/mcp-quickstart.md · Tests: tests/test_mcp_reference.py::test_the_mcp_pages_link_the_reference_and_the_quickstart
 - **Playground** · shipped · product, engineer
   Chat with any model, streamed, with every API setting and its code.

@@ -8,8 +8,8 @@ sidebar:
 minibrain speaks the [Model Context Protocol](https://modelcontextprotocol.io) (MCP), which lets an agent such as
 Claude Code, Cursor or VS Code call its tools. The agent reads models, versions, scores and datasets, adds a model,
 trains, scores and compares versions, deploys or rolls back, follows jobs and calls deployed models, all with an API
-key's role. New to it: the [MCP quickstart](../get-started/mcp-quickstart.md) goes from install to a deployed model
-in six steps.
+key's role. New to it: the [MCP quickstart](../get-started/mcp-quickstart.md) goes from a running install to a deployed
+model in four steps.
 
 :::note[At a glance]
 - Click **API keys › Connect an agent**, pick your agent and copy the setup it fills in.
