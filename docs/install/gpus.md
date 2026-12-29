@@ -111,8 +111,8 @@ system and minibrain itself. A Mac budgets its unified memory the same way ([App
 reserve their plan beside them ([GPU classes](../build/gpu-classes.md#rules)). An Admin turns it on there;
 `policy.gpu_sharing: true` in `minibrain.yaml` or `MINIBRAIN_POLICY_GPU_SHARING=true` turns it on and locks it.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/settings-compute-light.webp" alt="The GPUs panel of Settings › Compute: GPU sharing, off, lets engines and jobs share an NVIDIA GPU">
-<img class="light:sl-hidden" src="../assets/screenshots/settings-compute-dark.webp" alt="The GPUs panel of Settings › Compute: GPU sharing, off, lets engines and jobs share an NVIDIA GPU">
+<img class="docs-shot dark:sl-hidden" data-path="/settings/compute" src="../assets/screenshots/settings-compute-light.webp" alt="Settings › Compute: GPU sharing, off, lets engines and jobs share an NVIDIA GPU, above Resource alerts and Pools and machines">
+<img class="docs-shot light:sl-hidden" data-path="/settings/compute" src="../assets/screenshots/settings-compute-dark.webp" alt="Settings › Compute: GPU sharing, off, lets engines and jobs share an NVIDIA GPU, above Resource alerts and Pools and machines">
 
 ## Apple silicon
 

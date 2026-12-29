@@ -16,8 +16,8 @@ again.
 - Nothing syncs on its own. An index holds at most 200,000 chunks.
 :::
 
-<img class="dark:sl-hidden" src="../assets/screenshots/index-light.webp" alt="The Index tab of Policy answers: up to date, one table source with 5 documents in 10 chunks, the top 5 chunks within 2,000 tokens for each request, and the Demo HR policies source, readable by everyone">
-<img class="light:sl-hidden" src="../assets/screenshots/index-dark.webp" alt="The Index tab of Policy answers: up to date, one table source with 5 documents in 10 chunks, the top 5 chunks within 2,000 tokens for each request, and the Demo HR policies source, readable by everyone">
+<img class="docs-shot dark:sl-hidden" data-path="/models/policy-answers/index" src="../assets/screenshots/index-light.webp" alt="The Index tab of Policy answers: up to date, one table source with 5 documents in 10 chunks, the top 5 chunks within 2,000 tokens for each request, and the Demo HR policies source, readable by everyone">
+<img class="docs-shot light:sl-hidden" data-path="/models/policy-answers/index" src="../assets/screenshots/index-dark.webp" alt="The Index tab of Policy answers: up to date, one table source with 5 documents in 10 chunks, the top 5 chunks within 2,000 tokens for each request, and the Demo HR policies source, readable by everyone">
 
 ## Add an answerer
 

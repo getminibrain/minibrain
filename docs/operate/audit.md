@@ -14,8 +14,8 @@ under **Settings › Audit log**.
 - Every event is kept by default.
 :::
 
-<img class="dark:sl-hidden" src="../assets/screenshots/audit-log-light.webp" alt="Settings › Audit log: search and filters above the events, each with its time, actor, action and target">
-<img class="light:sl-hidden" src="../assets/screenshots/audit-log-dark.webp" alt="Settings › Audit log: search and filters above the events, each with its time, actor, action and target">
+<img class="docs-shot dark:sl-hidden" data-path="/settings/audit" src="../assets/screenshots/audit-log-light.webp" alt="Settings › Audit log: search and filters above the events, each with its time, actor, action and target">
+<img class="docs-shot light:sl-hidden" data-path="/settings/audit" src="../assets/screenshots/audit-log-dark.webp" alt="Settings › Audit log: search and filters above the events, each with its time, actor, action and target">
 
 ## What an event holds
 

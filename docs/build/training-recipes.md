@@ -17,8 +17,8 @@ and a memory plan that fits the run to the machine that trains it. Starting a ru
 
 The Train page's **Training** panel offers **Fast**, **Balanced** and **Best**, and **Custom** for your own values.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/train-parameters-light.webp" alt="The Training panel on Balanced with its parameters open: Adapter, Optimisation, Sequence, Memory, Evaluation and Reproducibility">
-<img class="light:sl-hidden" src="../assets/screenshots/train-parameters-dark.webp" alt="The Training panel on Balanced with its parameters open: Adapter, Optimisation, Sequence, Memory, Evaluation and Reproducibility">
+<img class="docs-shot dark:sl-hidden" data-path="/models/banking-support/train" src="../assets/screenshots/train-parameters-light.webp" alt="The Training panel on Balanced with its parameters open: rank, alpha and dropout under Adapter, then the learning rate, warmup, schedule, weight decay and epochs under Optimisation">
+<img class="docs-shot light:sl-hidden" data-path="/models/banking-support/train" src="../assets/screenshots/train-parameters-dark.webp" alt="The Training panel on Balanced with its parameters open: rank, alpha and dropout under Adapter, then the learning rate, warmup, schedule, weight decay and epochs under Optimisation">
 
 Each method has its own presets ([Training methods](training-methods.md)). Full fine-tuning, DPO and GRPO are in
 beta, so theirs may change between releases. Each cell is the LoRA rank, the learning rate and the epochs:

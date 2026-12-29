@@ -15,6 +15,9 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 - **The installer names the usage counts.** It says that minibrain sends anonymous usage counts once a day and that
   `MINIBRAIN_TELEMETRY=0` turns them off, before it asks to start minibrain.
 
+- **Clearer screenshots in the docs.** Each one shows the whole window at one size with the page's address, and in a step
+  a green outline and a large cursor mark what to click.
+
 ### Fixed
 
 - **Deploy ends cleanly.** Right after a deploy started, the Deploy dialog showed a React error for a moment as it closed.

@@ -99,8 +99,8 @@ Do this before you add the first base model. Base models added later keep their 
 on the coordinator's disk stay there.
 :::
 
-<img class="dark:sl-hidden" src="../assets/screenshots/settings-storage-light.webp" alt="Where artifacts live, in Settings › Storage, with S3-compatible bucket chosen and marked: endpoint https://minio.internal:9000, bucket ml-artifacts, prefix, region and keys, above Test connection and Save">
-<img class="light:sl-hidden" src="../assets/screenshots/settings-storage-dark.webp" alt="Where artifacts live, in Settings › Storage, with S3-compatible bucket chosen and marked: endpoint https://minio.internal:9000, bucket ml-artifacts, prefix, region and keys, above Test connection and Save">
+<img class="docs-shot dark:sl-hidden" data-path="/settings/storage" src="../assets/screenshots/settings-storage-light.webp" alt="Where artifacts live, in Settings › Storage, with S3-compatible bucket chosen and marked: endpoint https://minio.internal:9000, bucket ml-artifacts, prefix, region and keys, above Test connection and Save">
+<img class="docs-shot light:sl-hidden" data-path="/settings/storage" src="../assets/screenshots/settings-storage-dark.webp" alt="Where artifacts live, in Settings › Storage, with S3-compatible bucket chosen and marked: endpoint https://minio.internal:9000, bucket ml-artifacts, prefix, region and keys, above Test connection and Save">
 
 1. Open **Settings › Storage**. Under **Where artifacts live**, choose **S3-compatible bucket**.
 2. Fill in **Endpoint**, **Bucket**, **Access key** and **Secret key**, and **Prefix** and **Region** when your store

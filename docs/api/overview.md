@@ -77,8 +77,8 @@ serve `/v1` from those too, usually behind a load balancer
 
 Needs: the Builder role.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/api-keys-light.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used, its expiry and its status, and the Create key button marked">
-<img class="light:sl-hidden" src="../assets/screenshots/api-keys-dark.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used, its expiry and its status, and the Create key button marked">
+<img class="docs-shot dark:sl-hidden" data-path="/api-keys" src="../assets/screenshots/api-keys-light.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used and when it expires, and the Create key button marked">
+<img class="docs-shot light:sl-hidden" data-path="/api-keys" src="../assets/screenshots/api-keys-dark.webp" alt="The API keys page with three keys, each with its key ID, the models in its scope, MCP access, who created it, when, when it was last used and when it expires, and the Create key button marked">
 
 1. Open **API keys** and click **Create key**.
 2. **Name**: the app that will use it. The name shows in the key list and the request log.

@@ -13,8 +13,8 @@ the same minibrain package and needs only to reach the coordinator over HTTP.
 - Run one worker per machine. Machines need no internet access.
 :::
 
-<img class="dark:sl-hidden" src="../assets/screenshots/machines-light.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its two L40S GPUs serving Policy answers and Card support, and a100, with two machines of two A100 GPUs each, a100-01 serving Invoice fields, with the GPU memory, CPU and RAM each one uses">
-<img class="light:sl-hidden" src="../assets/screenshots/machines-dark.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its two L40S GPUs serving Policy answers and Card support, and a100, with two machines of two A100 GPUs each, a100-01 serving Invoice fields, with the GPU memory, CPU and RAM each one uses">
+<img class="docs-shot dark:sl-hidden" data-path="/infrastructure/machines" src="../assets/screenshots/machines-light.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its two L40S GPUs running 2 models, and a100, with two machines of two A100 GPUs each, a100-01 running Invoice fields, with the GPU memory, CPU and RAM each one uses">
+<img class="docs-shot light:sl-hidden" data-path="/infrastructure/machines" src="../assets/screenshots/machines-dark.webp" alt="Infrastructure › Machines grouped by pool: local, with gpu-01 and its two L40S GPUs running 2 models, and a100, with two machines of two A100 GPUs each, a100-01 running Invoice fields, with the GPU memory, CPU and RAM each one uses">
 
 ## Add a machine
 
@@ -29,8 +29,8 @@ curl -LsSf https://getminibrain.com/install.sh | MINIBRAIN_VERSION=0.2.2 sh
 
 Then join it:
 
-<img class="dark:sl-hidden" src="../assets/screenshots/add-machine-light.webp" alt="The Add machine dialog for pool a100, with the minibrain worker command to run on the new machine">
-<img class="light:sl-hidden" src="../assets/screenshots/add-machine-dark.webp" alt="The Add machine dialog for pool a100, with the minibrain worker command to run on the new machine">
+<img class="docs-shot dark:sl-hidden" data-path="/infrastructure/machines" src="../assets/screenshots/add-machine-light.webp" alt="The Add machine dialog for pool a100, with the minibrain worker command to run on the new machine">
+<img class="docs-shot light:sl-hidden" data-path="/infrastructure/machines" src="../assets/screenshots/add-machine-dark.webp" alt="The Add machine dialog for pool a100, with the minibrain worker command to run on the new machine">
 
 1. Open **Infrastructure › Machines** and click **Add machine**.
 2. Under **Pool**, pick a pool, or **A new pool** and type its name. Click **Continue**.
@@ -127,8 +127,8 @@ known. Hover the pool's name for its machines, what they hold and **Open in Infr
 
 Downloads, imports, SQL and calls to reference models run on the coordinator; workers take GPU jobs only.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/machine-light.webp" alt="The sheet of the machine a100-01: online with a worker and an engine, its two A100 GPUs, CPU, RAM, disk and installed engines, the GPU memory in use, the SGLang engine serving Invoice fields, and its live CPU and GPU">
-<img class="light:sl-hidden" src="../assets/screenshots/machine-dark.webp" alt="The sheet of the machine a100-01: online with a worker and an engine, its two A100 GPUs, CPU, RAM, disk and installed engines, the GPU memory in use, the SGLang engine serving Invoice fields, and its live CPU and GPU">
+<img class="docs-shot dark:sl-hidden" data-path="/infrastructure/machines" src="../assets/screenshots/machine-light.webp" alt="The sheet of the machine a100-01, open over Infrastructure: online with a worker, its two A100 GPUs, CPU, RAM, disk and installed engines, the memory of each GPU, and Invoice fields v0 as its one model">
+<img class="docs-shot light:sl-hidden" data-path="/infrastructure/machines" src="../assets/screenshots/machine-dark.webp" alt="The sheet of the machine a100-01, open over Infrastructure: online with a worker, its two A100 GPUs, CPU, RAM, disk and installed engines, the memory of each GPU, and Invoice fields v0 as its one model">
 
 | Option | Default | Does |
 |---|---|---|

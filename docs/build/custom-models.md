@@ -19,8 +19,8 @@ To create one: [Your first model](../get-started/first-model.md#add-the-model). 
 
 **Models** lists **Your models**, then **Base models**, one row each; a base's formats share its row.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/models-list-light.webp" alt="Models: Card support, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the base models Granite Embedding 30M English and Qwen3 0.6B">
-<img class="light:sl-hidden" src="../assets/screenshots/models-list-dark.webp" alt="Models: Card support, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the base models Granite Embedding 30M English and Qwen3 0.6B">
+<img class="docs-shot dark:sl-hidden" data-path="/models" src="../assets/screenshots/models-list-light.webp" alt="Models: Card support, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the base models Granite Embedding 30M English and Qwen3 0.6B">
+<img class="docs-shot light:sl-hidden" data-path="/models" src="../assets/screenshots/models-list-dark.webp" alt="Models: Card support, Policy answers, Invoice fields and Banking support with their state, data, quality and requests over 7 days, above the base models Granite Embedding 30M English and Qwen3 0.6B">
 
 | Column | Shows |
 |---|---|
@@ -79,8 +79,8 @@ A custom model's tabs are **Overview**, **Versions**, [**Evaluation**](evaluatio
 
 ### Overview
 
-<img class="dark:sl-hidden" src="../assets/screenshots/model-overview-light.webp" alt="Card support's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, model card, target, base, data, replicas and GPU class; and beside them its latest activity and versions">
-<img class="light:sl-hidden" src="../assets/screenshots/model-overview-dark.webp" alt="Card support's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, model card, target, base, data, replicas and GPU class; and beside them its latest activity and versions">
+<img class="docs-shot dark:sl-hidden" data-path="/models/card-support" src="../assets/screenshots/model-overview-light.webp" alt="Card support's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, model card, target, base, data, replicas and GPU class; and beside them its latest activity and versions">
+<img class="docs-shot light:sl-hidden" data-path="/models/card-support" src="../assets/screenshots/model-overview-dark.webp" alt="Card support's Overview: deployed with v1 on local; requests, p95 latency, errors and cost over 24 hours; About with its task, live version, model card, target, base, data, replicas and GPU class; and beside them its latest activity and versions">
 
 | Section | Shows |
 |---|---|

@@ -207,9 +207,18 @@ block and labelled lines.
 - A page about a screen shows that screen near the top, light and dark as a pair:
 
   ```html
-  <img class="dark:sl-hidden" src="../assets/screenshots/NAME-light.webp" alt="...">
-  <img class="light:sl-hidden" src="../assets/screenshots/NAME-dark.webp" alt="...">
+  <img class="docs-shot dark:sl-hidden" data-path="/api-keys" src="../assets/screenshots/NAME-light.webp" alt="...">
+  <img class="docs-shot light:sl-hidden" data-path="/api-keys" src="../assets/screenshots/NAME-dark.webp" alt="...">
   ```
+
+  `docs-shot` sets it in the website's window frame, and `data-path` is the page's address in the frame's bar, without
+  its query. Leave `data-path` out for Home.
+- Every screenshot is the whole window at 1280 by 800, sidebar included, never a crop: the text is the same size on
+  every page and the reader sees where they are. A panel further down is scrolled to the top.
+- In a step, the script draws a green outline and a large cursor on the one thing to click: `show` returns it. A
+  screenshot that only shows a screen has neither.
+- The quickstart's screenshots are one run on the demo model, in the script's `QUICKSTART`, so the address, the name and
+  the scores match its steps.
 
 - Alt text says what the screen shows, in one sentence, with the values on it. Check it against the image itself: a
   column cut off by the viewport, or a section below the fold, is not on the screen.

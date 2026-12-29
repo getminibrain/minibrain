@@ -9,8 +9,8 @@ The Playground is a chat with any model on the install, in the UI. It sends the 
 `POST /v1/chat/completions`, as you rather than with an API key, and shows the code for it. Every role can use it:
 open **Playground** in the sidebar.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/playground-light.webp" alt="The Playground with Policy answers live: a question about carrying leave over, an answer that cites [1], and its Sources opened on the five chunks it was given, the cited one marked, beside recent chats and the settings panel">
-<img class="light:sl-hidden" src="../assets/screenshots/playground-dark.webp" alt="The Playground with Policy answers live: a question about carrying leave over, an answer that cites [1], and its Sources opened on the five chunks it was given, the cited one marked, beside recent chats and the settings panel">
+<img class="docs-shot dark:sl-hidden" data-path="/playground" src="../assets/screenshots/playground-light.webp" alt="The Playground with Policy answers live: a question about carrying leave over, an answer that cites [1], and its Sources opened with the cited chunk marked, between recent chats and the settings panel">
+<img class="docs-shot light:sl-hidden" data-path="/playground" src="../assets/screenshots/playground-dark.webp" alt="The Playground with Policy answers live: a question about carrying leave over, an answer that cites [1], and its Sources opened with the cited chunk marked, between recent chats and the settings panel">
 
 ## Chat with a model
 

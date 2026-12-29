@@ -455,8 +455,8 @@ tabs:
 
 A version is a saved copy of the query's rows. Models train and are scored on a version, never on the live sources.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/dataset-light.webp" alt="Data with the dataset Demo card payments open: its version menu at v1 · latest and Train a model, the rows, labels and splits of the version, its data quality, its query, and its first records">
-<img class="light:sl-hidden" src="../assets/screenshots/dataset-dark.webp" alt="Data with the dataset Demo card payments open: its version menu at v1 · latest and Train a model, the rows, labels and splits of the version, its data quality, its query, and its first records">
+<img class="docs-shot dark:sl-hidden" data-path="/data/datasets/demo-card-payments" src="../assets/screenshots/dataset-light.webp" alt="Data with the dataset Demo card payments open: its version menu at v1 · latest and Train a model, the rows, labels and splits of the version, its data quality, its query, and its first records">
+<img class="docs-shot light:sl-hidden" data-path="/data/datasets/demo-card-payments" src="../assets/screenshots/dataset-dark.webp" alt="Data with the dataset Demo card payments open: its version menu at v1 · latest and Train a model, the rows, labels and splits of the version, its data quality, its query, and its first records">
 
 - Saving a changed query (**Edit dataset**, then **Save**) makes the next version. When a source changes, the dataset
   page says "Sources changed since v1" and **Update** saves the next version. Until then, models keep training on the

@@ -14,8 +14,8 @@ version when its run ends, so any two versions compare.
 - The scores decide what can be deployed: by default, a version must score at least as well as the live one.
 :::
 
-<img class="dark:sl-hidden" src="../assets/screenshots/evaluations-light.webp" alt="The Evaluations page with one row per model: its measure, the live version and its score, and for a model with nothing live its latest candidate's score, deploy rule result, status and Deploy button">
-<img class="light:sl-hidden" src="../assets/screenshots/evaluations-dark.webp" alt="The Evaluations page with one row per model: its measure, the live version and its score, and for a model with nothing live its latest candidate's score, deploy rule result, status and Deploy button">
+<img class="docs-shot dark:sl-hidden" data-path="/evaluations" src="../assets/screenshots/evaluations-light.webp" alt="The Evaluations page with one row per model: its measure, the live version and its score, and for a model with nothing live its latest candidate's score, deploy rule result, status and Deploy button">
+<img class="docs-shot light:sl-hidden" data-path="/evaluations" src="../assets/screenshots/evaluations-dark.webp" alt="The Evaluations page with one row per model: its measure, the live version and its score, and for a model with nothing live its latest candidate's score, deploy rule result, status and Deploy button">
 
 ## The Evaluations page
 

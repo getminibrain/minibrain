@@ -53,8 +53,8 @@ With no network: [Upgrade an air-gapped install](air-gapped.md#upgrade).
 
 ## Check the running version
 
-<img class="dark:sl-hidden" src="../assets/screenshots/this-install-light.webp" alt="The Software panel of Settings › This install: minibrain 0.2.0rc1, its build commit and the versions of Python, DuckDB, PyTorch and the other libraries">
-<img class="light:sl-hidden" src="../assets/screenshots/this-install-dark.webp" alt="The Software panel of Settings › This install: minibrain 0.2.0rc1, its build commit and the versions of Python, DuckDB, PyTorch and the other libraries">
+<img class="docs-shot dark:sl-hidden" data-path="/settings/install" src="../assets/screenshots/this-install-light.webp" alt="Settings › This install: the Software panel with minibrain 0.2.2, its build commit and the versions of Python, DuckDB, PyTorch and the other libraries">
+<img class="docs-shot light:sl-hidden" data-path="/settings/install" src="../assets/screenshots/this-install-dark.webp" alt="Settings › This install: the Software panel with minibrain 0.2.2, its build commit and the versions of Python, DuckDB, PyTorch and the other libraries">
 
 | Where | Shows |
 |---|---|
@@ -124,8 +124,8 @@ The first start on a newer release sends Admins one notification: "minibrain is 
 It comes once per release, not on a fresh install or a downgrade. Mute it under
 **Settings › Preferences › Notifications › The install › Updates**.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/whats-new-light.webp" alt="The What's new dialog: highlight cards, each with a screenshot and a short description">
-<img class="light:sl-hidden" src="../assets/screenshots/whats-new-dark.webp" alt="The What's new dialog: highlight cards, each with a screenshot and a short description">
+<img class="docs-shot dark:sl-hidden" src="../assets/screenshots/whats-new-light.webp" alt="What's new in v0.2.2, open over Home: highlight cards, each with a screenshot and a short description">
+<img class="docs-shot light:sl-hidden" src="../assets/screenshots/whats-new-dark.webp" alt="What's new in v0.2.2, open over Home: highlight cards, each with a screenshot and a short description">
 
 The notification, and **What's new** in the menu under your name, open up to five highlights of the release you run,
 most with a screenshot, and one line that counts the rest, such as "59 added, 38 fixed, and 10 breaking changes". They

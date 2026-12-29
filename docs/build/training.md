@@ -14,8 +14,8 @@ model with a dataset and a scored v0.
 - Needs at least 10 rows. A failed attempt runs again, up to 3 attempts.
 :::
 
-<img class="dark:sl-hidden" src="../assets/screenshots/train-light.webp" alt="Train version v2 of Banking support: the Method panel with Supervised (SFT) picked, the Task panel with the dataset version and the instructions, and the Training panel on Balanced, beside the Summary: estimated time, pool, GPU-hours, queue and the memory the run needs on the GPU">
-<img class="light:sl-hidden" src="../assets/screenshots/train-dark.webp" alt="Train version v2 of Banking support: the Method panel with Supervised (SFT) picked, the Task panel with the dataset version and the instructions, and the Training panel on Balanced, beside the Summary: estimated time, pool, GPU-hours, queue and the memory the run needs on the GPU">
+<img class="docs-shot dark:sl-hidden" data-path="/models/banking-support/train" src="../assets/screenshots/train-light.webp" alt="Train version v2 of Banking support: the Method panel with Supervised (SFT) picked and the Task panel with the dataset version and the instructions, beside the Summary: estimated time, pool, GPU-hours, queue and the memory the run needs on the GPU">
+<img class="docs-shot light:sl-hidden" data-path="/models/banking-support/train" src="../assets/screenshots/train-dark.webp" alt="Train version v2 of Banking support: the Method panel with Supervised (SFT) picked and the Task panel with the dataset version and the instructions, beside the Summary: estimated time, pool, GPU-hours, queue and the memory the run needs on the GPU">
 
 ## Start a run
 
@@ -123,8 +123,8 @@ memory plan counts them. Requests with images or audio are refused ([Chat comple
 
 ## Follow the run
 
-<img class="dark:sl-hidden" src="../assets/screenshots/training-run-light.webp" alt="The Training panel of Card support v1: supervised fine-tuning on 790 rows, 110 of 110 steps in 4 min, 0.07 GPU-hours and $0.0806 on gpu-01 in local, and the loss chart with training and held-out loss over the learning rate, its warmup and the epochs">
-<img class="light:sl-hidden" src="../assets/screenshots/training-run-dark.webp" alt="The Training panel of Card support v1: supervised fine-tuning on 790 rows, 110 of 110 steps in 4 min, 0.07 GPU-hours and $0.0806 on gpu-01 in local, and the loss chart with training and held-out loss over the learning rate, its warmup and the epochs">
+<img class="docs-shot dark:sl-hidden" data-path="/models/card-support/versions/1" src="../assets/screenshots/training-run-light.webp" alt="The Training panel of Card support v1: supervised fine-tuning on 790 rows, 110 of 110 steps in 4 min, 0.07 GPU-hours and $0.0806 on gpu-01 in local, and the loss chart with training and held-out loss over the learning rate, its warmup and the epochs">
+<img class="docs-shot light:sl-hidden" data-path="/models/card-support/versions/1" src="../assets/screenshots/training-run-dark.webp" alt="The Training panel of Card support v1: supervised fine-tuning on 790 rows, 110 of 110 steps in 4 min, 0.07 GPU-hours and $0.0806 on gpu-01 in local, and the loss chart with training and held-out loss over the learning rate, its warmup and the epochs">
 
 The version page's **Training** panel shows the step, elapsed time, time left, GPU-hours or cost so far, GPU memory
 against the plan, and where it runs: pool, machine and GPU.

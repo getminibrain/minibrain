@@ -21,13 +21,13 @@ browser. NVIDIA GPUs need a driver that supports CUDA 13.2 ([GPUs](../install/re
 
 2. Press **Y** to start it, and create your admin account in the page that opens. You land on **Home**:
 
-   <img class="dark:sl-hidden" src="../assets/screenshots/home-first-light.webp" alt="Home on a new install: Get started with Try the demo and Use your own data, above the steps from data to an app, all at 0">
-   <img class="light:sl-hidden" src="../assets/screenshots/home-first-dark.webp" alt="Home on a new install: Get started with Try the demo and Use your own data, above the steps from data to an app, all at 0">
+   <img class="docs-shot dark:sl-hidden" src="../assets/screenshots/home-first-light.webp" alt="Home on a new install: Get started with Try the demo, its Add the demo model and data button marked, and Use your own data, above the steps from data to an app, all at 0">
+   <img class="docs-shot light:sl-hidden" src="../assets/screenshots/home-first-dark.webp" alt="Home on a new install: Get started with Try the demo, its Add the demo model and data button marked, and Use your own data, above the steps from data to an app, all at 0">
 
 3. Click **Add the demo model and data**. The dialog lists what it adds:
 
-   <img class="dark:sl-hidden" src="../assets/screenshots/demo-dialog-light.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
-   <img class="light:sl-hidden" src="../assets/screenshots/demo-dialog-dark.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
+   <img class="docs-shot dark:sl-hidden" src="../assets/screenshots/demo-dialog-light.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model marked">
+   <img class="docs-shot light:sl-hidden" src="../assets/screenshots/demo-dialog-dark.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model marked">
 
 4. Click **Add demo data and model**. You land on **Demo card payments**, a classifier for customers' card payment questions.
    It downloads its base, Qwen3 0.6B (1.4 GB), and scores version 0, the untrained baseline, in about 3 minutes.
@@ -35,24 +35,24 @@ browser. NVIDIA GPUs need a driver that supports CUDA 13.2 ([GPUs](../install/re
 5. Click **Train**, keep the **Balanced** preset, and click **Train v1**. It trains and scores in about 6 minutes on
    an Apple silicon Mac.
 
-   <img class="dark:sl-hidden" src="../assets/screenshots/qs-train-light.webp" alt="The Train page's Training panel with the Balanced preset picked, and Train ringed">
-   <img class="light:sl-hidden" src="../assets/screenshots/qs-train-dark.webp" alt="The Train page's Training panel with the Balanced preset picked, and Train ringed">
+   <img class="docs-shot dark:sl-hidden" data-path="/models/demo-card-payments/train" src="../assets/screenshots/qs-train-light.webp" alt="The Train page's Training panel with the Balanced preset picked, and Train v1 marked">
+   <img class="docs-shot light:sl-hidden" data-path="/models/demo-card-payments/train" src="../assets/screenshots/qs-train-dark.webp" alt="The Train page's Training panel with the Balanced preset picked, and Train v1 marked">
 
 6. When it finishes, the version page shows how v1 compares with v0, tested on the same rows that training never
    saw:
 
-   <img class="dark:sl-hidden" src="../assets/screenshots/version-headline-light.webp" alt="A trained v1 against its untrained baseline: v1 94.0%, meets the 85% target, +38.7 points vs v0, with v1 at 94.0% and v0 at 55.3% side by side, and v1 cheaper and faster">
-   <img class="light:sl-hidden" src="../assets/screenshots/version-headline-dark.webp" alt="A trained v1 against its untrained baseline: v1 94.0%, meets the 85% target, +38.7 points vs v0, with v1 at 94.0% and v0 at 55.3% side by side, and v1 cheaper and faster">
+   <img class="docs-shot dark:sl-hidden" data-path="/evaluations" src="../assets/screenshots/qs-results-light.webp" alt="Demo card payments v1 against the untrained v0: v1 at 94.0%, 38.7 points above v0's 55.3%, and faster and cheaper">
+   <img class="docs-shot light:sl-hidden" data-path="/evaluations" src="../assets/screenshots/qs-results-dark.webp" alt="Demo card payments v1 against the untrained v0: v1 at 94.0%, 38.7 points above v0's 55.3%, and faster and cheaper">
 
 7. Click **Deploy**, then **Deploy v1**. The status under the model's name reads **Deployed v1 on local**.
 
-   <img class="dark:sl-hidden" src="../assets/screenshots/deploy-light.webp" alt="The Deploy dialog: version v1, the automatic pool, one replica and GPU class Always on, with Deploy v1 ringed">
-   <img class="light:sl-hidden" src="../assets/screenshots/deploy-dark.webp" alt="The Deploy dialog: version v1, the automatic pool, one replica and GPU class Always on, with Deploy v1 ringed">
+   <img class="docs-shot dark:sl-hidden" data-path="/models/demo-card-payments" src="../assets/screenshots/qs-deploy-light.webp" alt="The Deploy dialog for Demo card payments: version v1, the automatic pool, one replica and GPU class Always on, with Deploy v1 marked">
+   <img class="docs-shot light:sl-hidden" data-path="/models/demo-card-payments" src="../assets/screenshots/qs-deploy-dark.webp" alt="The Deploy dialog for Demo card payments: version v1, the automatic pool, one replica and GPU class Always on, with Deploy v1 marked">
 
 8. Click **Use**, then **Connect**:
 
-   <img class="dark:sl-hidden" src="../assets/screenshots/qs-use-menu-light.webp" alt="The model's Use menu open, with Connect ringed">
-   <img class="light:sl-hidden" src="../assets/screenshots/qs-use-menu-dark.webp" alt="The model's Use menu open, with Connect ringed">
+   <img class="docs-shot dark:sl-hidden" data-path="/models/demo-card-payments" src="../assets/screenshots/qs-use-menu-light.webp" alt="The Use menu of Demo card payments open, with Connect marked">
+   <img class="docs-shot light:sl-hidden" data-path="/models/demo-card-payments" src="../assets/screenshots/qs-use-menu-dark.webp" alt="The Use menu of Demo card payments open, with Connect marked">
 
 9. Click **Create a key**, and run the call from the **API** tab. The answer is one of the 10 intents, such as
    `refund_missing`.

@@ -15,8 +15,8 @@ for Admins, **Drain** and **Remove from pool**.
 - A machine silent for 2 minutes reads Offline.
 :::
 
-<img class="dark:sl-hidden" src="../assets/screenshots/machine-light.webp" alt="The sheet of the machine a100-01: online with a worker and an engine, its two A100 GPUs, CPU, RAM, disk and installed engines, the GPU memory in use, the SGLang engine serving Invoice fields, and its live CPU and GPU">
-<img class="light:sl-hidden" src="../assets/screenshots/machine-dark.webp" alt="The sheet of the machine a100-01: online with a worker and an engine, its two A100 GPUs, CPU, RAM, disk and installed engines, the GPU memory in use, the SGLang engine serving Invoice fields, and its live CPU and GPU">
+<img class="docs-shot dark:sl-hidden" data-path="/infrastructure/machines" src="../assets/screenshots/machine-light.webp" alt="The sheet of the machine a100-01, open over Infrastructure: online with a worker, its two A100 GPUs, CPU, RAM, disk and installed engines, the memory of each GPU, and Invoice fields v0 as its one model">
+<img class="docs-shot light:sl-hidden" data-path="/infrastructure/machines" src="../assets/screenshots/machine-dark.webp" alt="The sheet of the machine a100-01, open over Infrastructure: online with a worker, its two A100 GPUs, CPU, RAM, disk and installed engines, the memory of each GPU, and Invoice fields v0 as its one model">
 
 ## The machine list
 

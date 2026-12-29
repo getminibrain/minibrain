@@ -62,8 +62,8 @@ there ([Key providers](../operate/key-providers.md)).
 
 **Infrastructure › Storage** shows where the space goes. Every role can read it; only Admins delete.
 
-<img class="dark:sl-hidden" src="../assets/screenshots/storage-light.webp" alt="Infrastructure › Storage: the coordinator's disks, what minibrain keeps on them by kind, and the disks of the other machines">
-<img class="light:sl-hidden" src="../assets/screenshots/storage-dark.webp" alt="Infrastructure › Storage: the coordinator's disks, what minibrain keeps on them by kind, and the disks of the other machines">
+<img class="docs-shot dark:sl-hidden" data-path="/infrastructure/storage" src="../assets/screenshots/storage-light.webp" alt="Infrastructure › Storage: the coordinator's disk and what minibrain keeps on it by kind, the disks of the other machines, What's using it and Free up space">
+<img class="docs-shot light:sl-hidden" data-path="/infrastructure/storage" src="../assets/screenshots/storage-dark.webp" alt="Infrastructure › Storage: the coordinator's disk and what minibrain keeps on it by kind, the disks of the other machines, What's using it and Free up space">
 
 | Section | Shows |
 |---|---|

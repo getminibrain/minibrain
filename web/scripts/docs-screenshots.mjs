@@ -8,7 +8,7 @@ import { chromium } from "@playwright/test";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const OUT = join(REPO, "docs/assets/screenshots");
-const VIEWPORT = { width: 1440, height: 900 };
+const VIEWPORT = { width: 1280, height: 800 };
 const SCALE = 2;
 const WEBP_QUALITY = 0.86;
 const THEMES = ["light", "dark"];
@@ -20,11 +20,8 @@ const SHOWN_ORIGIN = "http://127.0.0.1:8000";
 const SHOWN_HOME = "/var/lib/minibrain";
 const HERO_VIEWPORT = { width: 1360, height: 850 };
 const HERO_FRAME = { x: 69, y: 164, width: 1462, height: 915, radius: 22 };
-const TALL_VIEWPORT = { width: 1440, height: 1240 };
-const ROOM = 20;
-const SETUP_ROOM = 48;
-const RING_WIDTH = 2;
-const RING_OFFSET = 3;
+const OUTLINE = { colour: "#bcf600", edge: "rgb(0 0 0 / 0.55)", width: 6, offset: 3, radius: 8 };
+const POINTER = { width: 48, right: 8, bottom: 5 };
 
 const ADMIN = {
     name: "Alex Morgan",
@@ -96,6 +93,7 @@ const GPU_MACHINES = [
 
 const CARDS = { name: "Card support", slug: "card-support", dataset: "demo-card-payments" };
 const BANKING = { name: "Banking support", slug: "banking-support", dataset: "demo-banking77" };
+const DEMO = { name: "Demo card payments", slug: "demo-card-payments", dataset: CARDS.dataset };
 const INVOICES = { name: "Invoice fields", slug: "invoice-fields", dataset: "demo-invoice-fields" };
 const POLICIES = { name: "Policy answers", slug: "policy-answers" };
 
@@ -471,68 +469,9 @@ async function boxOf(locator) {
     return locator.first().boundingBox();
 }
 
-function mainArea(page) {
-    return boxOf(page.locator("main"));
-}
-
-async function mainDownTo(page, locator, margin = 24) {
-    const main = await mainArea(page);
-    const end = await boxOf(locator);
-    return { ...main, height: Math.min(main.height, end.y + end.height + margin - main.y) };
-}
-
 async function scrollToTop(page, locator, margin = 24) {
     const top = (await boxOf(locator)).y - margin;
     await page.locator("main").evaluate((main, by) => main.scrollBy(0, by), top);
-}
-
-async function clampedTo(page, box, margin = ROOM) {
-    const main = await mainArea(page);
-    const left = Math.max(main.x, box.x - margin);
-    const top = Math.max(main.y, box.y - margin);
-    const right = Math.min(main.x + main.width, box.x + box.width + margin);
-    const bottom = Math.min(main.y + main.height, box.y + box.height + margin);
-    return { x: left, y: top, width: right - left, height: bottom - top };
-}
-
-async function around(page, locator, margin = ROOM) {
-    await scrollToTop(page, locator, margin);
-    return clampedTo(page, await boxOf(locator), margin);
-}
-
-async function aroundAll(page, locators, margin = ROOM) {
-    await scrollToTop(page, locators[0], margin);
-    const boxes = await Promise.all(locators.map(boxOf));
-    const left = Math.min(...boxes.map((box) => box.x));
-    const top = Math.min(...boxes.map((box) => box.y));
-    const right = Math.max(...boxes.map((box) => box.x + box.width));
-    const bottom = Math.max(...boxes.map((box) => box.y + box.height));
-    return clampedTo(page, { x: left, y: top, width: right - left, height: bottom - top }, margin);
-}
-
-async function plainBackdrop(page) {
-    await page.evaluate(() => {
-        for (const element of document.querySelectorAll("body *")) {
-            if (getComputedStyle(element).position !== "fixed") continue;
-            const dialog = '[role="dialog"]';
-            if (element.closest(dialog) || element.querySelector(dialog)) continue;
-            const box = element.getBoundingClientRect();
-            if (box.width < window.innerWidth || box.height < window.innerHeight) continue;
-            element.style.background = "var(--background)";
-            element.style.backdropFilter = "none";
-        }
-    });
-}
-
-async function aroundDialog(page, dialog, margin = ROOM) {
-    const box = await boxOf(dialog);
-    await plainBackdrop(page);
-    const { width, height } = page.viewportSize();
-    const left = Math.max(0, box.x - margin);
-    const top = Math.max(0, box.y - margin);
-    const right = Math.min(width, box.x + box.width + margin);
-    const bottom = Math.min(height, box.y + box.height + margin);
-    return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 function formRow(page, label) {
@@ -543,36 +482,40 @@ function formRow(page, label) {
         .locator("xpath=ancestor-or-self::*[parent::*[contains(@class, 'grid')]][1]");
 }
 
-async function formRowArea(page, label, margin = ROOM) {
-    const name = formRow(page, label);
-    return aroundAll(page, [name, name.locator("xpath=following-sibling::*[1]")], margin);
-}
-
-async function ring(locator) {
-    await locator.first().waitFor();
-    await locator.first().evaluate(
-        (element, [width, offset]) => {
-            element.style.outline = `${width}px solid var(--primary)`;
-            element.style.outlineOffset = `${offset}px`;
-            if (getComputedStyle(element).borderRadius === "0px") {
-                element.style.borderRadius = "var(--radius-md, 4px)";
-            }
-            if (element.tagName === "LABEL") element.style.width = "fit-content";
-        },
-        [RING_WIDTH, RING_OFFSET],
-    );
-}
-
-async function shownHome(page, home) {
+async function markClick(page, locator) {
+    const box = await boxOf(locator);
+    const inMenu = (await locator.first().getAttribute("role")) === "menuitem";
+    const gap = inMenu ? -OUTLINE.offset : OUTLINE.offset;
     await page.evaluate(
-        ([from, to]) => {
-            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-                node.nodeValue = node.nodeValue.replaceAll(from, to);
-            }
+        ([target, outline, pointer, gap]) => {
+            const mark = document.createElement("div");
+            mark.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;
+                left:${target.x - gap}px;top:${target.y - gap}px;
+                width:${target.width + gap * 2}px;height:${target.height + gap * 2}px;
+                border-radius:${outline.radius}px;outline:${outline.width}px solid ${outline.colour};
+                box-shadow:0 0 0 ${outline.width + 1.5}px ${outline.edge},inset 0 0 0 1.5px ${outline.edge}`;
+            mark.innerHTML = `<svg viewBox="0 0 24 30" width="${pointer.width}" style="position:absolute;
+                left:${target.width + gap - pointer.right - 3}px;top:${target.height + gap - pointer.bottom - 3}px">
+                <path d="M2 1.5v22.2l5.6-5.1 3.7 8.6 4.3-1.9-3.7-8.4h7.6z" fill="#111" stroke="#fff"
+                    stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+            document.body.append(mark);
         },
-        [home, SHOWN_HOME],
+        [box, OUTLINE, POINTER, gap],
     );
+}
+
+async function showWhere(page) {
+    await page.evaluate(() => {
+        const links = [...document.querySelectorAll(`a[href="${location.pathname}"]`)];
+        links.find((link) => !link.closest("main"))?.scrollIntoView({ block: "center" });
+    });
+}
+
+async function snapped(page, encoder, name, theme, click) {
+    await showWhere(page);
+    if (click) await markClick(page, click);
+    const png = await page.screenshot({ animations: "disabled", caret: "hide" });
+    writeFileSync(join(OUT, `${name}-${theme}.webp`), await webp(encoder, png));
 }
 
 function heading(page, name) {
@@ -620,6 +563,13 @@ function panel(page, name) {
         .first();
 }
 
+async function showDeploy(page) {
+    await page.getByRole("button", { name: "Deploy", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByText("GPU class", { exact: true }).waitFor();
+    return dialog.getByRole("button", { name: /^Deploy v\d+/ });
+}
+
 const SCREENS = [
     {
         name: "hero",
@@ -628,7 +578,6 @@ const SCREENS = [
         async show(page) {
             await heading(page, "Versions").waitFor();
             await page.getByText("94.0%").first().waitFor();
-            return null;
         },
     },
     {
@@ -636,7 +585,6 @@ const SCREENS = [
         path: "/",
         async show(page) {
             await page.getByText("From data to an app").waitFor();
-            return mainDownTo(page, page.getByRole("table").first());
         },
     },
     {
@@ -644,7 +592,6 @@ const SCREENS = [
         path: "/discover",
         async show(page) {
             await page.getByText("Qwen3 0.6B").first().waitFor();
-            return mainArea(page);
         },
     },
     {
@@ -652,7 +599,6 @@ const SCREENS = [
         path: "/models",
         async show(page) {
             await page.getByText(CARDS.name).first().waitFor();
-            return mainArea(page);
         },
     },
     {
@@ -661,8 +607,7 @@ const SCREENS = [
         async show(page) {
             const dialog = await connectDialog(page);
             await dialog.getByRole("tab", { name: "API" }).waitFor();
-            await ring(dialog.getByRole("button", { name: "Create a key" }));
-            return aroundDialog(page, dialog);
+            return dialog.getByRole("button", { name: "Create a key" });
         },
     },
     {
@@ -671,8 +616,7 @@ const SCREENS = [
         async show(page) {
             await page.getByRole("button", { name: "Connect an agent" }).click();
             const dialog = page.getByRole("dialog", { name: "Connect an agent" });
-            await ring(dialog.getByRole("button", { name: "Create a key for Claude Code" }));
-            return aroundDialog(page, dialog);
+            return dialog.getByRole("button", { name: "Create a key for Claude Code" });
         },
     },
     {
@@ -683,7 +627,6 @@ const SCREENS = [
             await page.getByRole("button", { name: "Show parameters" }).click();
             const training = panel(page, "Training");
             await scrollToTop(page, training);
-            return boxOf(training);
         },
     },
     {
@@ -694,7 +637,6 @@ const SCREENS = [
             const dialog = page.getByRole("dialog");
             await dialog.getByRole("textbox", { name: "Name" }).fill("GPT-5 mini");
             await dialog.getByRole("textbox", { name: "Model ID" }).fill("gpt-5-mini");
-            return aroundDialog(page, dialog);
         },
     },
     {
@@ -705,7 +647,7 @@ const SCREENS = [
             await pickDataset(page, "Demo invoice fields");
             await page.getByText("JSON fields").first().waitFor();
             await page.getByRole("textbox", { name: "Name", exact: true }).fill("Invoice reader");
-            return formRowArea(page, "Output");
+            await scrollToTop(page, formRow(page, "Output"));
         },
     },
     {
@@ -716,7 +658,7 @@ const SCREENS = [
             await pickDataset(page, "Demo shop questions");
             await page.getByText("SQL query").first().waitFor();
             await page.getByRole("textbox", { name: "Name", exact: true }).fill("Shop questions");
-            return formRowArea(page, "Output");
+            await scrollToTop(page, formRow(page, "Output"));
         },
     },
     {
@@ -729,7 +671,6 @@ const SCREENS = [
             await page.getByRole("option", { name: GPU_POOL, exact: true }).click();
             await dialog.getByRole("button", { name: "Continue" }).click();
             await dialog.getByText("minibrain worker").first().waitFor();
-            return aroundDialog(page, dialog);
         },
     },
     {
@@ -737,7 +678,6 @@ const SCREENS = [
         path: "/infrastructure/storage",
         async show(page) {
             await page.getByText("Disks on the coordinator").first().waitFor();
-            return mainArea(page);
         },
     },
     {
@@ -745,7 +685,7 @@ const SCREENS = [
         path: "/settings/compute",
         async show(page) {
             await heading(page, "Compute").first().waitFor();
-            return around(page, panel(page, "GPUs"));
+            await scrollToTop(page, panel(page, "GPUs"));
         },
     },
     {
@@ -756,8 +696,12 @@ const SCREENS = [
             await page.locator("#s3-endpoint").fill("https://minio.internal:9000");
             await page.locator("#s3-bucket").fill("ml-artifacts");
             const s3 = page.getByRole("radio", { name: /S3-compatible bucket/ });
-            await ring(page.locator("main label").filter({ has: s3 }));
-            return around(page, panel(page, "Where artifacts live"));
+            await scrollToTop(page, panel(page, "Where artifacts live"));
+            const choice = page.locator("main label").filter({ has: s3 });
+            await choice.evaluate((label) => {
+                label.style.width = "fit-content";
+            });
+            return choice;
         },
     },
     {
@@ -765,7 +709,7 @@ const SCREENS = [
         path: "/settings/install",
         async show(page) {
             await heading(page, "This install").first().waitFor();
-            return around(page, panel(page, "Software"));
+            await scrollToTop(page, panel(page, "Software"));
         },
     },
     {
@@ -774,7 +718,6 @@ const SCREENS = [
         async show(page) {
             const dialog = page.getByRole("dialog");
             await dialog.getByRole("heading").first().waitFor();
-            return aroundDialog(page, dialog);
         },
     },
     {
@@ -782,7 +725,6 @@ const SCREENS = [
         path: "/settings/accounts",
         async show(page) {
             await page.getByText(TEAM[0][0]).first().waitFor();
-            return mainArea(page);
         },
     },
     {
@@ -790,7 +732,6 @@ const SCREENS = [
         path: "/settings/audit",
         async show(page) {
             await page.getByRole("table").first().waitFor();
-            return mainArea(page);
         },
     },
     {
@@ -798,7 +739,6 @@ const SCREENS = [
         path: "/settings/encryption",
         async show(page) {
             await heading(page, "Encryption").first().waitFor();
-            return mainArea(page);
         },
     },
     {
@@ -806,7 +746,7 @@ const SCREENS = [
         path: "/settings/observability",
         async show(page) {
             await heading(page, "Observability").first().waitFor();
-            return around(page, panel(page, "OpenTelemetry export"));
+            await scrollToTop(page, panel(page, "OpenTelemetry export"));
         },
     },
     {
@@ -814,7 +754,6 @@ const SCREENS = [
         path: "/jobs",
         async show(page) {
             await page.getByRole("table").first().waitFor();
-            return mainArea(page);
         },
     },
     {
@@ -822,7 +761,6 @@ const SCREENS = [
         path: "/settings/request-logs",
         async show(page) {
             await heading(page, "Request logs").first().waitFor();
-            return mainArea(page);
         },
     },
     {
@@ -830,13 +768,11 @@ const SCREENS = [
         path: `/models/${CARDS.slug}/monitoring`,
         async show(page) {
             await page.getByRole("heading", { name: "Traffic" }).first().waitFor();
-            return mainArea(page);
         },
     },
     {
         name: "add-model",
         path: "/models/new",
-        viewport: TALL_VIEWPORT,
         async show(page) {
             await page.getByRole("button", { name: "Base" }).click();
             await page.getByRole("combobox", { name: "Search base models" }).fill("Qwen3 0.6B");
@@ -847,8 +783,8 @@ const SCREENS = [
             await page.getByText("The task's default").waitFor();
             await settle(page);
             const create = page.getByRole("button", { name: "Create model" });
-            await ring(create);
-            return mainDownTo(page, create);
+            await create.scrollIntoViewIfNeeded();
+            return create;
         },
     },
     {
@@ -856,7 +792,6 @@ const SCREENS = [
         path: `/models/${CARDS.slug}`,
         async show(page) {
             await heading(page, "Versions").waitFor();
-            return mainArea(page);
         },
     },
     {
@@ -864,7 +799,6 @@ const SCREENS = [
         path: `/models/${POLICIES.slug}/index`,
         async show(page) {
             await page.getByText("Up to date").waitFor();
-            return mainArea(page);
         },
     },
     {
@@ -872,7 +806,6 @@ const SCREENS = [
         path: `/models/${BANKING.slug}/train`,
         async show(page) {
             await page.getByText("Starts now").waitFor();
-            return mainArea(page);
         },
     },
     {
@@ -880,73 +813,27 @@ const SCREENS = [
         path: `/models/${CARDS.slug}/versions/1`,
         async show(page) {
             await page.getByText("Held-out loss").first().waitFor();
-            return around(page, panel(page, "Training"));
+            await scrollToTop(page, panel(page, "Training"));
         },
     },
     {
         name: "evaluations",
         path: "/evaluations",
         async show(page) {
-            return mainDownTo(page, page.getByRole("table"));
+            await page.getByRole("table").waitFor();
         },
     },
     {
         name: "version-results",
         path: `/evaluations?version=${CARDS.slug}@1`,
         async show(page) {
-            return aroundDialog(page, page.getByRole("dialog"));
-        },
-    },
-    {
-        name: "version-headline",
-        path: `/evaluations?version=${CARDS.slug}@1`,
-        async show(page) {
-            const dialog = page.getByRole("dialog");
-            const whole = await aroundDialog(page, dialog);
-            const table = await boxOf(dialog.getByRole("table"));
-            return { ...whole, height: table.y + table.height + 28 - whole.y };
-        },
-    },
-    {
-        name: "qs-train",
-        path: `/models/${BANKING.slug}/train`,
-        async show(page) {
-            await page.getByText("Starts now").waitFor();
-            const submit = page.getByRole("button", { name: /^Train v\d+/ });
-            await ring(submit);
-            return aroundAll(page, [panel(page, "Training"), submit]);
-        },
-    },
-    {
-        name: "qs-use-menu",
-        path: `/models/${CARDS.slug}`,
-        async show(page) {
-            const use = page.getByRole("button", { name: "Use" });
-            await use.click();
-            const menu = page.getByRole("menu");
-            await ring(menu.getByRole("menuitem", { name: "Connect" }));
-            const main = await mainArea(page);
-            const title = await boxOf(page.getByRole("heading", { level: 1 }));
-            const list = await boxOf(menu);
-            const top = title.y - 28;
-            return {
-                x: main.x,
-                y: top,
-                width: list.x + list.width + 28 - main.x,
-                height: list.y + list.height + 28 - top,
-            };
+            await page.getByRole("dialog").waitFor();
         },
     },
     {
         name: "deploy",
         path: `/models/${BANKING.slug}`,
-        async show(page) {
-            await page.getByRole("button", { name: "Deploy", exact: true }).click();
-            const dialog = page.getByRole("dialog");
-            await dialog.getByText("GPU class", { exact: true }).waitFor();
-            await ring(dialog.getByRole("button", { name: /^Deploy v\d+/ }));
-            return aroundDialog(page, dialog);
-        },
+        show: showDeploy,
     },
     {
         name: "playground",
@@ -955,7 +842,6 @@ const SCREENS = [
             await page.getByPlaceholder("Type a message").fill(ASKED);
             await page.keyboard.press("Enter");
             await page.getByText(/^Sources \(/).click();
-            return mainArea(page);
         },
     },
     {
@@ -964,7 +850,6 @@ const SCREENS = [
         async show(page) {
             await page.getByText(REVIEWED).click();
             await heading(page, "Review feedback").waitFor();
-            return mainDownTo(page, page.getByText("Back to the list"), 56);
         },
     },
     {
@@ -972,14 +857,13 @@ const SCREENS = [
         path: `/data/datasets/${CARDS.dataset}`,
         async show(page) {
             await page.getByText("Data quality").waitFor();
-            return mainArea(page);
         },
     },
     {
         name: "machines",
         path: "/infrastructure/machines",
         async show(page) {
-            return mainDownTo(page, page.getByText("All pools"), 48);
+            await page.getByText("All pools").waitFor();
         },
     },
     {
@@ -987,7 +871,7 @@ const SCREENS = [
         path: "/infrastructure/machines",
         async show(page) {
             await page.getByText(GPU_MACHINES[0].host).click();
-            return aroundDialog(page, page.getByRole("dialog"));
+            await page.getByRole("dialog").getByText(INVOICES.name).first().waitFor();
         },
     },
     {
@@ -995,15 +879,14 @@ const SCREENS = [
         path: "/monitor",
         async show(page) {
             await page.getByText("Requests per minute").waitFor();
-            return mainArea(page);
         },
     },
     {
         name: "api-keys",
         path: "/api-keys",
         async show(page) {
-            await ring(page.getByRole("button", { name: "Create key" }));
-            return mainDownTo(page, page.getByRole("table"));
+            await page.getByRole("table").waitFor();
+            return page.getByRole("button", { name: "Create key" });
         },
     },
     {
@@ -1011,12 +894,62 @@ const SCREENS = [
         path: "/settings/network",
         async show(page) {
             await heading(page, "Destinations").waitFor();
-            return mainArea(page);
         },
     },
 ];
 
-async function servedAs(context, base) {
+const QUICKSTART = {
+    train: [
+        {
+            name: "qs-train",
+            path: `/models/${DEMO.slug}/train`,
+            async show(page) {
+                await page.getByText("Starts now").waitFor();
+                const submit = page.getByRole("button", { name: /^Train v\d+/ });
+                await submit.scrollIntoViewIfNeeded();
+                return submit;
+            },
+        },
+    ],
+    deploy: [
+        {
+            name: "qs-results",
+            path: `/evaluations?version=${DEMO.slug}@1`,
+            async show(page) {
+                await page.getByRole("dialog").waitFor();
+            },
+        },
+        {
+            name: "qs-deploy",
+            path: `/models/${DEMO.slug}`,
+            show: showDeploy,
+        },
+    ],
+    use: [
+        {
+            name: "qs-use-menu",
+            path: `/models/${DEMO.slug}`,
+            async show(page) {
+                await page
+                    .getByText(/^Deployed/)
+                    .first()
+                    .waitFor();
+                await page.getByRole("button", { name: "Use" }).click();
+                return page.getByRole("menu").getByRole("menuitem", { name: "Connect" });
+            },
+        },
+    ],
+};
+const QUICKSTART_SCREENS = Object.values(QUICKSTART).flat();
+
+function shownBody(text, server) {
+    return text
+        .replaceAll(server.home, SHOWN_HOME)
+        .replaceAll(`${server.base}/e2e-hub`, "https://huggingface.co");
+}
+
+async function servedAs(context, server) {
+    const { base } = server;
     await context.route(`${SHOWN_ORIGIN}/**`, async (route) => {
         const request = route.request();
         const headers = { ...request.headers(), origin: base };
@@ -1028,7 +961,9 @@ async function servedAs(context, base) {
                 url: request.url().replace(SHOWN_ORIGIN, base),
                 headers,
             });
-            await route.fulfill({ response });
+            const json = response.headers()["content-type"]?.includes("application/json");
+            const body = json ? shownBody(await response.text(), server) : undefined;
+            await route.fulfill({ response, body });
         } catch (error) {
             if (!String(error).includes("disposed")) throw error;
         }
@@ -1064,7 +999,7 @@ async function frameHero(encoder, theme) {
     writeFileSync(join(OUT, `hero-framed-${theme}.webp`), Buffer.from(data, "base64"));
 }
 
-async function capture(browser, server, storageState, theme, encoder, only, keepGpuPoolOnline) {
+async function capture(browser, server, storageState, theme, encoder, screens, keepGpuPoolOnline) {
     const context = await browser.newContext({
         baseURL: SHOWN_ORIGIN,
         viewport: VIEWPORT,
@@ -1073,38 +1008,29 @@ async function capture(browser, server, storageState, theme, encoder, only, keep
         reducedMotion: "reduce",
         storageState,
     });
-    await servedAs(context, server.base);
+    await servedAs(context, server);
     const page = await context.newPage();
-    for (const screen of SCREENS.filter((item) => !only.length || only.includes(item.name))) {
+    for (const screen of screens) {
         await keepGpuPoolOnline();
         await page.setViewportSize(screen.viewport ?? VIEWPORT);
         await page.goto(screen.path);
         await settle(page);
-        const clip = (await screen.show(page)) ?? undefined;
+        const click = await screen.show(page);
         await page.evaluate(() => document.activeElement?.blur());
-        await shownHome(page, server.home);
         await settle(page);
-        const png = await page.screenshot({ clip, animations: "disabled", caret: "hide" });
-        writeFileSync(join(OUT, `${screen.name}-${theme}.webp`), await webp(encoder, png));
+        await snapped(page, encoder, screen.name, theme, click);
     }
     await context.close();
 }
 
-async function setupCard(page) {
-    const card = page
-        .locator("form")
-        .first()
-        .locator("xpath=ancestor::*[contains(@class, 'border')][1]");
-    const box = await boxOf(card);
-    const logo = await boxOf(page.getByRole("img").first());
-    const top = Math.min(box.y, logo.y) - SETUP_ROOM;
-    const bottom = box.y + box.height + SETUP_ROOM;
-    return {
-        x: box.x - SETUP_ROOM * 2,
-        y: top,
-        width: box.width + SETUP_ROOM * 4,
-        height: bottom - top,
-    };
+async function captureQuickstart(api, shoot) {
+    await createModel(api, { name: DEMO.name, preset: "classify", dataset: DEMO.dataset });
+    await scored(api, DEMO.slug, 0);
+    await shoot(QUICKSTART.train);
+    await trainAndScore(api, DEMO.slug);
+    await shoot(QUICKSTART.deploy);
+    await api("POST", `/api/models/${DEMO.slug}/versions/1/promote`, {});
+    await shoot(QUICKSTART.use);
 }
 
 async function captureSetup(browser, server, encoder) {
@@ -1116,16 +1042,14 @@ async function captureSetup(browser, server, encoder) {
             colorScheme: theme,
             reducedMotion: "reduce",
         });
-        await servedAs(context, server.base);
+        await servedAs(context, server);
         const page = await context.newPage();
         await page.goto(server.setupLink.replace(server.base, SHOWN_ORIGIN));
         await page.getByLabel("Email").fill(ADMIN.email);
-        await ring(page.getByRole("button", { name: "Create admin account" }));
-        await settle(page);
         await page.evaluate(() => document.activeElement?.blur());
-        const clip = await setupCard(page);
-        const png = await page.screenshot({ clip, animations: "disabled", caret: "hide" });
-        writeFileSync(join(OUT, `setup-${theme}.webp`), await webp(encoder, png));
+        await settle(page);
+        const create = page.getByRole("button", { name: "Create admin account" });
+        await snapped(page, encoder, "setup", theme, create);
         await context.close();
     }
 }
@@ -1140,24 +1064,20 @@ async function captureGetStarted(browser, server, encoder, storageState) {
             reducedMotion: "reduce",
             storageState,
         });
-        await servedAs(context, server.base);
+        await servedAs(context, server);
         const page = await context.newPage();
         await page.goto("/");
-        await page.getByRole("button", { name: "Add the demo model and data" }).waitFor();
+        const add = page.getByRole("button", { name: "Add the demo model and data" });
+        await add.waitFor();
         await settle(page);
-        const home = await mainDownTo(page, panel(page, "From data to an app"));
-        const first = await page.screenshot({ clip: home, animations: "disabled", caret: "hide" });
-        writeFileSync(join(OUT, `home-first-${theme}.webp`), await webp(encoder, first));
-        await page.getByRole("button", { name: "Add the demo model and data" }).click();
+        await snapped(page, encoder, "home-first", theme, add);
+        await page.reload();
+        await add.click();
         const dialog = page.getByRole("dialog", { name: "Add demo data and a model" });
-        await ring(dialog.getByRole("button", { name: "Add demo data and model" }));
+        const submit = dialog.getByRole("button", { name: "Add demo data and model" });
+        await submit.waitFor();
         await settle(page);
-        const picked = await page.screenshot({
-            clip: await aroundDialog(page, dialog),
-            animations: "disabled",
-            caret: "hide",
-        });
-        writeFileSync(join(OUT, `demo-dialog-${theme}.webp`), await webp(encoder, picked));
+        await snapped(page, encoder, "demo-dialog", theme, submit);
         await context.close();
     }
 }
@@ -1195,19 +1115,33 @@ async function main() {
         mkdirSync(OUT, { recursive: true });
         const { storageState, secret } = await seeded(browser, server, encoder, only);
         const admin = await browser.newContext({ baseURL: server.base, storageState });
-        const keepGpuPoolOnline = () => registerGpuMachines(client(admin), secret);
-        for (const theme of THEMES) {
-            await capture(browser, server, storageState, theme, encoder, only, keepGpuPoolOnline);
-            if (!only.length || only.includes("hero")) {
-                await frameHero(encoder, theme);
-            }
+        const api = client(admin);
+        const wanted = (screen) => !only.length || only.includes(screen.name);
+        const shoot = (screens) =>
+            Promise.all(
+                THEMES.map((theme) =>
+                    capture(
+                        browser,
+                        server,
+                        storageState,
+                        theme,
+                        encoder,
+                        screens.filter(wanted),
+                        () => registerGpuMachines(api, secret),
+                    ),
+                ),
+            );
+        await shoot(SCREENS);
+        if (QUICKSTART_SCREENS.some(wanted)) await captureQuickstart(api, shoot);
+        if (!only.length || only.includes("hero")) {
+            for (const theme of THEMES) await frameHero(encoder, theme);
         }
     } finally {
         await browser.close();
         server?.stop();
         rmSync(folder, { recursive: true, force: true });
     }
-    const files = SCREENS.flatMap((screen) =>
+    const files = [...SCREENS, ...QUICKSTART_SCREENS].flatMap((screen) =>
         THEMES.map((theme) => join(OUT, `${screen.name}-${theme}.webp`)),
     );
     const total = files.reduce(

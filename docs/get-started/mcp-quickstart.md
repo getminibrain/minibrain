@@ -17,14 +17,14 @@ Claude Desktop, Cursor, VS Code, Windsurf, Codex CLI, Gemini CLI, Zed or Goose.
    0.6B, and scores **Demo card payments** version 0 in about 3 minutes. Downloading the base accepts its licence,
    so on a new install an Admin does this. If you followed the [Quickstart](quickstart.md), you already have the model.
 
-   <img class="dark:sl-hidden" src="../assets/screenshots/demo-dialog-light.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
-   <img class="light:sl-hidden" src="../assets/screenshots/demo-dialog-dark.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model ringed">
+   <img class="docs-shot dark:sl-hidden" src="../assets/screenshots/demo-dialog-light.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model marked">
+   <img class="docs-shot light:sl-hidden" src="../assets/screenshots/demo-dialog-dark.webp" alt="The demo dialog with Demo sources and datasets and A demo model ticked, and Add demo data and model marked">
 
 2. Open **API keys**, click **Connect an agent**, pick your agent and click **Create a key for** it. The key is a
    Builder key for all models, named after the agent, and is shown once.
 
-   <img class="dark:sl-hidden" src="../assets/screenshots/connect-agent-light.webp" alt="Connect an agent: Create a key for Claude Code, ringed, above the claude mcp add command it fills in">
-   <img class="light:sl-hidden" src="../assets/screenshots/connect-agent-dark.webp" alt="Connect an agent: Create a key for Claude Code, ringed, above the claude mcp add command it fills in">
+   <img class="docs-shot dark:sl-hidden" data-path="/api-keys" src="../assets/screenshots/connect-agent-light.webp" alt="Connect an agent, open over API keys: Create a key for Claude Code, marked, above the claude mcp add command it fills in">
+   <img class="docs-shot light:sl-hidden" data-path="/api-keys" src="../assets/screenshots/connect-agent-dark.webp" alt="Connect an agent, open over API keys: Create a key for Claude Code, marked, above the claude mcp add command it fills in">
 
 3. Run the setup it fills in. For Claude Code:
 
