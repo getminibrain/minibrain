@@ -35,7 +35,7 @@ from minibrain.ml.checkpoints import PAUSED, SAVED, resume_point, step_of
 from minibrain.ml.context import PAUSED_EXIT, FinalError, JobSpec, emit, run_child, write_result
 from minibrain.ml.devices import cap_to_grant, forced_training_device, kind_of, rank_device, training_device
 from minibrain.ml.examples import Encoded, encode_all, encode_turn
-from minibrain.ml.metal import take_metal_turn
+from minibrain.ml.metal import narrow_vocabulary_tiles, take_metal_turn
 from minibrain.ml.methods import DPO, FULL, GRPO, SFT, label_of, method_of
 from minibrain.ml.planner import DEFAULT_SEED, EVAL_ROWS
 from minibrain.ml.preference import dpo_config, dpo_trainer, encoded_pairs, pair_rows, stored_pairs, without_reference
@@ -57,6 +57,7 @@ FIRST_STEP_SECONDS = 900.0
 STALL_SECONDS = 180.0
 STALL_FACTOR = 10.0
 WATCH_SECONDS = 5.0
+DIVERGED = "Training diverged: some trained weights are no longer numbers. Lower the learning rate and train again."
 
 
 class Trainer(Protocol):
@@ -390,6 +391,11 @@ def base_dtype(base: BaseModelSpec) -> torch.dtype | None:
     return found if found in HALF_DTYPES else None
 
 
+def diverged(model: torch.nn.Module) -> bool:
+    trained = (parameter for parameter in model.parameters() if parameter.requires_grad)
+    return not all(bool(torch.isfinite(parameter).all()) for parameter in trained)
+
+
 def save_trained(trainer: Any, method: str, out: Path, dtype: torch.dtype | None = None) -> None:
     if method == FULL:
         if dtype is not None and not in_ranks() and trainer.model.dtype != dtype:
@@ -452,6 +458,7 @@ def main(spec: JobSpec, pause: PauseWatch | None = None) -> None:
     device = chosen_device(pause.mark, checkpoints)
     device = join_ranks(device) if in_ranks() else device
     take_metal_turn(device)
+    narrow_vocabulary_tiles(device)
     prompting = Prompting.from_dict(spec.raw["prompting"])
     inputs = method_inputs(spec, method, stored, prompting)
     recipe = fitted_recipe(spec, stored, planned_rows(inputs), device)
@@ -483,6 +490,9 @@ def main(spec: JobSpec, pause: PauseWatch | None = None) -> None:
     output = train(trainer, str(resume) if resume is not None else None, stall)
     if pause.stopped_at is not None:
         pause.stop(pause.stopped_at)
+    if not in_ranks() and diverged(trainer.model):
+        shutil.rmtree(checkpoints, ignore_errors=True)
+        raise FinalError(DIVERGED)
     save_trained(trainer, method, spec.path("adapter_out"), base_dtype(spec.base) if method == FULL else None)
     summary = (
         recipe

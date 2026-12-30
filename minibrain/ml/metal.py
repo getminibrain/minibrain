@@ -6,11 +6,20 @@ from minibrain.ml.context import JOB_PROCESS, emit
 from minibrain.ml.devices import kind_of
 
 TURN_FILE = "minibrain-metal-gpu.lock"
+VOCABULARY_TILE = 8192
 HELD: list[IO[str]] = []
 
 
 def turn_path() -> Path:
     return Path(tempfile.gettempdir()) / TURN_FILE
+
+
+def narrow_vocabulary_tiles(device: str) -> None:
+    if kind_of(device) != "mps":
+        return
+    from trl.trainer import utils
+
+    utils._CHUNKED_LOGPROB_CHUNK_SIZE = VOCABULARY_TILE
 
 
 def take_metal_turn(device: str, path: Path | None = None) -> bool:

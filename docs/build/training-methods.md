@@ -117,6 +117,9 @@ sentence):
 | `Qwen3 0.6B does not fit for training on aarch64, 4 cores in pool local: the smallest plan, LoRA fp32 with checkpointing at 1 row of 96 tokens, needs about 3.6 GB, and aarch64, 4 cores has 3.8 GB of RAM (3.2 GB after 15% headroom). Use a smaller base, shorter examples, or a machine with more memory.` | Even the smallest training plan needs more memory than the machine has. When QLoRA would fit but the machine cannot run it, the message says so; after changed settings, it suggests the defaults | A smaller base, shorter examples, or a machine with more memory |
 | `Supervised fine-tuning (SFT) starts from the base; only DPO and GRPO continue a version` | SFT always trains from the base model, not from an earlier version | Train SFT from the base, or use DPO or GRPO to build on a version |
 
+A run whose weights overflow while it trains fails with "Training diverged: some trained weights are no longer
+numbers. Lower the learning rate and train again." and saves no version.
+
 Learn more: [SFT Trainer](https://huggingface.co/docs/trl/sft_trainer) in the TRL docs; the
 [LoRA conceptual guide](https://huggingface.co/docs/peft/main/en/conceptual_guides/lora) in the PEFT docs and the LoRA
 paper, [Hu et al., 2021](https://arxiv.org/abs/2106.09685).

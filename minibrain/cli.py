@@ -41,6 +41,7 @@ from minibrain.wording import plural
 COMMAND_LINE = "command line"
 DEFAULT_URL = "http://127.0.0.1:8000"
 MPS_FALLBACK_ENV = "PYTORCH_ENABLE_MPS_FALLBACK"
+PLAIN_LOAD_ENV = "HF_DEACTIVATE_ASYNC_LOAD"
 STARTUP_FAILURE = 3
 REPEAT_SIGNAL_SECONDS = 2.0
 RULE = "-" * 78
@@ -1268,10 +1269,16 @@ def build_parser() -> argparse.ArgumentParser:
 ACTION_COMMANDS = ("audit", "keys", "admin", "config")
 
 
+def prepare_mac() -> None:
+    os.environ.setdefault(MPS_FALLBACK_ENV, "1")
+    if sys.platform == "darwin":
+        os.environ.setdefault(PLAIN_LOAD_ENV, "1")
+
+
 def main() -> None:
     from minibrain.backup.upgrade import UpgradeBackupError
 
-    os.environ.setdefault(MPS_FALLBACK_ENV, "1")
+    prepare_mac()
     parser = build_parser()
     args = parser.parse_args()
     try:

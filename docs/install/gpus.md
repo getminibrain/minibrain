@@ -129,6 +129,7 @@ A native install on a Mac gets the Metal build: use it for development and small
 - GPU jobs on one Mac take turns, across pools too: the next one reads "Waiting for another job to finish on the Metal
   GPU".
 - `PYTORCH_ENABLE_MPS_FALLBACK=1` is set, so an operation MPS lacks runs on the CPU.
+- `HF_DEACTIVATE_ASYNC_LOAD=1` is set, so model weights load one at a time; loading them in parallel can lock up.
 - The `mlx` extra adds the MLX engine: `uv tool install --python 3.12 'minibrain[mlx]'`.
 - Docker on macOS has no GPU access.
 

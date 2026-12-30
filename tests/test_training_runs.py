@@ -84,6 +84,27 @@ def test_sft_trains_a_lora_adapter(tmp_path: Path, base: BaseModelSpec, monkeypa
     assert summary(spec)["method"] == SFT and summary(spec)["strategy"] == "lora"
 
 
+def test_a_run_whose_weights_stop_being_numbers_fails_instead_of_saving_them(
+    tmp_path: Path, base: BaseModelSpec, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_splits(monkeypatch, 8)
+    spec = job(tmp_path, base, SFT)
+    finish = train.train
+
+    def overflow(trainer: Any, resume: str | None, stall: Any) -> Any:
+        output = finish(trainer, resume, stall)
+        trained = [parameter for parameter in trainer.model.parameters() if parameter.requires_grad]
+        with torch.no_grad():
+            trained[-1][0, 0] = float("inf")
+        spec.path("checkpoints").mkdir(parents=True, exist_ok=True)
+        return output
+
+    monkeypatch.setattr(train, "train", overflow)
+    with pytest.raises(FinalError, match="no longer numbers"):
+        train.main(spec)
+    assert not spec.path("adapter_out").exists() and not spec.path("checkpoints").exists()
+
+
 def test_examples_whose_prompt_fills_the_sequence_are_left_out_and_a_run_of_only_those_stops(
     tmp_path: Path, base: BaseModelSpec, monkeypatch: pytest.MonkeyPatch
 ) -> None:

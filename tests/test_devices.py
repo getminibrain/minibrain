@@ -1,4 +1,5 @@
 import fcntl
+import os
 import threading
 from pathlib import Path
 from types import SimpleNamespace
@@ -6,10 +7,13 @@ from typing import Any
 
 import pytest
 import torch
-from transformers import TrainerControl, TrainerState, TrainingArguments
+from transformers import AutoModelForCausalLM, TrainerControl, TrainerState, TrainingArguments
+from trl.trainer import utils as trl_utils
 
+from minibrain import cli
 from minibrain.ml import devices, metal, train
 from minibrain.models import hardware
+from tests.tiny_model import tiny_model
 
 
 def fake_torch(cuda: bool = False, hip: str | None = None, xpu: bool | None = None, mps: bool = False, bf16=True):
@@ -162,6 +166,41 @@ def test_only_metal_jobs_take_a_turn(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert not metal.take_metal_turn("cpu", tmp_path / "turn.lock")
     assert not metal.take_metal_turn("cuda:0", tmp_path / "turn.lock")
     assert metal.HELD == []
+
+
+def tiles_of_a_loss(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, device: str) -> int:
+    monkeypatch.setattr(trl_utils, "_CHUNKED_LOGPROB_CHUNK_SIZE", 32768)
+    metal.narrow_vocabulary_tiles(device)
+    seen: list[int] = []
+    score = trl_utils._ChunkedLogProbFunction.apply
+
+    def spy(*inputs: Any) -> Any:
+        seen.append(inputs[5])
+        return score(*inputs)
+
+    monkeypatch.setattr(trl_utils, "_ChunkedLogProbFunction", SimpleNamespace(apply=spy))
+    model = AutoModelForCausalLM.from_pretrained(tiny_model(tmp_path / device).folder())
+    trl_utils.add_fused_lm_head(model)
+    tokens = torch.arange(3, 11).unsqueeze(0)
+    model(input_ids=tokens, labels=tokens, fused_lm_head=True).loss.backward()
+    return seen[0]
+
+
+def test_the_loss_on_an_apple_gpu_never_multiplies_by_the_32768_columns_that_hang_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    assert tiles_of_a_loss(tmp_path, monkeypatch, "mps") == metal.VOCABULARY_TILE < 32768
+    assert tiles_of_a_loss(tmp_path, monkeypatch, "cpu") == 32768
+
+
+@pytest.mark.parametrize(("system", "expected"), [("darwin", "1"), ("linux", None)])
+def test_only_a_mac_loads_weights_without_threads(monkeypatch: pytest.MonkeyPatch, system: str, expected: str | None):
+    monkeypatch.setattr(cli.sys, "platform", system)
+    for name in (cli.PLAIN_LOAD_ENV, cli.MPS_FALLBACK_ENV):
+        monkeypatch.setenv(name, "unset")
+        monkeypatch.delenv(name)
+    cli.prepare_mac()
+    assert os.environ.get(cli.PLAIN_LOAD_ENV) == expected
 
 
 def mps_machine(monkeypatch: pytest.MonkeyPatch, forced: str | None = None) -> None:

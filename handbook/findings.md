@@ -33,6 +33,30 @@ Classify, 77 banking intents ([PolyAI/banking77](https://huggingface.co/datasets
   Qwen3-0.6B LoRA (160 rows, rank 8) in 83 s, to the same loss as the CPU. minibrain trains on MPS that way, and a
   job that still fails or stalls there starts again on the CPU.
 
+## The Metal GPU hang has one cause (2026-12-30, Apple M1 Pro 16 GB, macOS 27.0.1)
+
+TRL's fused loss works through the vocabulary in tiles of 32,768 columns. In the backward pass each full tile is
+multiplied by the matching slice of the output layer, and Apple's matrix library hangs on an inner size of exactly
+32,768. This explains the hangs of 5 November above; the batch size only changed how often they came.
+
+| What ran (fresh process each time) | Hung |
+|---|---|
+| The one multiplication, 255 or more positions by 32,768 columns | 10 of 10 |
+| The same by 8,192, 16,384, 24,576, 30,720 or 32,767 columns | 0 of 30 |
+| Qwen3 0.6B LoRA, 512 tokens, TRL's tile of 32,768 | 5 of 5 |
+| The same with a tile of 8,192 or 4,096, or no fused loss | 0 of 25 |
+| minibrain's training job, 512 tokens, tile of 32,768 | 4 of 5 went back to the CPU |
+| minibrain's training job, 512 tokens, tile of 8,192 | 0 of 5 |
+
+- torch 2.10, 2.14, 2.15 and 2.16 all hang, and TRL 1.21 still uses 32,768, so no upgrade fixes it. On 2.10 and 2.14
+  the hang raised no error and left wrong numbers.
+- The rate falls with length: 1 of 5 processes hung at 63 positions and 2 of 5 at 111, in about 2,000 calls.
+  Short demo rows mostly got through; long rows never did.
+- Above 32,768 columns PyTorch uses its own, slower code (83 ms against 10 ms a call).
+- Speed and gradients are the same at 8,192. Not tested: M2 to M4, and more than one row a step.
+- Loading weights once deadlocked between two of transformers' loading threads inside safetensors 0.8.0, with no GPU
+  work running, so minibrain turns those threads off on a Mac (`HF_DEACTIVATE_ASYNC_LOAD=1`).
+
 ## Training memory planner on Apple silicon (2026-11-05, Apple M1 Pro 16 GB)
 
 `Qwen/Qwen3-0.6B` LoRA (r 16, all linear layers, dropout 0.05), 160 Banking77 rows, longest example 109 tokens, so a
