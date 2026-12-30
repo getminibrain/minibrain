@@ -3,6 +3,7 @@ import { demoBase, demoData, signedInAdmin } from "./admin";
 
 const MODEL = { name: "Home order", preset: "classify", dataset: "demo-card-payments" };
 const ORDER = "Needs attention first, then live by requests, then the most recently changed.";
+const STEPS_LOADED = /(steps have|Every step has) run/;
 const WEEK = [4, 5, 6, 7, 8, 9, 10].map((day) => `2026-12-${String(day).padStart(2, "0")}`);
 
 type Row = {
@@ -98,6 +99,7 @@ test("Home lists five models: what needs attention, then live by requests, then 
         await page.goto("/");
         await expect.poll(() => shownNames(page)).toEqual(FIRST_FIVE);
         await expect(modelsPanel(page)).toContainText("5 of 7");
+        await expect(page.getByText(STEPS_LOADED)).toBeVisible();
         await modelsPanel(page).getByRole("button", { name: "About models" }).hover();
         await expect(page.getByText(ORDER)).toBeVisible();
     });
