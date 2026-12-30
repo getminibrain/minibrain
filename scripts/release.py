@@ -124,10 +124,13 @@ def current(root: Path) -> str:
     return version
 
 
-def previous_release(changelog: str, version: str) -> str | None:
+def stable_before(changelog: str, version: str) -> list[str]:
     older = [entry.version for entry in releases(changelog) if stable(entry.version)]
-    older = [found for found in older if order(found) < order(version)]
-    return max(older, key=order, default=None)
+    return sorted((found for found in older if order(found) < order(version)), key=order, reverse=True)
+
+
+def previous_release(changelog: str, version: str) -> str | None:
+    return next(iter(stable_before(changelog, version)), None)
 
 
 def upgrade_test(root: Path) -> tuple[str, str]:
@@ -141,8 +144,18 @@ def revisions(names: list[str]) -> list[str]:
     return sorted(match["revision"] for name in names if (match := MIGRATION.match(Path(name).name)))
 
 
-def migration_exists(root: Path, revision: str) -> bool:
-    return revision in revisions([file.name for file in (root / MIGRATIONS).iterdir()])
+def own_revisions(root: Path) -> list[str]:
+    return revisions([file.name for file in (root / MIGRATIONS).iterdir()])
+
+
+def tagged(root: Path, version: str) -> bool:
+    return bool(git("tag", "--list", f"v{version}", cwd=root, check=False).strip())
+
+
+def upgrade_start(root: Path, changelog: str, version: str) -> str | None:
+    head = own_revisions(root)[-1]
+    older = stable_before(changelog, version)
+    return next((found for found in older if newest_revision(root, found) != head), None)
 
 
 def upgrade_problems(root: Path, version: str, changelog: str) -> list[str]:
@@ -154,9 +167,11 @@ def upgrade_problems(root: Path, version: str, changelog: str) -> list[str]:
     elif order(previous) > order(version):
         problems.append(f"{UPGRADE_TEST}: PREVIOUS names {previous}, newer than {version}")
     newest = previous_release(changelog, version)
-    if newest is not None and previous in entries and order(previous) < order(newest):
-        problems.append(f"{UPGRADE_TEST}: PREVIOUS names {previous}; start it from {newest} (upgrade-from {newest})")
-    if not migration_exists(root, revision):
+    if newest is not None and previous in entries and order(previous) < order(newest) and tagged(root, newest):
+        start = upgrade_start(root, changelog, version)
+        if start is not None and order(previous) < order(start):
+            problems.append(f"{UPGRADE_TEST}: PREVIOUS names {previous}; start it from {start} (upgrade-from {start})")
+    if revision not in own_revisions(root):
         problems.append(f"{UPGRADE_TEST}: PREVIOUS names revision {revision}, which is not in {MIGRATIONS}")
     return problems
 
@@ -251,8 +266,9 @@ def bump(root: Path, version: str, date: datetime.date) -> list[str]:
     said.append(f"Set in {', '.join(sorted({pin.path for pin in PINS}))}")
     previous = previous_release(text, version)
     started, _ = upgrade_test(root)
-    if previous is not None and order(started) < order(previous):
-        moved, revision = start_upgrade_test(root, previous)
+    start = upgrade_start(root, text, version)
+    if start is not None and order(started) < order(start):
+        moved, revision = start_upgrade_test(root, start)
         said.append(f"{UPGRADE_TEST}: starts from {moved}, revision {revision}; run it, rows may need {moved}'s shape")
     if stable(version) and previous is not None:
         for path, count in refresh_examples(root, previous, version).items():

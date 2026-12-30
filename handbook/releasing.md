@@ -70,8 +70,8 @@ hand on its published files; the stable version follows once it passes. A fix on
    the default `MINIBRAIN_IMAGE` in `deploy/compose/compose.yaml` and `.env.example`, and `info.version` in
    `web/openapi.json`. For a stable version it first runs the changelog check of step 1 and stops on any problem, then
    turns `## Unreleased` into `## [X.Y.Z](https://github.com/getminibrain/minibrain/releases/tag/vX.Y.Z) - <today>`,
-   which links the GitHub release, and points the example commands in the install docs at the new version. If a stable release came out since the upgrade test last
-   moved, it starts the test from that release. It prints the highlights What's new will show and ends with the check CI runs. A
+   which links the GitHub release, and points the example commands in the install docs at the new version. The upgrade test starts from the newest stable
+   release whose schema is older than this one's, so it stays where it is after a release that added no migration. It prints the highlights What's new will show and ends with the check CI runs. A
    pre-release leaves the changelog as it is.
 
 3. **Test and commit.** Regenerate the docs screenshots, run the tests the bump touches, then read `git diff`; a
@@ -144,7 +144,8 @@ hand on its published files; the stable version follows once it passes. A fix on
 
    - Start the upgrade test from it, so every later commit is tested against the release installs now run. Do it in
      the first commit that adds a migration after the release: until then nothing upgrades and the test fails
-     (`assert None == 'NNNN'`). If no migration comes, the next `bump` does it.
+     (`assert None == 'NNNN'`). If no migration comes, the test stays where it
+     is, and `bump` moves it once there is one.
 
      ```sh
      uv run python -m scripts.release upgrade-from X.Y.Z
@@ -260,7 +261,7 @@ others follow it:
 | `deploy/compose/compose.yaml`, `deploy/compose/.env.example` | `ghcr.io/getminibrain/minibrain:X.Y.Z-cuda` |
 | `web/openapi.json` | `info.version`, which `pnpm gen:api` writes from the installed package |
 | `CHANGELOG.md` | `## [X.Y.Z](…/releases/tag/vX.Y.Z) - <date>` for a stable version; a pre-release reads `## Unreleased` |
-| `tests/test_upgrades.py` | `PREVIOUS`: the newest stable release before this version, or this one once it is out, with its newest migration |
+| `tests/test_upgrades.py` | `PREVIOUS`: the newest stable release with an older schema than this version, or this one once it is out and a migration follows, with its newest migration. The check compares schemas at the release tags, so CI's shallow checkout leaves this one to the release's first job |
 
 `uv run python -m scripts.release check` fails, naming each file, when one disagrees. CI runs it in the Python job
 (**One version everywhere it is pinned**) and the release's first job runs it again. The image tags, the release

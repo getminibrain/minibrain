@@ -84,11 +84,29 @@ def test_a_prerelease_after_a_stable_one_starts_the_upgrade_test_from_it(project
     changelog.write_text(changelog.read_text().replace("\n## [0.2.0]", "\n## Unreleased\n\n- labels\n\n## [0.2.0]", 1))
     assert mismatches(project) == []
 
+    (project / MIGRATIONS / "0004_labels.py").write_text("")
     bump(project, "0.3.0rc1", DAY)
     assert yaml.safe_load((project / "deploy/helm/minibrain/Chart.yaml").read_text())["version"] == "0.3.0-rc1"
     assert "## Unreleased\n\n- labels" in changelog.read_text()
     assert upgrade_test(project) == ("0.2.0", "0003")
     assert (project / EXAMPLES[0]).read_text().startswith("minibrain v0.2.0 · main")
+    assert mismatches(project) == []
+
+
+def test_a_release_with_no_new_migration_keeps_the_upgrade_test_on_the_last_older_schema(project: Path) -> None:
+    bump(project, "0.2.0", DAY)
+    tag(project, "0.2.0")
+    changelog = project / "CHANGELOG.md"
+    changelog.write_text(changelog.read_text().replace("\n## [0.2.0]", "\n## Unreleased\n\n- labels\n\n## [0.2.0]", 1))
+
+    bump(project, "0.2.1rc1", DAY)
+    assert upgrade_test(project) == ("0.1.2", "0002")
+    assert mismatches(project) == []
+
+    (project / MIGRATIONS / "0004_labels.py").write_text("")
+    stale = f"{UPGRADE_TEST}: PREVIOUS names 0.1.2; start it from 0.2.0 (upgrade-from 0.2.0)"
+    assert mismatches(project) == [stale]
+    git("tag", "--delete", "v0.2.0", cwd=project)
     assert mismatches(project) == []
 
 
