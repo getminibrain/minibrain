@@ -67,6 +67,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   passage, an evaluation example or a training row, such as `<|im_end|>`, is read as text on every engine, in serving
   and in training: only the chat template ends a turn or opens one. A raw `/v1/completions` prompt is still sent as
   written.
+- **pyarrow 26.0.1.** It fixes a critical flaw in unpacking Brotli-compressed files (CVE-2026-111497). minibrain reads
+  uploaded Parquet files with DuckDB, whose copy of that code was already fixed in 0.2.2.
 
 ## [0.2.2](https://github.com/getminibrain/minibrain/releases/tag/v0.2.2) - 2026-12-21
 
