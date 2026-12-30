@@ -11,6 +11,7 @@ from minibrain.ml.context import FinalError, JobSpec
 from minibrain.ml.devices import device_name, half_dtype, kind_of
 from minibrain.ml.examples import Encoded, longest, truncated
 from minibrain.ml.planner import (
+    HALF,
     PINNED,
     QLORA,
     Base,
@@ -120,6 +121,10 @@ def trainable_dtype(device: str, full: bool) -> torch.dtype | None:
     return torch.float32 if full and half_dtype(device) == torch.float16 else None
 
 
+def halved(recipe: dict[str, Any], device: str) -> bool:
+    return kind_of(device) == "mps" and recipe.get("precision") == HALF
+
+
 def load_training_model(
     spec: BaseModelSpec, device: str, recipe: dict[str, Any], full: bool = False
 ) -> PreTrainedModel:
@@ -128,7 +133,8 @@ def load_training_model(
         dtype = trainable_dtype(device, full) or compute_dtype(device)
         return AutoModelForCausalLM.from_pretrained(spec.folder(), local_files_only=True, dtype=dtype)
     if quantized is None:
-        return load_base_model(spec, device, trainable_dtype(device, full))
+        dtype = torch.float16 if halved(recipe, device) else trainable_dtype(device, full)
+        return load_base_model(spec, device, dtype)
     return AutoModelForCausalLM.from_pretrained(
         spec.folder(),
         local_files_only=True,

@@ -4,9 +4,9 @@ from typing import IO
 
 from minibrain.ml.context import JOB_PROCESS, emit
 from minibrain.ml.devices import kind_of
+from minibrain.ml.planner import VOCABULARY_TILE
 
 TURN_FILE = "minibrain-metal-gpu.lock"
-VOCABULARY_TILE = 8192
 HELD: list[IO[str]] = []
 
 

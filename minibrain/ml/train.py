@@ -35,6 +35,7 @@ from minibrain.ml.checkpoints import PAUSED, SAVED, resume_point, step_of
 from minibrain.ml.context import PAUSED_EXIT, FinalError, JobSpec, emit, run_child, write_result
 from minibrain.ml.devices import cap_to_grant, forced_training_device, kind_of, rank_device, training_device
 from minibrain.ml.examples import Encoded, encode_all, encode_turn
+from minibrain.ml.half import HalfTrainer
 from minibrain.ml.metal import narrow_vocabulary_tiles, take_metal_turn
 from minibrain.ml.methods import DPO, FULL, GRPO, SFT, label_of, method_of
 from minibrain.ml.planner import DEFAULT_SEED, EVAL_ROWS
@@ -42,7 +43,7 @@ from minibrain.ml.preference import dpo_config, dpo_trainer, encoded_pairs, pair
 from minibrain.ml.ranks import Ranks, exit_as, in_ranks, leads, world_size
 from minibrain.ml.rewards import grpo_config, grpo_trainer, judge_verdicts, prompt_rows, rewards_of
 from minibrain.ml.runtime import load_tokenizer
-from minibrain.ml.strategies import fitted_recipe, load_training_model, peak_memory, trainer_settings
+from minibrain.ml.strategies import fitted_recipe, halved, load_training_model, peak_memory, trainer_settings
 from minibrain.recipes import DEFAULT_RECIPE
 from minibrain.serve.controls import tokenizer_controls
 from minibrain.supervise import python_module
@@ -331,7 +332,7 @@ def supervised_run(
     rows = mixed_rows(rows, general)
     held_out = held_out_rows(inputs, limit)
     model = load_training_model(inputs.spec.base, device, recipe, full=inputs.method == FULL)
-    trainer = SFTTrainer(
+    trainer = (HalfTrainer if halved(recipe, device) else SFTTrainer)(
         model=model,
         args=sft_config(checkpoints, recipe, device, len(rows), evaluate=held_out is not None),
         train_dataset=rows,

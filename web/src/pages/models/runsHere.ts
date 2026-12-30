@@ -22,7 +22,7 @@ export const TRAINS_HERE_INFO =
     "A machine that runs training jobs in one of your compute pools has the memory to train it.";
 
 export const TRAIN_MEMORY_INFO =
-    "The least memory to train on the pool's machine that would train it, one 512-token row at a time with gradient checkpointing: QLoRA 4-bit where that GPU has bitsandbytes, else LoRA (32-bit on a Mac or CPU), per GPU when it is sharded over several GPUs of one machine. Until a machine that trains reports its memory, the figure for QLoRA on an NVIDIA GPU.";
+    "The least memory to train on the pool's machine that would train it, one 512-token row at a time with gradient checkpointing: QLoRA 4-bit where that GPU has bitsandbytes, else LoRA (32-bit on a CPU, and on a Mac 32-bit or, where that does not fit, 16-bit), per GPU when it is sharded over several GPUs of one machine. Until a machine that trains reports its memory, the figure for QLoRA on an NVIDIA GPU.";
 
 export type RunsHere = (entry: CatalogEntry | null | undefined) => boolean;
 

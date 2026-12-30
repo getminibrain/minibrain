@@ -62,7 +62,8 @@ Training and serving use the first device PyTorch has: CUDA (NVIDIA, or AMD thro
 | Device | Trains in |
 |---|---|
 | CUDA, XPU | bf16 where the GPU supports it, fp16 otherwise |
-| Apple GPU, CPU | fp32 |
+| Apple GPU | fp32; fp16 for [supervised LoRA](../build/training-recipes.md#memory-planning) that does not fit in fp32 |
+| CPU | fp32 |
 
 `MINIBRAIN_TRAIN_DEVICE` forces the training device: `cuda`, `xpu`, `mps` or `cpu`, with no fallback.
 

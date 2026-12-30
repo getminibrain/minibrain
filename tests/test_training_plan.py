@@ -8,6 +8,7 @@ import torch
 
 from minibrain.api.training_plan import base_train_fit
 from minibrain.ml.examples import Encoded
+from minibrain.ml.methods import DPO, FULL, GRPO
 from minibrain.ml.planner import (
     EVAL_ROWS,
     GIB,
@@ -124,6 +125,71 @@ def test_apple_silicon_says_qlora_needs_an_nvidia_gpu() -> None:
     assert found.refusal is not None
     assert "QLoRA needs an NVIDIA GPU" in found.refusal
     assert [option.supported for option in found.options] == [True, True, False, False]
+
+
+QWEN_2B_SHAPE = {
+    "hidden": 2048,
+    "layers": 24,
+    "vocab": 248320,
+    "heads": 8,
+    "kv_heads": 2,
+    "head_dim": 256,
+    "intermediate": 6144,
+    "tied": True,
+}
+MAC_16 = replace(M1_PRO, gpu_bytes=12_713_115_648)
+MEASURED_ON_A_MAC = [
+    ("0.6b", 112, "fp32", False, 3.37),
+    ("0.6b", 112, "fp16", False, 2.14),
+    ("0.6b", 512, "fp32", False, 5.23),
+    ("0.6b", 1024, "fp16", False, 7.18),
+    ("0.6b", 2048, "fp32", True, 4.79),
+    ("0.6b", 2048, "fp16", True, 3.60),
+    ("0.6b", 4096, "fp16", True, 9.29),
+    ("2b", 112, "fp16", False, 7.47),
+    ("2b", 512, "fp16", False, 8.54),
+    ("2b", 768, "fp16", False, 10.43),
+    ("2b", 512, "fp16", True, 7.47),
+    ("2b", 2048, "fp16", True, 7.47),
+    ("2b", 2048, "fp32", True, 10.23),
+]
+
+
+def mac_base(size: str) -> Base:
+    if size == "0.6b":
+        return base("qwen3-0.6b")
+    return Base.of("Qwen3.5 2B", 2.27, 4_548_221_488, 262_144, QWEN_2B_SHAPE)
+
+
+@pytest.mark.parametrize(("size", "seq", "precision", "checkpointing", "measured"), MEASURED_ON_A_MAC)
+def test_a_mac_plan_covers_the_memory_measured_on_an_m1_pro(
+    size: str, seq: int, precision: str, checkpointing: bool, measured: float
+) -> None:
+    option = estimate(mac_base(size), MAC_16, LORA, checkpointing, 1, seq, 16, None, 1, precision)
+    assert measured <= option.peak_bytes / GIB <= measured + 3.2
+
+
+@pytest.mark.parametrize(
+    ("size", "seq", "precision"),
+    [("0.6b", 112, "fp32"), ("0.6b", 2048, "fp32"), ("0.6b", 4096, "fp16"), ("2b", 112, "fp16"), ("2b", 2048, "fp16")],
+)
+def test_a_mac_trains_in_16_bit_only_where_32_bit_does_not_fit(size: str, seq: int, precision: str) -> None:
+    found = plan(mac_base(size), [MAC_16], Settings(), seq, 1000)
+    assert found.chosen is not None and found.chosen.precision == precision
+    assert found.recipe()["precision"] == precision
+    assert found.chosen.label.startswith(f"LoRA {precision}")
+
+
+@pytest.mark.parametrize("method", [DPO, GRPO, FULL])
+def test_only_supervised_lora_trains_in_16_bit_on_a_mac(method: str) -> None:
+    found = plan(mac_base("2b"), [MAC_16], Settings.defaults_for(method), 2048, 1000)
+    assert {option.precision for option in found.options} == {"fp32"}
+
+
+def test_a_base_with_encoders_stays_in_32_bit_on_a_mac() -> None:
+    whole = mac_base("2b")
+    found = plan(replace(whole, shape=replace(whole.shape, encoders=True)), [MAC_16], Settings(), 2048, 1000)
+    assert found.chosen is None and {option.precision for option in found.options} == {"fp32"}
 
 
 def test_overriding_to_qlora_on_a_mac_is_refused() -> None:

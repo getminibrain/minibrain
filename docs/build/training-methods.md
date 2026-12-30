@@ -100,8 +100,9 @@ curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
   ([Presets](training-recipes.md#presets)).
 - **General mix**: 10% of the rows trained on are everyday chats bundled with minibrain, so the model keeps its plain
   answers; never scored, 0% turns it off ([General instruction mix](training-recipes.md#general-instruction-mix)).
-- **Memory and time**: the base in 16-bit on GPUs, 32-bit on Apple GPUs and CPUs. The planner picks LoRA or
-  [QLoRA](#qlora), checkpointing and batch to fit the machine ([Memory planning](training-recipes.md#memory-planning)).
+- **Memory and time**: the base in 16-bit on GPUs, 32-bit on CPUs and on Apple GPUs, where it drops to 16-bit when
+  32-bit does not fit. The planner picks LoRA or [QLoRA](#qlora), checkpointing and batch to fit the machine
+  ([Memory planning](training-recipes.md#memory-planning)).
 - **Serving**: the adapter loads on the base's engine, and every LoRA version of every model on that base shares the
   one loaded base.
 - **Scoring**: on the held-out rows and the test set. On unchanged data that is v0's rows, so "+18.0 pts vs v0" is

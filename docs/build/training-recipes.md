@@ -87,7 +87,7 @@ These fields change how the run fits the machine, not what the model learns ([Me
 | Field | Default | Range | What it does | When to change it |
 |---|---|---|---|---|
 | Machine | Any: the online machine with the fastest plan | Any, or one machine of the pool | The machine the plan fits the run to | Pick one when the pool mixes GPUs and the run should fit a particular one |
-| LoRA type | Automatic: the fastest that fits | Automatic, LoRA, QLoRA | LoRA keeps the base in 16-bit on GPUs, 32-bit on Apple GPUs and CPUs; QLoRA holds it in 4 bits, in about a third of the memory, a little slower | QLoRA when the base does not fit otherwise. It needs an NVIDIA, AMD or Intel GPU ([QLoRA](training-methods.md#qlora)) |
+| LoRA type | Automatic: the fastest that fits | Automatic, LoRA, QLoRA | LoRA keeps the base in 16-bit on GPUs, 32-bit on CPUs, and on Apple GPUs 32-bit, or 16-bit where that does not fit; QLoRA holds it in 4 bits, in about a third of the memory, a little slower | QLoRA when the base does not fit otherwise. It needs an NVIDIA, AMD or Intel GPU ([QLoRA](training-methods.md#qlora)) |
 | Checkpointing | Automatic: off unless needed | Automatic, On, Off | Gradient checkpointing works out intermediate results again instead of storing them: less memory, about 25% slower | On when the run does not fit; Off when it fits and speed matters |
 
 ### Evaluation
@@ -146,7 +146,7 @@ such as "Automatic (QLoRA)", and can be set under **Custom**:
 
 | Setting | Options | Automatic |
 |---|---|---|
-| LoRA type | LoRA: the base in 16-bit (bf16, or fp16 where the GPU lacks bf16) on GPUs, in 32-bit (fp32) on Apple GPUs and CPUs. QLoRA: the base in 4-bit NF4 | The fastest that fits |
+| LoRA type | LoRA: the base in 16-bit (bf16, or fp16 where the GPU lacks bf16) on GPUs, in 32-bit (fp32) on CPUs, and on Apple GPUs in fp32, or fp16 where that does not fit. QLoRA: the base in 4-bit NF4 | The fastest that fits |
 | Checkpointing | Gradient checkpointing: less memory, about 25% slower | Off unless needed |
 | Batch | 8, 4, 2 or 1 rows per forward pass; 1 on Apple GPUs | The largest that fits |
 | Accumulation | Batches per optimiser step | 16 rows per step |
@@ -174,6 +174,10 @@ under FSDP.
   included in the Docker image ([QLoRA](training-methods.md#qlora)).
 - On Apple GPUs and CPUs every method runs in fp32 when it fits. Full fine-tuning there needs about 16 bytes per
   weight, so even a 0.6B base does not fit a 16 GB Mac.
+- On an Apple GPU, supervised LoRA holds the base in fp16 when fp32 does not fit, and the adapter still trains in
+  32-bit: a 16 GB Mac trains Qwen3.5 2B on rows of 2,048 tokens. In our tests on an M1 Pro, fp16 reached the same
+  held-out loss as fp32, at the same speed. A step whose gradients overflow is skipped; five in a row restart the run on
+  the CPU. Bases with image or audio encoders stay in fp32.
 - Quantized bases do not train ([Formats](models.md#formats)).
 
 ### Several GPUs
@@ -213,7 +217,7 @@ The worker trains on the device PyTorch offers ([GPUs](../install/gpus.md)):
 |---|---|---|---|
 | NVIDIA, or AMD through ROCm | `cuda` | bf16, else fp16 | Production; every method, LoRA and QLoRA |
 | Intel GPU | `xpu` | bf16, else fp16 | Every method, LoRA and QLoRA |
-| Apple silicon | `mps` | fp32 | Development; one row at a time |
+| Apple silicon | `mps` | fp32; fp16 for supervised LoRA that does not fit in fp32 | Development; one row at a time |
 | Any other | `cpu` | fp32 | Small bases and smoke tests |
 
 - On Apple GPUs, a run that fails or stops making steps (15 minutes for the first step, then the longer of 3 minutes

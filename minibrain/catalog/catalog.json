@@ -124,7 +124,7 @@
       "experts_in_ram": null,
       "lora_bytes": 3474220646,
       "qlora_bytes": 2787214621,
-      "lora_mac_bytes": 4289069055
+      "lora_mac_bytes": 4262985728
      }
     },
     {
@@ -287,7 +287,7 @@
       "experts_in_ram": null,
       "lora_bytes": 5861146623,
       "qlora_bytes": 3727718088,
-      "lora_mac_bytes": 9033560882
+      "lora_mac_bytes": 8760852480
      }
     },
     {
@@ -455,7 +455,7 @@
       "experts_in_ram": null,
       "lora_bytes": 10701504511,
       "qlora_bytes": 5232331324,
-      "lora_mac_bytes": 18670341324
+      "lora_mac_bytes": 17968136192
      }
     },
     {
@@ -633,7 +633,7 @@
       "experts_in_ram": null,
       "lora_bytes": 19242024959,
       "qlora_bytes": 8870647823,
-      "lora_mac_bytes": 35708914892
+      "lora_mac_bytes": 34640756736
      }
     },
     {
@@ -905,7 +905,7 @@
       "experts_in_ram": null,
       "lora_bytes": 32718638284,
       "qlora_bytes": 13051127397,
-      "lora_mac_bytes": 62589055794
+      "lora_mac_bytes": 60950577152
      }
     }
    ],
@@ -1109,7 +1109,7 @@
       "experts_in_ram": null,
       "lora_bytes": 69613885849,
       "qlora_bytes": 23056230645,
-      "lora_mac_bytes": 136127263538
+      "lora_mac_bytes": 132924833792
      }
     }
    ],
@@ -1308,7 +1308,7 @@
       "experts_in_ram": null,
       "lora_bytes": 63685450802,
       "qlora_bytes": 19201175867,
-      "lora_mac_bytes": 124641379634
+      "lora_mac_bytes": 123999048192
      }
     }
    ],
@@ -2015,7 +2015,7 @@
       "experts_in_ram": null,
       "lora_bytes": 474143420671,
       "qlora_bytes": 126728674205,
-      "lora_mac_bytes": 945224212991
+      "lora_mac_bytes": 942239048192
      }
     },
     {
@@ -2253,7 +2253,7 @@
       "experts_in_ram": null,
       "lora_bytes": 10701504511,
       "qlora_bytes": 5232331324,
-      "lora_mac_bytes": 18670341324
+      "lora_mac_bytes": 17968136192
      }
     }
    ],
@@ -2449,7 +2449,7 @@
       "experts_in_ram": null,
       "lora_bytes": 63685450802,
       "qlora_bytes": 19201175867,
-      "lora_mac_bytes": 124641379634
+      "lora_mac_bytes": 123999048192
      }
     }
    ],
@@ -2651,7 +2651,7 @@
       "experts_in_ram": null,
       "lora_bytes": 63685450802,
       "qlora_bytes": 19201175867,
-      "lora_mac_bytes": 124641379634
+      "lora_mac_bytes": 123999048192
      }
     },
     {
@@ -2847,7 +2847,7 @@
       "experts_in_ram": null,
       "lora_bytes": 4206729625,
       "qlora_bytes": 3600549936,
-      "lora_mac_bytes": 5098438656
+      "lora_mac_bytes": 4456448000
      }
     }
    ],
@@ -2971,7 +2971,7 @@
       "experts_in_ram": null,
       "lora_bytes": 6364227174,
       "qlora_bytes": 4615793802,
-      "lora_mac_bytes": 9390627225
+      "lora_mac_bytes": 8543797248
      }
     }
    ],
@@ -3100,7 +3100,7 @@
       "experts_in_ram": null,
       "lora_bytes": 10728059699,
       "qlora_bytes": 6059652546,
-      "lora_mac_bytes": 18071420928
+      "lora_mac_bytes": 16836984832
      }
     }
    ],
@@ -3239,7 +3239,7 @@
       "experts_in_ram": null,
       "lora_bytes": 19862126592,
       "qlora_bytes": 10655427984,
-      "lora_mac_bytes": 36298660249
+      "lora_mac_bytes": 34712059904
      }
     }
    ],
@@ -3453,7 +3453,7 @@
       "experts_in_ram": null,
       "lora_bytes": 53091709747,
       "qlora_bytes": 20501757951,
-      "lora_mac_bytes": 102502812876
+      "lora_mac_bytes": 99291758592
      }
     },
     {
@@ -4111,7 +4111,7 @@
       "experts_in_ram": null,
       "lora_bytes": 75065650944,
       "qlora_bytes": 23150334368,
-      "lora_mac_bytes": 146765215641
+      "lora_mac_bytes": 145679048192
      }
     },
     {
@@ -4758,7 +4758,7 @@
       "experts_in_ram": null,
       "lora_bytes": 73165650944,
       "qlora_bytes": 22660134368,
-      "lora_mac_bytes": 142965215641
+      "lora_mac_bytes": 141879048192
      }
     },
     {
@@ -5317,7 +5317,7 @@
       "experts_in_ram": null,
       "lora_bytes": 253758632601,
       "qlora_bytes": 70246991966,
-      "lora_mac_bytes": 504060844134
+      "lora_mac_bytes": 502239048192
      }
     },
     {
@@ -6275,7 +6275,7 @@
       "experts_in_ram": null,
       "lora_bytes": 810770904883,
       "qlora_bytes": 214938906920,
-      "lora_mac_bytes": 1617983152537
+      "lora_mac_bytes": 1615479048192
      }
     },
     {
@@ -7195,7 +7195,7 @@
       "experts_in_ram": null,
       "lora_bytes": 161950482380,
       "qlora_bytes": 44544859169,
-      "lora_mac_bytes": 321157706444
+      "lora_mac_bytes": 320559048192
      }
     },
     {
@@ -7662,7 +7662,7 @@
       "experts_in_ram": null,
       "lora_bytes": 3248436018,
       "qlora_bytes": 2691816487,
-      "lora_mac_bytes": 3840370278
+      "lora_mac_bytes": 3854893056
      }
     }
    ],
@@ -7778,7 +7778,7 @@
       "experts_in_ram": null,
       "lora_bytes": 5506603417,
       "qlora_bytes": 3518691540,
-      "lora_mac_bytes": 8315731967
+      "lora_mac_bytes": 8053325824
      }
     }
    ],
@@ -7914,7 +7914,7 @@
       "experts_in_ram": null,
       "lora_bytes": 18036477132,
       "qlora_bytes": 8340838022,
-      "lora_mac_bytes": 33305447628
+      "lora_mac_bytes": 32340180992
      }
     }
    ],
@@ -8070,7 +8070,7 @@
       "experts_in_ram": null,
       "lora_bytes": 32791933746,
       "qlora_bytes": 13065702603,
-      "lora_mac_bytes": 62716431564
+      "lora_mac_bytes": 60955820032
      }
     }
    ],
@@ -8271,7 +8271,7 @@
       "experts_in_ram": null,
       "lora_bytes": 69611028479,
       "qlora_bytes": 23076441947,
-      "lora_mac_bytes": 136093001317
+      "lora_mac_bytes": 132930076672
      }
     }
    ],
@@ -8570,7 +8570,7 @@
       "experts_in_ram": null,
       "lora_bytes": 150696630681,
       "qlora_bytes": 46191808347,
-      "lora_mac_bytes": 297986621439
+      "lora_mac_bytes": 292695310336
      }
     }
    ],
@@ -8707,7 +8707,7 @@
       "experts_in_ram": null,
       "lora_bytes": 18036477132,
       "qlora_bytes": 8340838022,
-      "lora_mac_bytes": 33305447628
+      "lora_mac_bytes": 32340180992
      }
     }
    ],
@@ -8813,7 +8813,7 @@
       "experts_in_ram": null,
       "lora_bytes": 13406719180,
       "qlora_bytes": 6351244230,
-      "lora_mac_bytes": 23364685004
+      "lora_mac_bytes": 32599048192
      }
     }
    ],
@@ -8919,7 +8919,7 @@
       "experts_in_ram": null,
       "lora_bytes": 19438811545,
       "qlora_bytes": 8475871886,
-      "lora_mac_bytes": 35360056933
+      "lora_mac_bytes": 49879048192
      }
     }
    ],
@@ -9035,7 +9035,7 @@
       "experts_in_ram": null,
       "lora_bytes": 54898939749,
       "qlora_bytes": 17633395891,
-      "lora_mac_bytes": 106340167372
+      "lora_mac_bytes": 156739048192
      }
     },
     {
@@ -9223,7 +9223,7 @@
       "experts_in_ram": null,
       "lora_bytes": 67232711833,
       "qlora_bytes": 22687139778,
-      "lora_mac_bytes": 130633441996
+      "lora_mac_bytes": 189499048192
      }
     }
    ],
@@ -9330,7 +9330,7 @@
       "experts_in_ram": null,
       "lora_bytes": 5678047231,
       "qlora_bytes": 4607903464,
-      "lora_mac_bytes": 7926238412
+      "lora_mac_bytes": 7086014464
      }
     }
    ],
@@ -9442,7 +9442,7 @@
       "experts_in_ram": null,
       "lora_bytes": 9589971353,
       "qlora_bytes": 6549592997,
-      "lora_mac_bytes": 15765340160
+      "lora_mac_bytes": 14694744064
      }
     }
    ],
@@ -9564,7 +9564,7 @@
       "experts_in_ram": null,
       "lora_bytes": 23998372249,
       "qlora_bytes": 11543119658,
-      "lora_mac_bytes": 44458364108
+      "lora_mac_bytes": 42513465344
      }
     }
    ],
@@ -9726,7 +9726,7 @@
       "experts_in_ram": null,
       "lora_bytes": 61316667801,
       "qlora_bytes": 22580464189,
-      "lora_mac_bytes": 118872761958
+      "lora_mac_bytes": 115502743552
      }
     }
    ],
@@ -9837,7 +9837,7 @@
       "experts_in_ram": null,
       "lora_bytes": 4653370572,
       "qlora_bytes": 3201143143,
-      "lora_mac_bytes": 6821144166
+      "lora_mac_bytes": 6822035456
      }
     }
    ],
@@ -9955,7 +9955,7 @@
       "experts_in_ram": null,
       "lora_bytes": 8818760089,
       "qlora_bytes": 4594108202,
-      "lora_mac_bytes": 15090529074
+      "lora_mac_bytes": 14729347072
      }
     }
    ],
@@ -10091,7 +10091,7 @@
       "experts_in_ram": null,
       "lora_bytes": 18738315263,
       "qlora_bytes": 8342414031,
-      "lora_mac_bytes": 34868350156
+      "lora_mac_bytes": 33999028224
      }
     }
    ],
@@ -10352,7 +10352,7 @@
       "experts_in_ram": null,
       "lora_bytes": 146192413490,
       "qlora_bytes": 44299431443,
-      "lora_mac_bytes": 289152853606
+      "lora_mac_bytes": 284088598528
      }
     }
    ],
@@ -10470,7 +10470,7 @@
       "experts_in_ram": null,
       "lora_bytes": 16528493772,
       "qlora_bytes": 6132592540,
-      "lora_mac_bytes": 31094053273
+      "lora_mac_bytes": 30870077440
      }
     }
    ],
@@ -10608,7 +10608,7 @@
       "experts_in_ram": null,
       "lora_bytes": 27439136767,
       "qlora_bytes": 11189249637,
-      "lora_mac_bytes": 52190668389
+      "lora_mac_bytes": 50868518912
      }
     }
    ],
@@ -10761,7 +10761,7 @@
       "experts_in_ram": null,
       "lora_bytes": 50556462693,
       "qlora_bytes": 17566898584,
-      "lora_mac_bytes": 98283762482
+      "lora_mac_bytes": 96167002112
      }
     }
    ],
@@ -10956,7 +10956,7 @@
       "experts_in_ram": null,
       "lora_bytes": 95427788697,
       "qlora_bytes": 26475422796,
-      "lora_mac_bytes": 188897833574
+      "lora_mac_bytes": 188679048192
      }
     }
    ],
@@ -11081,7 +11081,7 @@
       "experts_in_ram": null,
       "lora_bytes": 9461733785,
       "qlora_bytes": 4019725007,
-      "lora_mac_bytes": 17013525708
+      "lora_mac_bytes": 17162567680
      }
     }
    ],
@@ -11216,7 +11216,7 @@
       "experts_in_ram": null,
       "lora_bytes": 10599137279,
       "qlora_bytes": 5763054435,
-      "lora_mac_bytes": 18152082636
+      "lora_mac_bytes": 17222336512
      }
     }
    ],
@@ -11368,7 +11368,7 @@
       "experts_in_ram": null,
       "lora_bytes": 32169577676,
       "qlora_bytes": 11880156364,
-      "lora_mac_bytes": 61834317004
+      "lora_mac_bytes": 60515418112
      }
     }
    ],
@@ -11505,7 +11505,7 @@
       "experts_in_ram": null,
       "lora_bytes": 18587522457,
       "qlora_bytes": 6678687538,
-      "lora_mac_bytes": 35071214182
+      "lora_mac_bytes": 34561114112
      }
     }
    ],
@@ -11634,7 +11634,7 @@
       "experts_in_ram": null,
       "lora_bytes": 6938503372,
       "qlora_bytes": 3252569988,
-      "lora_mac_bytes": 11858345778
+      "lora_mac_bytes": 12012544000
      }
     }
    ],
@@ -11771,7 +11771,7 @@
       "experts_in_ram": null,
       "lora_bytes": 18587582258,
       "qlora_bytes": 6678747339,
-      "lora_mac_bytes": 35071306751
+      "lora_mac_bytes": 34561179648
      }
     }
    ],
@@ -11904,7 +11904,7 @@
       "experts_in_ram": null,
       "lora_bytes": 9599162776,
       "qlora_bytes": 4852521368,
-      "lora_mac_bytes": 16831112805
+      "lora_mac_bytes": 16517169152
      }
     }
    ],
@@ -12047,7 +12047,7 @@
       "experts_in_ram": null,
       "lora_bytes": 20175021669,
       "qlora_bytes": 8266186750,
-      "lora_mac_bytes": 37900202802
+      "lora_mac_bytes": 37044092928
      }
     }
    ],
@@ -12225,7 +12225,7 @@
       "experts_in_ram": null,
       "lora_bytes": 62289713560,
       "qlora_bytes": 19796984855,
-      "lora_mac_bytes": 121765468568
+      "lora_mac_bytes": 118984015872
      }
     }
    ],
@@ -12347,7 +12347,7 @@
       "experts_in_ram": null,
       "lora_bytes": 18738315263,
       "qlora_bytes": 8342414031,
-      "lora_mac_bytes": 34868350156
+      "lora_mac_bytes": 33999028224
      }
     }
    ],
@@ -12450,7 +12450,7 @@
       "experts_in_ram": null,
       "lora_bytes": 5973350809,
       "qlora_bytes": 3985438932,
-      "lora_mac_bytes": 9249226751
+      "lora_mac_bytes": 8986820608
      }
     }
    ],
@@ -12563,7 +12563,7 @@
       "experts_in_ram": null,
       "lora_bytes": 18036477132,
       "qlora_bytes": 8340838022,
-      "lora_mac_bytes": 33305447628
+      "lora_mac_bytes": 32340180992
      }
     }
    ],
@@ -12676,7 +12676,7 @@
       "experts_in_ram": null,
       "lora_bytes": 18738315263,
       "qlora_bytes": 8342414031,
-      "lora_mac_bytes": 34868350156
+      "lora_mac_bytes": 33999028224
      }
     }
    ],
@@ -12799,7 +12799,7 @@
       "experts_in_ram": null,
       "lora_bytes": 32791933746,
       "qlora_bytes": 13065702603,
-      "lora_mac_bytes": 62716431564
+      "lora_mac_bytes": 60955820032
      }
     }
    ],
@@ -12942,7 +12942,7 @@
       "experts_in_ram": null,
       "lora_bytes": 69611028479,
       "qlora_bytes": 23076441947,
-      "lora_mac_bytes": 136093001317
+      "lora_mac_bytes": 132930076672
      }
     }
    ],
@@ -13128,7 +13128,7 @@
       "experts_in_ram": null,
       "lora_bytes": 146192413490,
       "qlora_bytes": 44299431443,
-      "lora_mac_bytes": 289152853606
+      "lora_mac_bytes": 284088598528
      }
     }
    ],
@@ -14033,7 +14033,7 @@
       "experts_in_ram": null,
       "lora_bytes": 1373004899993,
       "qlora_bytes": 359739090474,
-      "lora_mac_bytes": 2743149402624
+      "lora_mac_bytes": 2739839048192
      }
     }
    ],
@@ -14162,7 +14162,7 @@
       "experts_in_ram": null,
       "lora_bytes": 44558867404,
       "qlora_bytes": 15214855133,
-      "lora_mac_bytes": 86163516108
+      "lora_mac_bytes": 85519048192
      }
     },
     {
@@ -14385,7 +14385,7 @@
       "experts_in_ram": null,
       "lora_bytes": 236510786508,
       "qlora_bytes": 64792297949,
-      "lora_mac_bytes": 470038158028
+      "lora_mac_bytes": 469199048192
      }
     },
     {
@@ -14540,7 +14540,7 @@
       "experts_in_ram": null,
       "lora_bytes": 4975912549,
       "qlora_bytes": 3371155061,
-      "lora_mac_bytes": 7633213848
+      "lora_mac_bytes": 7818182656
      }
     }
    ],
@@ -14667,7 +14667,7 @@
       "experts_in_ram": null,
       "lora_bytes": 17056019250,
       "qlora_bytes": 7384914722,
-      "lora_mac_bytes": 31700208844
+      "lora_mac_bytes": 31071404032
      }
     }
    ],
@@ -14809,7 +14809,7 @@
       "experts_in_ram": null,
       "lora_bytes": 30240250264,
       "qlora_bytes": 11316966193,
-      "lora_mac_bytes": 57987458661
+      "lora_mac_bytes": 56740544512
      }
     }
    ],
@@ -14944,7 +14944,7 @@
       "experts_in_ram": null,
       "lora_bytes": 17054306713,
       "qlora_bytes": 7383202185,
-      "lora_mac_bytes": 31697283891
+      "lora_mac_bytes": 31068979200
      }
     }
    ],
@@ -15134,7 +15134,7 @@
       "experts_in_ram": null,
       "lora_bytes": 68200460697,
       "qlora_bytes": 21665874165,
-      "lora_mac_bytes": 133621856255
+      "lora_mac_bytes": 130808922112
      }
     }
    ],
@@ -15270,7 +15270,7 @@
       "experts_in_ram": null,
       "lora_bytes": 17054306713,
       "qlora_bytes": 7383202185,
-      "lora_mac_bytes": 31697283891
+      "lora_mac_bytes": 31068979200
      }
     }
    ],
@@ -15461,7 +15461,7 @@
       "experts_in_ram": null,
       "lora_bytes": 68200460697,
       "qlora_bytes": 21665874165,
-      "lora_mac_bytes": 133621856255
+      "lora_mac_bytes": 130808922112
      }
     }
    ],
@@ -15573,7 +15573,7 @@
       "experts_in_ram": null,
       "lora_bytes": 2286210252,
       "qlora_bytes": 1790056856,
-      "lora_mac_bytes": 2612186316
+      "lora_mac_bytes": 3326083072
      }
     }
    ],
@@ -15687,7 +15687,7 @@
       "experts_in_ram": null,
       "lora_bytes": 5161615359,
       "qlora_bytes": 2736024189,
-      "lora_mac_bytes": 8344987237
+      "lora_mac_bytes": 8724152320
      }
     }
    ],
@@ -15806,7 +15806,7 @@
       "experts_in_ram": null,
       "lora_bytes": 8584921087,
       "qlora_bytes": 4340180057,
-      "lora_mac_bytes": 14589965106
+      "lora_mac_bytes": 14178844672
      }
     }
    ],
@@ -15942,7 +15942,7 @@
       "experts_in_ram": null,
       "lora_bytes": 21747728383,
       "qlora_bytes": 9563922758,
-      "lora_mac_bytes": 40696637029
+      "lora_mac_bytes": 39476789248
      }
     }
    ],
@@ -16128,7 +16128,7 @@
       "experts_in_ram": null,
       "lora_bytes": 69129850060,
       "qlora_bytes": 23391337184,
-      "lora_mac_bytes": 135192484248
+      "lora_mac_bytes": 132137353216
      }
     }
    ],
@@ -16471,7 +16471,7 @@
       "experts_in_ram": null,
       "lora_bytes": 224148149400,
       "qlora_bytes": 61892555551,
-      "lora_mac_bytes": 445497456127
+      "lora_mac_bytes": 443759048192
      }
     },
     {
@@ -17133,7 +17133,7 @@
       "experts_in_ram": null,
       "lora_bytes": 717970060031,
       "qlora_bytes": 190340446839,
-      "lora_mac_bytes": 1432804012748
+      "lora_mac_bytes": 1429039048192
      }
     }
    ],
@@ -17483,7 +17483,7 @@
       "experts_in_ram": null,
       "lora_bytes": 65104976179,
       "qlora_bytes": 19613559403,
-      "lora_mac_bytes": 127438695014
+      "lora_mac_bytes": 126759048192
      }
     },
     {
@@ -18130,7 +18130,7 @@
       "experts_in_ram": null,
       "lora_bytes": 721070060031,
       "qlora_bytes": 191140246839,
-      "lora_mac_bytes": 1439004012748
+      "lora_mac_bytes": 1435239048192
      }
     },
     {
@@ -19782,7 +19782,7 @@
       "experts_in_ram": null,
       "lora_bytes": 1511471967692,
       "qlora_bytes": 395867586510,
-      "lora_mac_bytes": 3019624301056
+      "lora_mac_bytes": 3015199048192
      }
     },
     {
@@ -19974,7 +19974,7 @@
       "experts_in_ram": null,
       "lora_bytes": 4653370572,
       "qlora_bytes": 3201143143,
-      "lora_mac_bytes": 6821144166
+      "lora_mac_bytes": 6822035456
      }
     }
    ],
@@ -20104,7 +20104,7 @@
       "experts_in_ram": null,
       "lora_bytes": 18738315263,
       "qlora_bytes": 8342414031,
-      "lora_mac_bytes": 34868350156
+      "lora_mac_bytes": 33999028224
      }
     }
    ],
@@ -20214,7 +20214,7 @@
       "experts_in_ram": null,
       "lora_bytes": 9589971353,
       "qlora_bytes": 6549592997,
-      "lora_mac_bytes": 15765340160
+      "lora_mac_bytes": 14694744064
      }
     }
    ],
@@ -20334,7 +20334,7 @@
       "experts_in_ram": null,
       "lora_bytes": 23998372249,
       "qlora_bytes": 11543119658,
-      "lora_mac_bytes": 44458364108
+      "lora_mac_bytes": 42513465344
      }
     }
    ],
@@ -20444,7 +20444,7 @@
       "experts_in_ram": null,
       "lora_bytes": 3474220646,
       "qlora_bytes": 2787214621,
-      "lora_mac_bytes": 4289069055
+      "lora_mac_bytes": 4262985728
      }
     }
    ],
@@ -20569,7 +20569,7 @@
       "experts_in_ram": null,
       "lora_bytes": 10701504511,
       "qlora_bytes": 5232331324,
-      "lora_mac_bytes": 18670341324
+      "lora_mac_bytes": 17968136192
      }
     }
    ],
@@ -20704,7 +20704,7 @@
       "experts_in_ram": null,
       "lora_bytes": 19242024959,
       "qlora_bytes": 8870647823,
-      "lora_mac_bytes": 35708914892
+      "lora_mac_bytes": 34640756736
      }
     }
    ],
@@ -20829,7 +20829,7 @@
       "experts_in_ram": null,
       "lora_bytes": 44558867404,
       "qlora_bytes": 15214855133,
-      "lora_mac_bytes": 86163516108
+      "lora_mac_bytes": 85519048192
      }
     }
    ],
@@ -21012,7 +21012,7 @@
       "experts_in_ram": null,
       "lora_bytes": 236510786508,
       "qlora_bytes": 64792297949,
-      "lora_mac_bytes": 470038158028
+      "lora_mac_bytes": 469199048192
      }
     }
    ],

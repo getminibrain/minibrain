@@ -7,6 +7,7 @@ import pytest
 
 from minibrain.base_models import ExpertLayout
 from minibrain.ml.planner import (
+    HALF,
     LORA,
     QLORA,
     REFERENCE_MACHINE,
@@ -49,8 +50,8 @@ def base_of(found: dict[str, Any], item: dict[str, Any]) -> Base:
     )
 
 
-def smallest(base: Base, machine: Machine, strategy: str) -> int:
-    return estimate(base, machine, strategy, True, 1, REFERENCE_SEQ, RANK).peak_bytes
+def smallest(base: Base, machine: Machine, strategy: str, precision: str | None = None) -> int:
+    return estimate(base, machine, strategy, True, 1, REFERENCE_SEQ, RANK, None, 1, precision).peak_bytes
 
 
 @pytest.mark.parametrize("identifier", ["qwen3-0.6b:bf16:safetensors", "llama-3.1-8b-instruct:bf16:safetensors"])
@@ -64,7 +65,7 @@ def test_a_16_bit_variant_carries_the_planners_memory_to_run_and_train(identifie
         "experts_in_ram": None,
         "lora_bytes": smallest(base, REFERENCE_MACHINE, LORA),
         "qlora_bytes": reference_minimum(base).peak_bytes,
-        "lora_mac_bytes": smallest(base, MAC, LORA),
+        "lora_mac_bytes": smallest(base, MAC, LORA, HALF),
     }
     assert reference_minimum(base).strategy == QLORA
     assert item["memory"]["qlora_bytes"] < item["memory"]["lora_bytes"] < item["memory"]["lora_mac_bytes"]

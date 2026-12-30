@@ -57,6 +57,27 @@ multiplied by the matching slice of the output layer, and Apple's matrix library
 - Loading weights once deadlocked between two of transformers' loading threads inside safetensors 0.8.0, with no GPU
   work running, so minibrain turns those threads off on a Mac (`HF_DEACTIVATE_ASYNC_LOAD=1`).
 
+## A 16-bit base for LoRA on the Apple GPU (2026-12-30, Apple M1 Pro 16 GB)
+
+LoRA rank 16, one row a micro-batch, tile of 8,192. Memory is the Metal driver's, in GiB; the load peak comes before
+training starts.
+
+| Model, tokens a row | fp32 training | fp16 training | fp32 load | fp16 load |
+|---|---|---|---|---|
+| Qwen3 0.6B, 2,048 | 4.8 | 3.6 | 4.6 | 2.9 |
+| Qwen3.5 2B, 512 | 8.2 | 4.3 | 11.4 | 7.5 |
+| Qwen3.5 2B, 2,048 | 10.2 | 6.3 | 11.4 | 7.5 |
+
+- **Quality matches.** On the card payments demo, final held-out loss is 0.0313 in fp32 and 0.0315 in fp16 (0.6B), and
+  0.2329 and 0.2332 on 300 rows (2B). Answers there are 4 to 5 tokens; long answers were checked by their gradients only.
+- **It is not faster.** 284 s against 291 s on 0.6B. On 2B it was up to 2.7 times faster only because fp32 swapped.
+- **Gradients need a scale.** What counts is the scale divided by the labelled tokens in the step. A sixteenth keeps
+  cosine 0.99999 to fp32 and stays 8 times below the worst overflow in 12 rows of 2B.
+- **Without checkpointing, 2B uses more than its layer sizes suggest:** 8.5 GiB at 512 tokens and 10.4 at 768 in fp16,
+  because its linear-attention layers store more. 0.6B used 7.2 at 1,024.
+- Loading 2B in fp32 peaks 3% above its plan (11.4 against 11.1), inside the 15% headroom.
+- Not measured: other model families, DPO, GRPO, M2 to M4.
+
 ## Training memory planner on Apple silicon (2026-11-05, Apple M1 Pro 16 GB)
 
 `Qwen/Qwen3-0.6B` LoRA (r 16, all linear layers, dropout 0.05), 160 Banking77 rows, longest example 109 tokens, so a

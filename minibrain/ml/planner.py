@@ -62,11 +62,20 @@ MEMORY_LABELS = {
     "cpu": "RAM",
 }
 
+HALF = "fp16"
+WHOLE = "fp32"
 NF4_BYTES = 0.516
 LOGIT_BYTES = 12
 SHARDED_PARTS = ("weights", "adapter", "gradients", "optimizer", "reference")
 FIXED_OVERHEAD = {"cuda": 1.0 * GIB, "xpu": 1.0 * GIB, "mps": 0.5 * GIB, "cpu": 1.0 * GIB}
 FRAGMENTATION = 1.1
+VOCABULARY_TILE = 8192
+TILE_BYTES = 34
+SCORED_TOKENS = 4096
+MAC_OVERHEAD = int(1.75 * GIB)
+MAC_POOL_BYTES = 16
+MAC_STORED_MARGIN = 1.25
+FILE_BYTES = 2
 
 DEVICE_SPEED = {"cuda": 1.0, "xpu": 0.5, "mps": 0.15, "cpu": 0.05}
 STRATEGY_SPEED = {LORA: 1.0, QLORA: 0.7, FULL: 0.75}
@@ -512,7 +521,13 @@ def lora_params(shape: Shape, rank: int) -> int:
 
 
 def precision_of(machine: Machine) -> str:
-    return "bf16" if machine.kind in GPU_KINDS else "fp32"
+    return "bf16" if machine.kind in GPU_KINDS else WHOLE
+
+
+def precisions_of(base: Base, machine: Machine, settings: "Settings") -> tuple[str, ...]:
+    supervised = settings.method == SFT and settings.strategy != QLORA
+    halves = machine.device == "mps" and supervised and not base.shape.encoders
+    return (WHOLE, HALF) if halves else (precision_of(machine),)
 
 
 def optimizer_of(machine: Machine, devices: int = 1) -> str:
@@ -576,14 +591,32 @@ def sequences_per_row(settings: "Settings") -> int:
     return 2 if settings.method == DPO else 1
 
 
-def activation_bytes(base: Base, machine: Machine, checkpointing: bool, tokens: int, seq: int, element: int) -> int:
+def activation_bytes(
+    base: Base, machine: Machine, checkpointing: bool, tokens: int, seq: int, element: int, adapter: int
+) -> int:
     shape = base.shape
-    full = 4 * shape.hidden + 4 * shape.q_dim + 3 * shape.kv_dim + 4 * shape.intermediate
-    full += int(1.5 * (5 * shape.hidden + shape.q_dim + shape.intermediate))
-    scores = 0 if machine.device == "cuda" else shape.heads * seq * element
-    per_layer = full * element + scores
+    frozen = 4 * shape.hidden + 4 * shape.q_dim + 3 * shape.kv_dim + 4 * shape.intermediate
+    trained = int(1.5 * (5 * shape.hidden + shape.q_dim + shape.intermediate))
+    scores = 0 if machine.device == "cuda" else shape.heads * seq * adapter
+    per_layer = frozen * element + trained * adapter + scores
     stored = shape.layers * shape.hidden * element + per_layer if checkpointing else shape.layers * per_layer
     return tokens * stored
+
+
+def supervised_lora_on_a_mac(machine: Machine, strategy: str, settings: "Settings") -> bool:
+    return machine.device == "mps" and strategy == LORA and settings.method == SFT
+
+
+def mac_parts(base: Base, parts: dict[str, int], checkpointing: bool, tokens: int, seq: int) -> dict[str, int]:
+    shape = base.shape
+    found = parts | {
+        "activations": int(parts["activations"] * (1.0 if checkpointing else MAC_STORED_MARGIN)),
+        "logits": int(min(tokens, SCORED_TOKENS) * min(shape.vocab, VOCABULARY_TILE) * TILE_BYTES * FRAGMENTATION),
+        "pool": tokens * seq * shape.heads * MAC_POOL_BYTES,
+        "overhead": MAC_OVERHEAD,
+    }
+    loading = parts["weights"] + int(base.params * FILE_BYTES) + MAC_OVERHEAD
+    return found | {"loading": max(0, loading - sum(found.values()))}
 
 
 def support(machine: Machine, strategy: str) -> tuple[bool, str | None]:
@@ -604,14 +637,16 @@ def estimate(
     rank: int,
     settings: "Settings | None" = None,
     devices: int = 1,
+    precision: str | None = None,
 ) -> Option:
     chosen = replace(settings, rank=rank) if settings is not None else Settings(rank=rank)
-    precision = precision_of(machine)
-    element = 2 if precision == "bf16" else 4
+    precision = precision or precision_of(machine)
+    element = 4 if precision == WHOLE else 2
+    adapter = 4 if precision == HALF else element
     optimizer = optimizer_of(machine, devices)
     tokens = micro_batch * seq * sequences_per_row(chosen)
     dequantize = base.shape.hidden * max(base.shape.intermediate, base.shape.q_dim) * 2 if strategy == QLORA else 0
-    dynamic = activation_bytes(base, machine, checkpointing, tokens, seq, element) + dequantize
+    dynamic = activation_bytes(base, machine, checkpointing, tokens, seq, element, adapter) + dequantize
     parts = {"weights": weights_bytes(base, strategy, element)}
     parts.update(trainable_parts(base, strategy, chosen, optimizer, element))
     if strategy == FULL and devices > 1:
@@ -620,6 +655,8 @@ def estimate(
     parts["logits"] = int(tokens * base.shape.vocab * LOGIT_BYTES * FRAGMENTATION)
     parts.update(method_parts(base, chosen, seq, element))
     parts["overhead"] = int(FIXED_OVERHEAD.get(machine.device, GIB))
+    if supervised_lora_on_a_mac(machine, strategy, chosen):
+        parts = mac_parts(base, parts, checkpointing, tokens, seq)
     parts = sharded(parts, devices, gathered_bytes(base, element))
     supported, reason = support(machine, strategy)
     return Option(
@@ -691,12 +728,14 @@ def micro_batches_for(settings: Settings, allowed: list[int], devices: int) -> l
     return [size for size in allowed if size * devices <= EFFECTIVE_BATCH] or [1]
 
 
-def candidates(base: Base, machine: Machine, settings: Settings, seq: int, rows: int) -> list[Option]:
+def candidates(
+    base: Base, machine: Machine, settings: Settings, seq: int, rows: int, precision: str | None = None
+) -> list[Option]:
     strategies = strategies_for(settings)
     checkpoints = [settings.checkpointing] if settings.checkpointing is not None else [False, True]
     allowed = [size for size in machine.micro_batches if size <= max(rows, 1)] or [1]
     found = [
-        estimate(base, machine, strategy, checkpointing, batch, seq, settings.rank, settings, devices)
+        estimate(base, machine, strategy, checkpointing, batch, seq, settings.rank, settings, devices, precision)
         for devices in shard_sizes(machine, settings)
         for strategy in strategies
         if devices == 1 or strategy in SHARDED_STRATEGIES
@@ -714,8 +753,17 @@ class Need:
     peak: int
 
 
+def options_for(base: Base, machine: Machine, settings: Settings, seq: int, rows: int) -> list[Option]:
+    found: list[Option] = []
+    for precision in precisions_of(base, machine, settings):
+        found = candidates(base, machine, settings, seq, rows, precision)
+        if machine.available_bytes and best(found) is not None:
+            return found
+    return found
+
+
 def smallest_need(base: Base, machine: Machine, settings: Settings, seq: int) -> Need | None:
-    found = smallest_of(candidates(base, machine, settings, seq, 1))
+    found = smallest_of(options_for(base, machine, settings, seq, 1))
     return None if found is None else Need(found.devices, found.peak_bytes)
 
 
@@ -802,7 +850,7 @@ def smallest_of(options: list[Option]) -> Option | None:
 
 
 def plan_machine(base: Base, machine: Machine, settings: Settings, seq: int, rows: int) -> Plan:
-    options = candidates(base, machine, settings, seq, rows)
+    options = options_for(base, machine, settings, seq, rows)
     chosen = best(options)
     small = smallest_of(options)
     if chosen is None:
@@ -817,7 +865,7 @@ def full_note(base: Base, chosen: Option) -> str | None:
     if chosen.strategy != FULL:
         return None
     usable = chosen.usable_bytes
-    disk = gigabytes(base.params * (2 if chosen.precision == "bf16" else 4))
+    disk = gigabytes(base.params * (2 if chosen.precision != WHOLE else 4))
     note = (
         f"Full fine-tuning writes a new copy of every weight ({disk}) for this version, served on its own rather "
         "than as an adapter beside the other versions."
