@@ -20,7 +20,7 @@ It ends with what it installed, how long it took, the GPU it found and the
 [usage statistics](../operate/usage-statistics.md) minibrain sends, then asks to start minibrain:
 
 ```text
-✓ minibrain 0.2.2 installed in 41 s · Apple silicon: trains and serves on the Metal GPU
+✓ minibrain 0.2.3 installed in 41 s · Apple silicon: trains and serves on the Metal GPU
 It sends anonymous usage counts once a day, never prompts, data or names. MINIBRAIN_TELEMETRY=0 turns them off.
 
 Start minibrain now? [Y/n]
@@ -62,7 +62,7 @@ Flags go after `sh -s --`; environment variables go before `sh`:
 
 ```sh
 curl -LsSf https://getminibrain.com/install.sh | sh -s -- --docker
-curl -LsSf https://getminibrain.com/install.sh | MINIBRAIN_VERSION=0.2.2 sh
+curl -LsSf https://getminibrain.com/install.sh | MINIBRAIN_VERSION=0.2.3 sh
 ```
 
 | Option | Default | Does |
@@ -97,7 +97,7 @@ Each release also carries the `install.sh` it was made with, signed like its oth
 ([Verify a release](verify-release.md)):
 
 ```sh
-curl -LsSf https://github.com/getminibrain/minibrain/releases/download/v0.2.2/install.sh | MINIBRAIN_VERSION=0.2.2 sh
+curl -LsSf https://github.com/getminibrain/minibrain/releases/download/v0.2.3/install.sh | MINIBRAIN_VERSION=0.2.3 sh
 ```
 
 ## Upgrade or remove

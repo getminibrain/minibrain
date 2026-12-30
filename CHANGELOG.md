@@ -4,22 +4,49 @@ What changed in each minibrain release, newest first. Each version links to its
 [GitHub release](https://github.com/getminibrain/minibrain/releases), with its files and signatures. To move to a
 new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
-## Unreleased
+## [0.2.3](https://github.com/getminibrain/minibrain/releases/tag/v0.2.3) - 2026-12-30
+
+### Highlights
+
+- **Training on a Mac stays on the GPU.** Long training rows could hang Apple's GPU, and the run then started again on
+  the CPU: on an M1 Pro, 4 of 5 runs of 512-token rows did, and now none do.
+- **Larger models train on a Mac.** LoRA drops to 16-bit where 32-bit does not fit, so a 16 GB Mac trains Qwen3.5 2B on
+  rows of 2,048 tokens.
+- **A demo where training pays.** The demo model now sorts card payment questions into 10 intents, and training lifts
+  Qwen3 0.6B from 55.3% to 94.0% on held-out rows in about 6 minutes on an M1 Pro.
+- **Text in prompts stays text.** A model's control tokens written in a message, a passage or a training row are read as
+  plain text, so they can no longer end a turn or open one.
+
+### Added
+
+- **16-bit LoRA on Apple GPUs.** SFT with LoRA holds the base in 16-bit when 32-bit does not fit; the adapter still
+  trains in 32-bit. On an M1 Pro it reached the same held-out loss at the same speed. DPO, GRPO, full fine-tuning and
+  bases with image or audio encoders stay in 32-bit.
 
 ### Changed
 
+- **Memory plans on a Mac.** The plan for SFT with LoRA counts what a run really takes, the peak while the base loads
+  included. Runs it refused although they fit now start, and runs that fit only by swapping to disk now train in 16-bit.
 - **A demo where training pays.** The demo model and its dataset are now **Demo card payments**: 1,000 customer
   questions in 10 intents, from Banking77. On an Apple M1 Pro, training lifts Qwen3 0.6B from 55.3% to 94.0% on held-out
   rows in about 6 minutes. It replaces the travel intents, which the untrained base already got right; travel data and
   models you added stay. The docs' screenshots now show scores measured on real runs.
 - **The installer names the usage counts.** It says that minibrain sends anonymous usage counts once a day and that
   `MINIBRAIN_TELEMETRY=0` turns them off, before it asks to start minibrain.
-
+- **Less text on screen.** Page headers show data, dialogs describe themselves in one short sentence, and
+  explanations moved to info tips. Warnings about deleting and live traffic stay in full.
 - **Clearer screenshots in the docs.** Each one shows the whole window at one size with the page's address, and in a step
   a green outline and a large cursor mark what to click.
 
 ### Fixed
 
+- **Training on a Mac hung the GPU.** Apple's matrix library hangs on one size of multiplication that the training
+  loss used. The run then lost its checkpoints and started again on the CPU. minibrain now uses a smaller size, with the
+  same results at the same speed.
+- **Model loading on a Mac could lock up** while two threads read the weights. They now load one at a time.
+- **Diverged training runs fail.** A run whose weights overflowed ended as a success and saved a version that could not
+  answer. It now fails, says to lower the learning rate and saves no version. Runs split over several GPUs are not
+  checked yet.
 - **Deploy ends cleanly.** Right after a deploy started, the Deploy dialog showed a React error for a moment as it closed.
   The deploy itself was not affected.
 - **Deletes at the same moment.** Deleting or undeploying a model, or deleting or promoting a version, just as another

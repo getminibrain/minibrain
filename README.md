@@ -83,8 +83,8 @@ from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="mb_...")
 reply = client.chat.completions.create(
-    model="demo-travel-intents",
-    messages=[{"role": "user", "content": "My suitcase did not arrive"}],
+    model="demo-card-payments",
+    messages=[{"role": "user", "content": "My refund has not arrived"}],
 )
 print(reply.choices[0].message.content)
 ```
