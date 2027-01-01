@@ -1,4 +1,5 @@
 import os
+import re
 import time
 from collections.abc import Iterator
 from dataclasses import replace
@@ -10,7 +11,7 @@ import pytest
 from minibrain.api import rebase_runs
 from minibrain.base_models import QWEN3_0_6B
 from minibrain.registry.models import BaseModel
-from minibrain.retrieval.reader_process import Reader, ReaderFailed
+from minibrain.retrieval.reader_process import TOO_LARGE, Reader, ReaderFailed
 from minibrain.serve.rendering import TemplateText
 from minibrain.settings import Settings
 
@@ -19,6 +20,7 @@ PLAIN = (
     "{% for message in messages %}<|im_start|>{{ message['role'] }}\n{{ message['content'] }}<|im_end|>\n"
     "{% endfor %}{% if add_generation_prompt %}<|im_start|>assistant\n{% endif %}"
 )
+HUGE = "{{ 'a' * 10 ** 18 }}"
 ESCAPE = "{{ ''.__class__.__mro__[1].__subclasses__() }}"
 
 
@@ -49,6 +51,11 @@ def test_a_template_renders_in_the_child_and_the_child_is_reused(reader: Reader)
     assert first is not None and first.pid != os.getpid()
     assert reader.template_problem(PLAIN, {}, spec()) is None
     assert reader.process is first
+
+
+def test_a_template_that_runs_out_of_memory_is_stopped_with_the_reason(reader: Reader) -> None:
+    with pytest.raises(ReaderFailed, match=re.escape(TOO_LARGE)):
+        reader.template_problem(HUGE, {}, spec())
 
 
 def test_a_template_never_reaches_python_internals(reader: Reader) -> None:

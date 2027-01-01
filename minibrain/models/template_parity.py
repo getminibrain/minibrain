@@ -53,6 +53,8 @@ def rendered(renderer: Renderer, spec: BaseModelSpec, sample: Sample) -> Rendere
 def sample_problem(renderer: Renderer, spec: BaseModelSpec, sample: Sample) -> str | None:
     try:
         found = rendered(renderer, spec, sample)
+    except MemoryError:
+        raise
     except Exception as error:
         return f"fails on a conversation with {sample.what}: {error}"
     for text, served, answer in zip(found.trained, found.served, found.answers, strict=True):

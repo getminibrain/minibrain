@@ -12,6 +12,8 @@ new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
   tried once more within 30 seconds and then failed, although the limit lasts up to 5 minutes. It now waits as long as
   Hugging Face asks, then continues, and the message says that a free `HF_TOKEN` raises the limit. Adding a model from
   Hugging Face says when to try again.
+- **Chat templates that use too much memory.** The rebase check stopped such a template but gave an empty reason; it
+  now says it could not be rendered within 120 seconds and 2 GiB.
 
 ## [0.2.3](https://github.com/getminibrain/minibrain/releases/tag/v0.2.3) - 2026-12-30
 
