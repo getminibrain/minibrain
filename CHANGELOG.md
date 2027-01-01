@@ -4,6 +4,15 @@ What changed in each minibrain release, newest first. Each version links to its
 [GitHub release](https://github.com/getminibrain/minibrain/releases), with its files and signatures. To move to a
 new version, see [Upgrades](https://getminibrain.com/docs/install/upgrades).
 
+## Unreleased
+
+### Fixed
+
+- **Downloads wait out Hugging Face's rate limit.** When Hugging Face answered 429 (too many requests), a download
+  tried once more within 30 seconds and then failed, although the limit lasts up to 5 minutes. It now waits as long as
+  Hugging Face asks, then continues, and the message says that a free `HF_TOKEN` raises the limit. Adding a model from
+  Hugging Face says when to try again.
+
 ## [0.2.3](https://github.com/getminibrain/minibrain/releases/tag/v0.2.3) - 2026-12-30
 
 ### Highlights

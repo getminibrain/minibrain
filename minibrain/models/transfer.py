@@ -15,6 +15,7 @@ from minibrain.models import hub
 from minibrain.models.copies import BUCKET, MANIFEST
 from minibrain.models.files import Progress, file_chunks, sha256_of, valid
 from minibrain.models.health import NEEDS_ACCESS, NO_SPACE, OFFLINE, SOURCE_GONE, content_hash
+from minibrain.models.rate_limit import HubLimitedError
 from minibrain.models.sources import FileSource, HubAccessError, HubGoneError, HubSource, StorageSource
 from minibrain.storage import RESERVE_BYTES, disk_space, size_text, staging_need
 
@@ -222,6 +223,8 @@ def hub_errors(repo: str, revision: str) -> Iterator[None]:
         raise FinalError(access_message(repo, error), NEEDS_ACCESS) from error
     except HubGoneError as error:
         raise FinalError(gone_message(repo, revision, error), SOURCE_GONE) from error
+    except HubLimitedError as error:
+        raise FinalError(str(error)) from error
 
 
 def hub_ready(source: HubSource, name: str, gated: bool, offline: str) -> Ready:

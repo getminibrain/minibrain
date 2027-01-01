@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 REPO = "test/tiny"
 REVISION = "a" * 40
@@ -25,6 +25,18 @@ def manifest() -> list[dict[str, Any]]:
 
 
 class Quiet(SimpleHTTPRequestHandler):
+    limits: ClassVar[list[dict[str, str]]] = []
+
+    def do_GET(self) -> None:
+        if not self.limits:
+            super().do_GET()
+            return
+        self.send_response(429)
+        for name, value in self.limits.pop(0).items():
+            self.send_header(name, value)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def log_message(self, format: str, *args: Any) -> None:
         return
 

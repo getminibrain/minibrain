@@ -4,6 +4,7 @@ from typing import Any
 import httpx
 
 from minibrain.models import hub
+from minibrain.models.rate_limit import asked_wait, limited, token_hint
 from minibrain.models.rules import LICENCE_OVERRIDES, LICENCES, context_of, needed, released_of, shape_of, tier
 from minibrain.outbound import Rule, outbound_client
 
@@ -30,16 +31,23 @@ def entry_id(repo: str) -> str:
     return "hf-" + re.sub(r"[^a-z0-9.]+", "-", repo.lower()).strip("-")
 
 
+def refuse_limited(response: httpx.Response) -> None:
+    if limited(response):
+        raise HubAddError(f"{hub.endpoint()} is limiting requests, try again in {asked_wait(response)} s{token_hint()}")
+
+
 def fetch(client: httpx.Client, repo: str) -> tuple[dict[str, Any], dict[str, Any]]:
     response = client.get(f"{hub.endpoint()}/api/models/{repo}", params={"blobs": "true"})
     if response.status_code == 404:
         raise HubAddError(f"{repo} was not found on {hub.endpoint()}")
     if response.status_code in (401, 403):
         raise HubAddError(f"{repo} needs access: accept it on {hub.endpoint()}/{repo} and set HF_TOKEN")
+    refuse_limited(response)
     response.raise_for_status()
     info = response.json()
     config = dict(info.get("config") or {})
     resolved = client.get(f"{hub.endpoint()}/{repo}/resolve/{info['sha']}/config.json")
+    refuse_limited(resolved)
     if resolved.status_code == 200:
         config |= resolved.json()
     return info, config

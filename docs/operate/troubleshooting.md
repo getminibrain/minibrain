@@ -83,6 +83,7 @@ another page owns is listed here and links there. No message yet? See [Where to 
 | [MB-DL-05](#mb-dl-05) | A model cannot be added from Hugging Face, or its download is refused |
 | [MB-DL-06](#mb-dl-06) | `Only pickle weights found: pickle weights can run code when loaded; …` |
 | [MB-DL-07](#mb-dl-07) | A base model's files are damaged or have moved |
+| [MB-DL-08](#mb-dl-08) | `… is limiting downloads, continuing in … s` |
 
 | ID | [Training](#training) |
 |---|---|
@@ -582,6 +583,20 @@ A base model's files are damaged or have moved
 **Fix:** **Verify files**, then **Download again** (**Import again** for an import), or point it at the new location.
 After a restore without base models, **Download missing** on **Models** fetches them
 ([After it is on the install](../build/models.md#after-it-is-on-the-install)).
+
+### MB-DL-08
+
+```text
+https://huggingface.co is limiting downloads, continuing in 241 s; a free HF_TOKEN on the minibrain server raises the limit
+https://huggingface.co is still limiting downloads, retry later; a free HF_TOKEN on the minibrain server raises the limit
+```
+
+**Cause:** Hugging Face limits requests per 5 minutes: per IP address without a token, so everyone behind one office
+address or VPN shares the limit, and per account with one
+([Hugging Face's limits](https://huggingface.co/docs/hub/rate-limits)).
+
+**Fix:** For the first, nothing: the download waits as long as it is asked to, then continues. After 6 waits for one
+file it stops with the second. Set `HF_TOKEN` on the server, restart and retry; finished files are kept.
 
 ## Training
 

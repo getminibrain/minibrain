@@ -11,6 +11,7 @@ from minibrain.connections.s3 import FILESYSTEMS, env_connection
 from minibrain.ml.context import FinalError
 from minibrain.models import hub
 from minibrain.models.files import CHUNK, file_chunks
+from minibrain.models.rate_limit import patient_stream
 from minibrain.models.rules import needed
 
 FOLDER = "folder"
@@ -166,7 +167,7 @@ class HubSource:
             return
         url = hub.file_url(self.repo, self.revision, path)
         headers = hub.headers() | ({"Range": f"bytes={offset}-"} if offset else {})
-        with self.client.stream("GET", url, headers=headers) as response:
+        with patient_stream(self.client, url, headers) as response:
             if response.status_code in (401, 403):
                 raise HubAccessError(path, response.status_code)
             if response.status_code == 404:

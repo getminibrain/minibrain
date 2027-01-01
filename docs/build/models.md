@@ -126,6 +126,8 @@ a model on it ([Your first model](../get-started/first-model.md#add-the-model)).
 - A download is pinned to one repository revision, and every file gets a SHA-256.
 - It needs its download size free on the disk that holds model files
   ([Where data lives](../install/data-folder.md)). A download stopped by a full disk resumes from the files written.
+- When Hugging Face limits requests, the download waits as long as it asks, then continues. A free `HF_TOKEN` on the
+  minibrain server raises the limit ([MB-DL-08](../operate/troubleshooting.md#mb-dl-08)).
 - A gated model shows **Needs access from the publisher**: accept its licence on the publisher's page, set
   `HF_TOKEN` on the minibrain server and restart it.
 
