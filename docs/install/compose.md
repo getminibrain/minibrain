@@ -37,13 +37,9 @@ To create the admin from a password file instead of the setup link, add `MINIBRA
 
 | The file sets | Value |
 |---|---|
-| Image | `ghcr.io/getminibrain/minibrain:cuda`, or `MINIBRAIN_IMAGE` |
 | GPUs | Every NVIDIA GPU on the host |
 | Port | `127.0.0.1:8000`, loopback only |
 | Data | The `minibrain-data` volume at `/data` |
-| Model weights | `./models`, or `MINIBRAIN_MODELS_DIR`, read-only at `/models` |
-| Shared memory | 8 GB, for PyTorch data loading |
-| Restart | `unless-stopped`, with 30 seconds to finish open requests on stop |
 
 To use a model folder under `./models` as a base:
 [Use model weights from a folder](docker.md#use-model-weights-from-a-folder).
@@ -69,12 +65,6 @@ MINIBRAIN_DATABASE_URL=postgresql+psycopg://minibrain:password@db.internal/minib
 The file passes only these into the container. Add any other variable from [Configuration](configuration.md) under
 `environment:` in `compose.yaml`.
 
-### Build locally
-
-From a checkout, `docker compose up -d --build` builds the image and tags it as `MINIBRAIN_IMAGE`: set
-`MINIBRAIN_IMAGE=minibrain:cuda` to keep a local build apart from the release image. Build arguments:
-[Docker](docker.md#build-your-own-image).
-
 ## Coordinator, gateway and worker
 
 `deploy/compose/compose.yaml` runs the roles apart on one host, from the same image as the
@@ -99,9 +89,6 @@ docker compose logs coordinator | grep setup
 `gpu-01` appears online in the pool `gpu`, and `docker compose ps` shows `coordinator` and `gateway` as healthy. Apps
 call the gateway at `http://127.0.0.1:8100/v1` with an API key ([API overview](../api/overview.md)).
 
-The approval is kept on the `worker-data` volume. A request nobody answers ends after an hour; the worker then stops,
-restarts and asks again with a new code.
-
 ### What runs where
 
 | Service | Runs | Listens on | Volume at `/data` |
@@ -112,9 +99,6 @@ restarts and asks again with a new code.
 | `postgres` | Postgres 17, with the `postgres` profile only | The compose network | `postgres-data` |
 
 - The coordinator runs no worker, so the `local` pool serves nothing: **Automatic** places models on `gpu`.
-- The worker starts with `--advertise worker --engine-bind 0.0.0.0`: the gateway reaches its engines by service name.
-- The gateway and the worker start once the coordinator is healthy, which needs its database. On stop, the coordinator
-  and the gateway get 30 seconds, the worker 60 to stop its engines.
 
 ### What .env sets
 
@@ -155,9 +139,8 @@ POSTGRES_PASSWORD=<password>
 MINIBRAIN_DATABASE_URL=postgresql+psycopg://minibrain:${POSTGRES_PASSWORD}@postgres:5432/minibrain
 ```
 
-The coordinator waits until Postgres answers, then creates its tables. For a database you already run, leave out
-`COMPOSE_PROFILES` and `POSTGRES_PASSWORD` and point `MINIBRAIN_DATABASE_URL` at it. No command moves an existing
-SQLite database to Postgres.
+For a database you already run, leave out `COMPOSE_PROFILES` and `POSTGRES_PASSWORD` and point
+`MINIBRAIN_DATABASE_URL` at it. No command moves an existing SQLite database to Postgres.
 
 ## Back up
 

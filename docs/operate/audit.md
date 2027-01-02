@@ -42,10 +42,8 @@ under **Settings › Audit log**.
 | `account.provider_role` | A single sign-on or proxy person's role changes with their groups or email at the provider | `from`, `to`, the groups now sent, `sign_in`. The actor is the person |
 | `auth.trust_email` | The first start after `auth.oidc.trust_email` changed | `from`, `to`. The actor is the system |
 
-- A failed single sign-on names the person only once their ID token has verified; before that the actor is `unknown`.
 - No event holds a token, a sign-in code or the provider's error text; the server log keeps that.
-- Attempts beyond 30 per address in 5 minutes, those an account's wait refuses, and those refused while the server is
-  checking 4 other passwords get no event, so one address adds at most 30 failed sign-ins in 5 minutes
+- Attempts the sign-in limits refuse get no event, so one address adds at most 30 failed sign-ins in 5 minutes
   ([Passwords](accounts.md#passwords)).
 
 ## Download events
@@ -84,14 +82,10 @@ system), or an earlier export, stops matching from the rewritten event on. Turn 
 
 | How | When |
 |---|---|
-| Automatically, on the leader | New events every hour. The whole chain on the first check, in the 03:00 local hour once 12 hours have passed since the last full check, and at least every 36 hours |
+| Automatically | New events every hour, and the whole chain at least every 36 hours |
 | **Settings › Audit log › Audit integrity** | Shows the last result. **Verify again** checks every event now |
 | `GET /api/audit/chain` | The same report |
 | `minibrain audit verify` | Exits 1 on a break. `--json` prints the report as JSON; `--file export.jsonl` checks an unfiltered JSONL export instead of the database |
-
-A check walks events in `seq` order and reports the first break: an event whose fields no longer match its hash, one
-that does not link to the event before it, a missing `seq`, events minibrain did not seal, or a newest event that does
-not match the chain's recorded end.
 
 ### When the chain breaks
 
@@ -118,8 +112,7 @@ whitespace and non-ASCII characters escaped as `\uXXXX`: Python's
 | `actor_id` | The acting person's account ID; `null` for the system, the command line, API keys and failed sign-ins |
 | `detail` | The detail with secrets as `[redacted]`, as the API and exports show it |
 
-The row ID is not hashed, so the chain survives a copy into another database. The redacted detail is what is hashed,
-so every export and SIEM message can be checked on its own.
+The redacted detail is what is hashed, so every export and SIEM message can be checked on its own.
 
 ## Retention
 
@@ -130,13 +123,8 @@ A number of days deletes older events for good; most standards (PCI DSS, SOC 2, 
 Export first if you need a copy.
 :::
 
-The hourly prune keeps the chain checkable:
-
-- It deletes sealed events up to the newest one that, with every event before it, is past the period. It never deletes
-  an unsealed event, nor, with SIEM export on, one the SIEM has not received.
-- It writes an `audit.prune` event with `cut_seq` and `cut_hash`, the last deleted event's `seq` and `hash`, chained
-  like any other.
-- Checks then start at the oldest remaining event, which must link to `cut_hash`.
+Events are pruned every hour. With SIEM export on, an event the SIEM has not received is never deleted. Each prune
+writes an `audit.prune` event, and checks then start at the oldest remaining event.
 
 ## Send events to a SIEM
 
@@ -165,7 +153,6 @@ time export is on, the whole retained log goes, oldest first.
 | Format | RFC 5424 syslog, facility 13 (log audit), severity 5 (notice): PRI `<109>`. Timestamp is the event time, app name `minibrain`, MSGID the action, structured data `[origin software="minibrain" swVersion="…"]`, message the event as ASCII-only JSON: the hashed fields plus `id` and `hash` |
 | TLS, TCP | RFC 5425 and octet-counting framing (RFC 6587). TLS 1.2 or later through OpenSSL, checking certificate and host name |
 | UDP | RFC 5426, one message per datagram. No delivery check: events can be lost without notice |
-| Batches | Up to 500 events per fresh connection. minibrain closes its side and waits up to 2 seconds for the receiver to close before counting the batch as sent |
 | Restarts | A restart or new leader resumes at the next event. A batch that fails midway is sent again whole, so the SIEM may see an event twice, with the same `seq` and `hash` |
 | Outages | Retried every 15 seconds; events wait in the database. **Audit integrity** shows the error and the backlog, and Home shows "Audit events are not reaching the SIEM" |
 | Slow receivers | Events waiting over 15 minutes raise "N audit events have waited over 15 minutes for the SIEM" on Home |

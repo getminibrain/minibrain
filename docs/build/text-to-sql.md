@@ -86,34 +86,17 @@ Execution match compares results, not SQL, so a different query that returns the
   if the expected query has `ORDER BY`.
 - A query that fails, is refused or runs too long scores 0, and keeps its error for the results.
 
-The queries of each scoring run as their own job on the coordinator, after the version answers, so the version shows
-**Scoring** until they finish. Reinforcement training (GRPO) rewards every grader but Execution match, since training
-never reaches your database.
+Training never reaches your database: reinforcement training (GRPO) rewards every grader but Execution match.
 
 ## Only one read-only SELECT runs
 
 Each query is checked before it reaches the database, and anything but one read-only `SELECT` is refused without
-running:
-
-- It starts with `SELECT` or `WITH`, with no second statement after a semicolon.
-- Writes and side effects are refused anywhere in it, a `WITH` included: `INSERT`, `UPDATE`, `DELETE`, `MERGE`,
-  `INTO`, `CREATE`, `DROP`, `ALTER`, `TRUNCATE`, `GRANT`, `CALL`, `LOCK`, row locks (`FOR UPDATE`, `FOR SHARE`), and
-  functions that sleep, lock, read files or reach other sessions, such as `pg_sleep`, `dblink` and `load_file`, called
-  by a plain, quoted or bracketed (`[name]`) name.
-- Dollar quoting, backslashes inside quotes, `UESCAPE` and comments that run code (`/*! … */`) are refused, so every
-  database reads the query as the check did.
+running: it starts with `SELECT` or `WITH`, with no second statement, and writes, locks and functions that sleep, read
+files or reach other sessions are refused anywhere in it.
 
 Then it runs read-only: PostgreSQL in a read-only transaction with a statement timeout, SQLite on a read-only
-connection, MySQL in a read-only transaction with a server time limit (`MAX_EXECUTION_TIME`). Connections pass the network
-policy every time.
-
-## Read the results
-
-- **Evaluations** › a version › **Queries**: each held-out question with the expected query beside the version's,
-  whether their rows match, each one's row count and the error when one failed. **Not matching** keeps the rows that
-  failed or returned other rows, failures first.
-- The model's **Evaluation** tab, **Where it fails**: the rows below a full score, and **Changed vs vN** against the
-  deployed version.
+connection, MySQL in a read-only transaction with a server time limit (`MAX_EXECUTION_TIME`). Connections pass the
+network policy every time.
 
 ## Checks on your data
 
@@ -125,5 +108,4 @@ them: fix them or drop the rows. `GET /api/models/{name}/answer-checks` returns 
 ## Serving
 
 Apps call `/v1/chat/completions` with the model's API name and the question as the user message; the answer is the
-query. minibrain does not run it: the app runs it on its own connection, which should be read-only too. Picking
-another kind of answer under **Evaluation › How it's scored › Answers** moves the model to that preset.
+query. minibrain does not run it: the app runs it on its own connection, which should be read-only too.

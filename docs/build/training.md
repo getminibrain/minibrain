@@ -21,10 +21,10 @@ model with a dataset and a scored v0.
 
 Needs: the Builder role, and a model with a dataset of at least 10 rows.
 
-1. Open the model and click **Train**. The page reads **Train version vN of** the model.
+1. Open the model and click **Train**.
 2. **Method**: keep **Supervised (SFT)**, or pick another ([Training methods](training-methods.md)).
 3. **Data**: the dataset version to train on, the latest by default. Accepted feedback is added to it.
-4. **Instructions**: the system prompt the version keeps. Its length shows in the base's tokens against its context.
+4. **Instructions**: the system prompt the version keeps.
 5. **Training**: a preset, **Fast**, **Balanced** or **Best**, or **Custom**. **Show parameters** opens every setting
    ([Recipes and memory](training-recipes.md)).
 6. **Pool**: **Automatic** lets any pool used for training take the job; a named pool holds it there.
@@ -35,9 +35,7 @@ Needs: the Builder role, and a model with a dataset of at least 10 rows.
 The version page opens on the run. **Train again**, in a version's menu on **Versions**, starts from that version's
 settings and data; **Train from vN** on a dataset version starts from that data.
 
-- **Train** is greyed out while the base downloads or when the dataset has too few rows; the tooltip says which. While
-  the model has no dataset, **Add data** stands in its place and opens the model's **Data** page. On a quantized base
-  **Train** opens on **Instructions only** ([Formats](models.md#formats)).
+- On a quantized base **Train** opens on **Instructions only** ([Formats](models.md#formats)).
 - A run that changes the answers apps rely on, such as the label set of a model that has been live, asks first:
   **Train it anyway**.
 - Training runs on workers: `minibrain serve` starts one in the pool `local`, and GPU machines join with
@@ -82,70 +80,41 @@ How to run each, end to end: [Instructions only](training-methods.md#instruction
 
 ## What a run does
 
-1. **Train vN** creates version N and a training job. The dataset cannot change or be deleted while the run lasts.
-2. A worker takes the job, fetches the dataset version and the base, and plans how the run fits its memory.
-3. It trains with Hugging Face's TRL and PEFT libraries. The loss is on the answer only; the prompt is built exactly
-   as serving builds it. SFT and full fine-tuning also train on a 10% share of bundled general chats
-   ([General instruction mix](training-recipes.md#general-instruction-mix)). DPO's reference is the base, or the version it started from. GRPO answers each prompt at
-   temperature 1 and turns each grader's score into a reward.
-4. The result is stored with the version, each file hashed with SHA-256: a LoRA adapter on every linear layer, or
-   full weights in the base's precision.
-5. The version is scored on the held-out rows and the test set ([Evaluation](evaluation.md)), then reads **Ready**.
-   Deploying it is a separate step ([Deployments](deployments.md)).
+**Train vN** creates version N and a training job, and a worker trains it. The dataset cannot change or be deleted while
+the run lasts. The result is stored with the version: a LoRA adapter, or full weights. The version is then scored on the
+held-out rows and the test set ([Evaluation](evaluation.md)), and reads **Ready**. Deploying it is a separate step
+([Deployments](deployments.md)).
 
 ### Same prompt in training and serving
 
 A model answers best on the prompt it was trained on, so each training row starts with exactly the text the API sends
-the engine for the same conversation: instructions, examples, earlier turns and the base's chat template with its
-settings, such as thinking off. Then come the answer and the template's end of turn. A control token written in a
-row's text, such as `<|im_end|>`, stays text in training as in serving
-([Text in prompts](../operate/security.md#text-in-prompts)).
-
-Some chat templates lay out a prompt that awaits an answer differently from a finished conversation. Training
-follows serving:
-
-- Gemma 4 opens an empty thought before the answer; training keeps it.
-- Mistral 7B v0.3 and Mistral Nemo show the instructions only on the last user turn; training keeps them there.
-- DeepSeek-R1 distills and Olmo 3 Think open a thought; training closes it with `</think>` before the answer.
-
-minibrain's tests check every catalogue base whose template downloads without a licence (Llama 3 and Gemma 2 and 3
-need one) on transformers, MLX, llama.cpp, SGLang and vLLM. A [rebase](models.md#rebase-onto-a-newer-base) runs the
-same check on the new base first.
+the engine for the same conversation. A control token written in a row's text, such as `<|im_end|>`, stays text in
+training as in serving ([Text in prompts](../operate/security.md#text-in-prompts)).
 
 A request that sets `reasoning_effort` on a base that switches thinking, or that sends tools, changes the prompt, so
 a version trained without them answers a prompt it was not trained on. `tool_choice: none` leaves the tools out.
 
 ### Multimodal bases
 
-Gemma 4, and Gemma 3 from 4B up, load with image or audio encoders. minibrain trains and serves them on text: the
-adapter covers the language model's linear layers, and the encoders stay as they are. The encoders still load, so the
-memory plan counts them. Requests with images or audio are refused ([Chat completions](../api/chat-completions.md)).
+Gemma 4, and Gemma 3 from 4B up, load with image or audio encoders. minibrain trains and serves them on text. The
+encoders still load, so the memory plan counts them. Requests with images or audio are refused
+([Chat completions](../api/chat-completions.md)).
 
 ## Follow the run
 
 <img class="docs-shot dark:sl-hidden" data-path="/models/card-support/versions/1" src="../assets/screenshots/training-run-light.webp" alt="The Training panel of Card support v1: supervised fine-tuning on 790 rows, 110 of 110 steps in 4 min, 0.07 GPU-hours and $0.0806 on gpu-01 in local, and the loss chart with training and held-out loss over the learning rate, its warmup and the epochs">
 <img class="docs-shot light:sl-hidden" data-path="/models/card-support/versions/1" src="../assets/screenshots/training-run-dark.webp" alt="The Training panel of Card support v1: supervised fine-tuning on 790 rows, 110 of 110 steps in 4 min, 0.07 GPU-hours and $0.0806 on gpu-01 in local, and the loss chart with training and held-out loss over the learning rate, its warmup and the epochs">
 
-The version page's **Training** panel shows the step, elapsed time, time left, GPU-hours or cost so far, GPU memory
-against the plan, and where it runs: pool, machine and GPU.
+The version page's **Training** panel follows the run.
 
-- The **Loss** chart draws training and held-out loss over the learning rate, with warmup and epochs marked. One line
-  reads the curve, such as "Overfitting from step N: fewer epochs or more dropout may help". **Compare with** draws
-  another version's loss behind it.
-- A note names what changed against the version the run started from, such as "Same settings and data as v3".
-- **Training** in the sidebar lists every run with its status, score, data, GPU-hours, duration and method. Tick runs
-  to pause, resume, cancel, retry or delete them together.
+- The **Loss** chart reads its own curve in one line, such as "Overfitting from step N: fewer epochs or more dropout may
+  help". **Compare with** draws another version's loss behind it.
+- **Training** in the sidebar lists every run. Tick runs to pause, resume, cancel, retry or delete them together.
 
 ### Compute, memory and cost
 
-A training job's page has two panels once the run starts:
-
-- **Compute**: the pool, machine and GPU (such as "gpu-a10 · gpu-01 · GPU 2"), elapsed time, time left, finish time,
-  GPU-hours and cost. Elapsed time counts every attempt and leaves out time paused.
-- **GPU memory**: use now against the plan, such as "31.2 GB of 34.0 GB planned", with a chart of the last hour,
-  measured about every 15 seconds. Above the plan it turns amber: the run may run out of memory. A run on several
-  GPUs shows its fullest GPU, since the plan is per GPU. Apple GPUs and CPUs report no memory per GPU, so they have
-  no chart.
+A training job's page has a **Compute** panel and a **GPU memory** panel, which shows use against the plan. Above the
+plan it turns amber: the run may run out of memory.
 
 Cost is GPU-hours times the pool's price per GPU-hour, set under **Settings › Compute › Compute prices**. With no
 price, GPU-hours stand alone. `GET /api/jobs/{job_id}/usage` returns the same figures.
@@ -173,19 +142,15 @@ The version page repeats the line for the closest pool, such as "Waiting for a G
 - **Resume** queues it again on the machine that holds its checkpoint, and it continues from that step. If that
   machine has left its pool, cancel and train again.
 - **Cancel** stops the run, paused or not. The version reads **Cancelled**.
-- A failed or cancelled version's page names the reason, with **View logs** and **Retry**. Job logs hide library
-  output until **Show library output** is on.
+- A failed or cancelled version's page names the reason, with **View logs** and **Retry**.
 
 Each of these is audited; the MCP tools `pause_job` and `resume_job` do the same.
 
 An attempt that fails for a reason worth retrying, such as running out of memory, a crash or a worker that stopped
-responding, runs again, up to 3 attempts. An attempt that runs past 24 hours fails and is not retried. A worker that
-restarts hands its run back at once, and that attempt does not count
-([When the worker stops](../install/machine-health.md#when-the-worker-stops)).
+responding, runs again, up to 3 attempts. An attempt that runs past 24 hours fails and is not retried.
 
-Checkpoints are saved every 50 steps and at least every 10 minutes. A retry continues from the last checkpoint, on
-the machine that saved it. When that machine does not take the job within 5 minutes, any machine starts it again
-from step 1.
+A retry continues from the last checkpoint, on the machine that saved it, or from step 1 on another machine when that
+one does not take the job.
 
 ## What a version keeps
 
@@ -200,8 +165,7 @@ from step 1.
 | Scores | Held-out and test set scores per grader, p50 and p95 latency, GPU time per 1M tokens |
 
 The version's **Model card** puts this on one page, as Markdown or JSON, beside an AI bill of materials
-([Supply chain](../operate/supply-chain.md)). Rows per label, and labels with few training rows, are on it only for a
-model that picks labels: other models' expected answers are training data and never on the card.
+([Supply chain](../operate/supply-chain.md)).
 
 **Export…**, in the version's menu, downloads safetensors files: either the adapter, which loads on the same base in
 minibrain, vLLM or PEFT, or the merged model, which is the base with the adapter folded in. A full fine-tuned version

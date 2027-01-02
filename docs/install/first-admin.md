@@ -5,8 +5,7 @@ sidebar:
   order: 9
 ---
 
-Everyone signs in to minibrain, on loopback too, so a new install starts by creating its first admin. The setup link
-is the default; automated deploys and single sign-on have their own ways.
+Everyone signs in to minibrain, on loopback too, so a new install starts by creating its first admin.
 
 <div class="docs-cards not-content">
 <a class="docs-card" data-icon="link" href="#use-the-setup-link"><strong>Setup link</strong><span>The default, native and Docker.</span></a>
@@ -42,14 +41,10 @@ You are signed in as the first Admin.
 | Compose | `docker compose logs minibrain \| grep setup` | `docker compose exec minibrain minibrain admin setup-link` |
 | Compose, split layout | `docker compose logs coordinator \| grep setup` | `docker compose exec coordinator minibrain admin setup-link` |
 
-- A new link voids the one before. The link works once and survives restarts until used; creating the admin any other
-  way voids it. Later starts print a reminder instead, since minibrain keeps only a hash of the token.
-- On a desktop terminal, minibrain also opens the link in the browser; not in Docker, CI, over SSH or with
-  `--no-browser`.
+- A new link voids the one before. The link works once and survives restarts until used.
 - The link names the address minibrain listens on, `127.0.0.1:8000` unless `--host` or `--port` change it. For
   another address, keep the path and the token, or print a link with it:
-  `minibrain admin setup-link --url https://minibrain.example.com`. The page asks for the token when the link lacks
-  it.
+  `minibrain admin setup-link --url https://minibrain.example.com`.
 
 ## Create the admin from the environment
 
@@ -101,20 +96,8 @@ On Kubernetes, the chart's `admin.email` and `admin.existingSecret` do the same 
 With `auth.oidc` or `auth.proxy` in `minibrain.yaml`, no local admin account is needed when one of these names the
 Admins: `auth.roles` maps a group to `admin`, `auth.admins` lists people by email or user name, or
 `auth.default_role` is `admin`. minibrain then issues no setup link, and whoever signs in as one of them is an Admin.
-Each start until then says how:
 
-```text
-  minibrain has no admin account yet, and needs no setup link: sign in with
-  Keycloak as someone in minibrain-admins (auth.roles) or listed in
-  auth.admins, and you are an admin.
-
-    http://127.0.0.1:8000
-
-  No way in through single sign-on? minibrain admin create adds a local admin.
-```
-
-- With single sign-on but no Admin named, the setup link is issued as usual. People who sign in without the Admin
-  role do not use it up.
+- With single sign-on but no Admin named, the setup link is issued as usual.
 - `minibrain admin create` still adds a local admin account, such as a break-glass account.
 
 Setting it up: [Accounts and sign-in](../operate/accounts.md) and [Configuration](configuration.md).

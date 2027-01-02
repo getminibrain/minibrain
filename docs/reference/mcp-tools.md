@@ -40,5 +40,3 @@ key has the Admin role. Setup: [MCP quickstart](../get-started/mcp-quickstart.md
 
 Downloading a base model is not a tool: it accepts the base's licence for the whole install, so an Admin downloads it
 in **Discover**.
-
-`uv run python scripts/mcp_tools.py` generates the table from the server's tools; a test fails when they differ.

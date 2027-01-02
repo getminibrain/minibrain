@@ -10,11 +10,6 @@ minibrain ships Prometheus alert rules in
 [Kubernetes chart](../install/kubernetes.md#metrics-and-alerts) installs the same rules as a `PrometheusRule`. Each
 alert's `runbook_url` links to its section below.
 
-:::note[At a glance]
-- Eleven alerts, each with a section below: what it means, what to check and the fix.
-- Load `minibrain-alerts.yaml` under `rule_files` and route by `severity`.
-:::
-
 ## Load the rules
 
 1. Turn on `/metrics` on the coordinator and every standalone gateway, and scrape them as the jobs `minibrain` and
@@ -33,8 +28,7 @@ alert's `runbook_url` links to its section below.
 
 3. Route the alerts in Alertmanager by their `severity` label: `critical` or `warning`.
 
-[`minibrain-alerts.test.yaml`](../../deploy/prometheus/minibrain-alerts.test.yaml) tests each alert:
-`promtool test rules minibrain-alerts.test.yaml`. Both were checked with Prometheus 3.15.
+The rules were checked with Prometheus 3.15.
 
 ## What fires
 
@@ -52,16 +46,10 @@ alert's `runbook_url` links to its section below.
 | [`MinibrainJobQueueBacklog`](#minibrainjobqueuebacklog) | Warning | The oldest job that could run has waited over 30 minutes, for 10 minutes |
 | [`MinibrainAuditChainBroken`](#minibrainauditchainbroken) | Critical | The audit chain has a break nobody has acknowledged |
 
-- Four alerts read `minibrain_problems`, so they agree with **Home › Health**
-  ([Health](../build/monitoring.md#health)). The two coordinator alerts read the gauges the bell's
-  [resource alert](../build/monitoring.md#resource-alerts) reads. The rest read `up`, the request counter, the
-  latency histogram and the job queue gauge ([What is exported](metrics.md#what-is-exported)).
 - Only the coordinator's machine has CPU and memory alerts: it serves the UI and the API. Training and serving machines
   are meant to run near full.
 - To change a threshold, edit your copy of the file; with the chart, set `metrics.prometheusRule.enabled: false` and
   load your copy.
-- With several coordinators, the rules take the highest problem and job gauges. Request rates and latency add up all
-  scraped processes.
 - The rules keep each `namespace` label apart, so several installs scraped by one Prometheus, such as one Helm release
   per namespace, alert on their own. Without a `namespace` label, everything counts as one install.
 
@@ -112,9 +100,8 @@ coordinator.
 
 ## MinibrainModelWithoutReplica
 
-A model is live but no engine for it runs or starts in its pool, so its calls get 503. Home shows "… is down: no
-machine is running it" or "… is waiting for a free port on gpu-01". An On demand model that placement unloaded does
-not count: it reads **Unloaded · loads on the next request** and loads on its next call
+A model is live but no engine for it runs or starts in its pool, so its calls get 503. An On demand model that placement
+unloaded does not count: it loads on its next call
 ([GPU classes](../build/gpu-classes.md#when-an-on-demand-model-loads)).
 
 **Check:**
@@ -134,8 +121,7 @@ not count: it reads **Unloaded · loads on the next request** and loads on its n
 
 ## MinibrainHighErrorRate
 
-Over 5% of one model's `/v1` calls ended in a 5xx over 5 minutes. The rule waits for at least 10 calls, so one failure
-on a quiet model does not fire it.
+Over 5% of one model's `/v1` calls ended in a 5xx over 5 minutes, with at least 10 calls.
 
 **Check:**
 
@@ -179,8 +165,7 @@ A disk the coordinator or a joined machine uses has less free than **Free disk b
 under the coordinator's home folder, or under `MINIBRAIN_HOME` on a worker. Downloads, training checkpoints and dataset
 versions fail when it fills.
 
-**Check:** **Home › Health** names the disk, such as "gpu-01's disk (/data) has only 6.2 GB free".
-**Infrastructure › Storage** shows what uses each disk.
+**Check:** **Home › Health** names the disk. **Infrastructure › Storage** shows what uses each disk.
 
 **Fix:**
 
@@ -193,8 +178,7 @@ versions fail when it fills.
 
 The coordinator's machine has used 90% or more of its CPU or memory for 5 minutes, so the UI and `/api` are slow. `/v1`
 through standalone gateways, and engines and jobs on other machines, are not affected. Admins see the same under the
-bell: "minibrain is short of resources: CPU 98% for 7 min on coordinator-01. The UI and API may be slow. Using it:
-training Fast Orchid v6."
+bell.
 
 **Check:**
 
@@ -211,8 +195,7 @@ training Fast Orchid v6."
 
 ## MinibrainCoordinatorSlow
 
-Over 5 minutes, 5% of the coordinator's `GET /api` requests took more than 1 second to start answering. The coordinator
-times its own requests in memory; uploads, `/v1` and `/metrics` do not count.
+Over 5 minutes, 5% of the coordinator's `GET /api` requests took more than 1 second to start answering.
 
 **Check:**
 
@@ -249,8 +232,7 @@ there is in use, or the pool serves only.
 
 **Check:**
 
-- **Jobs** shows what waits and where. A queued job's page says why per pool, such as "Pool gpu-01: needs 38 GB, 12 GB
-  free (live model Fast Orchid v3 holds 24 GB)"
+- **Jobs** shows what waits and where. A queued job's page says why per pool
   ([Why a queued job waits](../build/training.md#why-a-queued-job-waits)).
 - **Infrastructure › Machines**: are the pool's machines online, and is the pool used for training
   ([Pool use](../build/deployments.md#pool-use))?

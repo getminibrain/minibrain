@@ -59,12 +59,10 @@ signed and carries its SBOM: [Verify a release](verify-release.md#verify-images)
 
 - It runs as user `minibrain`, uid 1000. A bind mount at `/data` must be writable by that user:
   `sudo chown -R 1000:1000 /srv/minibrain-data`.
-- PID 1 is `tini`. The entrypoint is `minibrain` and the default command `serve --host 0.0.0.0 --port 8000`, so
-  `docker exec minibrain minibrain extensions` runs a command in the running container and
+- `docker exec minibrain minibrain extensions` runs a command in the running container, and
   `docker run --rm ghcr.io/getminibrain/minibrain --help` runs one in a new container.
 - The image checks `GET /healthz` every 30 seconds, after a 60-second start period:
   `docker inspect --format '{{.State.Health.Status}}' minibrain`.
-- For a lost setup link, `docker exec minibrain minibrain admin setup-link` prints a new one.
 
 ## Environment
 
@@ -91,25 +89,17 @@ copies the files in ([Import a model](../build/models.md#import-a-model)).
 ## DuckDB extensions
 
 The image carries the extensions for S3, Postgres, Iceberg and Delta Lake sources (httpfs, postgres_scanner, iceberg,
-avro and delta). minibrain installs each into `/data/duckdb/extensions` the first time a source needs it, with no
-download. To install them all now and list them:
-
-```sh
-docker exec minibrain minibrain extensions install
-docker exec minibrain minibrain extensions
-```
+avro and delta), so a source needs no download.
 
 - delta reads tables from folders on the server only: mount the table's folder and allow it under
   **Settings › Data › Folder sources**.
-- `mysql_scanner` is left out: it links the MySQL client library (GPLv2 with the Universal FOSS Exception), whose
-  licence review is not done. `--build-arg INCLUDE_MYSQL=true` adds it to an image you build.
+- `mysql_scanner` is left out. `--build-arg INCLUDE_MYSQL=true` adds it to an image you build.
 - Licences: `THIRD_PARTY_NOTICES.md`, in each [GitHub release](https://github.com/getminibrain/minibrain/releases) and
   inside the image ([Third-party notices](../operate/supply-chain.md#third-party-notices)).
 
 ## Build your own image
 
-Build from a checkout of the repository. The third-party notices come first: they are not kept in the repository,
-and writing them needs PyPI and takes about three minutes.
+Build from a checkout of the repository. The third-party notices come first:
 
 ```sh
 pnpm --dir web install --frozen-lockfile
@@ -117,8 +107,6 @@ uv run --no-project python -m scripts.third_party_notices
 docker build -t minibrain:cuda --build-arg COMMIT=$(git rev-parse HEAD) .
 docker build -t minibrain:cpu --build-arg VARIANT=cpu .
 ```
-
-Without `THIRD_PARTY_NOTICES.md` the build stops and names the command that writes it.
 
 | Build argument | Default | Does |
 |---|---|---|
@@ -129,11 +117,8 @@ Without `THIRD_PARTY_NOTICES.md` the build stops and names the command that writ
 
 - The build needs PyPI, the PyTorch index, the npm registry, GitHub and extensions.duckdb.org; the image needs none
   of them. Build on the architecture you deploy, or use `docker buildx build --platform linux/amd64`.
-- To build from a wheel you have, pass a folder that holds only that wheel as the `wheel` build context:
-  `docker buildx build --build-context wheel=./release-wheel --build-arg VARIANT=cpu -t minibrain:cpu .`
-- The CUDA image adds flash-linear-attention and causal-conv1d (pinned in `deploy/image/cuda-kernels.txt`), the fast
-  kernels for the linear-attention layers of Qwen3.5, Qwen3.6, Qwen3.8 and Qwen3 Coder Next. The build compiles
-  causal-conv1d, which adds time.
+- The CUDA image adds flash-linear-attention and causal-conv1d, the fast kernels for the linear-attention layers of
+  Qwen3.5, Qwen3.6, Qwen3.8 and Qwen3 Coder Next.
 - The image serves with the `transformers` engine. For SGLang, build an image `FROM` this one that installs SGLang in
   its own virtual environment and sets `MINIBRAIN_SGLANG_PYTHON` to its Python
   ([SGLang and vLLM](gpus.md#sglang-and-vllm)).

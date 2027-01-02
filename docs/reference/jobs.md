@@ -5,9 +5,9 @@ sidebar:
   order: 5
 ---
 
-Every long task is a job: training, scoring, downloads, imports, exports and the rest. The coordinator keeps each job in
-its database, and a worker or the coordinator itself runs it. A job is stored before it runs, so the API answers with
-its ID at once, and **Jobs** lists every one ([Jobs](../build/monitoring.md#jobs)).
+Every long task is a job: training, scoring, downloads, imports, exports and the rest. A worker or the coordinator runs
+it. The API answers with the job's ID at once, and **Jobs** lists every job
+([Jobs](../build/monitoring.md#jobs)).
 
 <img class="docs-shot dark:sl-hidden" data-path="/jobs" src="../assets/screenshots/jobs-light.webp" alt="Jobs: training, scoring and download jobs for Card support and Banking support with their status, pool and time">
 <img class="docs-shot light:sl-hidden" data-path="/jobs" src="../assets/screenshots/jobs-dark.webp" alt="Jobs: training, scoring and download jobs for Card support and Banking support with their status, pool and time">
@@ -41,45 +41,12 @@ its ID at once, and **Jobs** lists every one ([Jobs](../build/monitoring.md#jobs
 
 ## States
 
-```mermaid
-stateDiagram-v2
-    [*] --> queued: submit
-    queued --> running: a worker claims it
-    queued --> cancelled: cancel
-    running --> succeeded: complete
-    running --> queued: lease expired or a failure worth retrying, attempts left
-    running --> queued: handed back by a worker or coordinator that stops cleanly
-    running --> failed: not worth retrying, or attempts used up
-    running --> cancelled: cancel
-    queued --> paused: pause (training)
-    running --> paused: pause (training), checkpoint saved
-    running --> queued: makes way (general ability)
-    paused --> queued: resume, on the machine with the checkpoint
-    paused --> cancelled: cancel
-    succeeded --> [*]
-    failed --> [*]
-    cancelled --> [*]
-```
+A job is queued, running, succeeded, failed or cancelled. A training run can also be paused.
 
-### Leases
+### Resuming and waiting
 
-- A free worker asks for work in its check-in and waits up to 10 seconds for a job it can run. It gets a 60-second
-  lease and renews it every 15 seconds; each renewal carries progress and brings back a cancel or a pause.
-- A worker or coordinator that stops cleanly, as on a restart, hands its running job back: it is queued again at once,
-  from its last checkpoint when it has one, and the stop does not count as an attempt.
-- A lease that runs out, because the worker was killed or lost the coordinator, puts the job back in the queue while
-  it has attempts left. A worker that reports after its lease ran out is turned away, so two workers never finish the
-  same job.
-- Results count only when the coordinator records them, all at once.
-
-### Resuming, making way and waiting
-
-- Training resumes from its last checkpoint on the machine that saved it. A retry waits up to 5 minutes for that
-  machine, when it is online in a pool still used for training, then starts from step 1 on any machine
+- Training resumes from its last checkpoint on the machine that saved it
   ([Pause, cancel and retry](../build/training.md#pause-cancel-and-retry)).
-- A running `general` job makes way for a job that has waited 30 seconds behind it on the same machine, and for a
-  deployed model whose engine waits for a GPU there. It goes back in the queue and later carries on from the rows it
-  answered, on that machine; on another machine it starts over. Its page says what it made way for.
 - A queued job's page says, for each pool that could run it, why it waits there
   ([Why a queued job waits](../build/training.md#why-a-queued-job-waits)). `GET /api/jobs/{job_id}` returns the same
   in `wait`.
@@ -96,8 +63,5 @@ stateDiagram-v2
 | The attempt ran past its kind's limit | No |
 | Cancelled | Never |
 
-- A retry waits first: 15 to 30 seconds before the second attempt, doubling each time, at most 10 minutes. The job
-  page says "Retrying in 40 s".
-- Each attempt is kept with its worker, times, error and log. **Attempt** on the job page reads "1 of 3".
 - A failed job stays failed. Read its error and log, then **Retry**, which queues a new job linked to it, or
   **Delete** it ([Jobs](../build/monitoring.md#jobs)).

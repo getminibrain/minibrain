@@ -5,8 +5,8 @@ sidebar:
   order: 20
 ---
 
-Go through this list before real traffic reaches an install. Each item links to the page that sets it up. The steps
-to build the layout are in [Deploy in production](production.md); this page checks the result.
+Go through this list before real traffic reaches an install. The steps to build the layout are in
+[Deploy in production](production.md); this page checks the result.
 
 ## Layout
 
@@ -98,6 +98,4 @@ to build the layout are in [Deploy in production](production.md); this page chec
 
 ## Last check
 
-Run the checks at the end of [Deploy in production](production.md#check-the-result): health endpoints, the setup
-page, every machine online, a model deployed and called through the gateways, and the gateways answering through a
-coordinator restart.
+Run the checks at the end of [Deploy in production](production.md#check-the-result).

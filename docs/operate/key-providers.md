@@ -40,8 +40,6 @@ openssl rand -base64 32 > /run/secrets/minibrain-master.key
 export MINIBRAIN_MASTER_KEY_FILE=/run/secrets/minibrain-master.key
 ```
 
-A coordinator that finds the install encrypting under a local key it does not have refuses to make its own, and says so.
-
 ## HashiCorp Vault Transit
 
 ```sh title="Prepare Vault"
@@ -133,16 +131,13 @@ Needs: the Admin role, or a shell on the coordinator.
 | Rotate | `minibrain keys rotate` | **Rotate master key** | Makes a new master key version, then re-wraps every data key under it |
 | Encrypt older files | `minibrain keys encrypt-existing` | **Encrypt existing files** | Encrypts files written before encryption at rest, in place |
 
-- One pass runs at a time, from the command line or from Settings: starting another meanwhile says which one runs.
 - Re-wrapping rewrites only each file's header, never its contents. Every stored secret is re-sealed in the same pass:
-  connection secrets, source headers, reference model keys, Playground chats and secret settings. A bucket object is
-  rewritten inside the bucket: only its first 5 MiB leave the coordinator.
+  connection secrets, source headers, reference model keys, Playground chats and secret settings.
 - Older local key versions stay until a pass finds nothing uses them and the new key is at least 1 hour old; the
   leader then drops them from the file. `--retire-now` skips the wait when no server runs. Vault, HSM and KMS keep
   their versions: retire them there.
-- Encrypting an older file writes an encrypted copy beside it, reads it back, checks its SHA-256 against the file's ID,
-  then swaps the two atomically. A file whose content does not match its ID is left alone and reported. The same pass
-  deletes leftover plaintext staging files.
+- Encrypting older files leaves alone, and reports, a file whose content does not match its ID. The same pass deletes
+  leftover plaintext staging files.
 - In the UI each runs as one background pass on the leader, with progress. Audit actions: `encryption.check`,
   `encryption.rotate`, `encryption.rewrap`, `encryption.encrypt_existing`, `encryption.retire`, `encryption.key`,
   `encryption.test`.

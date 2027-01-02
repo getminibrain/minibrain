@@ -20,8 +20,7 @@ Needs:
 
 ## Create the admin
 
-Open the one-time setup link `minibrain serve` prints, enter an email and a password of at least 12 characters, and
-click **Create admin account**. Lost the link: `minibrain admin setup-link` prints a new one
+Open the one-time setup link `minibrain serve` prints and create the admin account
 ([First admin](../install/first-admin.md)).
 
 ## Add data
@@ -48,10 +47,9 @@ on them, so scores stay comparable.
 Needs: the Builder role. Downloading a base needs the Admin role.
 
 1. Open **Models** and click **Add model**.
-2. **Base model**: click **Pick a base model**. The **Catalogue** tab lists the models that suit your machines first;
-   **Trains on your compute** narrows it. Pick one.
-3. Keep a format marked **Trainable**; **Serve only** formats cannot be trained. A base not on the install reads
-   **Downloads when you create** with its size: tick **I accept the … licence for this install**.
+2. **Base model**: click **Pick a base model** and pick one. **Trains on your compute** narrows the list.
+3. Keep a format marked **Trainable**. For a base not on the install, tick
+   **I accept the … licence for this install**.
 4. **Name**: such as `Support triage`. The API name under it, `support-triage`, is what apps call. It never changes.
 5. **Dataset**: click **Choose a dataset › Upload new** and drop `tickets.csv`.
 6. **Output**: **Labels** is suggested, with the labels found in the data. Keep it.
@@ -60,8 +58,6 @@ Needs: the Builder role. Downloading a base needs the Admin role.
 
 <img class="docs-shot dark:sl-hidden" data-path="/models/new" src="../assets/screenshots/add-model-light.webp" alt="Add model with the name Card questions, Demo card payments as the dataset, Labels suggested as the output with the ten labels found in the data, and the task's default instructions, beside the memory and storage the model needs in local, above the Create model button, marked">
 <img class="docs-shot light:sl-hidden" data-path="/models/new" src="../assets/screenshots/add-model-dark.webp" alt="Add model with the name Card questions, Demo card payments as the dataset, Labels suggested as the output with the ten labels found in the data, and the task's default instructions, beside the memory and storage the model needs in local, above the Create model button, marked">
-
-The model page opens. A base that downloads first shows its progress under the model's name.
 
 The output decides the task and how it is scored:
 
@@ -76,8 +72,7 @@ The output decides the task and how it is scored:
 | Custom JSON | Answers held to your own JSON schema | [Evaluation](../build/evaluation.md) |
 
 No data yet: pick **No data yet** under **Dataset**. v0 is then not scored until you add test examples or a dataset
-([Start with no data](../build/evaluation.md#start-with-no-data)), and the model header shows **Add data** in place
-of **Train**.
+([Start with no data](../build/evaluation.md#start-with-no-data)).
 
 ## Read the baseline
 
@@ -101,15 +96,12 @@ When v0 meets the target, the tab reads **No training needed**: go to step 7 and
 3. **Training**: keep **Balanced**. The **Summary** estimates the time and memory.
 4. Click **Train v1**.
 
-The version page follows the run. When training ends, v1 is scored on the same held-out rows as v0. **Train** is
-greyed out while the base downloads or when the dataset has too few rows; its tooltip says which
-([Train a version](../build/training.md)).
+When training ends, v1 is scored on the same held-out rows as v0 ([Train a version](../build/training.md)).
 
 ## Compare on Evaluations
 
-Open **Evaluations** in the sidebar and click the model's row to list v0 and v1. Click v1. Its headline reads like
-`v1 94.0%, meets the 85% target; +38.7 pts vs v0`, above its latency, cost, scores per grader and up to 20 rows it
-got wrong.
+Open **Evaluations** in the sidebar, click the model's row, then v1. Its headline reads like
+`v1 94.0%, meets the 85% target; +38.7 pts vs v0`.
 
 <img class="docs-shot dark:sl-hidden" data-path="/evaluations" src="../assets/screenshots/version-results-light.webp" alt="Card support v1 opened from Evaluations: 94.0%, meets the 85% target, 38.7 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, its quality, speed and cost, and each check of the deploy rule, met">
 <img class="docs-shot light:sl-hidden" data-path="/evaluations" src="../assets/screenshots/version-results-dark.webp" alt="Card support v1 opened from Evaluations: 94.0%, meets the 85% target, 38.7 points above v0, its cost per 1M tokens and p50 and p95 latency beside v0's, its quality, speed and cost, and each check of the deploy rule, met">
@@ -131,7 +123,7 @@ version stays callable by number, such as `support-triage@0` ([Deployments](../b
 
 An API key starts with `mb_` and names the models it may call.
 
-1. Open **Use › Connect** in the model header. The **API** tab shows the **Base URL** and the **Model**.
+1. Open **Use › Connect** in the model header.
 2. Click **Create a key** and copy it: it is shown once.
 3. Put it in the environment, with your key in place of `mb_…`:
 
@@ -139,8 +131,7 @@ An API key starts with `mb_` and names the models it may call.
    export MINIBRAIN_API_KEY=mb_…
    ```
 
-The **API** tab now shows ready snippets with the key filled in, and **Send test request** tries it. For a key with its
-own name, several models or an expiry, use **API keys › Create key**
+For a key with its own name, several models or an expiry, use **API keys › Create key**
 ([Create an API key](../api/overview.md#create-an-api-key)).
 
 ## Call the model
@@ -163,18 +154,11 @@ print(reply.choices[0].message.content)
 The answer is one label, such as `billing`. minibrain adds the model's instructions, answers at temperature 0 unless
 the request sets one, and holds the answer to the label set.
 
-| Status | Means |
-|---|---|
-| 401 | The key is missing, unknown or expired |
-| 403 | The key does not cover this model |
-| 404 | The model is not deployed: deploy it, or call a version such as `support-triage@1` |
-
-Streaming, tool calling and the rest: [API overview](../api/overview.md).
+Errors, streaming, tool calling and the rest: [API overview](../api/overview.md).
 
 ## Watch it run
 
-**Monitoring › Requests** lists every `/v1` call, newest first. The model's **Monitoring** tab charts its requests,
-latency and errors by version ([Monitoring](../build/monitoring.md)).
+**Monitoring › Requests** lists every `/v1` call ([Monitoring](../build/monitoring.md)).
 
 </div>
 

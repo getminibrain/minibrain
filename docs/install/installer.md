@@ -16,8 +16,7 @@ Needs: `curl`, and internet access for the downloads ([Network access](requireme
 curl -LsSf https://getminibrain.com/install.sh | sh
 ```
 
-It ends with what it installed, how long it took, the GPU it found and the
-[usage statistics](../operate/usage-statistics.md) minibrain sends, then asks to start minibrain:
+It ends with the [usage statistics](../operate/usage-statistics.md) minibrain sends, then asks to start minibrain:
 
 ```text
 ✓ minibrain 0.2.3 installed in 41 s · Apple silicon: trains and serves on the Metal GPU
@@ -28,14 +27,7 @@ Start minibrain now? [Y/n]
 
 Yes starts `minibrain serve` from your home folder, which opens the one-time setup link in your browser: create the
 admin account there ([First admin](first-admin.md)). No, or a run with no terminal to ask, such as in CI, prints the
-command that works in this terminal and the next steps instead:
-
-```text
-  Start:    ~/.local/bin/minibrain serve  (new terminals: minibrain serve)
-  Then:     open the setup link it prints, and add the demo model
-  Guide:    https://getminibrain.com/docs/get-started/quickstart
-  Upgrade:  minibrain upgrade
-```
+start command and the next steps instead.
 
 `minibrain: command not found` means this shell has not picked up the new `PATH`: open a new terminal, or run the
 full path the installer printed.
@@ -46,15 +38,11 @@ full path the installer printed.
 2. Downloads `SHA256SUMS` and the wheel of the latest release. With
    [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) installed, it checks the signature on
    `SHA256SUMS` first; it always checks the wheel's SHA-256.
-3. Runs `uv tool install --python 3.12` on the wheel, with the optional extras of the minibrain it replaces (such as
-   `postgres` or `qlora`, read from `uv tool list --show-extras`) or the ones `--extras` names. On Linux it sets
-   `UV_TORCH_BACKEND=auto` unless you set it: the CUDA build of PyTorch with an NVIDIA driver, otherwise the CPU build.
+3. Runs `uv tool install --python 3.12` on the wheel, with the optional extras of the minibrain it replaces or the
+   ones `--extras` names. On Linux it takes the CUDA build of PyTorch with an NVIDIA driver, otherwise the CPU build.
    macOS gets the Metal build.
 4. When uv's tool folder (`~/.local/bin`) is not on `PATH`, runs `uv tool update-shell`, so new terminals find
    `minibrain`, and prints the full path for this one.
-
-`https://getminibrain.com/install.sh` serves the `install.sh` of the latest release, the copy that release signed
-([Read it before it runs](#read-it-before-it-runs)).
 
 ## Options
 
@@ -81,9 +69,8 @@ curl -LsSf https://getminibrain.com/install.sh | MINIBRAIN_VERSION=0.2.3 sh
 
 ## Pull the Docker image
 
-With `--docker`, the installer checks that Docker runs, pulls the CUDA image when `nvidia-smi` sees a GPU and the CPU
-image otherwise, and checks the image's signature when cosign is installed. It then prints the `docker run` command
-that starts it ([Docker](docker.md)). Docker on macOS has no GPU access, so `--cuda` stops there.
+With `--docker`, the installer pulls the image, checks its signature when cosign is installed and prints the
+`docker run` command that starts it ([Docker](docker.md)). Docker on macOS has no GPU access, so `--cuda` stops there.
 
 ## Read it before it runs
 
@@ -102,11 +89,11 @@ curl -LsSf https://github.com/getminibrain/minibrain/releases/download/v0.2.3/in
 
 ## Upgrade or remove
 
-Run `minibrain upgrade`: it runs this installer for the latest release, or the one `--version` names, and does
-nothing when minibrain is up to date. `minibrain upgrade --check` lists what is new first. Read the release notes and
-back up first ([Upgrades](upgrades.md)). To remove minibrain, stop it and run `minibrain uninstall`. It
-runs `uv tool uninstall minibrain` and asks before it deletes the data folder, `~/.minibrain` by default
-([Where data lives](data-folder.md)); only a typed `yes` deletes it. uv and the PATH line the installer added stay.
+Run `minibrain upgrade`: it runs this installer for the latest release, or the one `--version` names.
+`minibrain upgrade --check` lists what is new first. Read the release notes and back up first
+([Upgrades](upgrades.md)). To remove minibrain, stop it and run `minibrain uninstall`. It asks before it deletes the
+data folder, `~/.minibrain` by default ([Where data lives](data-folder.md)); only a typed `yes` deletes it. uv and
+the PATH line the installer added stay.
 
 ## Troubleshooting
 

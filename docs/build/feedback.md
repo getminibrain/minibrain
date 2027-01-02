@@ -27,12 +27,10 @@ model's next version. Feedback is collected for custom models only.
    [suggested labels](#suggested-labels), press 1, 2 or 3, or search them all with **Other…** (O). For any other
    model, type the answer and click **Send correction**.
 
-A correction counts as a thumbs-down. "Correction sent for review" confirms it. Rating the same answer again replaces
-your own feedback still waiting for review; feedback from others or from apps stays beside it.
+A correction counts as a thumbs-down. "Correction sent for review" confirms it.
 
-Through `POST /api/models/{name}/feedback`, only people who may read kept requests (Builders and Admins, and for a
-model that answers from documents in access groups only those who read every one of them) rate an app's kept answer
-by its response ID alone. Others send the input and the answer they rate, and get 422 when either is blank.
+Through `POST /api/models/{name}/feedback`, people who may read kept requests rate an app's kept answer by its response
+ID alone. Others send the input and the answer they rate.
 
 ## Send feedback from an app
 
@@ -43,8 +41,6 @@ dialog has a ready call under "Rate answers from your app; corrections become tr
 - The app sends the user's message as `input`, unless the model keeps request inputs and answers. The switch is
   **Keep request inputs and answers** on the model's **Settings** tab
   ([Request logs](../operate/policies.md#request-logs)).
-- **Monitoring › Requests** marks rated requests in its **Feedback** column; a request's details list its feedback,
-  with **Open review** for Builders.
 
 :::caution
 Through a standalone gateway, feedback sent while the coordinator is unreachable gets a 503 and is not stored: send
@@ -53,25 +49,16 @@ it again.
 
 ## Review feedback
 
-1. Open **Feedback**. **To review** comes first; filter by **Model**, **Status** and **Assigned to**, or search the
-   inputs, answers and comments.
-2. Click a row, or **Review next**, to open **Review feedback**: the input, the model's answer marked right or wrong,
-   the suggested answer, the sender's comment, who sent it, which version answered, and other feedback on the same
-   input.
-3. Decide with a button or its key. The next item opens; Esc returns to the list.
+1. Open **Feedback**. **To review** comes first.
+2. Click a row, or **Review next**, to open **Review feedback**.
+3. Decide with a button or its key. The next item opens.
 
-| Action | Key | Does |
-|---|---|---|
-| **Accept as** a suggested label | 1, 2, 3 | Label models: accepts that label ([Suggested labels](#suggested-labels)) |
-| **Other…** | O | Label models: search every label; the one you pick is accepted |
-| **Accept** | A | Takes the suggested answer as right |
-| **Edit answer** | E | Opens **Right answer** (with **Pick a known answer** for label models); **Accept edited answer** saves it |
-| **Reject** | R | Keeps the feedback out of training data |
-| **Skip** | S | Leaves it to review and opens the next |
-| **Previous** | K | Goes back one |
+**Accept** takes the suggested answer as right, **Edit answer** opens **Right answer**, where **Accept edited answer**
+saves yours, and **Reject** keeps the feedback out of training data. For a label model, **Accept as** accepts a
+[suggested label](#suggested-labels).
 
 The suggested answer is the correction when there is one, or the model's own answer when it was marked right. An
-accepted or rejected item can be opened and decided again. Keys work while the cursor is not in a text field.
+accepted or rejected item can be opened and decided again.
 
 **To review** puts first what needs a person most:
 
@@ -81,8 +68,7 @@ accepted or rejected item can be opened and decided again. Keys work while the c
 | Answers disagree | A reference model labelled the row and its answers differed ([Labelling](labelling.md)) |
 | No right answer given | Marked wrong without a correction |
 
-**Assign to me** puts your name on an item and **Unassign** takes it off; **Assigned to › Me** or **No one** filters
-the list. Assignment only says who is looking: any Builder can still review. Decisions and assignments are in the
+**Assign to me** only says who is looking: any Builder can still review. Decisions and assignments are in the
 [audit log](../operate/audit.md) and the model's **Activity** tab.
 
 ### Suggested labels
@@ -94,15 +80,10 @@ three, on keys 1, 2 and 3, each with where it comes from:
 |---|---|
 | model | The model's own answer |
 | reference | A reference model's answer for the same input, when one [labelled](labelling.md) it |
-| often confused | The label the latest evaluation most often mixes up with the model's answer, from its confusion counts. Without a model's answer, the reference model's answer is used |
+| often confused | The label the latest evaluation most often mixes up with the model's answer |
 
-A label from two places shows once, as "model, reference". Without a scored evaluation there is no "often confused".
-When none of these is a label, one is still shown: the answer sent with the feedback ("suggested"), else the label
-most common in the latest evaluation ("most common"), else the first label. **Other…** (O) searches every label, so a
-model with 150 labels takes a few letters.
-
-The same suggestions appear in the Playground under **Correct it** and **Save as test example**, and on a failure mode
-([Failure modes](monitoring.md#failure-modes)). The reference model's answer shows only to Builders.
+**Other…** (O) searches every label, so a model with 150 labels takes a few letters. The same suggestions appear in the
+Playground under **Correct it** and **Save as test example**. The reference model's answer shows only to Builders.
 `POST /api/models/{name}/suggested-labels` returns the list; each item of `GET /api/feedback/{feedback_id}` carries it
 as `suggested_labels`.
 
@@ -117,9 +98,7 @@ answer the model must keep getting right.
 3. Click **Save test example**.
 
 It joins the model's golden set: every version is scored on it, and no version trained from now on trains on it. Only
-plain messages can be saved, without tool calls. The model's **Evaluation** tab lists them under **Test examples**,
-where **Add test examples** adds more by hand, from a file or from the dataset
-([The golden set](evaluation.md#the-golden-set)).
+plain messages can be saved, without tool calls ([The golden set](evaluation.md#the-golden-set)).
 
 ## Train the next version
 
@@ -135,5 +114,3 @@ Accepted feedback is added to the data of every run you start afterwards.
 - When several accepted answers share an input, the one reviewed last wins.
 - The new version is scored on the held-out rows and test examples, and compared with the live one. Deploy it when it
   meets the [deploy rule](evaluation.md#the-deploy-rule).
-
-The model's **Overview** shows **Feedback waiting**: how many items are to review and how many are accepted.

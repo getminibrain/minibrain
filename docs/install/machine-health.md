@@ -6,9 +6,7 @@ sidebar:
 ---
 
 **Infrastructure › Machines** lists every machine with its status, and **Home › Health** warns about the ones that
-need you. Click a machine for its sheet: problems with **How to fix**, hardware, **GPU memory** by what holds each GPU
-([GPU classes](../build/gpu-classes.md#where-to-see-it)), what runs there, live usage, versions, how it joined and,
-for Admins, **Drain** and **Remove from pool**.
+need you. Click a machine for its sheet, which shows its problems with **How to fix**.
 
 :::note[At a glance]
 - Find a message under [Troubleshooting](#troubleshooting) or [When the worker stops](#when-the-worker-stops).
@@ -20,31 +18,15 @@ for Admins, **Drain** and **Remove from pool**.
 
 ## The machine list
 
-Machines are grouped by pool. A pool's row shows what it is used for, its problems, how many machines are online, and
-their GPUs, memory, CPU and what runs there; its **…** menu holds the pool settings and the join token. **All pools**
-adds them up, counting a machine in two pools once.
-
-| Column | Shows |
-|---|---|
-| **Machine** | Its name, its cores and RAM, and what runs on it: **Coordinator · worker · gateway**, **Worker · jobs only** for `--no-serve`, or **Gateway** |
-| **Status** | **Ready**, **Loading**, **Draining**, **Drained** or **Offline**, or its problems, such as **Version drift** |
-| **GPU**, **GPU memory** | The accelerator, and each GPU's memory in use against its size |
-| **CPU**, **RAM** | The latest load and memory in use |
-| **Running** | The engines and jobs on it now |
-
-- Bars turn amber at 85% and red at 95%. Busy pool machines raise nothing: only the coordinator's own machine raises
-  a [resource alert](../build/monitoring.md#resource-alerts).
-- **Group by › Model** lists each deployed model with the machines that serve it; **Pool** is the default.
+- Busy pool machines raise nothing: only the coordinator's own machine raises a
+  [resource alert](../build/monitoring.md#resource-alerts).
 - A machine that runs only `minibrain gateway` shows under **Gateways** with its `/v1` address: **Healthy** while it
   checks in every 10 seconds, **Config behind** while it serves an older configuration, **Offline** after 90 seconds
   without one.
-- **Joined**, on the sheet, says how the machine got in: the pool's join token, or approved by whom and when, with
-  a link to the event in the **Audit log**.
 
 ## Heartbeats and offline
 
-Workers check in every 10 seconds, and engines report every 10 seconds through their worker. A machine that goes quiet
-is taken out of use in steps:
+A machine that goes quiet is taken out of use in steps:
 
 | Silent for | Effect |
 |---|---|
@@ -55,25 +37,18 @@ is taken out of use in steps:
 | 7 days | Forgotten, unless it joined by approval: those stay listed until removed |
 
 A drained machine raises no offline warning. A worker that loses the coordinator logs
-`cannot reach the coordinator at <address> (<reason>); check --coordinator and that minibrain coordinator runs there`
-once, retries every 30 seconds at most, and logs `coordinator reachable again at <address>` when it is back. It needs
-no restart.
+`cannot reach the coordinator at <address> (<reason>); …` once and keeps retrying. It needs no restart.
 
 ## Usage
 
-The sheet's **Usage** section charts the last hour, one point a minute: CPU and GPU busy, and memory in use, each with
-its peak. A machine with several GPUs lists each one's memory and load. **Hardware** shows the disk under the home
-folder with its free space and, on NVIDIA, **Visible GPUs**: the GPUs its worker may use, or All.
+The sheet's **Usage** section charts the last hour of CPU, GPU and memory use.
 
-- GPU figures come from `nvidia-smi` or `rocm-smi` on the machine's `PATH`; on a Mac, GPU load comes from `ioreg`.
-- Apple silicon and CPU machines report no GPU entry: their model memory is RAM.
+- GPU figures come from `nvidia-smi` or `rocm-smi` on the machine's `PATH`.
 - A value the machine cannot read shows as "Not reported".
-- The coordinator keeps the hour in memory, so a restart of the coordinator starts it again.
 
 ## Version drift
 
-Each machine reports its minibrain, torch, transformers and peft versions, its engine libraries, and CUDA and the
-NVIDIA driver, or ROCm. The sheet lists them under **Versions** beside the coordinator's.
+A machine's sheet lists its library versions under **Versions**, beside the coordinator's.
 
 - Another minibrain release is refused, not flagged
   ([Machines on another release](upgrades.md#machines-on-another-release)).
@@ -109,70 +84,8 @@ To keep a removed machine out, stop the worker, and rotate the pool's join token
 
 ## Troubleshooting
 
-Problems show in a machine's Status and sheet, on its pool's row, and under Health:
-
-### MB-MACH-04
-
-```text
-gpu-01 is offline
-```
-
-**Shown as:** Offline 3h.
-
-**Fix:** Check the worker runs and reaches the coordinator; **How to fix** gives the command. After a day, **Remove**.
-
-### MB-MACH-06
-
-```text
-gpu-01 runs other library versions than the coordinator: …
-```
-
-**Shown as:** Version drift.
-
-**Fix:** [Version drift](#version-drift).
-
-### MB-MACH-07
-
-```text
-gpu-01's disk (/data) has only 6.2 GB free
-```
-
-**Shown as:** Disk low.
-
-**Fix:** Free space, or change **Free disk below** (20 GB) under **Settings › Compute › Resource alerts**.
-**Infrastructure › Storage** shows what uses it.
-
-### MB-SERVE-15
-
-```text
-The engine for Qwen3-8B on gpu-01 failed: out of memory
-```
-
-**Shown as:** Engine failed.
-
-**Fix:** The sheet shows the reason, the engine's last lines, **View engine log** and **Retry**
-([When an engine fails](../reference/how-serving-works.md#when-an-engine-fails)).
-
-### MB-SERVE-16
-
-```text
-Support triage v3 is down: no machine is running it
-```
-
-**Shown as:** On the pool's row.
-
-**Fix:** No worker of its pool is online: start one, or deploy to another pool.
-
-### MB-SERVE-17
-
-```text
-Support triage v3 is waiting for a free port on gpu-01
-```
-
-**Shown as:** Warning.
-
-**Fix:** Every port in that worker's `--engine-ports` is in use: undeploy a model there, or restart the worker with a
-wider range.
+Problems show in a machine's Status and sheet, on its pool's row, and under Health. Find a message and its fix by its
+ID under [Troubleshooting](../operate/troubleshooting.md).
 
 ### MB-MACH-11
 
@@ -187,28 +100,21 @@ Pool local-2 shares studio with pool local, …
 ## Shared machines
 
 Two online workers in different pools on one machine both count its GPUs and memory, so placement can overcommit it.
-Health warns for both pools, and Admins get a notification:
+Health warns for both pools, and Admins get a notification.
 
-> Pool local-2 shares studio with pool local, which can overcommit it; run one worker per machine
-
-- Machines count as one when they report the same name, system, CPU count, RAM and accelerator. Only workers seen in
-  the last 2 minutes count.
 - Workers on one NVIDIA machine with different GPUs (`--gpus device=…` or `CUDA_VISIBLE_DEVICES`) share nothing.
 
 To fix it, stop all but one worker, or give each its own GPUs
-([One worker per machine](machines.md#one-worker-per-machine)). The warning goes within 2 minutes of the other worker
-going offline, or at once when you remove it.
+([One worker per machine](machines.md#one-worker-per-machine)).
 
 ## When the worker stops
 
 A worker's engines and jobs stop with it. A worker that stops cleanly, as on a restart, hands its job back: it is
 queued again at once, from its last checkpoint when it has one, and the stop does not count as one of its attempts.
-A job whose worker stopped without a word, killed or cut off, runs again when its lease runs out. Downloads run on
-the coordinator and are handed back the same way when it restarts, then carry on from the files already fetched.
+A job whose worker stopped without a word, killed or cut off, runs again when its lease runs out.
 
-A coordinator it cannot reach does not stop it: before it joins it says
-`Waiting for the coordinator: cannot reach the coordinator at …` once, and after it joined it logs the line under
-[Heartbeats and offline](#heartbeats-and-offline). Check `--coordinator` and the [network](machines.md#network).
+A coordinator it cannot reach does not stop it ([Heartbeats and offline](#heartbeats-and-offline)). Check
+`--coordinator` and the [network](machines.md#network).
 
 `minibrain worker` prints why it stopped after `minibrain worker:`:
 

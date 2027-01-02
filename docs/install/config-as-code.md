@@ -20,8 +20,7 @@ it when it falls short, and exits with a code CI can act on.
 ## Run a model file
 
 Needs: an API key on **All models** with **Agents (MCP)** set to **Builder**, created under **API keys**
-([Create a key with MCP access](../api/mcp.md#create-a-key-with-mcp-access)). A file can add a model and pick any
-dataset, so a key with selected models is refused.
+([Create a key with MCP access](../api/mcp.md#create-a-key-with-mcp-access)).
 
 1. Write the file:
 
@@ -61,16 +60,6 @@ support-triage: scoring v1
 support-triage: v1 meets the target: label_accuracy is 0.91
 ```
 
-Each run:
-
-1. Creates the model, or changes what differs from the file. A change to the graders or judge scores every version
-   again, as in the UI.
-2. Saves a dataset version from the source. Unchanged rows keep the same version.
-3. Scores the baseline: v0 on the first run, and a new prompt-only version after the data, instructions or answers
-   change.
-4. Stops when the baseline meets the target. Otherwise trains a version with the recipe and scores it.
-5. Exits with a code.
-
 | Exit code | Means |
 |---|---|
 | `0` | The target is met, or the file sets no target and the baseline is scored |
@@ -79,9 +68,9 @@ Each run:
 | `3` | A job failed, or `--timeout` passed while jobs were still running |
 
 The first line is the run's trace ID: every call and job of the run carries it
-([Logs](../operate/logs.md#jobs)). Running again with no changes reports the same result, with no new version
-or job; a failed training run is tried again. New rows, accepted feedback or new test examples change the held-out
-rows, so the next run scores a new baseline and trains when that misses the target.
+([Logs](../operate/logs.md#jobs)). A failed training run is tried again on the next run. New rows, accepted feedback
+or new test examples change the held-out rows, so the next run scores a new baseline and trains when that misses the
+target.
 
 A run never deploys. Options: [CLI](../reference/cli.md#minibrain-run).
 
@@ -110,22 +99,14 @@ coordinator's workers; the CI machine only waits.
 ## Export a model
 
 **Download model.yaml**, under **Config as code** on a model's **Settings** tab, gives the file of a model made in
-the UI: task, answers, database, instructions, source, steps, graders, judge, target, test examples, and the recipe
-of its newest trained version. The file round-trips: running it against the same install reports `no changes`.
+the UI, with the recipe of its newest trained version. The file round-trips: running it against the same install
+reports `no changes`.
 
 ```sh
 curl -H "Authorization: Bearer $MINIBRAIN_API_KEY" \
   "$MINIBRAIN_URL/api/models/support-triage/model.yaml" > models/support-triage/model.yaml
 minibrain run models/support-triage/model.yaml
 ```
-
-```text
-support-triage: trace 9b1c7f02d4e84a5f8a1e6c3b2d0f4e7a
-support-triage: no changes
-support-triage: v1 meets the target: label_accuracy is 0.91
-```
-
-A model with no data yet does not export: a file needs its `source`.
 
 ## Reference
 
@@ -196,8 +177,7 @@ target:
 
 `connection` names a PostgreSQL or MySQL connection, as under **Settings › Connections** or in `minibrain.yaml` under
 `connections`; the file never holds its address or secret. `demo: shop` is the bundled demo shop instead. Give one of
-the two. The schema is read when the model is created and when the file names another database. A connection that
-does not exist or is not a database, or an unknown demo, is refused, and nothing is created.
+the two.
 
 ### Target
 
@@ -215,7 +195,7 @@ target:
 | `min_score` | none | The model's [target score](../build/evaluation.md#the-target-score): what its main metric must reach on the held-out rows and the golden set |
 | `metric` | the main metric | Makes `min_score` a threshold on this metric instead of the target |
 | `required` | `true` | The deploy rule requires `min_score`, like **Deploy only versions that meet it** |
-| `thresholds` | none | More checks on metrics the model's graders produce. Any other metric is refused, listing the ones it can use |
+| `thresholds` | none | More checks on metrics the model's graders produce |
 | `beats_live` | `true` | The deploy rule checks against the live version |
 | `general_drop` | none | General ability may fall at most this far below v0's ([General ability](../build/evaluation.md#general-ability)) |
 
@@ -225,7 +205,7 @@ The target is the deploy rule, so the version `minibrain run` reaches is deploya
 
 `recipe` takes the API's training settings: `method` (`sft`, `full`, `dpo` or `grpo`), `epochs`, `rank`,
 `learning_rate`, `max_rows`, `pool` and the rest ([Recipes and memory](../build/training-recipes.md)). `recipe: default`
-is the default recipe. `start_version` and `machine` name things on one install and are refused.
+is the default recipe.
 
 ### Test examples
 
@@ -240,10 +220,10 @@ test_examples:
     expected: bug
 ```
 
-Or `test_examples: tests.jsonl`, one such object per line, beside the file or in a folder below it; a path that leads
-out of the model file's folder is refused. When the file lists test examples, they are
-the model's whole golden set ([The golden set](../build/evaluation.md#the-golden-set)): `minibrain run` adds the missing
-ones and removes the others. Leave the field out to keep the test examples saved from the Playground.
+Or `test_examples: tests.jsonl`, one such object per line, beside the file or in a folder below it. When the file
+lists test examples, they are the model's whole golden set
+([The golden set](../build/evaluation.md#the-golden-set)): `minibrain run` adds the missing ones and removes the
+others. Leave the field out to keep the test examples saved from the Playground.
 
 ## API
 
@@ -258,10 +238,8 @@ Each needs the Builder role, and each change is in the [audit log](../operate/au
 
 ## Limits
 
-- A file refuses what it cannot hold, with the reason: a `teacher`, the `answer` task or its `index` and `retrieval`
-  (add an Answer model in the UI), and the steps `strip_html`, `chunk`, `dedupe_near` and `generate_qa`
-  (`pii_scrub` is written `personal_data: mask`). Unknown fields are refused too, so a misspelt field never goes
-  unnoticed.
+- A file cannot hold a `teacher`, or the `answer` task with its `index` and `retrieval`: add an Answer model in the
+  UI. Unknown fields are refused, so a misspelt field never goes unnoticed.
 - A model never switches base or dataset from a file: switch the base under **Base and copies** on the model's
   **Settings** tab, or duplicate the model.
 - An answer format that removes labels or fields a live model returns needs `--breaking`.

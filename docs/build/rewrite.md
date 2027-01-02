@@ -40,10 +40,9 @@ The rewrites teach the style, so every one should be in it: the same greeting, s
 ## Instructions
 
 Version 0 asks the base to rewrite the input in the house style the examples show, keep every fact, name, number and
-date and add none, change only wording, order and format, and answer with the rewritten text only. A trained version
-keeps a short instruction, since the style is in its weights. Your own instructions (**Add model › Instructions ›
-Edit**, or **Train › Instructions**) replace version 0's: say what the house style is, such as the greeting and
-sign-off.
+date and add none, change only wording, order and format, and answer with the rewritten text only. Your own
+instructions (**Add model › Instructions › Edit**, or **Train › Instructions**) replace version 0's: say what the house
+style is, such as the greeting and sign-off.
 
 ## How it's scored
 
@@ -61,14 +60,6 @@ Rubric**, weighs three things equally:
 
 The deploy rule starts with one check: at least as good as the deployed version on the main score.
 
-## Read the results
-
-- **Evaluations** › a version › **Rewrites**: each held-out original, the expected rewrite and this version's side by
-  side, with the scores and the judge's reason. **Mark differences** marks the words the version added and missed.
-  The live version's rewrite sits under it; **Worse than live** keeps the rows where this version scores lower.
-- The model's **Evaluation** tab, **Where it fails**: the rows below a full score, and **Changed vs vN** against the
-  deployed version.
-
 ## Checks on your data
 
 **Evaluation › How it's scored › Expected answers** lists **Rewrites that copy their input**: rows of the latest data
@@ -79,5 +70,4 @@ model to copy: drop them or rewrite them. `GET /api/models/{name}/answer-checks`
 
 Apps call `/v1/chat/completions` with the model's API name and send the original as the user message. The answer is
 free text, so a request can still ask for JSON with `response_format`
-([Structured output](../api/structured-output.md)). Picking another kind of answer under **Evaluation › How it's
-scored › Answers** moves the model to that preset.
+([Structured output](../api/structured-output.md)).

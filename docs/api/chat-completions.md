@@ -75,15 +75,13 @@ string, or a list of `{"type": "text", "text": "…"}` parts, which are joined. 
 400 that names it in `param`, such as `messages[0].content[1]`.
 
 - A base model reads every message, through its own chat template.
-- A custom model reads its own instructions first. An untrained version such as v0 then reads its few-shot examples,
-  a few rows of its data placed in the prompt. Then come your `user`, `assistant` and `tool` messages. Your `system`
+- A custom model reads its own instructions first, then your `user`, `assistant` and `tool` messages. Your `system`
   and `developer` messages are dropped. The last message must be a `user` message with text, or a `tool` result
   (400, `param: messages`, otherwise).
 - A custom model that answers with labels or a JSON schema always answers that way
   ([Models with a contract](structured-output.md#models-with-a-contract)).
-- Text is read as text. A control token of the model written in a message, such as `<|im_end|>`, gets an invisible
-  zero-width space after its first character, so it cannot end the turn or start another
-  ([Text in prompts](../operate/security.md#text-in-prompts)).
+- Text is read as text: a control token of the model written in a message, such as `<|im_end|>`, cannot end the
+  turn or start another ([Text in prompts](../operate/security.md#text-in-prompts)).
 
 ## Sampling
 
@@ -139,8 +137,7 @@ demand deployment's **Longest request** sets the context instead, on llama.cpp, 
 ## Citations
 
 A custom model with retrieval on (the Answer preset, or the switch on its **Index** tab) searches its index with the
-last user message before it answers. The best chunks, within the index's chunk count and token budget, go into the
-model's instructions under `Sources:`, numbered `[1]`, `[2]`, and come back in `citations`
+last user message before it answers. The best chunks are numbered `[1]`, `[2]` and come back in `citations`
 ([How it answers](../build/answer.md#how-it-answers)):
 
 ```json
@@ -255,8 +252,7 @@ curl http://127.0.0.1:8000/v1/feedback \
 | `comment` | string | none | A note for the reviewer, up to 2,000 characters |
 
 - Feedback on the same `response_id` replaces the one this key sent that still waits for review.
-- A `response_id` counts only for the key that made the call. To any other key it reads as unknown: its kept input and
-  answer are not used, and nothing that key did not send is replaced.
+- A `response_id` counts only for the key that made the call. To any other key it reads as unknown.
 
 ## Errors
 

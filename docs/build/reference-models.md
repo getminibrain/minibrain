@@ -63,20 +63,14 @@ rows v0 carries in its prompt. It is held to the same answer format: a label set
 provider's structured output. The answers then go through the model's graders, judge included, like a version's.
 
 - Jobs run on the coordinator's machine, 4 requests at a time. GPU machines never call a provider.
-- Rate limits (429), overloads (529) and server errors (5xx) are retried, 6 attempts in all, honouring `Retry-After`.
-- A refused key, an unknown model or an account out of credit stops the run at once with the provider's reason.
-- A row the provider refuses counts as wrong. Past 10% of rows failed, or 3 if that is more, the run stops.
-- Each request may use up to 4,096 output tokens, or the model's own answer limit when higher.
+- A row the provider refuses counts as wrong.
 
 ## Read the results
 
 Reference models sit beside your versions, never among them:
 
-- **Scores** draws each as a dashed line, and the [headline](evaluation.md#the-headline) adds the best one, such as
-  `+2.0 pts vs GPT-5 mini at 1/40 of its cost`. The cost compares your GPU time at the pool's price with the
-  reference model's list price on the same rows.
-- **Reference models** lists each run: its score, how far your latest version is from it, its list price per 1M tokens,
-  what the run cost, and how many rows it sent.
+- The [headline](evaluation.md#the-headline) adds the best one, such as `+2.0 pts vs GPT-5 mini at 1/40 of its cost`.
+  The cost compares your GPU time at the pool's price with the reference model's list price on the same rows.
 - A reference model is never deployable, and never the live version the deploy rule compares against.
 - Re-scoring after a change of graders or judge grades the reference answers again, without calling the provider.
 - **Remove** deletes a run. Deleting the reference model keeps its runs.
@@ -156,8 +150,6 @@ and label or distil with an open-weight model ([Provider terms](distillation.md#
 | Authentication | **Bedrock API key**, sent as a bearer token, or **Access key**: an access key ID, a secret and, for temporary keys, a session token, used to sign each request with AWS Signature Version 4 |
 | Input price, Output price | Your Bedrock price per 1M tokens, from your AWS price list |
 
-- minibrain calls the Claude Messages API at `<endpoint>/anthropic/v1/messages`, with `anthropic-version: 2026-10-21`,
-  or `2023-06-01` for models older than Claude 4.7.
 - The IAM identity needs `bedrock-mantle:CreateInference` on the models; an API key also needs
   `bedrock-mantle:CallWithBearerToken`.
 - minibrain uses only the keys you give: never the AWS credential chain, `~/.aws` or instance roles. Signing uses
@@ -178,9 +170,8 @@ Tick **Inside your network** when the address is a private endpoint in your own 
 on-premises endpoint or a self-hosted server. It is your word, not a check, and is not offered for the public OpenAI,
 Anthropic and Google APIs.
 
-The Score and Label dialogs then say the rows stay inside your network, its runs show **Data stayed inside your
-network**, and the audit events record `inside_network`. Policies apply exactly as before: the mark changes what the
-pages say, never what is allowed.
+The pages then say the rows stay inside your network, and the audit events record `inside_network`. Policies apply
+exactly as before: the mark changes what the pages say, never what is allowed.
 
 ## What is sent and recorded
 
@@ -192,8 +183,7 @@ answers with the run so it can grade them again, and keeps no prompts or answers
 
 ### Models whose data was sent
 
-A model whose rows went to a provider outside your network says so under its name on **Models** and on its page:
-**Data sent to OpenAI**, **Data sent to OpenAI and Anthropic**, or **Data sent to 3 providers**. Hover it for every run
-that sent rows: scoring or [labelling](labelling.md), with the provider, rows, date and job. Runs marked inside your
+A model whose rows went to a provider outside your network says so under its name on **Models** and on its page, such as
+**Data sent to OpenAI**, with every run that sent rows: scoring or [labelling](labelling.md). Runs marked inside your
 network, and runs that never started, are left out. The list comes from the audit log, so removing a run keeps it.
 `GET /api/models` returns it as `data_sent`.

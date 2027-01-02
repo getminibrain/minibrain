@@ -9,8 +9,6 @@ In production, minibrain's roles run as separate services: the coordinator on Po
 a load balancer, and workers with their engines on GPU machines in pools.
 
 :::note[At a glance]
-- Nine steps, then [Check the result](#check-the-result).
-- First get what [Before you start](#before-you-start) lists.
 - An install runs in one region. One coordinator on SQLite has no standby.
 :::
 
@@ -148,10 +146,8 @@ MINIBRAIN_GATEWAY_TOKEN=<token> minibrain gateway --coordinator-url https://mini
   `/v1` ([Base URL](../api/overview.md#base-url)).
 - A gateway keeps its last configuration on disk and answers from it while the coordinator restarts, for at most the
   **Gateway without coordinator** policy (24 hours by default); then `/v1` and `/readyz` answer 503 until a
-  coordinator answers again, and at once if a coordinator refuses its token. It logs once why
-  it cannot reach the coordinator, such as `connection refused`, or `it answered 401 Unauthorized` for a wrong token.
-- Gateways check each engine's certificate against the coordinator's engine CA, which comes with the configuration.
-  Keep gateways and GPU machines on one private network all the same.
+  coordinator answers again, and at once if a coordinator refuses its token.
+- Gateways check each engine's certificate. Keep gateways and GPU machines on one private network all the same.
 - Each gateway answers 64 calls at once; `MINIBRAIN_GATEWAY_CONCURRENCY` changes that.
 - A gateway has no database: it reads logging and metrics settings from its own environment and `minibrain.yaml`.
 - With several zones, start each gateway with `--zone` ([Zones](machines.md#zones)).
@@ -194,12 +190,8 @@ keeps serving while it runs:
 minibrain backup --output /backups/minibrain-$(date +%F).tar
 ```
 
-| What | Kept |
-|---|---|
-| Postgres | In the archive, as a `pg_dump` snapshot |
-| The coordinator's home folder | In the archive: what is not rebuilt, and `minibrain.yaml` |
-| The master key | Apart from the data, or in Vault, an HSM or KMS; not in the archive unless `--with-master-key` |
-| The bucket | In the bucket, with versioning on |
+The archive holds the Postgres snapshot and the coordinator's home folder. It holds the master key only with
+`--with-master-key`, and nothing from the bucket: keep versioning on there.
 
 What the archive holds and how to restore it: [Back up](backup.md#back-up).
 
@@ -208,26 +200,10 @@ What the archive holds and how to restore it: [Back up](backup.md#back-up).
 Several coordinators can share one Postgres database behind the coordinator's load balancer. All serve the UI and
 `/api`. One, the leader, runs the background work; the others stand by and take over if it stops.
 
-| Work | Runs on |
-|---|---|
-| Job lease expiry, teardowns of deleted and undeployed models | The leader |
-| Catalogue sync, live scoring, notifications, usage statistics | The leader |
-| Sealing the audit chain, SIEM export, key rotation passes | The leader |
-| The hourly purge of request logs, chats, job logs, old audit events and departed machines | The leader |
-| Building the gateway configuration | Every coordinator |
-| Placing a model loaded for trying, kept in the database so every coordinator agrees | Every coordinator |
-| Giving engines and jobs their GPUs, kept in the database and locked per machine so no GPU is given twice | Every coordinator |
-
-- The leader holds a Postgres advisory lock on its session. If it stops, Postgres releases the lock and the next
-  coordinator takes over; TCP keepalives bound how long a cut-off leader keeps it. Leader work is safe to run twice.
-- Coordinators that start together take turns, under a second advisory lock, to migrate the database and prepare it
-  (the master key record, built-in data, tokens), so starting every replica at once is safe.
+- Coordinators that start together take turns to migrate the database, so starting every replica at once is safe.
 - Give every coordinator the same `MINIBRAIN_DATABASE_URL` and `minibrain.yaml`, and keep artifacts in the bucket.
 - Give every coordinator the same master key: mount one key file and set `MINIBRAIN_MASTER_KEY_FILE`, or use Vault, an
   HSM or KMS ([Local key file](../operate/key-providers.md#local-key-file)).
-- The first coordinator to start keeps the gateway and worker tokens and the bucket key in the database, encrypted under
-  the master key, and the others read them there. `MINIBRAIN_GATEWAY_TOKEN` and `MINIBRAIN_WORKER_TOKEN` still win on
-  a coordinator that sets them.
 - To upgrade, stop every coordinator, start one, and start the others once it answers `/readyz`
   ([Upgrades](upgrades.md#upgrade-the-coordinator)).
 

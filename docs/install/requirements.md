@@ -5,9 +5,7 @@ sidebar:
   order: 1
 ---
 
-Most people need one answer: will minibrain run on this machine, and how big a model can it use? Start with the
-machine you have; the reference tables below cover the rest. Once minibrain is installed, `minibrain check` answers for
-this machine:
+Once minibrain is installed, `minibrain check` says whether this machine can run it and how big a model fits:
 
 ```sh
 minibrain check
@@ -43,18 +41,12 @@ What each line means: [minibrain check](../reference/cli.md#minibrain-check).
 - Training needs more memory than serving, and how much depends on the method. **Discover** shows the memory to run
   and to train each model, and the pools it fits, before anything downloads ([Base
   models](../build/models.md#browse-the-catalogue)).
-- A GGUF mixture of experts runs on one GPU with the experts that do not fit there in RAM, so a 16 to 24 GB GPU and
-  enough RAM serve models such as Qwen3.6 35B A3B ([Experts in RAM](../build/deployments.md#experts-in-ram)).
-- Training a model larger than one GPU on several GPUs of one machine is in beta ([Several
-  GPUs](../build/training-recipes.md#several-gpus)).
-- AMD and Intel GPUs work with their own PyTorch builds and count memory the same way as NVIDIA ([GPUs](#gpus)).
 
 ## How much memory a model needs
 
 To serve a model, minibrain counts its weights × 1.2, plus 0.5 GB. Weights take 2 bytes for each parameter in 16-bit.
 On Apple silicon, and on a CPU without bf16 support, 16-bit weights load in 32-bit, so they count twice. A CPU with
-bf16 (x86 with AVX512-BF16 or AMX, such as Intel Xeon from Sapphire Rapids or AMD EPYC from Zen 4, or Arm with BF16,
-such as AWS Graviton 3) loads them in bf16 and counts as a GPU does; `minibrain check` says which.
+bf16 loads them in bf16 and counts as a GPU does; `minibrain check` says which.
 
 | Model size | NVIDIA, AMD or Intel GPU, or a CPU with bf16 | Apple silicon or another CPU |
 |---|---|---|
@@ -65,28 +57,13 @@ such as AWS Graviton 3) loads them in bf16 and counts as a GPU does; `minibrain 
 | 14B | About 34 GB | About 68 GB |
 | 32B | About 77 GB, or 39 GB in FP8 | Too large |
 
-- One GPU counts 90% of its memory as usable. Each engine and job takes whole GPUs unless GPU sharing is on, and an
-  Always on model always does ([GPU classes](../build/gpu-classes.md)). A model larger than one GPU splits across 2,
-  4, 8 or 16 NVIDIA GPUs of one machine, each holding its share plus 0.5 GB
-  ([Models larger than one GPU](gpus.md#models-larger-than-one-gpu)).
-- A Mac's GPU can use about two thirds to three quarters of its memory, the share macOS allows. Each engine, and
-  each scoring, judging, general ability, export or training job, counts its model against that share, so they never
-  load more than fits ([Apple silicon](gpus.md#apple-silicon)).
 - On a machine with no GPU, the model shares RAM with minibrain itself and the system: allow about 2 GB more than
   the table. The demo's Qwen3 0.6B wants a machine with 8 GB of RAM.
-- On a machine with no GPU, minibrain keeps 15% of RAM free. Each engine, and each scoring, judging, general ability,
-  export or training job, counts its model's RAM against the rest (the table, plus 0.5 GB for its process), so they
-  never load more than fits ([RAM on a machine with no GPU](gpus.md#ram-on-a-machine-with-no-gpu)).
-- A model shows as fitting when it needs under 80% of that memory, which leaves room for long requests; up to 100%, it
-  runs with less room.
-- Training plans stay under 85% of the memory of the largest GPU, the unified memory, or RAM on a CPU ([Memory
-  planning](../build/training-recipes.md#memory-planning)). The Deploy dialog shows each pool's fit, such as "Runs ·
-  2.2 of 24 GB".
 
 ## Choose how to install
 
-minibrain is one Python package for Python 3.12 or 3.13, with the UI built in. Each way runs the whole platform on one
-machine at `http://127.0.0.1:8000`; the [Quickstart](../get-started/quickstart.md) uses the installer.
+Each way runs the whole platform on one machine at `http://127.0.0.1:8000`; the
+[Quickstart](../get-started/quickstart.md) uses the installer.
 
 <div class="docs-cards docs-cards-3 not-content">
 <a class="docs-card" data-icon="terminal-2" href="installer.md"><strong>Installer</strong><span>Linux (x86_64, arm64) and macOS on Apple silicon.</span></a>
@@ -162,12 +139,8 @@ To install:
 - While it runs, minibrain reaches Hugging Face for base models when you add them, and the buckets and databases you
   add as sources. These calls follow the Network policy under **Settings › Network**. Every outbound call:
   [What leaves your network](../operate/network.md#what-leaves-your-network).
-- Workers and gateways reach the coordinator, the coordinator reaches the gateways, and gateways reach the engines.
-  Machines that join need no internet access ([Network](machines.md#network)).
+- Machines that join need no internet access ([Network](machines.md#network)).
 - Sign-in needs HTTPS anywhere but `localhost`: put a TLS proxy in front of the coordinator before others use it
   ([TLS](../operate/network.md#tls)).
 - Without internet access, `MINIBRAIN_OFFLINE=1` turns off every outbound call, and you carry minibrain, model weights
   and the DuckDB extensions in on disk ([Air-gapped installs](air-gapped.md)).
-
-One machine runs everything. Production adds Postgres, a bucket, a TLS proxy and separate machines for gateways and
-GPUs: [Deploy in production](production.md).

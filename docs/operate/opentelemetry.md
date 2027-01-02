@@ -41,7 +41,6 @@ The same settings in `minibrain.yaml` or the standard OpenTelemetry variables lo
 | Headers in `minibrain.yaml` | The file never holds header values: `otel_headers` names the variable or file that does. A value written in the file, or a missing variable or file, stops minibrain at start with the reason |
 | Proxies and the network policy | The exporter ignores `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and `.netrc`, and follows no redirects. Like the SIEM, the collector is reached whatever the network policy, Offline included |
 | Gateways | Gateways send the `/v1` spans and request metrics; the coordinator sends job, worker, problem and resource metrics. Gateways take these settings from the coordinator within a few seconds, so one collector covers every gateway. A gateway's own `minibrain.yaml` or variables win. Gateways keep the headers in their configuration cache, mode 0600 |
-| On stop | The last batch is flushed when minibrain stops |
 
 ### Other variables
 

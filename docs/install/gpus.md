@@ -59,35 +59,23 @@ Intel GPUs ([Add extras](python.md#add-extras)). The Docker images include it.
 Training and serving use the first device PyTorch has: CUDA (NVIDIA, or AMD through ROCm), Intel XPU, the Apple GPU
 (MPS), then the CPU.
 
-| Device | Trains in |
-|---|---|
-| CUDA, XPU | bf16 where the GPU supports it, fp16 otherwise |
-| Apple GPU | fp32; fp16 for [supervised LoRA](../build/training-recipes.md#memory-planning) that does not fit in fp32 |
-| CPU | fp32 |
-
 `MINIBRAIN_TRAIN_DEVICE` forces the training device: `cuda`, `xpu`, `mps` or `cpu`, with no fallback.
 
 ## Engines and jobs on one machine
 
 On a machine with NVIDIA GPUs, the coordinator gives each engine and each training, scoring, judging or export job its
-own GPUs or a share of one, counting 90% of each GPU as usable, and the worker starts it with `CUDA_VISIBLE_DEVICES`
-naming only those. How much a deployment gets, what unloads to make room and what waits follow its
-[GPU class](../build/gpu-classes.md). Every coordinator keeps what it gave out in the database, so coordinators sharing
-one Postgres never give the same memory twice ([More than one coordinator](production.md#more-than-one-coordinator)).
+own GPUs or a share of one, counting 90% of each GPU as usable. How much a deployment gets, what unloads to make room
+and what waits follow its [GPU class](../build/gpu-classes.md).
 
 ### Models larger than one GPU
 
-A model whose weights × 1.2 + 0.5 GB do not fit 90% of the machine's largest GPU splits across the fewest of 2, 4, 8
-or 16 GPUs of one machine that hold it: each GPU then holds about its share of the weights plus 0.5 GB. Discover,
-**Add model** and **Deploy** say how many GPUs it takes and why.
+A model too large for 90% of the machine's largest GPU splits across the fewest of 2, 4, 8 or 16 GPUs of one machine
+that hold it. Discover, **Add model** and **Deploy** say how many GPUs it takes and why.
 
-- Serving the split model needs SGLang or vLLM on the machine ([SGLang and vLLM](#sglang-and-vllm)): minibrain starts
-  SGLang with `--tp-size N` and vLLM with `--tensor-parallel-size N`. A machine with only `transformers` serves a model
-  only if it fits one GPU.
-- Scoring, judging and export jobs on a model larger than one GPU spread its layers over the GPUs they are given.
-- Training takes several GPUs only when no plan fits one: the memory planner then shards it with FSDP. This is in
-  beta: its memory plan is calibrated on a few A100 runs, and a LoRA run on a mixture of experts used more memory
-  than planned ([Several GPUs](../build/training-recipes.md#several-gpus)).
+- Serving the split model needs SGLang or vLLM on the machine ([SGLang and vLLM](#sglang-and-vllm)). A machine with
+  only `transformers` serves a model only if it fits one GPU.
+- Training takes several GPUs only when no plan fits one. This is in beta
+  ([Several GPUs](../build/training-recipes.md#several-gpus)).
 - A model too large for every machine of its pool, even across all of a machine's GPUs, is refused with what it needs.
   Across several machines is not supported yet.
 - A GGUF mixture of experts takes one GPU and keeps the experts that do not fit there in RAM
@@ -101,8 +89,7 @@ system and minibrain itself. A Mac budgets its unified memory the same way ([App
 - Each engine, and each scoring, judging, general ability, export or training job, counts its model's RAM: the
   weights at the precision they load in (bf16 on a CPU that supports it, 32-bit otherwise) × 1.2, plus 1 GB. Training
   counts the plan's peak instead ([Memory planning](../build/training-recipes.md#memory-planning)).
-- A job that fits the machine but not beside what already runs stays queued, and its page says how much it needs,
-  how much is free and what holds the rest. An engine waits the same way. Each starts when the RAM frees.
+- A job or engine that fits the machine but not beside what already runs waits, and starts when the RAM frees.
 - A job or engine that needs more than the machine's budget, on every machine in its pool, is refused with what it
   needs and what the machine has ([MB-MACH-27](../operate/troubleshooting.md#mb-mach-27)).
 
@@ -119,18 +106,12 @@ reserve their plan beside them ([GPU classes](../build/gpu-classes.md#rules)). A
 
 A native install on a Mac gets the Metal build: use it for development and smaller models.
 
-- Training on the Apple GPU runs one example at a time with gradient accumulation. A run that fails there or stops
-  making steps starts again on the CPU, and its job page says why.
+- A training run that fails on the Apple GPU, or stops making steps there, starts again on the CPU, and its job page
+  says why.
 - Engines and jobs share the unified memory macOS lets the GPU use, about two thirds to three quarters of the Mac's
-  memory (`minibrain check` shows it). Each engine, and each scoring, judging, general ability, export or training
-  job, counts its model there: 16-bit weights load in 32-bit, × 1.2, plus 1 GB, or the training plan's peak.
-- A job that fits the Mac but not beside what already runs stays queued, and its page says how much it needs, how
-  much is free and what holds the rest; an engine waits the same way. One that needs more than that share, on every
-  machine in its pool, is refused with what it needs ([MB-MACH-27](../operate/troubleshooting.md#mb-mach-27)).
-- GPU jobs on one Mac take turns, across pools too: the next one reads "Waiting for another job to finish on the Metal
-  GPU".
-- `PYTORCH_ENABLE_MPS_FALLBACK=1` is set, so an operation MPS lacks runs on the CPU.
-- `HF_DEACTIVATE_ASYNC_LOAD=1` is set, so model weights load one at a time; loading them in parallel can lock up.
+  memory (`minibrain check` shows it). 16-bit weights load in 32-bit there. What does not fit waits or is refused, as
+  on a machine with no GPU ([RAM on a machine with no GPU](#ram-on-a-machine-with-no-gpu)).
+- GPU jobs on one Mac take turns, across pools too.
 - The `mlx` extra adds the MLX engine: `uv tool install --python 3.12 'minibrain[mlx]'`.
 - Docker on macOS has no GPU access.
 
@@ -140,8 +121,7 @@ With no GPU, minibrain trains and serves on the CPU; training there suits models
 the CPU build to skip the CUDA download: `UV_TORCH_BACKEND=cpu`, or the CPU Docker image.
 
 To serve faster, add the `llamacpp` extra and deploy a GGUF variant: llama.cpp runs it faster than `transformers` on a
-CPU. **Deploy** suggests the variant when the pool has no GPU, or when its GPUs are too small for the base and the
-variant fits them ([On a CPU](../build/deployments.md#on-a-cpu)).
+CPU ([On a CPU](../build/deployments.md#on-a-cpu)).
 
 ## SGLang and vLLM
 
@@ -191,10 +171,3 @@ export CUDA_HOME=/usr/local/cuda
 export PATH=/usr/local/cuda/bin:$PATH
 exec /opt/sglang/bin/python "$@"
 ```
-
-### MB-MACH-09
-
-The Docker container sees no GPU
-
-**Fix:** The CUDA image needs `--gpus all`, a driver that supports CUDA 13.2 and the NVIDIA Container Toolkit
-([Docker](docker.md#run-on-nvidia-gpus)).

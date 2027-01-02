@@ -41,9 +41,6 @@ The person shows as Invited until they set a password.
 
 ## Manage people
 
-**Settings › Accounts** lists every account, 50 at a time as you scroll. **Search by name or email**, **Any role** and
-**Any status** (Active, Invited, No role, Off) narrow it.
-
 <img class="docs-shot dark:sl-hidden" data-path="/settings/accounts" src="../assets/screenshots/settings-accounts-light.webp" alt="Settings › Accounts: Alex Morgan, active, and four invited people with their role, access groups, sign-in method and status">
 <img class="docs-shot light:sl-hidden" data-path="/settings/accounts" src="../assets/screenshots/settings-accounts-dark.webp" alt="Settings › Accounts: Alex Morgan, active, and four invited people with their role, access groups, sign-in method and status">
 
@@ -58,9 +55,6 @@ Hover a row for its actions:
 :::caution
 **Turn on** does not bring back the keys that turning an account off deleted.
 :::
-
-Tick rows for **Change role**, **Turn off** and **Turn on** on many at once. Your own account, the last Admin and roles
-set in `minibrain.yaml` stay as they were, and the message names them.
 
 On the server:
 
@@ -95,22 +89,17 @@ A person's role is the first of these that applies:
 Roles from `auth.admins` and `auth.roles` cannot be changed in the UI. The last Admin keeps the Admin role, counting
 the role each account holds now, groups and `auth.admins` included.
 
-The server checks the role on every `/api` route. `tests/test_access.py` calls every route as each lower role, with no
-session, with no role, and with keys that must not reach it (a `/v1`-only key, an expired, revoked or made-up key, a
-key whose owner is off or holds a lower role, a key for other models), and fails the build unless each gets 401 or 403.
+The server checks the role on every `/api` route.
 
-API keys reach `/api` only when they have MCP access, and then only the routes that MCP tools, `minibrain run` and file
-uploads use, within the key's own models and documents. They act as the person who created them, with the key's role
-or the person's, whichever is lower ([MCP security model](../api/mcp.md#security-model)).
+What an API key reaches on `/api`, and with which role: [MCP security model](../api/mcp.md#security-model).
 
 ## Access groups
 
 Access groups decide which documents in a model's index a person reads
 ([Who sees which documents](../build/answer.md#who-sees-which-documents)).
 
-- Admins type groups, such as `hr`, in a person's **Edit** dialog. Groups already in use are one click away.
-- With single sign-on or a proxy, the groups the identity provider sends count too. **Access groups** in the list
-  shows given groups outlined and provider groups grey.
+- Admins type groups, such as `hr`, in a person's **Edit** dialog.
+- With single sign-on or a proxy, the groups the identity provider sends count too.
 - Admins read every document whatever their groups.
 - Removing a group from a person also removes it from the keys they created. Both are audited.
 
@@ -118,13 +107,12 @@ Access groups decide which documents in a model's index a person reads
 
 | Rule | Value |
 |---|---|
-| Length | 12 to 1,024 characters, not only spaces, NFKC-normalised. No rules about mixing letters, digits or symbols, and no forced changes: a long passphrase is the strongest choice, and pasting from a password manager works everywhere |
-| Common passwords | A new password is checked against a list of 10,000 common passwords that ships with minibrain, ignoring case. One on the list is refused with "This password is too common. Choose a less common one". The check runs on the server and sends nothing anywhere, so it works on air-gapped installs. The list is the most common entries of 12 characters or more from [Pwdb-Public](https://github.com/ignis-sec/Pwdb-Public) (MIT licence). Single sign-on and proxy accounts have no password in minibrain, so the check does not apply to them |
-| Storage | PBKDF2-HMAC-SHA256, 600,000 iterations, random 16-byte salt. An unknown account costs the same time as a wrong password. A password kept with weaker settings is hashed again with these at its next sign-in |
+| Length | 12 to 1,024 characters. No rules about mixing letters, digits or symbols, and no forced changes |
+| Common passwords | A new password is checked against a list of 10,000 common passwords that ships with minibrain, ignoring case. The check runs on the server and sends nothing anywhere, so it works on air-gapped installs |
+| Storage | PBKDF2-HMAC-SHA256, 600,000 iterations, random 16-byte salt |
 | Rate limit | One client address gets 30 sign-in attempts in 5 minutes, then 429 until the oldest ages out. Failed single sign-ons count too |
 | Lockout | 10 wrong passwords for one account from one address within 15 minutes lock that account from that address for 15 minutes. Guessing from one place cannot lock an Admin out everywhere. A new password clears the lockouts |
-| Many places | After 30 wrong passwords for one account within 15 minutes, from any addresses, each further try for it waits: 1 second after the last wrong one, doubling every 5 more, at most 60 seconds. Earlier tries answer 429 with `Retry-After`. It slows guessing from many addresses and never locks the account |
-| Load | Each coordinator checks at most 4 passwords at once; another sign-in at that moment answers 429 with `Retry-After: 1`. A password check holds no lock on the database |
+| Many places | After 30 wrong passwords for one account within 15 minutes, from any addresses, each further try for it waits, at most 60 seconds. It slows guessing from many addresses and never locks the account |
 | Client address | The connecting peer, or what a proxy listed in `server.trusted_proxies` or `auth.proxy.addresses` forwards ([Client addresses behind a proxy](#client-addresses-behind-a-proxy)) |
 
 ## Sessions
@@ -133,22 +121,15 @@ Access groups decide which documents in a model's index a person reads
 |---|---|
 | Token | Signing in sets a random 256-bit token in an HttpOnly, SameSite=Lax cookie. The database keeps only its SHA-256 |
 | Timeouts | **Sign-in idle timeout**: 480 minutes by default; 0 turns it off. **Session lifetime**: 168 hours by default, 1 to 2,160. Both are under **Settings › Sign-in › Roles and sessions** |
-| What counts as use | What a person does, a click, a key or a scroll, and what the UI loads within a minute of it. What the UI loads on its own after that, such as a list refreshing or the bell, does not, so a page left open still reaches the idle timeout. A minute before it, the UI asks **Still there?** with **Stay signed in**; at the end it shows the sign-in page with the reason |
+| What counts as use | What a person does: a click, a key or a scroll. What the UI loads on its own, such as a list refreshing, does not, so a page left open still reaches the idle timeout |
 | End | Signing out, a new password and turning an account off end its sessions at once |
-| Secure flag | Set when the request is HTTPS, a listed proxy says it was (`X-Forwarded-Proto`), or the page's origin is HTTPS. Plain HTTP on `localhost`, `127.0.0.1` or `::1` gets no Secure flag. Plain HTTP on any other address does, so the browser keeps no session and the sign-in page says to use TLS or localhost |
+| Secure flag | Set on the session cookie when the request is HTTPS or a listed proxy says it was (`X-Forwarded-Proto`). Over plain HTTP, sign-in works only on `localhost`, `127.0.0.1` or `::1` |
 | CSRF | Every state-changing `/api` call carries `X-CSRF-Token`, an HMAC-SHA256 of the session under a per-install key. The UI adds it |
 
 ## Your account
 
-**Settings › Profile** and **Settings › Preferences**, under **Your account**, are open to everyone signed in, with no
-role needed.
-
-- **Profile**: your name, your password (password accounts only) and your sessions, each with a sign-out. A password
-  change needs the current one, counts wrong ones toward the sign-in lockout, and ends every other session.
-- **Preferences**: **Light**, **Dark** or **System** theme for this browser, and, once you have a role, what the bell
-  shows under **Notifications**.
-- **Search settings**, at the top of the Settings sidebar, finds a setting by name or a word for it. Press `/`, Cmd-K or
-  Ctrl-K. It lists only what your role opens.
+Everyone signed in has **Settings › Profile** (name, password and sessions) and **Settings › Preferences** (theme and
+notifications). A password change ends every other session.
 
 ## Single sign-on with OIDC
 
@@ -173,7 +154,7 @@ auth:
 
 | Key | Default | Does |
 |---|---|---|
-| `issuer` | | Must equal the provider's discovery `issuer`, apart from a trailing slash. `https://`, or `http://` on a loopback address only: any other plain-HTTP issuer stops the start, and a provider whose discovery names a plain-HTTP endpoint is refused |
+| `issuer` | | Must equal the provider's discovery `issuer`, apart from a trailing slash. `https://`, or `http://` on a loopback address only |
 | `client_id` | | The client registered at the provider |
 | `label` | `single sign-on` | The button text: **Sign in with** `label` |
 | `scopes` | `openid`, `email`, `profile` | Must include `openid` |
@@ -196,17 +177,14 @@ cannot set their own email: anyone who can set theirs to an `auth.admins` addres
 after it changes records `auth.trust_email` in the [audit log](audit.md).
 :::
 
-minibrain uses the authorisation code flow with PKCE (S256). State, nonce and verifier sit in a signed, HttpOnly
-cookie for 10 minutes. The ID token's issuer, audience, expiry, nonce and signature are checked against the provider's
-published keys; only RSA, RSA-PSS and ECDSA signatures are accepted. A token for several audiences must name
-minibrain's client in `azp`, and an `azp` naming another client is refused. The coordinator calls the provider directly,
-outside the [network policy](network.md#what-leaves-your-network).
+minibrain uses the authorisation code flow with PKCE (S256). The ID token's issuer, audience, expiry, nonce and
+signature are checked against the provider's published keys. The coordinator calls the provider directly, outside the
+[network policy](network.md#what-leaves-your-network).
 
 ### Single sign-on only
 
-With `auth.oidc` set and no account that has a password, the sign-in page shows only **Sign in with**, and
-**Settings › Sign-in › Sign-in sources** shows Passwords as Hidden. The password form comes back once any account has
-a password. A proxy alone does not hide it.
+With `auth.oidc` set and no account that has a password, the sign-in page shows only **Sign in with**. The password
+form comes back once any account has a password.
 
 When single sign-on stops letting Admins in, run `minibrain admin create --email ops@example.com` on the server. The
 form comes back and that Admin signs in with the password.
@@ -279,12 +257,10 @@ server:
   or network stops the start with the reason.
 - Identity headers from these addresses are ignored: only `auth.proxy.addresses` signs people in.
 - The proxy appends the address that reached it to `X-Forwarded-For`, as nginx, Caddy, Traefik, HAProxy and cloud load
-  balancers do. minibrain reads the header from the right, past every listed proxy, so a value a client sends is not
-  taken as its address. For `X-Forwarded-Proto` it takes the last value, the one the nearest proxy added.
+  balancers do. A value a client sends is not taken as its address.
 - `minibrain serve` passes on the address that connected: a proxy on the same machine connects from `127.0.0.1`, and
   listing `127.0.0.1/32` lets any process on that machine name an address too.
-- The address shows in your sessions and in the audit log, and the scheme decides the session cookie's Secure flag,
-  also behind a proxy that rewrites `Host` to `localhost`.
+- The address shows in your sessions and in the audit log.
 
 ## Sign in through a reverse proxy
 

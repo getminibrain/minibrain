@@ -28,12 +28,8 @@ cosign prints `Verified OK`, and `sha256sum` prints `minibrain-0.2.3-py3-none-an
   with the same flags and the file.
 - `sha256sum --check` alone proves the download matches the release's checksums, not that the release came from the
   workflow.
-- The [installer](installer.md) runs the signature check itself when cosign is installed.
 - `getminibrain.com/install.sh` serves the latest release's own `install.sh`, which the signed `SHA256SUMS` lists. To
   check the installer before it runs, add `-O "$BASE/install.sh"` to the download above.
-- `minibrain upgrade` runs the installer of the release it installs only once it matches that release's `SHA256SUMS`,
-  and with cosign installed only once the signature on `SHA256SUMS` checks out
-  ([minibrain upgrade](../reference/cli.md#minibrain-upgrade)).
 
 ## Verify images
 
@@ -96,15 +92,9 @@ digest `cosign verify` printed (`docker-manifest-digest`), so every check is of 
 | [PyPI](https://pypi.org/project/minibrain/) | The same wheel and sdist, each with a PyPI attestation |
 
 All are signed keyless by the release workflow at the release's tag, with a short-lived certificate recorded in
-Sigstore's public transparency log. A valid signature names:
-
-| Flag | Value |
-|---|---|
-| `--certificate-identity` | `https://github.com/getminibrain/minibrain/.github/workflows/release.yml@refs/tags/v0.2.3`, with the release's tag |
-| `--certificate-oidc-issuer` | `https://token.actions.githubusercontent.com` |
+Sigstore's public transparency log.
 
 ## Verify without network access
 
-Each bundle carries the signature, the certificate, the transparency log's inclusion proof and a signed timestamp, so
-verifying needs no network once the verifier has Sigstore's trusted root:
+Verifying needs no network once the verifier has Sigstore's trusted root:
 [Air-gapped installs](air-gapped.md#verify-without-network-access).

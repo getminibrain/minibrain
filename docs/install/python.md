@@ -27,7 +27,7 @@ terminal.
 uvx --python 3.12 minibrain serve
 ```
 
-Nothing is installed: uvx keeps the environment in its cache, so later starts are fast.
+Nothing is installed.
 
 ## Install with pip
 

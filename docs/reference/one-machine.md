@@ -15,9 +15,7 @@ folder. Use it on a laptop, and for production on one machine with several GPUs.
 <a class="docs-card" data-icon="topology-star-3" href="../diagrams/one-machine.html"><strong>Open the interactive diagram</strong></a>
 </div>
 
-A box with a server icon is a machine, a box inside a box is a child process, and a stack means one or more. Coloured
-boxes are minibrain; grey ones are yours. An arrow points from the side that opens the connection. In the interactive
-diagram, a box's power button stops it, and **All diagrams** shows every failure on one page.
+An arrow points from the side that opens the connection.
 
 ## What minibrain serve starts
 
@@ -32,12 +30,7 @@ $ minibrain serve
       └─ job        one per run
 ```
 
-- `minibrain serve` is a small supervisor. It starts the coordinator first, then the gateway and the worker once the
-  coordinator answers.
-- The coordinator listens on `127.0.0.1`, on a free port picked at start. Only the gateway and the worker use it.
-- The worker joins the pool `local`. It starts an engine per base model deployed there and a job per training or
-  scoring run, on this machine's GPUs.
-- The coordinator runs downloads, imports, SQL on your databases and reference-model calls as jobs of its own.
+- The worker joins the pool `local`.
 - The database is a SQLite file and the files sit in a folder, both in the
   [data folder](../install/data-folder.md).
 - Engines listen on `127.0.0.1`, on ports 8300 to 8399, and answer the gateway over plain HTTP.
@@ -61,17 +54,11 @@ coordinator, so people, apps and scripts use one address:
 
 ## When something stops
 
-When the coordinator, the gateway or the worker stops, `minibrain serve` starts it again. A process that ran for more
-than a minute comes back after 1 second. One that stops within a minute of starting waits 2 seconds, then 5, 10 and
-30 seconds if it keeps stopping. Each restart prints a line:
-
-```text
-minibrain: gateway exited with 1; restarting in 1s
-```
+When the coordinator, the gateway or the worker stops, `minibrain serve` starts it again, after 1 to 30 seconds.
 
 | Stops | What happens |
 |---|---|
-| The coordinator | The UI, `/api` and new jobs wait until it is back. Models keep answering through the gateway, from its last configuration, and jobs on the worker carry on. Downloads, imports, SQL and reference-model calls stop with it and are retried |
+| The coordinator | The UI, `/api` and new jobs wait until it is back. Models keep answering ([When the coordinator is down](how-serving-works.md#when-the-coordinator-is-down)) |
 | The gateway | `/v1`, the UI and `/api` stop until it is back, in a second or two |
 | The worker | Its engines and jobs stop until it is back |
 | An engine | The models it serves stop answering. Its worker starts it again after 1 to 30 seconds, unless it cannot load its model ([When an engine fails](how-serving-works.md#when-an-engine-fails)) |
@@ -79,9 +66,6 @@ minibrain: gateway exited with 1; restarting in 1s
 | The database | The UI and new jobs stop. Models keep answering from the last configuration the gateway read |
 | File storage | New jobs, and models not loaded yet, wait |
 | `minibrain serve` | Everything it started stops. Start it again: queued jobs resume, and running jobs start again from their last checkpoint; a clean stop does not count as an attempt |
-
-Stopping `minibrain serve` stops the worker, the gateway and the coordinator, in that order. If it is killed instead,
-each of them notices within 2 seconds and stops.
 
 ## When one machine is enough
 

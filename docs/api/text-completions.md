@@ -61,8 +61,7 @@ The answer:
 
 `logprobs`, `echo: true`, `suffix` and `logit_bias` are a 400 with `code: unsupported_parameter`.
 
-The prompt gets only the model's start-of-text token in front, where it has one. The answer is plain text: reasoning
-is not split out and tool calls are not read.
+The answer is plain text: reasoning is not split out and tool calls are not read.
 
 The prompt is sent as written, so control tokens in it, such as `<|im_end|>`, act as control tokens. Do not put text
 from your users or documents into a raw prompt; send it as chat messages, where it is read as text
@@ -99,11 +98,6 @@ print()
 ```
 
 Errors during a stream behave as on chat ([Errors during a stream](streaming.md#errors-during-a-stream)).
-
-## Logs and safety
-
-Text completions share chat's keys, model names, request log and safety model. **Monitoring › Requests** shows them
-as **Completion** in the **Endpoint** column.
 
 ## Errors
 

@@ -48,7 +48,7 @@ In the order of the Settings sidebar:
 | Model sources (`model_sources`) | Models | Approved publishers | Downloads and retries. **Approved publishers** allows every format of a catalogue model from an approved publisher, GGUF variants another account packaged included; **Any model** also allows Add from Hugging Face; **Imports only** allows no download |
 | Allowed licences (`licence_mode`, `licences`) | Models | Only selected licences: those reviewed for commercial use | Downloads, retries, Add from Hugging Face |
 | Safetensors weights only (`safetensors_only`) | Models | Always on | Downloads: pickle weights, which can run code, are never loaded |
-| Reference models (`reference_models`) | Reference models | Off | Adding and testing reference models and upstream routes, every call through a route, and every reference scoring and labelling run, when queued and again when the job gets its key ([Reference models](../build/reference-models.md)) |
+| Reference models (`reference_models`) | Reference models | Off | Adding and testing reference models and upstream routes, every call through a route, and every reference scoring and labelling run ([Reference models](../build/reference-models.md)) |
 | GPU sharing (`gpu_sharing`) | Compute | Off | Off: Fixed is not offered, and models and GPU jobs take whole GPUs. On: Fixed and On demand models share GPUs and training runs reserve their plan beside them ([GPU classes](../build/gpu-classes.md#rules)) |
 | Resource alerts (`coordinator_busy_percent`, `coordinator_busy_minutes`, `coordinator_disk_free_gb`, `coordinator_api_p95_ms`) | Compute | 90%, 5 minutes, 20 GB, 1,000 ms | The notification Admins get when the coordinator's machine runs short; 0 turns the disk or API check off ([Resource alerts](../build/monitoring.md#resource-alerts)) |
 | OpenTelemetry export (`otel_protocol`, `otel_endpoint`, `otel_headers`, `otel_service_name`, `otel_ca_bundle`) | Observability | Off | Exporters in the coordinator and gateways, within 5 seconds ([OpenTelemetry](opentelemetry.md)) |
@@ -59,16 +59,13 @@ In the order of the Settings sidebar:
 | Engine TLS (`engine_tls`) | Network | On | Gateway calls to engines on other machines ([Engine TLS](network.md#engine-tls)) |
 | Longest call (`stream_minutes`) | Network | 60 minutes; 1 to 1,440 | Every gateway and the Playground: an answer running longer ends with an error event (`answer_too_long`), its place freed and its generation stopped ([Busy and starting models](../api/overview.md#busy-and-starting-models)) |
 | Wait for a model to load (`load_hold_minutes`) | Network | 5 minutes; 1 to 60 | Every gateway: how long a call to an unloaded On demand model waits for it to load before a 503 ([When an On demand model loads](../build/gpu-classes.md#when-an-on-demand-model-loads)) |
-| Gateway without coordinator (`gateway_stale_hours`) | Network | 24 hours; 1 to 720 | Standalone gateways: past it without hearing from a coordinator, from the time it last answered or the saved configuration's, `/v1` and `/readyz` answer 503 ([How serving works](../reference/how-serving-works.md)) |
+| Gateway without coordinator (`gateway_stale_hours`) | Network | 24 hours; 1 to 720 | Standalone gateways: past it without hearing from a coordinator, `/v1` and `/readyz` answer 503 ([How serving works](../reference/how-serving-works.md)) |
 | Master key (`encryption`, `vault_*`, `hsm_*`, `kms_*`) | Encryption | Local key file | Files the coordinator stores ([Encryption at rest](encryption.md), [Key providers](key-providers.md)) |
 | SIEM export (`siem_protocol`, `siem_host`, `siem_port`, `siem_ca_bundle`) | Audit log | Off | [Send events to a SIEM](audit.md#send-events-to-a-siem) |
 | Audit log retention (`audit_retention_days`) | Audit log | 0, keep all | [Retention](audit.md#retention) |
 | Request inputs and answers (`request_bodies`) | Request logs | Off | The switch new models start with ([Request logs](#request-logs)) |
 | Lock for every model (`request_bodies_locked`) | Request logs | Off | Every model's switch |
 | Log retention (`log_retention_days`) | Request logs | 30 days | Hourly purge of request logs and idle Playground chats |
-
-`hsm_library` is set only in `minibrain.yaml` or `MINIBRAIN_POLICY_HSM_LIBRARY`, never in the UI: the server loads
-that file as code.
 
 ## Request logs
 

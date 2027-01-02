@@ -23,8 +23,7 @@ logging:
   format: json
 ```
 
-- `text` (the default) or `json`. Any other value stops minibrain at start with the reason. The environment wins
-  over the file.
+- `text` (the default) or `json`. The environment wins over the file.
 - It applies to `minibrain serve`, `coordinator`, `gateway`, `worker` and the engines workers start.
 - In Docker, pass `-e MINIBRAIN_LOG_FORMAT=json`; the lines come out of `docker logs`.
 - **Settings › Observability › Metrics and logs** shows the format in use.
@@ -55,8 +54,6 @@ Every response carries `X-Request-ID` and `X-Trace-ID` headers, and every JSON l
 same values in `request_id` and `trace_id`.
 
 - Your own `X-Request-ID` is kept when it is 1 to 128 letters, digits, `.`, `_`, `:` or `-`; anything else is replaced.
-- Under `minibrain serve`, the gateway passes the UI and `/api` on to the coordinator with its own request ID, so the
-  response carries one `X-Request-ID` and both processes log it.
 - A W3C `traceparent` header, as OpenTelemetry clients send, joins your trace. Without a valid one, each request
   starts a new trace.
 - `response_id` (`chatcmpl-…`) is the ID the API returned, the span's `gen_ai.response.id` and the ID in
@@ -70,8 +67,7 @@ A `/v1` request keeps one `trace_id` through minibrain:
 | The model's engine | One `answered … in … ms` line per answer, with tokens in and out, and anything logged while answering |
 | The coordinator's request log | **Monitoring › Requests**: search for the trace ID, or copy it from a request's details |
 
-The gateway passes `traceparent` and `X-Request-ID` to the engine, so engine lines carry the same `request_id`. Each
-process logs its own `span_id`.
+Engine lines carry the same `request_id`.
 
 ### Jobs
 
@@ -79,20 +75,15 @@ A job carries the trace of the request that started it: training from the UI, th
 the scoring that follows.
 
 - The job's page shows its **Trace ID**; the API returns it as `trace_id`.
-- The worker logs `running job N (kind)` and `Job N finished after …` (or failed, cancelled, paused) with it, and passes
-  it to the coordinator on every call about the job.
+- The worker logs `running job N (kind)` and `Job N finished after …` (or failed, cancelled, paused) with it.
 - `minibrain run` sends one `traceparent` for the whole run and prints its trace ID first, so a CI log leads to the
   coordinator's lines and the jobs the run started.
 - Jobs minibrain starts on its own schedule have no trace ID.
 
 ## Request lines
 
-Each HTTP request writes one access line, at one of two levels:
-
-| Level | Requests |
-|---|---|
-| DEBUG, dropped unless `uvicorn.access` is set to DEBUG | Successful `GET` under `/api/` (the UI polling), and successful machine calls under `/internal/`, `/healthz` and `/readyz` |
-| INFO | Everything else: `POST`, `PUT`, `PATCH`, `DELETE`, every 4xx and 5xx, and `/v1` calls |
+Each HTTP request writes one access line, except successful `GET` requests under `/api/` (the UI polling) and
+successful machine calls under `/internal/`, `/healthz` and `/readyz`.
 
 `/v1` calls are also kept in the request log under **Monitoring**. Traces and metrics: [OpenTelemetry](opentelemetry.md)
 and [Metrics](metrics.md).

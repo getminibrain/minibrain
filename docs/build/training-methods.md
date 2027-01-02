@@ -40,12 +40,11 @@ Needs: the Builder role. To be scored, a dataset of at least 10 rows or test exa
 ([Start with no data](evaluation.md#start-with-no-data)).
 
 1. Open the model and click **Train**.
-2. **Method**: pick **Instructions only**. The page reads **New version vN of** the model.
+2. **Method**: pick **Instructions only**.
 3. **Task**: pick the **Data** version and edit **Instructions**.
 4. Click **Create vN**.
 
-There is no **Training** or **Compute** panel: nothing trains. The version is scored on the held-out rows, against v0
-or the live version.
+The version is scored on the held-out rows, against v0 or the live version.
 
 ```sh
 curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
@@ -53,15 +52,7 @@ curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
   -d '{"kind": "prompt", "instructions": "Answer with one label from the list, and nothing else."}'
 ```
 
-An empty `instructions` restores the task's default instructions. The version serves on the base's engine with no
-adapter, like v0.
-
-It does not start, with one of these messages (`…` stands for the part that varies):
-
-```text
-… is still being imported or downloaded; try once it is available
-The data has … rows after removing empty and repeated inputs; training and scoring need at least 10.
-```
+An empty `instructions` restores the task's default instructions.
 
 Learn more: [Prompt engineering](https://huggingface.co/docs/transformers/main/en/tasks/prompting) in the
 Transformers docs.
@@ -96,30 +87,9 @@ curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
 `method` defaults to `sft`. A field left out takes the API's own default, not the Balanced preset
 ([Training API](training-recipes.md#training-api)).
 
-- **Presets**: Balanced is rank 16, learning rate 2e-4 and 2 epochs; Fast and Best change only those
-  ([Presets](training-recipes.md#presets)).
-- **General mix**: 10% of the rows trained on are everyday chats bundled with minibrain, so the model keeps its plain
-  answers; never scored, 0% turns it off ([General instruction mix](training-recipes.md#general-instruction-mix)).
-- **Memory and time**: the base in 16-bit on GPUs, 32-bit on CPUs and on Apple GPUs, where it drops to 16-bit when
-  32-bit does not fit. The planner picks LoRA or [QLoRA](#qlora), checkpointing and batch to fit the machine
-  ([Memory planning](training-recipes.md#memory-planning)).
+- **Settings**: the presets, the general mix and the memory plan are in [Recipes and memory](training-recipes.md).
 - **Serving**: the adapter loads on the base's engine, and every LoRA version of every model on that base shares the
   one loaded base.
-- **Scoring**: on the held-out rows and the test set. On unchanged data that is v0's rows, so "+18.0 pts vs v0" is
-  what training added ([Evaluation](evaluation.md)).
-
-Training refuses to start in these cases, with the message shown on the page (an API call gets `409` with the same
-sentence):
-
-| Message, for example | What it means | What to do |
-|---|---|---|
-| `Qwen3 0.6B GGUF is GGUF, which serves only. Switch to Qwen3 0.6B to train.` | The base is in a format made for serving only, such as GGUF for llama.cpp | Pick the model's own variant, the one in safetensors |
-| `The data has 6 rows after removing empty and repeated inputs; training and scoring need at least 10.` | Too few usable rows once empty and repeated inputs are dropped | Add rows to the dataset |
-| `Qwen3 0.6B does not fit for training on aarch64, 4 cores in pool local: the smallest plan, LoRA fp32 with checkpointing at 1 row of 96 tokens, needs about 3.6 GB, and aarch64, 4 cores has 3.8 GB of RAM (3.2 GB after 15% headroom). Use a smaller base, shorter examples, or a machine with more memory.` | Even the smallest training plan needs more memory than the machine has. When QLoRA would fit but the machine cannot run it, the message says so; after changed settings, it suggests the defaults | A smaller base, shorter examples, or a machine with more memory |
-| `Supervised fine-tuning (SFT) starts from the base; only DPO and GRPO continue a version` | SFT always trains from the base model, not from an earlier version | Train SFT from the base, or use DPO or GRPO to build on a version |
-
-A run whose weights overflow while it trains fails with "Training diverged: some trained weights are no longer
-numbers. Lower the learning rate and train again." and saves no version.
 
 Learn more: [SFT Trainer](https://huggingface.co/docs/trl/sft_trainer) in the TRL docs; the
 [LoRA conceptual guide](https://huggingface.co/docs/peft/main/en/conceptual_guides/lora) in the PEFT docs and the LoRA
@@ -149,16 +119,7 @@ curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
   -d '{"kind": "lora", "method": "sft", "strategy": "qlora"}'
 ```
 
-`strategy` is `lora` or `qlora`; left out, the planner picks. A machine that cannot run QLoRA names the reason in
-the plan:
-
-```text
-QLoRA needs bitsandbytes on the worker (minibrain[qlora])
-QLoRA needs an NVIDIA GPU
-```
-
-The second shows on Apple GPUs and CPUs. Full fine-tuning takes no `strategy`: "Full fine-tuning trains every weight,
-so it takes no LoRA or QLoRA strategy".
+`strategy` is `lora` or `qlora`; left out, the planner picks. Full fine-tuning takes no `strategy`.
 
 Learn more: [Making LLMs even more accessible with bitsandbytes, 4-bit quantization and
 QLoRA](https://huggingface.co/blog/4bit-transformers-bitsandbytes) on the Hugging Face blog, and the QLoRA paper,
@@ -174,19 +135,16 @@ In minibrain it is in beta, under **More methods**: it works and is scored like 
 between releases. It trains on the same rows as SFT and stores new weights in the base's precision, each file with its
 SHA-256. Use it when a large dataset still leaves a LoRA version short and the machine has the memory.
 
-Needs: the Builder role; the same data as SFT; a machine whose largest GPU holds the base, a gradient and two
-optimiser states for every weight: roughly four times the weights in bf16. Several NVIDIA GPUs of one machine can hold
-them together, in beta, at 16 bytes per weight shared out over the GPUs, so a 14B base takes 4 GPUs of 80 GB ([Several
-GPUs](training-recipes.md#several-gpus)). On Apple GPUs and CPUs it needs about 16 bytes per weight, so even a 0.6B
-base does not fit a 16 GB Mac.
+Needs: the Builder role; the same data as SFT; a machine whose largest GPU holds roughly four times the weights in bf16,
+or several NVIDIA GPUs of one machine that hold them together, in beta
+([Several GPUs](training-recipes.md#several-gpus)). On Apple GPUs and CPUs even a 0.6B base does not fit a 16 GB Mac.
 
 1. Open the model and click **Train**.
 2. **Method**: open **More methods** and pick **Full fine-tuning**.
 3. **Task**: pick the **Data** version and check the **Instructions**.
-4. **Training**: pick a preset. There is no **Adapter** group and no **LoRA type**.
+4. **Training**: pick a preset.
 5. **Compute › Pool**: **Automatic**, or a named pool.
-6. Read the note in the **Summary**, such as "Full fine-tuning writes a new copy of every weight (1.2 GB) for this
-   version, served on its own rather than as an adapter beside the other versions." Then click **Train vN**.
+6. Check the **Summary**, then click **Train vN**.
 
 ```sh
 curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
@@ -196,24 +154,12 @@ curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
 
 `kind` stays `lora` for every trained version; `method` decides what trains.
 
-- **Presets**: Balanced is learning rate 1e-5 and 2 epochs, far lower than SFT's
-  ([Presets](training-recipes.md#presets)).
-- **General mix**: the same 10% share of bundled general chats as SFT
-  ([General instruction mix](training-recipes.md#general-instruction-mix)).
 - **Storage**: each version keeps a full copy of the weights. **Export…** downloads them
   ([What a version keeps](training.md#what-a-version-keeps)).
 - **Serving**: the version runs as its own engine, named after it (`support-triage@3`), placed and given a GPU like a
   base, and holding that memory alone. Deploying a LoRA version moves the model back to its base's engine
   ([Engines](../reference/how-serving-works.md#engines)).
-- **Scoring**: the same held-out rows and test set as SFT.
 - DPO and GRPO cannot continue a full fine-tuned version: it has no adapter.
-
-It does not start, with one of these messages:
-
-```text
-… does not fit for training with Full fine-tuning on …: the smallest plan, …, needs about … GB, and … has … of … (… after 15% headroom). Train with LoRA instead (Supervised fine-tuning), which keeps the base frozen, or use a smaller base or a machine with more memory.
-Full fine-tuning starts from the base; only DPO and GRPO continue a version
-```
 
 Learn more: [Fine-tuning a pretrained model](https://huggingface.co/learn/llm-course/chapter3/1) in the Hugging Face
 LLM course.
@@ -230,9 +176,7 @@ reviewers keep correcting, usually after SFT, by continuing the live SFT version
 
 A pair is accepted feedback whose right answer differs from the model's answer, ignoring case and spacing:
 
-- Feedback accepted as the model's own answer makes no pair, and rejected feedback is left out. Test examples stay
-  out too, unseen for scoring.
-- When several accepted items share an input, the one reviewed last counts.
+- Test examples stay out, unseen for scoring.
 - A run needs at least 20 pairs. **Max rows** caps how many it reads.
 
 DPO trains on the pairs only, not on the dataset's rows. The dataset still gives the held-out rows that score the
@@ -240,14 +184,12 @@ version, so it needs at least 10 rows.
 
 ### Collect pairs
 
-1. Get corrections. In the **Playground**, click **Wrong answer** under an answer, then **Correct it** and give the
-   right answer ([Rate or correct an answer](feedback.md#rate-or-correct-an-answer-in-the-playground)). An app sends
-   `POST /v1/feedback` with `rating: down` and a `correction`
+1. Get corrections, in the **Playground**
+   ([Rate or correct an answer](feedback.md#rate-or-correct-an-answer-in-the-playground)) or from an app
    ([Send feedback on an answer](../api/chat-completions.md#send-feedback-on-an-answer)).
-2. Review them on **Feedback**: **Accept** takes the correction, and **Edit answer** then **Accept edited answer**
-   takes your own ([Review feedback](feedback.md#review-feedback)).
-3. The Train page counts them on **Preference pairs**, such as "24 pairs from accepted feedback · at least 20 needed".
-   `GET /api/models/{name}/feedback/pairs`, with a signed-in session, returns `pairs`, `min_pairs` and `refusal`.
+2. Review them on **Feedback**, and accept each or edit it ([Review feedback](feedback.md#review-feedback)).
+3. The Train page counts them on **Preference pairs**. `GET /api/models/{name}/feedback/pairs`, with a signed-in
+   session, returns `pairs`, `min_pairs` and `refusal`.
 
 ### Train with DPO
 
@@ -266,23 +208,8 @@ curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
   -d '{"kind": "lora", "method": "dpo", "start_version": 3}'
 ```
 
-- **Strength**: a beta of 0.1, which sets how far the version may move from its reference. It has no setting.
-- **No general mix**: a pair needs a rejected answer, which general chats lack, and the reference keeps the version
-  close to where it started ([General instruction mix](training-recipes.md#general-instruction-mix)).
-- **Memory and time**: two answers per row, and a copy of the adapter as the reference. The time estimate counts
-  about 3 times SFT's work per row.
-- **Serving**: a LoRA adapter on the base, as SFT. Continuing a version still makes one adapter.
-- **Scoring**: the same held-out rows and test set as every other version.
-- The version records the pair count, their SHA-256 and the version it continued. A
-  [rebase](models.md#rebase-onto-a-newer-base) does not rebuild a version that continued another: rebuild the one it started from, then continue it by hand.
-
-It does not start, with one of these messages:
-
-```text
-DPO needs at least 20 preference pairs and … has … preference pairs: accept corrected answers on the Feedback page, or correct answers in the Playground.
-v… cannot be continued: a run continues a ready LoRA version on …, and full fine-tuned or prompt-only versions have no adapter to continue
-… has no version …
-```
+A [rebase](models.md#rebase-onto-a-newer-base) does not rebuild a version that continued another: rebuild the one it
+started from, then continue it by hand.
 
 Learn more: [DPO Trainer](https://huggingface.co/docs/trl/dpo_trainer) in the TRL docs, and the DPO paper,
 [Rafailov et al., 2023](https://arxiv.org/abs/2305.18290).
@@ -302,8 +229,7 @@ want their score higher. It needs no corrected answers, and it is the slowest me
 - **The judge**: when Judge model is among the graders, its judge, a base on this install, loads beside the model on
   the training machine and scores each answer against the rubric. Its weights count in the memory plan.
 - **Prompts**: the training rows of the dataset version. Each row's answer is what the graders compare with.
-- **Answers per prompt**: 2, 4, 8 or 16, 4 by default. Each answer is sampled at temperature 1, up to 256 tokens, or
-  fewer when the task's answers are shorter.
+- **Answers per prompt**: 2, 4, 8 or 16, 4 by default.
 
 Needs: the Builder role, a dataset of at least 10 rows, and at least one grader other than Execution match.
 
@@ -320,25 +246,9 @@ curl -s http://127.0.0.1:8000/api/models/support-triage/versions \
   -d '{"kind": "lora", "method": "grpo", "generations": 4, "start_version": 3}'
 ```
 
-- **Memory and time**: the cache for generating answers, and the judge's weights when it is a reward. A run takes
-  about 3 times SFT per answer sampled: 12 times at 4 answers, 48 times at 16.
-- **Serving**: a LoRA adapter on the base, as SFT.
-- **No general mix**: the graders cannot reward an answer to a general question
-  ([General instruction mix](training-recipes.md#general-instruction-mix)).
-- **Scoring**: the same held-out rows and test set as every other version, by the same graders that rewarded it.
-  Read its **Mistakes** too: a version can learn what a grader rewards without giving better answers.
-- The version records its rewards and the version it continued. A rebase does not rebuild a version that continued
-  another.
-
-It does not start, with one of these messages:
-
-```text
-Reinforcement fine-tuning samples 2, 4, 8, 16 answers per prompt, not …
-v… cannot be continued: a run continues a ready LoRA version on …, and full fine-tuned or prompt-only versions have no adapter to continue
-```
-
-A run whose model has no grader left to reward with fails with "Reinforcement fine-tuning needs at least one grader
-to reward answers with."
+- **Scoring**: by the same graders that rewarded it. Read its **Mistakes** too: a version can learn what a grader
+  rewards without giving better answers.
+- A rebase does not rebuild a version that continued another.
 
 Learn more: [GRPO Trainer](https://huggingface.co/docs/trl/grpo_trainer) in the TRL docs, and the paper that
 introduced GRPO, DeepSeekMath, [Shao et al., 2024](https://arxiv.org/abs/2402.03300).

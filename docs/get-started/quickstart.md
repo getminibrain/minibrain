@@ -105,12 +105,6 @@ The setup page did not open
 
 **Fix:** Open the setup link `minibrain serve` printed in the terminal.
 
-### MB-TRAIN-01
-
-**Train** is greyed out
-
-**Fix:** The base is still downloading; its tooltip says so.
-
 ## Next
 
 Do the same on your own data: [Your first model](first-model.md).

@@ -91,15 +91,14 @@ Needs: the Builder role.
 6. **Expires**: **Install default**, 30, 90 or 180 days, or 1 year.
 7. Click **Create key**.
 
-**Connect** opens with the key, which starts with `mb_`. It is shown once: copy it now. The **API** tab has the call
-in curl, Python, JavaScript and common frameworks; **Agent (MCP)** has the setup for each agent.
+**Connect** opens with the key, which starts with `mb_`. It is shown once: copy it now.
 
 - A Builder's key for all models, or with MCP access, expires within 90 days. The API key expiry policy caps every
   new key ([Policies](../operate/policies.md)); with no cap, **Install default** never expires.
-- **Use › Connect** on a model creates a key for that model alone in one click. The model's **API keys** tab lists
-  the keys that can call it.
+- **Use › Connect** on a model creates a key for that model alone in one click.
 - **Edit scope** and **Revoke** are in each key's row menu. Gateways get the change within a second.
-- Turning off an account deletes the keys it created. While the person who created a key holds no role, the key answers 401 on `/v1`, as a revoked one does, and works again once they get a role; a Viewer's keys keep working.
+- Turning off an account deletes the keys it created. A key whose creator holds no role answers 401 on `/v1` until
+  they get a role.
 
 Send the key as a bearer token on every request: `Authorization: Bearer mb_…`.
 
@@ -155,7 +154,7 @@ Most refusals are an OpenAI `error` object, with the field at fault in `param`:
 | Status | When | Do |
 |---|---|---|
 | 400 | A field is invalid, out of range, or not supported by this model or its engine | Fix the field `param` names |
-| 401 | The key is missing, unknown or expired. A call without a known key is refused before its body is read | Send a valid key |
+| 401 | The key is missing, unknown or expired | Send a valid key |
 | 403 | The key does not cover this model | Edit the key's scope |
 | 404 | No model has this name, or it is not deployed (`model_not_found`) | Deploy it, or call the version the message names |
 | 409 | The version was trained on base weights that changed since | Restore the base's files, or train a new version |
@@ -164,7 +163,7 @@ Most refusals are an OpenAI `error` object, with the field at fault in `param`:
 | 422 | The answer does not match `response_format` or the model's JSON schema | [Structured output](structured-output.md#how-the-answer-is-checked) |
 | 429 | An upstream route's provider is rate-limiting (`upstream_rate_limited`) | Wait as `Retry-After` says |
 | 502 | An upstream route's provider failed or refused the key (`upstream_…`). A provider's own 4xx refusal keeps its status, with `upstream_refused` | Read the message; fix the route's key |
-| 503 | The gateway is answering as many calls as it takes, or reading 4 bodies over 1 MiB at once and this one waited 5 seconds (`overloaded`), an engine is starting, an On demand model did not load in time or failed to load (`model_load_timeout`, `model_load_failed`), a safety model cannot check the call, or a standalone gateway has gone longer than the **Gateway without coordinator** policy without hearing from a coordinator | Retry after `Retry-After` |
+| 503 | The gateway is answering as many calls as it takes (`overloaded`), an engine is starting, an On demand model did not load in time or failed to load (`model_load_timeout`, `model_load_failed`), a safety model cannot check the call, or a standalone gateway has gone longer than the **Gateway without coordinator** policy without hearing from a coordinator | Retry after `Retry-After` |
 
 minibrain itself does not rate-limit keys.
 
@@ -172,23 +171,17 @@ minibrain itself does not rate-limit keys.
 
 - A stream whose client reads nothing for 60 seconds is ended, and an answer running longer than the **Longest
   call** policy (60 minutes by default) ends with an error event, `code: answer_too_long`, then
-  `data: [DONE]`. Either way its place is freed and its generation stops. Engines that run in the engine's own
-  process (`transformers`, MLX, llama.cpp) finish generating without waiting for the client to read.
+  `data: [DONE]`.
 - Each gateway answers up to 64 chat and text completions at once, streams included
   (`MINIBRAIN_GATEWAY_CONCURRENCY`, [Configuration](../install/configuration.md#environment-variables)). One more gets
   a 503 at once, with `Retry-After: 5`.
-- A call to a model whose engine is starting or fetching weights waits up to 5 seconds, then gets a 503 with
-  `Retry-After: 10`. The engine keeps starting.
 - A call to an On demand model that placement unloaded waits while it loads, up to the **Wait for a model to load**
-  policy, then gets a 503 with `Retry-After: 30` and `code: model_load_timeout`. A load that fails gets a 503 with
-  `code: model_load_failed` and the reason ([When an On demand model loads](../build/gpu-classes.md#when-an-on-demand-model-loads)).
-- `NAME@N` for a version that is not live loads it on first call, in free GPU memory only: in the model's pool when one
-  is picked for its deployment, otherwise where **Automatic** places it ([Pools](../build/deployments.md#pools)). Calls
-  get the same 503 until it is up. It unloads after 15 idle minutes.
-- A 503 names the kind of reason in plain words and the request ID, such as "no engine serves support-triage@2
-  right now (request 4f0c…)", "the engine for qwen3-8b cannot be reached right now" or "Qwen3 8B cannot be loaded: it
-  ran out of memory". It never names an address, a machine, a pool or an engine's own error text: the full reason is in
-  the gateway's log under that request ID, and on the model's page for Admins.
+  policy, then gets a 503 ([When an On demand model loads](../build/gpu-classes.md#when-an-on-demand-model-loads)).
+- `NAME@N` for a version that is not live loads it on first call, in free GPU memory only. Calls get a 503 until it
+  is up. It unloads after 15 idle minutes.
+- A 503 names the kind of reason in plain words and the request ID. It never names an address, a machine, a pool or
+  an engine's own error text: the full reason is in the gateway's log under that request ID, and on the model's page
+  for Admins.
 - Every response carries `X-Request-ID`, the ID a 503 names; send your own to follow a call through the logs
   ([Follow a request](../operate/logs.md#follow-a-request)).
 - The OpenAI SDKs retry a 503 twice and honour `Retry-After`. Raise `max_retries` for models that take longer than

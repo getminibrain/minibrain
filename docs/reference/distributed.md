@@ -16,9 +16,7 @@ each GPU machine. The steps are in [Deploy in production](../install/production.
 <a class="docs-card" data-icon="topology-star-3" href="../diagrams/distributed.html"><strong>Open the interactive diagram</strong></a>
 </div>
 
-A box with a server icon is a machine, a box inside a box is a child process, and a stack means one or more. Coloured
-boxes are minibrain; grey ones are yours. An arrow points from the side that opens the connection, as a firewall sees
-it. In the interactive diagram, a box's power button stops it, and **All diagrams** shows every failure on one page.
+An arrow points from the side that opens the connection, as a firewall sees it.
 
 ## What runs where
 
@@ -96,16 +94,6 @@ What each connection carries, and how often: [How the parts talk](architecture.m
 | One gateway | Nothing, with two or more: the other gateways take the calls | Copies behind the load balancer |
 | One engine | Nothing, with another copy of the model | Gateways send calls to the other copies ([When an engine fails](how-serving-works.md#when-an-engine-fails)) |
 | One worker | Its engines and jobs stop. Its jobs run again elsewhere in the pool, and models with a copy elsewhere keep answering | More machines in the pool ([How jobs run](jobs.md)) |
-
-## Add capacity
-
-| Part | Scales by |
-|---|---|
-| Coordinator | Two or more on Postgres, for failover |
-| Gateway | Copies behind the load balancer |
-| Worker | More machines per pool |
-| Engine | More copies of a busy model, on one machine or several, each on its own GPUs |
-| Job | One per run, many at once |
 
 An install serves one region. Within it, start workers and gateways with `--zone` to spread copies across zones
 ([Zones and regions](../install/production.md#zones-and-regions)).

@@ -19,25 +19,8 @@ version when its run ends, so any two versions compare.
 
 ## The Evaluations page
 
-**Evaluations** in the sidebar has one row per model, with the measure its versions are scored by under its name.
-
-- **Live** is the version serving requests, with its score.
-- The rest of the row is the latest candidate, the newest version newer than live: **Score** on the held-out rows,
-  **vs live**, whether it passes the **Deploy rule**, when it was scored, and its status. **Deploy vN** ends a row whose
-  version can go live.
-- Click a model to list all its versions. **One row per version** lists every version of every model in one table;
-  the column picker adds kind, latency and cost.
-
-Click a version for its details:
-
-| Section | Shows |
-|---|---|
-| The [headline](#the-headline) | This version, v0 and the best reference model side by side |
-| **Quality** | The held-out score, **vs live**, **Data vs live**, **Test set** and **Invalid answers** (outside the labels or schema) |
-| **Speed and cost** | **p50** and **p95** latency, **GPU time / 1M tokens** and, when the pool has a price, **Cost / 1M tokens** |
-| Graders | Each grader's score, and **Can it go live?** with each check of the deploy rule |
-| Per task | Recall and precision per label for a classifier, each field's share right for an extractor, each rewrite, query or answer beside the expected one for the others |
-| **Mistakes** | Up to 20 held-out rows it got wrong. Then **Model details**, **Model card** and **Deploy vN** |
+**Evaluations** in the sidebar has one row per model, with its live version and its latest candidate. Click a model to
+list all its versions, and a version for its details, down to its **Mistakes**: up to 20 held-out rows it got wrong.
 
 Latency is measured on the test set, one request at a time. GPU time per 1M tokens is measured on the held-out rows,
 in batches. An Admin sets each pool's price per hour under **Settings › Compute › Compute prices** to turn it into a
@@ -45,18 +28,9 @@ cost ([Compute, memory and cost](training.md#compute-memory-and-cost)).
 
 ## The Evaluation tab
 
-A model's **Evaluation** tab has:
-
-| Section | Shows |
-|---|---|
-| **Scores** | Each ready version's main score, with the target and the deploy rule as lines and the live version marked. A hollow dot fails the rule. Above it, the latest headline |
-| **Where it fails** | For the version picked: **Wrong** rows, **Changed vs vN** against live, and **By label** or **By field**. Open a row for the conversation and the grader's reason |
-| **How it's scored** | What versions are tested on, how they are graded, and the deploy rule ([How it's scored](#how-its-scored)) |
-| **Test examples** | The [golden set](#the-golden-set), with **Add test examples** |
-| **Reference models** | GPT, Claude, Gemini or another API scored on the same rows ([Reference models](reference-models.md)) |
-
-Scoring a reference model, and judging its answers, trains nothing, so the provider terms that limit training on its
-answers do not affect it and no warning shows ([Provider terms](distillation.md#provider-terms)).
+A model's **Evaluation** tab holds its scores, the rows it gets wrong, how it is scored
+([How it's scored](#how-its-scored)), its test examples ([The golden set](#the-golden-set)) and its
+[reference models](reference-models.md).
 
 ## The target score
 
@@ -68,12 +42,6 @@ Needs: the Builder role.
 1. On the **Evaluation** tab, click the pencil beside **How it's scored › Target**.
 2. Enter the score, such as 85%. Keep **Deploy only versions that meet it** on to make the deploy rule require it.
 3. Click **Save**. Nothing is re-scored.
-
-- When a prompt-only version, usually v0, meets the target before anything is trained, the model reads "No training
-  needed: v0 meets the 85% target", and its next step is **Deploy v0: no training needed**.
-- When v0 falls short, the tab names the gap a trained version has to close.
-- The target shows on **Scores** as a line, under **About › Target** on the Overview, in notifications for finished
-  runs, and on the model card.
 
 API: `PUT /api/models/{name}/target`. In a `model.yaml`: `target.min_score`
 ([Config as code](../install/config-as-code.md#target)).
@@ -91,7 +59,6 @@ A version can be deployed only when every part of its model's deploy rule holds:
 
 Edit the rule with the pencil beside **How it's scored › Deploy rule**. Changing it does not re-score.
 
-- **Deploy vN** stays greyed out on a version that fails, and its tooltip names the check.
 - A version that was live before always deploys again, so a rollback is never blocked
   ([Roll back](deployments.md#roll-back)).
 - When the live version was scored on another golden set, the first check fails until you **Score them again**.
@@ -136,15 +103,12 @@ query** its database.
 v0 is scored as soon as it has something to be scored on:
 
 - Test examples, added as above, score it on the golden set.
-- A dataset scores it on the held-out rows of the dataset's latest version. **pick a dataset**, on the Overview's
-  **Versions** list, opens the picker.
+- A dataset scores it on the held-out rows of the dataset's latest version.
 
-While the model has no data, **Add data** stands where **Train** would be, in the model's header and next to **Data**
-under **About**. It opens the model's **Data** page: pick a dataset there, or create one with **New dataset**. Once
-the model has a saved dataset version, **Train** on that page and in the header starts training.
+While the model has no data, **Add data** opens the model's **Data** page: pick a dataset there, or create one with
+**New dataset**.
 
-Until then v0 can be tried in the Playground and deployed from the **Deploy** dialog, which says "Nothing measures this
-version yet".
+An unscored v0 can still be tried in the Playground and deployed from the **Deploy** dialog.
 
 API: leave out `dataset` in `POST /api/models`. `test_examples` (each an `input` or `messages`, and `expected`) or
 `test_examples_text` (a file's text) add a golden set in the same call, and v0 is scored on it at once.
@@ -152,9 +116,7 @@ API: leave out `dataset` in `POST /api/models`. `test_examples` (each an `input`
 ## Compare two versions
 
 On the **Versions** tab, tick two versions and click **Compare vA and vB**, or pick **Compare with…** in a version's
-menu. The page shows both versions' scores, general ability, data, settings and recipe, the held-out answers that
-differ, and the rows added, removed or relabelled between their data. **Try name@N** opens the Playground on a version;
-**Deploy vN** deploys it.
+menu. The page shows both versions' scores, data and settings, and the held-out answers that differ.
 
 ## How a version is scored
 
@@ -165,10 +127,7 @@ A version is scored on rows its dataset version sets aside ([Splits](data.md#spl
 - The **test set**, 10% and at most 50, gives a second score and the latency figures.
 
 A scoring job answers both with the version's instructions and weights, decoding the way serving does, and holds a
-classifier's answers to its labels. On a machine with no GPU it waits until the model fits in RAM beside what already
-runs, and a model too large for every machine in the pool is refused with what it needs
-([RAM on a machine with no GPU](../install/gpus.md#ram-on-a-machine-with-no-gpu)). The model's graders then score each
-answer:
+classifier's answers to its labels. The model's graders then score each answer:
 
 | Grader | Scores | For |
 |---|---|---|
@@ -195,16 +154,15 @@ Each task starts with its own graders:
 
 ## How it's scored
 
-**Evaluation › How it's scored** sums up one model's scoring in groups: **Tested on** (held-out rows, golden set,
-dataset, newer data), **Scoring** and **Deploy rule**. Everyone reads it; a Builder edits a row with its pencil.
+A model's scoring is set under **Evaluation › How it's scored**. Everyone reads it; a Builder edits a row with its
+pencil.
 
 - **Answers**: the contract, such as one of a set of labels, fields held to a JSON schema, or a SQL query on a
   database.
 - **Graders**: the ones that run. The judge, when picked, gives the main score; otherwise the first grader does.
 - **Judge** and **Rubric**: any base on this install. The default is the install's judge model
-  (**Settings › Models › Judge model**), else the model's own base. A larger base judges better. The picker also
-  offers catalogue models suited to judging that fit your machines, under **Recommended, not downloaded**. The judge
-  always runs on this install; a reference model is never offered as the judge.
+  (**Settings › Models › Judge model**), else the model's own base. A larger base judges better. The judge always runs
+  on this install; a reference model is never offered as the judge.
 
 Changing the graders or the judge offers **Save and re-score**: every scored version answers its rows again, one job
 each, so versions stay comparable.
@@ -220,15 +178,13 @@ that ships with the release and runs offline:
 | Maths word problems | GSM8K test split (MIT) | 200 | The final number matches |
 | General knowledge | MMLU test split (MIT) | 200 | The letter of the right option |
 
-General ability is the mean of the three. The version answers without the model's instructions, so the score shows
-what training did to the model itself. The base is scored once and shared by every model on it; each trained version
-is scored as its own `general` job after its task scores. These jobs yield to your training, scoring and deploys.
+General ability is the mean of the three. The version answers without the model's instructions, so the score shows what
+training did to the model itself.
 
-When no machine has a GPU, these jobs do not start on their own: 600 questions take hours on a CPU. The version's
-**General ability** section says so, and **Score general ability (hours on CPU)** starts the run when you want it. A
-deploy rule that requires general ability waits for that run.
+When no machine has a GPU, general ability is not scored automatically: 600 questions take hours on a CPU.
+**Score general ability (hours on CPU)**, in the version's **General ability** section, starts the run when you want it.
+A deploy rule that requires general ability waits for that run.
 
-- A version's page shows **General ability** beside the main score, with the change against its base.
 - A drop of more than 5 points, or more than the deploy rule allows, shows **Dropped over N pts**. With 200 questions
   a set, a score moves about 2 points by chance, so a smaller drop is usually noise.
 - The set is the same for every install and model, and cannot be changed or turned off. Questions of your own belong
@@ -244,6 +200,5 @@ when a [reference model](reference-models.md) was scored, against the best one w
 v3 91.2%, meets the 90% target; +3.1 pts vs live v2; −2.2 pts vs GPT-4.1 at 31% of its cost, p50 180 ms against 640 ms
 ```
 
-Costs are per 1M tokens: your version's measured GPU time at the pool's price, against the reference model's list
-price. The headline heads the version page, **Scores** on the Evaluation tab and the version's details on Evaluations,
-and is on the model card. `GET /api/models/{name}/versions` returns it as `headline`.
+Costs are per 1M tokens: your version's measured GPU time at the pool's price, against the reference model's list price.
+`GET /api/models/{name}/versions` returns the headline as `headline`.

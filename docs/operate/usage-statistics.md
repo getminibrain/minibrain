@@ -85,16 +85,12 @@ Prompts, answers, data, the names of models, datasets, machines or people, host 
 - They go over HTTPS to `https://getminibrain.com/usage`, which runs on Cloudflare. It checks each payload and passes
   the counts to OpenPanel, analytics software on servers the developers run, where they are kept. No analytics company
   receives them.
-- A failed send is dropped, never retried in a loop, and never delays a start or a request. The next try is a day
-  later.
+- A failed send is dropped and never delays a start or a request.
 - The receiving server sees the sender's address and does not store, log or pass it on. The
   [privacy notice](https://getminibrain.com/privacy#software) covers what happens to the counts.
 
 ## Where you see it
 
-- `minibrain serve` prints one line at every start while they are on, with how to turn them off.
-- The setup page, where the first admin is created, says so at its foot.
 - **Settings › Observability › Usage statistics** has the switch. **Show what is sent** opens the last send: when, where
   to, whether it arrived, and its full payload.
 - **Settings › Network › Destinations** lists `getminibrain.com/usage` and whether the network policy allows it.
-- The coordinator keeps the install ID, the last send's time and payload in `usage.json` in its home folder.

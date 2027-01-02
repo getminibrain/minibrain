@@ -75,12 +75,8 @@ A request can add the answer check to a configured safety model, but cannot chan
 
 ## What the safety model reads
 
-- The request's user, system and developer messages, and the assistant answers before the last user message, with
-  their tool calls. System and developer text is read as part of the user's turn; a tool message is read as
-  "Tool result: …".
-- A call a safety model checks ends with a user or tool message. One that ends with an assistant, system or developer
-  message, or with a blank user message, answers 400 (`param: messages`) without reaching any model.
-- A call with no text to check, only blank messages or a blank `prompt` on `/v1/completions`, answers 400.
+- The request's user, system, developer and tool messages, and the assistant answers before the last user message,
+  with their tool calls.
 - With `answers: true`, the answer is read after the conversation, as the assistant's turn: its text, its reasoning
   and its tool calls, so an answer that is only a tool call is checked too.
 
@@ -114,8 +110,7 @@ Install one like any base model ([Base models](../build/models.md)). minibrain r
 
 - A custom model uses its own safety model when a Builder set one, or none when they turned it off for that model.
 - Otherwise the install's applies, set by an Admin. There is none by default. Base models served through `/v1` always
-  follow the install's, and so do the Playground and a base model's **Try** box: a blocked try shows the refusal and
-  is audited as `safety.block` with the person as actor.
+  follow the install's, and so do the Playground and a base model's **Try** box.
 - Either can check answers as well as requests.
 
 A custom model's **Overview** shows the one that applies, under **Current setup › Serving › Safety**. They are set

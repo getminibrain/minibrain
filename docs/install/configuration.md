@@ -23,8 +23,7 @@ file.
 | Docker | `/data/minibrain.yaml` |
 | Anywhere | The path in `MINIBRAIN_CONFIG` |
 
-Without the file, everything is set in the UI. A model's own file, `model.yaml`, run with `minibrain run`, is a
-different file: [Config as code](config-as-code.md).
+A model's own file, `model.yaml`, run with `minibrain run`, is a different file: [Config as code](config-as-code.md).
 
 ## Example
 
@@ -115,14 +114,13 @@ Every policy, its default and where the UI shows it: [Policies](../operate/polic
 
 ## How the file applies
 
-- minibrain reads the file when it starts. A bad value stops it with the key named, such as
-  `data.row_limit: Input should be greater than or equal to 100`. An unknown section or key is logged as a warning and
-  ignored.
+- minibrain reads the file when it starts. A bad value stops it with the key named. An unknown section or key is
+  logged as a warning and ignored.
 - What the file sets is locked in the UI, marked **Set by config file**; leave a setting out to keep it editable.
 - `auth.admins` names people who sign in with single sign-on or through the proxy: they are Admins whatever their
-  groups. Without `auth.oidc` or `auth.proxy` it is logged as a warning and ignored.
-- Connections from the file show **Set in minibrain.yaml** and cannot be edited or deleted in the UI. Each keeps its
-  id while its name stays; renaming one makes a new one. One removed from the file stays while sources use it.
+  groups.
+- Connections from the file cannot be edited or deleted in the UI. Renaming one makes a new one. One removed from the
+  file stays while sources use it.
 - Pools and machines are not in the file: machines join with `--pool` ([Add machines](machines.md)). Prices are set by
   pool name and apply once a machine joins.
 
@@ -135,13 +133,15 @@ Every policy, its default and where the UI shows it: [Policies](../operate/polic
 The file never holds a secret. Name where it is instead, with `secret_env` (an environment variable) or `secret_file`
 (a file, such as a Docker or Kubernetes secret).
 
-| A secret written as | Name it with | If the file holds the secret itself |
-|---|---|---|
-| `storage.secret`, `storage.password` and the like | `storage.secret_env` or `storage.secret_file` | The start stops with the reason |
-| `auth.oidc.client_secret` | `auth.oidc.client_secret_file` or `MINIBRAIN_OIDC_CLIENT_SECRET` | The start stops |
-| `metrics.token` | `metrics.token_file` or `MINIBRAIN_METRICS_TOKEN` | The start stops |
-| Header values in `policy.otel_headers` | `{secret_env: NAME}`, `{secret_file: /path}` or `OTEL_EXPORTER_OTLP_HEADERS` | The start stops |
-| A connection's `secret` or `password` | `secret_env` or `secret_file` | The connection is left out, with a warning |
+| A secret written as | Name it with |
+|---|---|
+| `storage.secret`, `storage.password` and the like | `storage.secret_env` or `storage.secret_file` |
+| `auth.oidc.client_secret` | `auth.oidc.client_secret_file` or `MINIBRAIN_OIDC_CLIENT_SECRET` |
+| `metrics.token` | `metrics.token_file` or `MINIBRAIN_METRICS_TOKEN` |
+| Header values in `policy.otel_headers` | `{secret_env: NAME}`, `{secret_file: /path}` or `OTEL_EXPORTER_OTLP_HEADERS` |
+| A connection's `secret` or `password` | `secret_env` or `secret_file` |
+
+A secret written in the file stops the start. Written in a connection, it leaves the connection out, with a warning.
 
 ## Export the current settings
 

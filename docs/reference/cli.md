@@ -6,10 +6,8 @@ sidebar:
 ---
 
 `minibrain` is the one command: it starts every process and runs every administrative task. `minibrain` alone lists
-every command in four groups, which this page follows. `minibrain <command> --help` lists one command's options, with
-examples for `admin`, `run`, `backup`, `restore`, `upgrade` and `uninstall`. `minibrain --version` (or `-V`) prints one line,
-`minibrain 0.2.3`, for scripts, and contacts nothing. Output is plain text when piped, or with `NO_COLOR` or
-`TERM=dumb`.
+every command, and `minibrain <command> --help` lists one command's options. `minibrain --version` (or `-V`) prints one
+line, `minibrain 0.2.3`, and contacts nothing. Output is plain text when piped, or with `NO_COLOR` or `TERM=dumb`.
 
 ## Common tasks
 
@@ -23,17 +21,7 @@ examples for `admin`, `run`, `backup`, `restore`, `upgrade` and `uninstall`. `mi
 | See what is new in later releases, then install the latest | [`minibrain upgrade --check`](#minibrain-upgrade) |
 | Score and train a model from CI, failing the build when it misses its target | [`minibrain run model.yaml`](#minibrain-run) |
 
-## Commands by group
-
-<div class="docs-cards not-content">
-<div class="docs-card" data-icon="server"><strong>Run</strong><span><a href="#minibrain-serve"><code>serve</code></a> everything on one machine<br><a href="#minibrain-coordinator"><code>coordinator</code></a> alone, with no GPU<br><a href="#minibrain-gateway"><code>gateway</code></a> answers <code>/v1</code><br><a href="#minibrain-worker"><code>worker</code></a> joins a GPU machine to a pool</span></div>
-<div class="docs-card" data-icon="clipboard-text"><strong>Set up</strong><span><a href="#minibrain-check"><code>check</code></a> whether this machine fits<br><a href="#minibrain-admin"><code>admin</code></a> accounts and the setup link<br><a href="#minibrain-config"><code>config</code></a> exports or checks the settings<br><a href="#minibrain-extensions"><code>extensions</code></a> for DuckDB sources<br><a href="#minibrain-keys"><code>keys</code></a> for encryption at rest</span></div>
-<div class="docs-card" data-icon="terminal-2"><strong>Automate</strong><span><a href="#minibrain-run"><code>run</code></a> a model.yaml from CI<br><a href="#minibrain-mcp"><code>mcp</code></a> over stdio for agents<br><a href="#minibrain-openapi"><code>openapi</code></a> prints the API schema</span></div>
-<div class="docs-card" data-icon="lifebuoy"><strong>Operate</strong><span><a href="#minibrain-backup"><code>backup</code></a> to one archive<br><a href="#minibrain-restore"><code>restore</code></a> into an empty install<br><a href="#minibrain-audit"><code>audit</code></a> checks the hash chain<br><a href="#minibrain-version"><code>version</code></a> installed, and whether a newer one is out<br><a href="#minibrain-upgrade"><code>upgrade</code></a> to a newer release<br><a href="#minibrain-uninstall"><code>uninstall</code></a> removes minibrain</span></div>
-</div>
-
-Each command below says what it does, where it runs, its synopsis, an example with what it prints, its options and
-its exit codes. Every command also exits `2` when its options are wrong, and prints why. `admin`, `audit`, `config` and `keys` without an action list their actions and exit `0`.
+Every command exits `2` when its options are wrong, and prints why.
 
 `admin`, `config`, `keys`, `audit`, `backup` and `restore` work on the install's data: run them on the coordinator's
 machine, with its `MINIBRAIN_HOME` and environment. In Docker, run them in its container:
@@ -55,9 +43,7 @@ Runs on: the one machine of a single-machine install.
 minibrain serve [--host HOST] [--port PORT] [--no-browser]
 ```
 
-The gateway listens on `--port` and is the one address: it answers `/v1` and passes the rest to the coordinator, which
-listens on a free port on `127.0.0.1`. The first start prints the setup link of the first admin and opens it in a
-browser on a desktop:
+The first start prints the setup link of the first admin and opens it in a browser on a desktop:
 
 ```sh
 minibrain serve
@@ -76,10 +62,6 @@ minibrain sends anonymous usage counts once a day. Turn them off with MINIBRAIN_
 Thank you for using minibrain!
 Ideas or problems: https://github.com/getminibrain/minibrain/discussions
 ```
-
-The second line shows while usage statistics are on, the default
-([Usage statistics](../operate/usage-statistics.md)). With `MINIBRAIN_OFFLINE=1` it says instead that nothing is sent
-or downloaded.
 
 | Option | Default | Does |
 |---|---|---|
@@ -111,10 +93,6 @@ engines when a model is undeployed, go through the gateway `MINIBRAIN_GATEWAY_UR
 minibrain coordinator --host 0.0.0.0
 ```
 
-```text
-minibrain v0.2.3 · coordinator on http://127.0.0.1:8000 · home /home/me/.minibrain
-```
-
 | Option | Default | Does |
 |---|---|---|
 | `--host` | `127.0.0.1` | The interface to listen on; `0.0.0.0` lets other machines in |
@@ -143,11 +121,7 @@ On another machine, set `MINIBRAIN_GATEWAY_TOKEN` to the contents of `secrets/ga
 MINIBRAIN_GATEWAY_TOKEN=… minibrain gateway --coordinator-url http://minibrain.internal:8000 --host 0.0.0.0
 ```
 
-```text
-minibrain v0.2.3 · gateway on http://127.0.0.1:8100 · coordinator http://minibrain.internal:8000 · home /home/me/.minibrain
-```
-
-It then prints one access log line per request.
+It prints one access log line per request.
 
 | Option | Default | Does |
 |---|---|---|
@@ -251,21 +225,9 @@ Ready
 | Serving | The largest of 0.6B, 1.7B, 4B, 8B, 14B and 32B that fits one GPU, or unified memory or RAM |
 | Training | Points to Discover, which shows what fits for each model |
 
-Sixteen-bit weights count twice on the Apple GPU and on a CPU without bf16 support, which load them in 32-bit; a CPU
-with bf16 (AVX512-BF16, AMX or Arm BF16) loads them in bf16 and says `16-bit weights load in bf16 here`. One NVIDIA
-GPU counts 90% of its memory as usable. The last line is `Ready`, or `Blocked:` with the reasons. Under 20 GB free, or a service that
-does not answer, is a warning. So is `auth.proxy` trusting an address on this machine while `server.hosts` is empty
+The last line is `Ready`, or `Blocked:` with the reasons. Under 20 GB free, or a service that does not answer, is a
+warning. So is `auth.proxy` trusting an address on this machine while `server.hosts` is empty
 ([Names minibrain answers to](../operate/accounts.md#names-minibrain-answers-to)).
-
-On Linux, a machine that runs on the CPU names each graphics chip it has instead of saying `No GPU found`, and why it
-is not used:
-
-```text
-Device    cpu: CPU only, x86_64, 16 cores
-          30.2 GB RAM
-          AMD Phoenix1 (integrated), not used
-Warning   AMD Phoenix1 is an integrated GPU: minibrain runs models on the CPU here
-```
 
 An NVIDIA, AMD or Intel graphics card PyTorch cannot use says what to install: the NVIDIA driver, ROCm, or the `xpu`
 build ([Choose another build](../install/gpus.md#choose-another-build)), then run the installer again.
@@ -295,24 +257,8 @@ minibrain admin setup-link [--url URL]
 printf '%s\n' "$ADMIN_PASSWORD" | minibrain admin create --email admin@example.com --password-stdin
 ```
 
-```text
-Created the admin account admin@example.com. Sign in with it in the minibrain UI.
-```
-
 ```sh
 minibrain admin setup-link --url https://minibrain.example.com
-```
-
-```text
-
-------------------------------------------------------------------------------
-  minibrain has no admin account yet. Create it with this one-time setup link:
-
-    https://minibrain.example.com/setup#token=…
-
-  Earlier setup links no longer work.
-------------------------------------------------------------------------------
-
 ```
 
 | Action | Does |
@@ -465,9 +411,6 @@ Secrets: 0 (0 under older keys)
 | `rotate` | Makes a new master key version and re-wraps every data key. Old local versions stay until unused and the new key is 1 hour old |
 | `encrypt-existing` | Encrypts files written before encryption at rest, in place |
 
-`rotate` and `encrypt-existing` stop with the reason while a pass started from **Settings › Encryption** is queued or
-running, and while they run, Settings cannot start another.
-
 | Option | Default | Does |
 |---|---|---|
 | `--json` | off | Prints the `status` report as JSON |
@@ -533,16 +476,8 @@ Runs on: anywhere with an API key with MCP access, usually the agent's own machi
 minibrain mcp [--url URL]
 ```
 
-The agent starts it and speaks MCP on its standard input and output, so it prints nothing of its own
-([Connect an agent](../api/mcp.md#connect-an-agent)). Without a key:
-
-```sh
-minibrain mcp
-```
-
-```text
-Set MINIBRAIN_API_KEY to a minibrain API key with MCP access.
-```
+The agent starts it and speaks MCP on its standard input and output
+([Connect an agent](../api/mcp.md#connect-an-agent)).
 
 | Option | Default | Does |
 |---|---|---|
@@ -555,8 +490,7 @@ Set MINIBRAIN_API_KEY to a minibrain API key with MCP access.
 
 ### minibrain openapi
 
-Prints the OpenAPI schema of `/api` and `/v1`, the one the UI's client is generated from
-([Management API](../api/management.md#get-the-full-schema)).
+Prints the OpenAPI schema of `/api` and `/v1` ([Management API](../api/management.md#get-the-full-schema)).
 
 Runs on: any machine where minibrain is installed. It needs no running server, but opens the database in
 `MINIBRAIN_HOME`, and creates it when missing.
@@ -569,24 +503,9 @@ minibrain openapi [--output FILE]
 minibrain openapi --output openapi.json
 ```
 
-```json
-{
-  "openapi": "3.1.0",
-  "info": {
-    "title": "minibrain",
-    "version": "0.2.3"
-  },
-  "paths": {
-    "/api/auth/session": {
-```
-
 | Option | Default | Does |
 |---|---|---|
 | `--output` | standard output | Writes the schema to this file instead |
-
-| Exit code | Means |
-|---|---|
-| `0` | Printed |
 
 ## Operate
 
@@ -606,12 +525,6 @@ does not hold. A name ending in `.gz` is compressed:
 
 ```sh
 minibrain backup --output /backups/minibrain.tar.gz
-```
-
-```text
-minibrain v0.2.3 · backup · home /home/me/.minibrain
-Backed up minibrain 0.2.3 (schema 0076, SQLite): 1 file, 1.1 MB, to /backups/minibrain.tar.gz
-The master key is not in the archive: it is /home/me/.minibrain/keys/master.key, and a restore needs it.
 ```
 
 | Option | Default | Does |
@@ -638,23 +551,13 @@ Runs on: the coordinator's machine with the coordinator stopped, or a new machin
 minibrain restore ARCHIVE [--force]
 ```
 
-1. Checks the archive against its manifest and SHA-256 sums, and refuses a schema newer than this release.
-2. Unpacks it into a staging folder and checks that the master key opens every stored secret.
-3. Moves it into place, then checks the audit chain.
-
-A failed step removes the staging folder and names the step; nothing changed, so the same command runs again. Put the
-master key back first when the backup was made without it:
+It checks the archive against its manifest and SHA-256 sums and refuses a schema newer than this release. It moves
+nothing into place until the master key opens every stored secret, then checks the audit chain. A failed step names
+itself and changes nothing, so the same command runs again. Put the master key back first when the backup was made
+without it:
 
 ```sh
 minibrain restore /backups/minibrain.tar.gz
-```
-
-```text
-minibrain v0.2.3 · restore · home /home/me/.minibrain
-Restored the backup of minibrain 0.2.3 from 2026-12-10T16:33:29+00:00 (schema 0076, SQLite): 1 file into /home/me/.minibrain
-Audit chain verified: no sealed events. 3 newer events are not sealed yet.
-Secrets: 3 stored, 3 open with the master key
-Start the coordinator with minibrain serve; minibrain keys status checks every file.
 ```
 
 | Option | Default | Does |
@@ -712,13 +615,8 @@ minibrain 0.2.0
 0.2.3 is out: run minibrain upgrade --check to see what's new
 ```
 
-The second line comes from the same lookup as `minibrain upgrade`, which waits at most 2 seconds. It is left out when
-this is the latest release, when `MINIBRAIN_OFFLINE=1`, and when the lookup fails. `minibrain --version` prints the
-first line only and contacts nothing.
-
-| Exit code | Means |
-|---|---|
-| `0` | Always |
+The second line is left out when this is the latest release, when `MINIBRAIN_OFFLINE=1`, and when the lookup fails.
+`minibrain --version` prints the first line only and contacts nothing.
 
 ### minibrain upgrade
 
@@ -730,29 +628,6 @@ Runs on: each machine, the coordinator's first ([Upgrades](../install/upgrades.m
 minibrain upgrade [--check] [--version VERSION] [--from FOLDER]
 ```
 
-`--check` installs nothing. It lists each stable release newer than this one, newest first, with its date and
-highlights from the changelog:
-
-```sh
-minibrain upgrade --check
-```
-
-```text
-Installed: 0.2.0
-Latest:    0.2.3
-
-0.2.3 · 2026-12-30
-  - Training on a Mac stays on the GPU: Long training rows could hang Apple's
-    GPU, and the run then started again on the CPU: on an M1 Pro, 4 of 5 runs
-    of 512-token rows did, and now none do.
-  …
-
-Release notes: https://github.com/getminibrain/minibrain/releases
-Run minibrain upgrade to install 0.2.3.
-```
-
-On the latest release it prints one line, `minibrain 0.2.3 is the latest release.`
-
 What `minibrain upgrade` does depends on how minibrain was installed:
 
 | Installed with | Does |
@@ -762,10 +637,8 @@ What `minibrain upgrade` does depends on how minibrain was installed:
 | pip or a virtual environment | Prints the `pip install` command, with the extras this install has |
 | A checkout | Prints `git pull && uv sync` |
 
-The latest release is the one the installer picks: the newest stable release on GitHub, or the one in
-`MINIBRAIN_RELEASE_BASE`. Already on it, the command says so and does nothing. Across a minor version, such as 0.2 to
-0.3, it reminds you to back up first. When it is done, restart `minibrain serve`, or its service, and the workers on
-other machines.
+Across a minor version, such as 0.2 to 0.3, it reminds you to back up first. When it is done, restart
+`minibrain serve`, or its service, and the workers on other machines.
 
 With `MINIBRAIN_OFFLINE=1` it fetches nothing. Carry a folder of wheels across instead and give it with `--from`
 ([Upgrade](../install/air-gapped.md#upgrade)):
@@ -801,13 +674,6 @@ worker or a gateway runs on the machine. Without an option it asks about the dat
 
 ```sh
 minibrain uninstall
-```
-
-```text
-Delete the data folder /home/me/.minibrain (1.2 GB)? Type yes to delete, Enter to keep:
-Removed minibrain.
-The data folder stays: /home/me/.minibrain
-uv itself and the PATH line in your shell's startup file stay; remove them by hand if nothing else uses them: https://docs.astral.sh/uv/getting-started/installation/#uninstallation
 ```
 
 A Postgres database and a bucket stay either way. In Docker, with pip or from a checkout it prints the commands

@@ -78,8 +78,7 @@ template's default:
 | GLM-5.2 | Max | Max | Max, its default |
 | Others in the first row | Same as `high` | Same as `high` | Thinks |
 
-Gemma 4 thinks in its own channel tags, which minibrain does not read yet: it serves Gemma 4 without reasoning, and an
-effort is a 400.
+minibrain serves Gemma 4 without reasoning, and an effort is a 400.
 
 ## Read the reasoning
 
@@ -98,9 +97,7 @@ call can end at `finish_reason: length` before the answer starts.
 
 | Status | When | Do |
 |---|---|---|
-| 400 | An effort on a model that does not reason (`unsupported_value`) | Leave `reasoning_effort` out, or send `none` |
-| 400 | `none` on gpt-oss, or any value on a model that always reasons (`unsupported_value`) | Leave it out, or send an effort gpt-oss takes |
-| 400 | An effort on a custom model that answers with labels or a JSON schema (`invalid_value`) | Leave it out |
+| 400 | A `reasoning_effort` the model does not take (`unsupported_value`, or `invalid_value` on a custom model that answers with labels or a JSON schema) | Leave it out, or send a value the message names |
 
 Each message says what the model takes, with `param: reasoning_effort`. Key, model, size and capacity errors are the
 same on every endpoint ([Errors](overview.md#errors)).

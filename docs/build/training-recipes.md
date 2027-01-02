@@ -34,15 +34,12 @@ Every other field has the same default in every preset: [Training parameters](#t
 
 - Full fine-tuning has no adapter, so no rank, alpha, dropout or LoRA type. DPO uses a beta of 0.1. GRPO samples 4
   answers per prompt by default (2, 4, 8 or 16), each up to 256 tokens.
-- A model's first run starts on Balanced. Later runs start from its last trained version with the same method: its
-  preset when the values match one, otherwise **Custom**.
-- **Show parameters** opens every field, grouped as below. Under **Custom** every field is editable.
+- A model's first run starts on Balanced; later runs start from its last trained version with the same method.
 
 ## Training parameters
 
-**Show parameters** on the **Training** panel lists these fields in six groups. The defaults are the Balanced preset
-for supervised training (SFT); Fast and Best change only rank, learning rate and epochs ([Presets](#presets)). Full
-fine-tuning trains every weight, so it has no Adapter group and no LoRA type.
+**Show parameters** on the **Training** panel lists these fields in six groups. The defaults are the Balanced preset for
+supervised training (SFT); Fast and Best change only rank, learning rate and epochs ([Presets](#presets)).
 
 Most runs need no change. When a run disappoints, the **Loss** chart on the version page says why, such as
 "Overfitting from step N: fewer epochs or more dropout may help" ([Follow the run](training.md#follow-the-run)).
@@ -87,7 +84,7 @@ These fields change how the run fits the machine, not what the model learns ([Me
 | Field | Default | Range | What it does | When to change it |
 |---|---|---|---|---|
 | Machine | Any: the online machine with the fastest plan | Any, or one machine of the pool | The machine the plan fits the run to | Pick one when the pool mixes GPUs and the run should fit a particular one |
-| LoRA type | Automatic: the fastest that fits | Automatic, LoRA, QLoRA | LoRA keeps the base in 16-bit on GPUs, 32-bit on CPUs, and on Apple GPUs 32-bit, or 16-bit where that does not fit; QLoRA holds it in 4 bits, in about a third of the memory, a little slower | QLoRA when the base does not fit otherwise. It needs an NVIDIA, AMD or Intel GPU ([QLoRA](training-methods.md#qlora)) |
+| LoRA type | Automatic: the fastest that fits | Automatic, LoRA, QLoRA | LoRA keeps the base in 16-bit or 32-bit ([Devices](#devices)); QLoRA holds it in 4 bits, in about a third of the memory, a little slower | QLoRA when the base does not fit otherwise. It needs an NVIDIA, AMD or Intel GPU ([QLoRA](training-methods.md#qlora)) |
 | Checkpointing | Automatic: off unless needed | Automatic, On, Off | Gradient checkpointing works out intermediate results again instead of storing them: less memory, about 25% slower | On when the run does not fit; Off when it fits and speed matters |
 
 ### Evaluation
@@ -106,57 +103,30 @@ These fields change how the run fits the machine, not what the model learns ([Me
 
 A model trained only on one task can lose some of what its base knew: asked anything else, it answers in the task's
 format or worse. SFT and full fine-tuning runs therefore add a small share of everyday questions and answers to the
-dataset's rows. DPO and GRPO do not: DPO learns from a chosen and a rejected answer to the same input, and the mix has
-no rejected answers; GRPO rewards answers with the model's graders, which cannot score a general question. Both start
-from the base or an SFT version at a far lower learning rate, and DPO stays close to its reference, so they forget
-little.
+dataset's rows. DPO and GRPO do not: the mix has no rejected answers for DPO to learn from, and GRPO's graders cannot
+score a general question.
 
-| | |
-|---|---|
-| Set | `general-chat` version 1: 2,798 single-turn English chats, each the best-rated answer to a person's question |
-| Source | [OpenAssistant/oasst2](https://huggingface.co/datasets/OpenAssistant/oasst2) at commit `179dd21`, human-written and reviewed |
-| Licence | Apache-2.0 ([Third-party notices](../operate/supply-chain.md#third-party-notices)) |
-| SHA-256 | `e3fa561232b1017e55a17d44b99c7d78dcfb5fa30769cbb334e2accfcb001984` |
-| Where | Bundled with minibrain (`minibrain/tasks/general_mix/general-chat-1.jsonl`, 3.3 MB, about 1.2 MB in the wheel), so it works air-gapped |
-
-The rows were kept when reviewers passed them in English with no spam, personal data or hateful or sexual content
-flags, and the answer was the top-ranked one, rated at least 0.5 for quality; answers that name another assistant or
-link to a website, and any question that the [general ability](evaluation.md#general-ability) set asks, were left out
-(`scripts/build_general_mix.py`).
+The set is `general-chat` version 1: 2,798 single-turn English chats from
+[OpenAssistant/oasst2](https://huggingface.co/datasets/OpenAssistant/oasst2), human-written and reviewed, with no spam,
+personal data or hateful or sexual content flags. Its licence is Apache-2.0
+([Third-party notices](../operate/supply-chain.md#third-party-notices)). It is bundled with minibrain, so it works
+air-gapped.
 
 - **Share**: General mix is the share of all rows trained on, so at 10% a run on 900 dataset rows adds 100 general
   rows (1,000 in all), at most the whole set. 0% turns it off.
-- **Sampling**: the run's seed shuffles the set, and the run takes rows in that order. A row whose whole chat is
-  longer than the run's sequence length is skipped, so a run on short rows mixes in short chats and may take fewer
-  than the share; the job and the version record how many it trained on. The same seed, data and settings take the
-  same rows.
-- **Prompt**: a general row is the question and the answer in the base's chat template, without the model's
-  instructions, so it never teaches the task's answer format.
 - **Never scored**: general rows join the training rows only. The held-out rows, the test examples and the held-out
   loss come from your dataset alone.
-- **Recorded**: the version's recipe keeps `general_share` and `general_mix` (name, version, SHA-256, source, licence,
-  share and rows). The job page shows "N train (M general)", and the model card and the
-  [AI bill of materials](../operate/supply-chain.md#ai-bill-of-materials) name the set. A worker on a release with
-  another set refuses the run rather than train on different rows.
+- **Recorded**: the model card and the [AI bill of materials](../operate/supply-chain.md#ai-bill-of-materials) name the
+  set, with its SHA-256 `e3fa561232b1017e55a17d44b99c7d78dcfb5fa30769cbb334e2accfcb001984`.
 
 ## Memory planning
 
-Each run plans how the base fits the memory of the machine that trains it. These fields show their automatic choice,
-such as "Automatic (QLoRA)", and can be set under **Custom**:
+Each run plans how the base fits the memory of the machine that trains it. LoRA type, Checkpointing, Batch,
+Accumulation, Length and Machine ([Training parameters](#training-parameters)) show their automatic choice, such as
+"Automatic (QLoRA)", and can be set under **Custom**.
 
-| Setting | Options | Automatic |
-|---|---|---|
-| LoRA type | LoRA: the base in 16-bit (bf16, or fp16 where the GPU lacks bf16) on GPUs, in 32-bit (fp32) on CPUs, and on Apple GPUs in fp32, or fp16 where that does not fit. QLoRA: the base in 4-bit NF4 | The fastest that fits |
-| Checkpointing | Gradient checkpointing: less memory, about 25% slower | Off unless needed |
-| Batch | 8, 4, 2 or 1 rows per forward pass; 1 on Apple GPUs | The largest that fits |
-| Accumulation | Batches per optimiser step | 16 rows per step |
-| Length, in tokens | 32 up to the base's context | The longest training example, rounded up to 16 and capped by the context |
-| Machine | One machine of the pool to plan for | The online machine with the fastest plan |
-
-The planner keeps the fastest plan whose estimated peak stays under 85% of the machine's memory: the largest single
-GPU, the GPU-usable unified memory on Apple silicon, or RAM on a CPU. The optimiser is 8-bit AdamW where bitsandbytes
-is installed (paged on NVIDIA), AdamW otherwise and on several GPUs, where bitsandbytes' 8-bit optimiser does not run
-under FSDP.
+The planner keeps the fastest plan whose estimated peak stays under 85% of the machine's memory: the largest single GPU,
+the GPU-usable unified memory on Apple silicon, or RAM on a CPU.
 
 | Method | What the plan adds |
 |---|---|
@@ -166,18 +136,10 @@ under FSDP.
 
 - When nothing fits, the Train page says why, names the smallest plan and its memory, and does not start the run.
   Full fine-tuning that does not fit points to LoRA.
-- On a machine with several NVIDIA GPUs, a run that fits no single GPU trains on the fewest of 2, 4 or 8 of them
-  that hold it, sharded with FSDP, in beta ([Several GPUs](#several-gpus)).
-- The worker checks the plan against its own machine before it trains: it keeps it, plans again what you did not
-  override, or fails with the reason when your overrides no longer fit.
-- QLoRA needs bitsandbytes on an NVIDIA, AMD or Intel GPU: the `qlora` extra ([Python and uv](../install/python.md)),
-  included in the Docker image ([QLoRA](training-methods.md#qlora)).
 - On Apple GPUs and CPUs every method runs in fp32 when it fits. Full fine-tuning there needs about 16 bytes per
   weight, so even a 0.6B base does not fit a 16 GB Mac.
-- On an Apple GPU, supervised LoRA holds the base in fp16 when fp32 does not fit, and the adapter still trains in
-  32-bit: a 16 GB Mac trains Qwen3.5 2B on rows of 2,048 tokens. In our tests on an M1 Pro, fp16 reached the same
-  held-out loss as fp32, at the same speed. A step whose gradients overflow is skipped; five in a row restart the run on
-  the CPU. Bases with image or audio encoders stay in fp32.
+- On an Apple GPU, supervised LoRA holds the base in fp16 when fp32 does not fit: a 16 GB Mac trains Qwen3.5 2B on rows
+  of 2,048 tokens.
 - Quantized bases do not train ([Formats](models.md#formats)).
 
 ### Several GPUs
@@ -185,29 +147,18 @@ under FSDP.
 A run trains on several GPUs of one machine only when no plan fits one GPU; a run that fits one never takes more.
 
 :::caution[Beta]
-Training on several GPUs is in beta. Its memory plan is calibrated on a few runs on NVIDIA A100s, and a LoRA run on a
-mixture of experts without checkpointing used more memory than planned, so a run can still run out of memory where
-the Train page says it fits. Serving across several GPUs is not affected.
+Training on several GPUs is in beta: a run can still run out of memory where the Train page says it fits. Serving across
+several GPUs is not affected.
 :::
 
-- FSDP shards the base's weights, the adapter and, for full fine-tuning, the gradients and optimiser states across
-  the GPUs, so each GPU holds its share plus the activations of its own rows, four layers gathered at a time, the
-  output layer and its gradient whole, and 1 GB for the GPUs' messages. The plan's memory is per GPU, and the Train
-  page names it: "LoRA bf16 across 4 GPUs", with a Beta note under the memory gauge; the job's log reads "Training on
-  4 GPUs, sharded with FSDP (beta)".
-- FSDP keeps an fp32 copy of every weight it trains, so full fine-tuning across GPUs needs 16 bytes a weight (the
-  weight, its gradient and two optimiser states, all fp32) shared out over the GPUs: no less in all than on one GPU.
-  A 14B base takes 4 GPUs of 80 GB and is refused on 2.
+- The plan's memory is per GPU, and the Train page names the plan, such as "LoRA bf16 across 4 GPUs".
+- Full fine-tuning across GPUs takes no less memory in all than on one GPU: a 14B base takes 4 GPUs of 80 GB and is
+  refused on 2.
 - The planner tries 2, 4 and 8 GPUs, up to what the machine has, with LoRA or full fine-tuning. QLoRA and GRPO stay
   on one GPU, and so do AMD, Intel and Apple GPUs.
-- Each step still reads 16 rows: the rows of every GPU count, so accumulation drops as GPUs are added.
-- The job takes that many idle GPUs and waits for them, saying how many it needs. The worker starts one training
-  process per GPU; only the first reports progress, saves the adapter or weights and its checkpoints, and pausing or
-  cancelling stops them all.
-- A base too large for every GPU of every machine in the pool is refused with what each GPU would need, the memory
-  of each GPU, and, when its smallest plan is on one GPU, what the plan split over the machine's GPUs needs on each:
-  "… needs about 84 GB, and A100 has 79 GB of GPU memory on each of its 2 GPUs (67 GB after 15% headroom). Split
-  over 2 GPUs, it needs about 118 GB on each." Training across machines is not supported yet.
+- The job takes that many idle GPUs and waits for them, saying how many it needs.
+- A base too large for every GPU of every machine in the pool is refused with what each GPU would need. Training across
+  machines is not supported yet.
 
 ## Devices
 
@@ -220,8 +171,7 @@ The worker trains on the device PyTorch offers ([GPUs](../install/gpus.md)):
 | Apple silicon | `mps` | fp32; fp16 for supervised LoRA that does not fit in fp32 | Development; one row at a time |
 | Any other | `cpu` | fp32 | Small bases and smoke tests |
 
-- On Apple GPUs, a run that fails or stops making steps (15 minutes for the first step, then the longer of 3 minutes
-  and ten times the slowest step) restarts on the CPU.
+- On Apple GPUs, a run that fails or stops making steps restarts on the CPU.
 - `MINIBRAIN_TRAIN_DEVICE` forces `cuda`, `xpu`, `mps` or `cpu`, with no fallback.
 - A worker runs one GPU job at a time; `minibrain worker --gpus N` runs N.
 
@@ -229,9 +179,7 @@ The worker trains on the device PyTorch offers ([GPUs](../install/gpus.md)):
 
 `POST /api/models/{name}/versions` with `"kind": "lora"` starts a run and returns the new version. A script calls it
 with an API key whose **Agents (MCP)** is **Builder**, as a bearer token
-([Start a training run](../api/management.md#start-a-training-run)). The Train page also reads
-`GET /api/models/{name}/training-plan` for the plan: `level` (`fits`, `insufficient`, …), `minutes`, each option's
-memory and the defaults. That route needs a signed-in session; a key gets 403.
+([Start a training run](../api/management.md#start-a-training-run)).
 
 The body takes `method` (`sft`, the default, `full`, `dpo` or `grpo`) and the fields above: `strategy` (`lora` or
 `qlora`), `checkpointing`, `micro_batch`, `grad_accum`, `seq_len`, `rank` (1 to 64), `alpha`, `learning_rate`,

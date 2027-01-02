@@ -59,10 +59,6 @@ Serving engines at gpu-01; engine TLS on
 
 - `--coordinator` is the address your browser uses for minibrain; replace `127.0.0.1` with an address the machine
   reaches.
-- A coordinator that does not answer yet gets "Waiting for the coordinator: …" once; the worker joins as soon as it
-  answers.
-- The worker then prints each job it starts and how it ended: "Job 12 started: train, model support-triage v3", "Job
-  12 finished after 14 min 3 s".
 - Keep it running with systemd, a container restart policy or your scheduler. Why it stops:
   [When the worker stops](machine-health.md#when-the-worker-stops).
 
@@ -75,8 +71,7 @@ pool row's **…** menu, copies it. The worker prints a code and waits:
 This machine asked the coordinator to join pool gpu-a10. Code K7QM2P: waiting for approval in Infrastructure, Machines (the request lasts an hour).
 ```
 
-1. Open **Infrastructure › Machines › Waiting for approval**. The request shows the machine's name, hardware, code
-   and the pool it asked for.
+1. Open **Infrastructure › Machines › Waiting for approval**.
 2. If the code matches, click **Approve**, pick the pool and click **Approve**. Otherwise click **Deny**.
 
 The worker prints "Approved: this machine joins pool gpu-a10." and keeps its credential in `worker/approval.json` in
@@ -102,27 +97,21 @@ placed and priced alike in one pool, such as one per GPU type or rack.
 
 | The pool decides | Set in |
 |---|---|
-| Where a deployment's replicas run: one per GPU or group of GPUs on NVIDIA machines, else one per machine where it fits | The Deploy dialog ([Deployments](../build/deployments.md)) |
+| Where a deployment's replicas run | The Deploy dialog ([Deployments](../build/deployments.md)) |
 | Which workers run a model's training and scoring | The Train page, **Pool** |
 | Any work, serving only or training only | The pool row's **…** menu › **Pool settings › Used for** |
 | The price of an hour of its GPU time | **Settings › Compute › Compute prices**, or `compute.prices` in `minibrain.yaml` |
 | Who may join | The pool's join token, or an Admin's approval |
 
-Wherever the UI says where something runs or is stored, it names the pool, with the machine after it when one is
-known. Hover the pool's name for its machines, what they hold and **Open in Infrastructure**.
-
 ## What runs on the machine
 
 `minibrain worker` is the only process to start. It:
 
-- registers the machine's GPUs, memory, CPU, RAM, engines and library versions;
-- checks in every 10 seconds with the machine's state and, when it is free, asks for a job;
 - runs the training, scoring and export jobs it is given, fetching what each needs from the coordinator, or from the
   bucket when artifacts live in one;
 - starts the engines the coordinator places on it, each on a port from `--engine-ports` and on the GPUs the
   coordinator gave it: one copy per GPU, or per group of GPUs for a model larger than one
-  ([Engines and jobs on one machine](gpus.md#engines-and-jobs-on-one-machine)). The machine's sheet lists each copy,
-  with the GPUs it holds after its engine name, such as "SGLang · split over GPUs 0, 1";
+  ([Engines and jobs on one machine](gpus.md#engines-and-jobs-on-one-machine));
 - keeps working copies under `worker/` and `engines/` in its home folder, pruned as the coordinator drops models.
 
 Downloads, imports, SQL and calls to reference models run on the coordinator; workers take GPU jobs only.

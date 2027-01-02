@@ -38,7 +38,7 @@ answers the questions a security review asks, each with the page that holds the 
 | Does it run with no internet access? | Yes ([Air-gapped installs](../install/air-gapped.md)) |
 | Can a web page reach it under another name? | Not once `server.hosts` lists the names people and tools use: a request for any other name gets 421, so a page that points a name of its own at minibrain's address (DNS rebinding) reaches nothing. Empty by default ([Names minibrain answers to](accounts.md#names-minibrain-answers-to)) |
 | Can outbound calls go through our proxy? | Yes: `MINIBRAIN_OUTBOUND_PROXY` carries reference models, upstream routes and downloads, once the policies allow each destination ([Through a proxy](network.md#through-a-proxy)) |
-| What does the browser enforce? | Every response carries a Content Security Policy: scripts, styles, fonts and requests come from minibrain itself, no other site can frame its pages or keep a handle on its window, and pages may not use the camera, microphone, location, payments, or USB, serial or HID devices. Answers from `/api`, `/v1` and `/mcp` carry `Cache-Control: no-store`, so neither the browser nor a proxy keeps a copy. Over HTTPS, including through a [listed proxy](accounts.md#client-addresses-behind-a-proxy), responses also set Strict-Transport-Security for a year |
+| What does the browser enforce? | Every response carries a Content Security Policy: scripts, styles, fonts and requests come from minibrain itself, and no other site can frame its pages. Answers from `/api`, `/v1` and `/mcp` carry `Cache-Control: no-store`, so neither the browser nor a proxy keeps a copy. Over HTTPS, including through a [listed proxy](accounts.md#client-addresses-behind-a-proxy), responses also set Strict-Transport-Security for a year |
 
 ## Evidence
 
@@ -63,9 +63,6 @@ Each role, key and machine is trusted with a set part of the install, and the se
 | An engine | Its model's weights and adapters; it answers only calls that carry its pool's call token ([Engines answer only gateways](network.md#engines-answer-only-gateways)) | Calls from anyone without that token |
 | The coordinator's machine | The database, the stored files and, with the local key file, the master key: minibrain's account there reads everything | |
 
-- What a machine reports never places a model or picks the pool it runs in. Removing an approved machine ends its
-  credential, its engines' tokens and its certificates; rotating a pool token ends the workers that joined with it
-  ([How machines join](network.md#how-machines-join)).
 - Each engine and job runs in its own process and, on NVIDIA machines, sees only the GPUs placement gave it. With **GPU
   sharing** on, several models and a training run can share one GPU: separate processes, but one GPU's memory and
   compute, with no hardware partition. Keep it off, the default, where models must not share a GPU
@@ -83,11 +80,6 @@ still sway the model, as any prompt can.
 - What is covered: every message, tool definition and tool result in a chat call, the instructions and few-shot
   examples of a model, retrieved passages and your own passages, safety model checks, evaluation examples, and the
   rows a model is trained on, for every engine.
-- What counts as a control token: every special token the model's tokenizer lists, and every other token it adds
-  that its chat template writes, such as Qwen's `<tool_call>` and `<think>`. minibrain reads them from the model's
-  own tokenizer files, or from the GGUF file on llama.cpp.
-- How: an invisible zero-width space (U+200B) goes after the first character of each such string before the template
-  runs. The model still reads the text, and training and serving treat it alike.
 - The exception: a raw prompt to `/v1/completions` is sent as written, control tokens included, as it is your own
   layout ([Text completions](../api/text-completions.md#request)).
 
@@ -95,13 +87,9 @@ still sway the model, as any prompt can.
 
 | Check | Runs |
 |---|---|
-| Attack tests in `tests/security`: every route on every port is called with no credential, a `/v1` key, agent keys, Viewer and Builder sessions and each machine credential, and a route no test has classified fails the build. Other tests cover the SQL sandbox, file paths, machine reach, sessions, outbound addresses, secrets and control tokens in prompt text | On every code change, with the rest of the test suite |
-| `tests/test_access.py` calls every `/api` route as each lower role and with keys that must not reach it | On every code change |
+| Attack tests: every route on every port is called with no credential, with keys, with Viewer and Builder sessions and with each machine credential, and a route no test has classified fails the build. Other tests cover the SQL sandbox, file paths, machine reach, sessions, outbound addresses, secrets and control tokens in prompt text | On every code change, with the rest of the test suite |
 | A browser opens every page, fails on any Content Security Policy violation, dialog or request to another origin, and shows hostile names and model answers as text | On every code change |
-| Ruff's security rules, the cryptography rules (`scripts/check_crypto.py`) and type checks | On every code change |
 | Known vulnerabilities and licences of the Python and web dependencies | On every code change ([Supply chain](supply-chain.md)) |
-| The wheel and the sdist hold only the files they ship on purpose | On every code change ([Package contents](supply-chain.md#package-contents)) |
-| The release workflows are scanned for unsafe triggers, injected expressions and actions with advisories; the Dockerfile, Compose files and Helm chart for insecure settings | On every code change |
 | The built package attacked as a running install: every route called with each kind of caller, the API fuzzed as an Admin and a Viewer key, headers and cookies checked, secrets searched for in its logs and files, and the UI scanned with OWASP ZAP | Before every release and nightly |
 | Images scanned before they are published; every file and image signed, with SBOMs and build provenance | Each release ([Verify a release](../install/verify-release.md)) |
 

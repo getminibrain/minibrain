@@ -54,9 +54,7 @@ read the agreement your organisation signed. This is not legal advice. In Decemb
 
 Claude on Amazon Bedrock is under Anthropic's terms too.
 
-minibrain warns where these answers would become training data: in **Add upstream route calls** and on the source when
-the route goes to OpenAI, Anthropic, Google or Claude on Amazon Bedrock, on any dataset built on such a source, and in
-the **Label rows** dialog ([Labelling](labelling.md#provider-terms)). The warning does not block anything. An
+minibrain warns where these answers would become training data. The warning does not block anything. An
 OpenAI-compatible reference model is not flagged, since it is often an open-weight model: check its licence and the
 host's terms yourself.
 
@@ -71,10 +69,6 @@ For training data, use an open-weight teacher whose licence allows training on i
 
 Serve it on your own machines or through a host that speaks the chat completions API, add it as an OpenAI-compatible
 reference model, and either point the upstream route at it or have it answer the logged inputs again.
-
-If your app already calls OpenAI, Anthropic or Google, keep only the inputs of its calls and have an open-weight
-reference model answer them again ([Re-answer logged inputs](#re-answer-logged-inputs)). The provider's answers are
-never stored, so they never become training data.
 
 Scoring a reference model on your held-out rows trains nothing, so these terms do not stop it
 ([Reference models](reference-models.md)). A model you run yourself is covered by its own licence
@@ -92,15 +86,13 @@ open-weight reference model, such as gpt-oss-120b, Qwen or DeepSeek, added as an
 
 1. Open **Data › Add › Upstream route calls**, pick the route and the range, and set **Answers** to **Keep the inputs,
    answer them again**. It is preset when the route goes to OpenAI, Anthropic, Google or Claude on Amazon Bedrock.
-   Click **Add calls**. The source's `output` column is empty, and the source's **Answers** reads **Left out, to label
-   again**.
-2. Click **Create dataset** on the source. `input` maps to the input and the empty `output` to the answer. The dataset
-   reads **Inputs only**, and its first version is saved without answers.
+   Click **Add calls**.
+2. Click **Create dataset** on the source. `input` maps to the input and the empty `output` to the answer. Its first
+   version is saved without answers.
 3. Add a model on the dataset (**Models › Add model**). A **Labels** model takes the labels you type, since the data
    has none yet.
-4. On the dataset, click **Label rows** (or **Feedback › Label rows**) and pick the model and a reference model
-   ([Label rows](labelling.md#label-rows)). The reference models under **Recommended for training data** come first;
-   picking one under **Terms forbid training on answers** shows the warning. Click **Start labelling**.
+4. On the dataset, click **Label rows** (or **Feedback › Label rows**) and pick the model and a reference model under
+   **Recommended for training data** ([Label rows](labelling.md#label-rows)). Click **Start labelling**.
 5. Review the answers on **Feedback**, unsure ones first ([Review feedback](feedback.md#review-feedback)). Accepted
    answers join the training data the next time the model trains.
 6. Train a version ([Train a version](training.md)) and compare it with the hosted model on the **Evaluation** tab
@@ -110,26 +102,15 @@ Through the API: `POST /api/sources/upstream-route` with `keep_answers: false`, 
 labelling calls ([Labelling](labelling.md#label-rows)). The source's `upstream.answers_kept` and the dataset's
 `inputs_only` say the answers were left out.
 
-Such a dataset carries no terms warning. It gets one if a model on it is labelled by OpenAI, Anthropic, Google or
-Claude on Amazon Bedrock, since those answers then become training data.
-
 ## Add the calls as a source
 
-**Data › Add › Upstream route calls** asks for:
-
-| Field | Default | What to give |
-|---|---|---|
-| **Route** | the first route | The upstream route |
-| **From**, **To** | the first call, now | The range of calls |
-| **Answers** | **Keep the inputs, answer them again** when the route goes to OpenAI, Anthropic, Google or Claude on Amazon Bedrock, else **Keep the reference model's answers** | Whether to copy the answers ([Re-answer logged inputs](#re-answer-logged-inputs)) |
-| **Name** | the route's name followed by "calls", or "inputs" without the answers | The source's name |
-
-The dialog counts the answered calls in the range and how many kept their input and answer. Only those are copied:
+**Data › Add › Upstream route calls** asks for the route, the range of calls and whether to copy the answers
+([Re-answer logged inputs](#re-answer-logged-inputs)). Only answered calls that kept their input and answer are copied:
 failed calls, and calls made while the route did not keep content, are left out.
 
 The source is a JSON Lines file on your install with the columns `input` (the last user message), `output` (the
-reference model's answer, empty when the answers are left out), `at` and `response_id`. It is a copy taken when you add it: later calls do not change it.
-Adding the same calls twice finds the source already there. `POST /api/sources/upstream-route` does the same.
+reference model's answer, empty when the answers are left out), `at` and `response_id`. It is a copy taken when you
+add it: later calls do not change it. `POST /api/sources/upstream-route` does the same.
 
 ## Reading the scores
 

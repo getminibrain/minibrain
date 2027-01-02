@@ -18,18 +18,10 @@ open **Playground** in the sidebar.
    ready versions ("Support triage · v2"), then **Base models**.
 2. Type a message and press Enter.
 
-The answer streams in. Under it: the model, the time it took, tokens in and out, the finish reason and a copy button.
-**New chat** starts over. Trying a model never needs a deploy; under each name the picker says where it stands:
+Trying a model never needs a deploy. A model that is not running loads on your first message and stops after 15
+minutes without a message, or at once with **Unload**. Under each name the picker says where it stands, or why it
+cannot load now.
 
-| The picker says | Means |
-|---|---|
-| **Live on gpu** | Deployed on the pool `gpu`, answering your apps |
-| **Loaded on gpu · unloads after 15 idle min** | Running on `gpu` for trying; it stops after 15 minutes without a message, or at once with **Unload** |
-| **Loads on your first message · gpu · 1.2 GB** | Not running; your first message starts it on `gpu` |
-| **Loading on gpu** | Its engine is starting |
-| **Can't load now: …** | No pool can run it now, and why |
-
-- Reasoning shows apart from the answer, tool calls as cards, and JSON formatted.
 - A model with an index answers from the documents you may read and lists them under **Sources**
   ([Who sees which documents](answer.md#who-sees-which-documents)).
 - An answer a safety model blocks shows **Blocked** ([Safety model](../api/safety.md)).
@@ -41,18 +33,12 @@ The answer streams in. Under it: the model, the time it took, tokens in and out,
 
 ### Settings
 
-The panel on the right holds what the API takes, in groups. **Default** leaves a setting to the model.
-
-| Group | Settings | API |
-|---|---|---|
-| **Behaviour** | **Temperature**, **Reasoning** | [Sampling](../api/chat-completions.md#sampling), [Reasoning](../api/reasoning.md) |
-| **Output** | **Max tokens**, **Response format** (**Text**, **JSON object**, **JSON schema**), **Functions** | [Structured output](../api/structured-output.md), [Tool calling](../api/tool-calling.md) |
-| **Sampling** | **Top P**, **Top K**, **Min P**, **Presence penalty**, **Frequency penalty**, **Repetition penalty**, **Stop sequences** (up to 4), **Seed** | [Sampling](../api/chat-completions.md#sampling) |
+The panel on the right holds what the API takes: [Sampling](../api/chat-completions.md#sampling),
+[Reasoning](../api/reasoning.md), [Structured output](../api/structured-output.md) and
+[Tool calling](../api/tool-calling.md). **Default** leaves a setting to the model.
 
 - Custom models answer at temperature 0 by default, the way they were scored.
-- A custom model that answers with labels or its own JSON schema locks **Response format** and **Functions**. A
-  label shows exactly as the model gave it, never formatted as Markdown, so `get_virtual_card` keeps its underscores.
-- **Sends**, at the foot of the panel, lists what the next request adds. **Reset all** clears it.
+- A custom model that answers with labels or its own JSON schema locks **Response format** and **Functions**.
 - **View code** shows the request as curl, Python and JavaScript, with the conversation so far. Replace `YOUR_KEY`
   with a key from **API keys**.
 
@@ -75,24 +61,20 @@ minibrain reads, as Qwen, Llama 3.1 to 3.3 and gpt-oss have. Every family:
 
 A preset keeps every setting in the panel under a name. It does not keep the model. Presets are yours alone.
 
-- **Save as preset** names the current settings. **Load it when the Playground opens** makes it the default; only
-  one preset is the default at a time.
-- Pick a preset to load it. A change afterwards shows **Unsaved changes** with **Revert** and **Save**.
-- The "…" menu beside the list has **Save as new preset**, **Rename**, **Load by default** and **Delete**.
+- **Save as preset** names the current settings. **Load it when the Playground opens** makes it the default.
 
 API: `GET` and `POST /api/playground/presets`, `PUT` and `DELETE /api/playground/presets/{preset_id}`.
 
 ## Recent chats
 
-Chats are saved as you go, for you alone, under **Recent** on the left, grouped by day. Click one to reopen it with
-its model, settings and preset; `/playground?chat=N` opens it too. Its "…" menu has **Rename** and **Delete**.
+Chats are saved as you go, for you alone, under **Recent** on the left. Click one to reopen it with its model,
+settings and preset.
 
 - Names and conversations are encrypted with the install's master key. No one else can open them, an Admin included
   ([What is encrypted](../operate/encryption.md#what-is-encrypted)).
 - A chat with no new message for **Log retention**, 30 days by default, is deleted with the request logs.
 - No chat is saved while an Admin keeps request content off for every model
   ([Request logs](../operate/policies.md#request-logs)).
-- A chat over 1,000 turns or about 4 MB is not saved: start a new one.
 
 API: `/api/playground/sessions`; listing takes `limit` (up to 500) and `cursor`.
 
@@ -100,11 +82,9 @@ API: `/api/playground/sessions`; listing takes `limit` (up to 500) and `cursor`.
 
 Any base on the install can be tried before building on it, deployed or not.
 
-- On **Models**, a base's "…" menu has **Try it**; a model page has **Use › Playground**, and a version page
-  **Try in Playground**.
 - The first message starts an engine, which can take a while for a large model. The engine stops after 15 idle
-  minutes, and nothing is deployed. It starts on the pool **Automatic** would deploy to: `local` when the model fits
-  there, otherwise the serving pool with the most memory left ([Pools](deployments.md#pools)).
+  minutes, and nothing is deployed. It starts on the pool **Automatic** would deploy to
+  ([Pools](deployments.md#pools)).
 - A model loaded for trying never takes a GPU from a live model. When a live model needs its GPU, it stops and says
   "Waiting for a free GPU" until one frees up.
 - **Deploy…**, in the header, keeps a model running for your apps.

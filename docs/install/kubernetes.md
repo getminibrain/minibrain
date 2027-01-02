@@ -81,17 +81,10 @@ The worker shows online in the pool `gpu`. Deploy a model there and call it thro
 requests and limits for production, as `values-postgres.yaml` does. Traffic between the chart's pods is plain HTTP
 inside the cluster, with tokens on every call; use a service mesh with mutual TLS where the pod network is not
 trusted. Every pod runs as uid 1000 without privileges, a service account token or Service
-environment variables. The chart refuses to render a setting that cannot work, such as two coordinators on SQLite or
-a pool named `local`.
+environment variables.
 
 Every container's root file system is read-only. A pod writes only to its volume at `/data` and to an `emptyDir` at
-`/tmp`:
-
-- `HOME` is `/data/home`, so the caches of Python libraries, PyTorch, Triton and CUDA land on the pod's volume, and a
-  worker keeps its compiled kernels across restarts. Hugging Face downloads go to `/data/huggingface`.
-- Python writes no bytecode files (`PYTHONDONTWRITEBYTECODE=1`); the image ships them compiled.
-- Engines and jobs start with the same `HOME` and `/tmp`. An SGLang or vLLM environment you mount for
-  `MINIBRAIN_SGLANG_PYTHON` or `MINIBRAIN_VLLM_PYTHON` can be read-only.
+`/tmp`.
 
 ## Pools
 
@@ -114,7 +107,7 @@ pools:
 
 | Key | Default | Does |
 |---|---|---|
-| `name` | required | The pool: up to 63 lowercase letters, digits, dots, dashes or underscores, starting and ending with a letter or digit, not `local`; two pools must not differ only in those marks, such as `a_b` and `a.b` |
+| `name` | required | The pool: up to 63 lowercase letters, digits, dots, dashes or underscores, not `local` |
 | `replicas` | `1` | Machines in the pool, one pod each |
 | `gpus`, `gpuResource` | `1`, `nvidia.com/gpu` | GPUs per pod; `0` for a CPU pool |
 | `nodeSelector`, `tolerations`, `affinity` | tolerates the `nvidia.com/gpu` taint | The nodes the pool runs on |
@@ -126,8 +119,6 @@ pools:
 
 - A pod's machine name is its pod name, such as `minibrain-worker-gpu-a10-0`, and its volume stays with it, so a
   restarted pod keeps its name, approval and model copies.
-- Workers advertise their pod IP. Gateways reach the engines there on ports 8300 to 8399, one per engine; workers
-  reach the coordinator through the Service `minibrain-coordinator`.
 - With GPU sharing off, the default, each engine or job takes a whole GPU, so a pod with `gpus: 2` runs two models,
   or a model and a training run, side by side. With it on, Fixed and On demand models and jobs share a GPU
   ([GPU classes](../build/gpu-classes.md)).
@@ -163,9 +154,6 @@ kubectl -n minibrain create secret generic minibrain-s3 --from-literal=secret-ke
 helm install minibrain ./minibrain/deploy/helm/minibrain -n minibrain -f my-values.yaml
 ```
 
-- Every coordinator gets the same tokens from `minibrain-tokens`, the same master key file through
-  `MINIBRAIN_MASTER_KEY_FILE` and the same bucket secret through `MINIBRAIN_STORAGE_S3_SECRET`
-  ([More than one coordinator](production.md#more-than-one-coordinator)).
 - Keep a copy of `master.key` apart from the data. With Vault, an HSM or KMS, leave `masterKey` empty and set the
   provider ([Key providers](../operate/key-providers.md)).
 - `storage.s3` sets the bucket through `MINIBRAIN_STORAGE_*` variables, which lock **Settings › Storage**. Set it
@@ -179,11 +167,11 @@ two. Name the TLS Secret under `tls` and your controller's settings under `annot
 - Sign-in needs HTTPS ([TLS](../operate/network.md#tls)).
 - Uploads to the coordinator stream up to their own limits, and `/v1` bodies go up to 8 MiB: set the controller's
   body limit to match, and its read timeout above your longest answer.
-- The coordinator sees the controller as the client of every request. Set `coordinator.ingress.trustedProxies` to the
-  addresses the controller's pods connect from (the chart refuses a `coordinator.ingress` with `tls` without them), so the sign-in limits count each person and the session cookie knows
-  the page is HTTPS ([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)). The
-  pod network's CIDR works when the controller's addresses change, but then any pod can name a client address too,
-  never a person.
+- Set `coordinator.ingress.trustedProxies` to the addresses the controller's pods connect from, so the sign-in limits
+  count each person and the session cookie knows the page is HTTPS
+  ([Client addresses behind a proxy](../operate/accounts.md#client-addresses-behind-a-proxy)). The chart refuses a
+  `coordinator.ingress` with `tls` without them. The pod network's CIDR works when the controller's addresses change,
+  but then any pod can name a client address too, never a person.
   `config.auth.proxy.addresses` is only for a proxy that signs people in: read
   [Sign in through a reverse proxy](../operate/accounts.md#sign-in-through-a-reverse-proxy) first.
 - With `networkPolicy.enabled`, add the controller's namespace to `networkPolicy.clients` ([Network
@@ -286,6 +274,4 @@ kubectl -n minibrain delete pod -l app.kubernetes.io/component=coordinator
 - One coordinator is replaced by the first line alone. Several wait for the second line, since two releases cannot
   share one database: they stop together, then start one at a time, each once the one before answers `/readyz`.
 - Gateways roll one at a time, never fewer than `gateway.replicas`, and each worker pod restarts on the new image.
-- Gateways keep their last configuration in an `emptyDir`: one moved to another node while the coordinator is down has
-  none until it is back.
 - `helm uninstall` keeps the volumes and the tokens Secret. Delete them yourself to start over.

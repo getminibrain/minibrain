@@ -40,9 +40,8 @@ Claude Desktop, Cursor, VS Code, Windsurf, Codex CLI, Gemini CLI, Zed or Goose.
    > Train the Demo card payments model on minibrain until a version beats v0, deploy the best one, and ask it "my
    > refund has not arrived".
 
-   It calls `train_model` and follows the run with `get_job`, about 6 minutes on an Apple silicon Mac. Then
-   `compare_versions` puts the new version beside v0, `deploy_version` makes the better one live as
-   `demo-card-payments`, and `call_model` asks it. The answer is one of the 10 intents, such as `refund_missing`.
+   It trains for about 6 minutes on an Apple silicon Mac, then deploys the better version as `demo-card-payments` and
+   asks it. The answer is one of the 10 intents, such as `refund_missing`.
 
 </div>
 
@@ -56,23 +55,9 @@ Every change the agent makes is in **Settings › Audit log** under your name, w
 
 ## If something goes wrong
 
-### MB-MCP-01
-
-```text
-This API key calls models on /v1 only. Create one with MCP access under API keys, or ask an admin.
-```
-
-**Fix:** The key has no agent access: create one with **Connect an agent**.
-
 ### MB-MCP-06
 
 The agent cannot reach `127.0.0.1:8000`
 
 **Fix:** Keep `minibrain serve` running, and run the agent on the same machine or point the setup at the install's
 address.
-
-### MB-MCP-02
-
-The agent says it may not train or deploy
-
-**Fix:** The key has Viewer access: create a Builder key with **Connect an agent**.

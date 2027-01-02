@@ -1,6 +1,6 @@
 ---
 title: Architecture
-description: The parts minibrain runs, why each is separate, how they talk, what happens when one fails, and the design choices.
+description: The parts minibrain runs, why each is separate, how they talk, and what happens when one fails.
 sidebar:
   order: 1
 ---
@@ -51,14 +51,14 @@ Each row starts at the side that opens the connection.
 
 | Connection | Carries |
 |---|---|
-| Apps → gateway | `/v1` requests, on each call |
-| Gateway → engine | Inference and health checks, on each call. HTTP on one machine, HTTPS across machines ([Engine TLS](../operate/network.md#engine-tls)), on ports 8300 to 8399 |
-| Engine → worker | Its state, every 10 seconds, and its requests for weights, adapters and its certificate, which the worker passes on to the coordinator. Over a Unix socket |
+| Apps → gateway | `/v1` requests |
+| Gateway → engine | Inference and health checks. HTTP on one machine, HTTPS across machines ([Engine TLS](../operate/network.md#engine-tls)), on ports 8300 to 8399 |
+| Engine → worker | Its state, every 10 seconds, and its requests for weights, adapters and its certificate, which the worker passes on to the coordinator |
 | Gateway → coordinator | Configuration, within about a second of a change, and request logs, every 2 seconds. Also upstream route calls, `/v1/feedback`, retrieval, and asking for an engine a call needs. On one machine, the UI and `/api` too |
-| Coordinator → gateway | Playground calls, `POST /api/models/{name}/test`, and draining an engine before a model stops, when they happen |
-| Worker → coordinator | The check-in, every 10 seconds: its machine, engines and jobs, which engines to run, and a job to start. A running job never delays it |
-| Worker, engine → file store | Model and dataset files, when needed: from the bucket on links the coordinator signs, or through the coordinator for a folder |
-| Browsers → coordinator | The UI and `/api`, on each page and action |
+| Coordinator → gateway | Playground calls, `POST /api/models/{name}/test`, and draining an engine before a model stops |
+| Worker → coordinator | The check-in, every 10 seconds: its machine, engines and jobs, which engines to run, and a job to start |
+| Worker, engine → file store | Model and dataset files: from the bucket on links the coordinator signs, or through the coordinator for a folder |
+| Browsers → coordinator | The UI and `/api` |
 | Coordinator → database and files | Everything it stores, over SQL, and in a folder or an S3 bucket |
 
 Nothing connects to a worker. Engines accept connections from gateways only, and engines and jobs never connect to the
@@ -66,29 +66,9 @@ coordinator directly. Ports and zones: [Network and ports](../operate/network.md
 
 ## When a part fails
 
-Serving does not wait for the coordinator. Gateways answer from their last configuration, and engines and running jobs
-carry on while it restarts; the UI, `/api` and new jobs wait
-([When the coordinator is down](how-serving-works.md#when-the-coordinator-is-down)). A crash stops one process, and a
-failed job runs again ([How jobs run](jobs.md)).
-
-- What restarts on one machine, and how fast: [When something stops](one-machine.md#when-something-stops).
-- What keeps answering across machines, and how to keep each part running:
-  [When a part fails](distributed.md#when-a-part-fails).
-
-## Design decisions
-
-| Decision | What it means |
-|---|---|
-| One source of truth | One coordinator and one database keep operations simple. Changes need the coordinator; high availability needs Postgres and two or more coordinators |
-| The same processes in both layouts | One machine runs exactly what a distributed install runs, so there is one gateway and one worker to build and test |
-| One agent per machine | The worker owns everything on its machine, as a node agent does in Kubernetes, Nomad or Slurm. A GPU machine connects out to the coordinator and the file store only and never holds database credentials or your keys |
-| GPU classes | With **Settings › Compute › GPU sharing** off, the default, every engine and job holds whole GPUs. On, an Always on model still does, while Fixed and On demand models and training runs share a GPU ([GPU classes](../build/gpu-classes.md)) |
-| Zones | With `--zone` on workers and gateways, replicas spread across zones and each gateway prefers its own ([Zones](../install/machines.md#zones)). One install serves one region |
-| Files by content | Uploads, dataset versions, adapters, checkpoints, results and logs are stored once under their SHA-256 and never changed. Workers keep local copies and check each file's hash |
-| Jobs in the database | Leases and retries sit in one table, with no message broker, and work on SQLite. A job that loses its lease is stopped, and each attempt writes its own output |
-| Configuration up to a second stale | Gateways never read the database for a request, so while a coordinator answers them a revoked key works for up to a second. A standalone gateway no coordinator answers keeps its saved configuration for at most the **Gateway without coordinator** policy (24 hours by default), then answers 503 |
-| HTTP between every part | Check-ins carry a few requests a second and inference is bound by the GPU, so plain HTTP with streaming serves both, and TLS between machines |
-| One package for every process | One install and one version on every machine, at the cost of a large install |
+One machine: [When something stops](one-machine.md#when-something-stops). Several machines:
+[When a part fails](distributed.md#when-a-part-fails). The coordinator:
+[When the coordinator is down](how-serving-works.md#when-the-coordinator-is-down).
 
 More: [How serving works](how-serving-works.md) for the request path and engines, [How jobs run](jobs.md) for job
 kinds, states and retries, and [CLI](cli.md) for every command and its options.

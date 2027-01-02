@@ -26,8 +26,7 @@ Needs: the Builder role, and a ready version that meets the model's [deploy rule
 The model's status, under its name, reads **Deployed vN on local** once it answers. A version with no score deploys
 too, unless the deploy rule needs one.
 
-**Deploy vN** on a version's page, or on an **Evaluations** row, does the same for that version. A base model deploys
-the same way under its own API name, from its "…" menu in **Models**.
+A base model deploys the same way under its own API name, from its "…" menu in **Models**.
 
 ## Call a version by number
 
@@ -56,26 +55,18 @@ A pool is a named group of machines. `minibrain serve` is the pool `local`; othe
 - **Automatic** picks `local` when the model fits there, otherwise the serving pool with the most memory left.
 - A worker in the pool runs the model's engine. A worker started with `--no-serve` only runs jobs.
 - A model stays on its machines while they are up, and moves only when one goes away.
-- Each engine takes a port from its worker's `--engine-ports`. When no machine of the pool has one free, the status
-  reads "Waiting for a free port on gpu-01": undeploy a model there or widen the range. The model starts on its own
-  once a port frees.
-- A model that is not deployed still answers the Playground and `NAME@N`: it loads on first call, takes only free GPU
-  memory, never a live model's, and unloads after 15 idle minutes ([Try a base model](playground.md#try-a-base-model)).
-- Picking a pool, rather than **Automatic**, pins the model, not only the deployed version. **Pool** in **Deploy**
-  shows the pinned pool, or **Automatic** with where an unpinned model runs; picking **Automatic** removes the pin and
-  keeps the model where it runs. While it is deployed there, every version tried in the Playground, in a base model's
-  **Try** box or called as `NAME@N` on `/v1` loads in that pool only: with no room or no machine there it waits, or
-  answers that it cannot start and names the pool; it never runs in another pool. A model on **Automatic**, and a
-  model with no deployment, have no pin: a version loaded for trying runs in any pool that takes serving.
+- A model that is not deployed still answers the Playground and `NAME@N`
+  ([Try a base model](playground.md#try-a-base-model)).
+- Picking a pool, rather than **Automatic**, pins the model to it. While it is deployed there, every version tried in
+  the Playground or called as `NAME@N` loads in that pool only: with no room or no machine there it waits, or answers
+  that it cannot start. Picking **Automatic** removes the pin and keeps the model where it runs.
 
 ## On a CPU
 
-When no online machine of the pool you deploy to has a GPU, and Discover offers a GGUF variant of the base, **Pool**
-in **Deploy** adds "Runs faster on a CPU with llama.cpp" with a link to that variant, such as Qwen3 0.6B Q8_0.
-llama.cpp runs GGUF weights faster on a CPU than `transformers` runs the full-precision ones. On a CPU the whole model
-loads into RAM. When the base is too large for the GPUs of every pool and a GGUF variant fits them, the line reads
-"Fits the GPUs of" the pool instead, such as Qwen3.6 35B A3B UD-Q4_K_XL on a 24 GB GPU. llama.cpp serves base models and
-prompt-only versions, not trained weights, so a trained version gets no suggestion. To take it:
+llama.cpp runs GGUF weights faster on a CPU than `transformers` runs the full-precision ones; on a CPU the whole model
+loads into RAM. When no online machine of the pool you deploy to has a GPU, or the base is too large for the GPUs of
+every pool, and Discover offers a GGUF variant that runs there, **Pool** in **Deploy** links to it. llama.cpp serves
+base models and prompt-only versions, not trained weights, so a trained version gets no suggestion. To take it:
 
 - A base model: add the variant from Discover and deploy it instead.
 - A prompt-only version: **Switch base** to the variant ([Train on a new base](training.md#train-on-a-new-base)), then
@@ -90,10 +81,6 @@ A GGUF mixture of experts larger than its GPU still runs there: llama.cpp keeps 
 as many layers as fit on the GPU, and the experts of the first layers in RAM, as its `--n-cpu-moe` does. Only a few
 experts work on each token, so this runs far faster than the CPU alone.
 
-- minibrain picks how many layers keep their experts in RAM: the fewest that let the rest fit 80% of the GPU, at
-  weights × 1.2 + 0.5 GB. A GPU shared with other engines gets the share it is granted.
-- **Pool** in **Deploy** reads "Runs · experts partly in RAM", and the line under it says how many layers keep their
-  experts in RAM.
 - The experts in RAM, plus any table the model keeps there, must fit 85% of the machine's RAM. When they do not, or
   the shared layers alone do not fit the GPU, the pool reads **Too small** and says why.
 
@@ -108,8 +95,6 @@ more is refused. Change replicas on a live model under **Deployment › Replicas
 | Apple silicon, CPU, AMD or Intel GPUs | One |
 
 - Replicas spread over the pool's machines first, one each, then take further GPUs of the same machines.
-- A model larger than one GPU takes 2, 4, 8 or 16 GPUs of one machine per replica, split with tensor parallelism; that
-  needs SGLang or vLLM there ([Models larger than one GPU](../install/gpus.md#models-larger-than-one-gpu)).
 - A replica whose GPUs are busy waits for them, and the model's status says what holds them.
 
 Start the pool's machines with `--zone` and replicas spread over zones, so losing one zone leaves the model up
@@ -122,7 +107,6 @@ traffic switches once every new engine is ready, and the old engines stop about 
 
 - A new engine that fails to start, or a pool with no machine online for 5 minutes, rolls the move back. The status
   says why, and the model stays where it was.
-- Deploying back to the old pool cancels the move; deploying to a third pool retargets it.
 - A pool with less room keeps as many replicas as fit. Replicas cannot change until the move ends.
 
 ## Pool use
@@ -131,15 +115,8 @@ Each pool is used for **Any** work (the default), **Serving** or **Training**. A
 **Infrastructure › Machines** › the pool's menu › **Pool settings › Used for**, with an optional one-line
 **Description** shown wherever the pool is picked.
 
-| Used for | Deployments | Training and scoring jobs |
-|---|---|---|
-| Any | Placed here | Run here |
-| Serving | Placed here | Never start here |
-| Training | Never placed here | Run here |
-
 - **Automatic** skips pools not used for serving; the Deploy dialog and the Train page grey them out and say why.
 - Changing the use never stops work in progress: running engines keep serving and running jobs finish.
-- A pool with queued jobs held to it keeps taking training until they start or are cancelled.
 - Downloads, imports, checks, repairs and exports run on any pool.
 
 ## Routing

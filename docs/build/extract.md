@@ -48,9 +48,8 @@ A field the text does not give can be `null` or left out: both count as the same
 ## Instructions
 
 Version 0 asks the base for one JSON object that matches the schema, every value taken from the text and none
-invented, and `null` for a field the text does not give when the schema allows it. A trained version keeps a shorter
-instruction that still holds the schema. Your own instructions (**Add model › Instructions › Edit**, or **Train ›
-Instructions**) replace version 0's: write `{schema}` where the schema belongs.
+invented, and `null` for a field the text does not give when the schema allows it. Your own instructions (**Add model ›
+Instructions › Edit**, or **Train › Instructions**) replace version 0's: write `{schema}` where the schema belongs.
 
 ## How it's scored
 
@@ -69,15 +68,6 @@ Instructions**) replace version 0's: write `{schema}` where the schema belongs.
 Scoring decodes freely, so JSON valid shows how often the model breaks the schema on its own. Serving holds it to the
 schema where the engine can.
 
-## Read the results
-
-- **Evaluations** › a version: **Fields** lists each field with the share of held-out rows it gets right. **Wrong
-  fields** lists the rows with a field wrong, the expected value beside this version's and the live version's;
-  **Every field** shows the right ones too.
-- The model's **Evaluation** tab, **Where it fails**: **Wrong** adds a **Wrong fields** column, and **By field** ranks
-  fields worst first against the deployed version. Open a row for the text, every field side by side and the raw
-  answers.
-
 ## Checks on your data
 
 **Evaluation › How it's scored › Expected answers** checks the expected answers of the latest data version, up to
@@ -92,9 +82,9 @@ schema where the engine can.
 
 ## Serving
 
-Apps call `/v1/chat/completions` with the model's API name and no `response_format`. SGLang and vLLM decode only
-matching JSON, llama.cpp holds the answer to a grammar made from the schema, and every engine checks the answer before
-it is returned: one that breaks the schema is a 422 ([Structured output](../api/structured-output.md)).
+Apps call `/v1/chat/completions` with the model's API name and no `response_format`. Every engine checks the answer
+against the schema before it is returned: one that breaks it is a 422
+([Structured output](../api/structured-output.md)).
 
 ## Change the schema
 

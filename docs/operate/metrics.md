@@ -108,10 +108,8 @@ label `gen_ai_request_model`.
 | `live_score_gap` | A model scores lower live than its version did held out |
 
 - The `minibrain_coordinator_*` gauges feed the [resource alert](../build/monitoring.md#resource-alerts). Each
-  coordinator reports its own machine; a gauge is left out until it has a reading.
-- Duration buckets run from 0.01 to 81.92 seconds, doubling; token buckets from 1 to 67,108,864, by powers of four.
-- The requested model reads `_unknown` when it does not exist or the key was refused, so made-up names cannot grow the
-  number of series.
+  coordinator reports its own machine.
+- The requested model reads `_unknown` when it does not exist or the key was refused.
 - Each process reports its own `/v1` traffic. Job, worker and problem gauges come from the database; with several
   coordinators each reports them, so take the `max` across instances.
 

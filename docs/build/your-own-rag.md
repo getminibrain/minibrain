@@ -81,9 +81,8 @@ Staff get 25 days of paid annual leave each year.
 The office closes between Christmas and New Year.
 ```
 
-minibrain adds the model's instructions as the system prompt. The built-in index uses the same `Sources:` block, in
-the system prompt instead, so citations read the same. A passage is read as text: control tokens written in it cannot
-close the prompt or open a turn ([Text in prompts](../operate/security.md#text-in-prompts)).
+minibrain adds the model's instructions as the system prompt. A passage is read as text: control tokens written in it
+cannot close the prompt or open a turn ([Text in prompts](../operate/security.md#text-in-prompts)).
 
 ## Call it with your passages
 
@@ -132,17 +131,9 @@ A message that differs is read as plain text, with no passages.
 ## What the version page shows
 
 A version whose data carries passages has a **Prompt layout** section on its page (**Models** › the model ›
-**Versions** › the version). It is built from the version's own data by the code the trainer uses, so it matches
-what the model saw:
-
-- where the passages go and how they are marked, how many a message carried in training and, for people who may read
-  rows, the most common titles;
-- **User message**: the layout with placeholders such as `<question>` and `<passage 1>`;
-- **System prompt, added by minibrain**: the instructions the version was trained and scored with;
-- **POST /v1/chat/completions**: a request body to copy.
-
-When the layout differs from the version before, a note says so. "The message layout changed" means update how your
-app lays out passages before you deploy; a changed system prompt or examples needs nothing, since minibrain adds them.
+**Versions** › the version), with the message layout and a request body to copy. When the layout differs from the
+version before, a note says so. "The message layout changed" means update how your app lays out passages before you
+deploy; a changed system prompt or examples needs nothing, since minibrain adds them.
 `GET /api/models/{name}/versions/{number}/prompt-layout` returns the same.
 
 ## How citations are scored
@@ -154,18 +145,11 @@ Every version is scored on the held-out rows with each row's own passages:
 | `cited` | Share of answers that cite at least one passage they were given |
 | `citation_support` | For each answer, the share of passages it cites that back the sentence citing them, averaged over answers; an answer that cites nothing counts 0 |
 
-A cited passage backs its sentence when its title and text hold at least half of the sentence's words of four or more
-letters, and its numbers. It is a check on words, not meaning: it catches a citation of the wrong passage, not every
-wrong claim. A judge model, once set, scores how grounded the answer is ([Evaluation](evaluation.md)).
+`citation_support` is a check on words, not meaning: it catches a citation of the wrong passage, not every wrong claim.
+A judge model, once set, scores how grounded the answer is ([Evaluation](evaluation.md)).
 
 - A citation belongs to the sentence it is in. In "each year. [1]" the `[1]` stands alone and backs nothing: put it
   before the full stop.
-- A number with no passage, such as `[7]` when there were two, is ignored.
-- A row with passages keeps them even when the model has an index; only rows without passages are searched.
-
-**Evaluations** › a version › **Answers and their sources** lists each held-out question with its passages, the
-version's answer and the expected one, lowest scores first. Each cited passage is marked **Cited, supports** or
-**Cited, unsupported**.
 
 ## API
 

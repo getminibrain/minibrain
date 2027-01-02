@@ -25,20 +25,10 @@ Every release carries these files, each signed:
 | `minibrain-web.cdx.json` | CycloneDX 1.6 | Every package in the web UI's lockfile, by name, version and purl. Build tools such as Vite are listed too, since syft cannot tell pnpm dev dependencies apart; the built UI ships only runtime ones |
 | `minibrain-image-{cpu,cuda}-{amd64,arm64}.cdx.json` | CycloneDX 1.6 | One per Docker image, operating system packages included |
 
-- The Python and web SBOMs are made from the lockfiles alone: no install, no registry lookups. uv marks its CycloneDX
-  export experimental, so the format can change between uv versions.
-- syft runs with remote licence lookups and its update check off.
-
 ## Docker image
 
 The release workflow runs syft on each image it pushes and attests that SBOM on the image in GHCR; the Python and web
 SBOMs are attested on both image indexes too.
-
-- The image's Python packages are the `postgres` and `qlora` subset of `minibrain-python.cdx.json`, except torch, which
-  comes from the PyTorch index as the CUDA or CPU build.
-- The CUDA image adds linear-attention kernels pinned by hash in `deploy/image/cuda-kernels.txt`:
-  flash-linear-attention, fla-core and einops (MIT), and causal-conv1d (BSD-3-Clause, compiled during the build).
-  They are in the image's SBOM and the [third-party notices](#third-party-notices), not in the Python SBOM.
 
 SBOM of an image you built yourself, operating system packages included:
 
@@ -97,8 +87,7 @@ before its download starts ([Licences and policies](../build/models.md#licences-
 
 `THIRD_PARTY_NOTICES.md` lists every Python and web dependency with its version and licence, then each licence text
 with its copyright lines as the package ships it. It also covers the CUDA image's kernels, the DuckDB extensions in
-the image, the benchmark rows the general ability set is built from and the general instruction mix. `scripts/third_party_notices.py` writes it
-from the lockfiles at release; it is not kept in the repository.
+the image, the benchmark rows the general ability set is built from and the general instruction mix.
 
 | Where | Path |
 |---|---|
@@ -106,23 +95,10 @@ from the lockfiles at release; it is not kept in the repository.
 | The wheel | `minibrain/THIRD_PARTY_NOTICES.md` |
 | The Docker image | `/opt/minibrain/lib/python3.12/site-packages/minibrain/THIRD_PARTY_NOTICES.md` |
 
-A wheel built from a checkout, an install from git included, writes the file after it builds the UI, which takes PyPI
-access and about 3 minutes. An image built from a checkout needs the file first:
-
-```sh
-pnpm --dir web install --frozen-lockfile
-uv run --no-project python -m scripts.third_party_notices
-```
-
-Without it, `docker build` stops and names that command.
-
 ## Package contents
 
-Every CI build fails when the wheel or the sdist holds a file neither ships on purpose (`scripts/check_package.py`).
-The wheel holds the Python package, the built UI, the bundled presets, catalogue and changelog, the release
-screenshots and the demo data; the sdist holds the repository's tracked folders. Neither may hold a database other
-than the demo shop, a key, a certificate, a log, a backup, an `.env` file, a link, or a local data folder such as
-`.minibrain`.
+Every build fails when the wheel or the sdist holds a file neither ships on purpose: a database other than the demo
+shop, a key, a certificate, a log, a backup, an `.env` file, a link, or a local data folder such as `.minibrain`.
 
 ## Signed releases
 
@@ -157,9 +133,6 @@ The output is deterministic: the same version gives the same bytes.
 
 - `metadata.properties` carries `minibrain:aibom:sha256`: the SHA-256 of the BOM without `serialNumber` and
   `metadata.properties`, as JSON with keys sorted, no whitespace and non-ASCII characters kept.
-- `serialNumber` is a version 8 UUID made from that digest, so it changes whenever the content does.
-- `metadata.timestamp` is the newest of the version's creation, its training and evaluation finish, the base model's
-  licence acceptance and the last card edit.
 
 ```sh
 python3 -c 'import hashlib,json,sys; b=json.load(open(sys.argv[1])); b.pop("serialNumber"); p=b["metadata"].pop("properties"); s=json.dumps(b,sort_keys=True,separators=(",",":"),ensure_ascii=False); print(hashlib.sha256(s.encode()).hexdigest(), p[0]["value"])' support-triage-v1-aibom.cdx.json

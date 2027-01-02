@@ -5,9 +5,8 @@ sidebar:
   order: 14
 ---
 
-Find your message or symptom in the index and jump to it. Each problem says why and what to do, links to the page with
-the detail, and has a permanent ID, such as `MB-INS-03`, to quote in a support request or an issue. A problem that
-another page owns is listed here and links there. No message yet? See [Where to look first](#where-to-look-first).
+Find your message or symptom in the index and jump to it. Each problem has a permanent ID, such as `MB-INS-03`, to
+quote in a support request or an issue. No message yet? See [Where to look first](#where-to-look-first).
 
 | ID | [Install and start](#install-and-start) |
 |---|---|
@@ -407,8 +406,7 @@ From `minibrain gateway`
 cannot reach the coordinator at … (…); no routes yet; check --coordinator-url …
 ```
 
-**Cause:** The gateway has never reached the coordinator, so it serves nothing. With a saved configuration it says
-`serving the N routes it sent last`.
+**Cause:** The gateway has never reached the coordinator, so it serves nothing.
 
 **Fix:** Check `--coordinator-url`. `it answered 401 Unauthorized` means a wrong `MINIBRAIN_GATEWAY_TOKEN`.
 
@@ -500,9 +498,8 @@ Waiting for 4.4 GB of RAM on vm-01 for the engine for qwen3-0.6b: 2.4 GB free af
 Scoring job 12 does not fit on mac-01: it needs about 4.4 GB of unified memory, and macOS lets the GPU on mac-01 use 3.0 GB of its 8.0 GB. …
 ```
 
-**Cause:** On a machine with no GPU, models load into RAM, and on a Mac into unified memory. The first: the model
-needs more than 85% of the machine's RAM, or more than the share of a Mac's memory macOS lets the GPU use. The second:
-it fits, but engines and jobs already running hold the rest.
+**Cause:** On a machine with no GPU, models load into RAM, and on a Mac into unified memory. The first: the model needs
+more memory than the machine can give. The second: it fits, but engines and jobs already running hold the rest.
 
 **Fix:** For the first, use a smaller base, a machine with more memory or a GPU, or a CPU with bf16 support, which
 loads 16-bit weights at half the size (`minibrain check` says which). The second starts by itself when the memory
@@ -595,8 +592,8 @@ https://huggingface.co is still limiting downloads, retry later; a free HF_TOKEN
 address or VPN shares the limit, and per account with one
 ([Hugging Face's limits](https://huggingface.co/docs/hub/rate-limits)).
 
-**Fix:** For the first, nothing: the download waits as long as it is asked to, then continues. After 6 waits for one
-file it stops with the second. Set `HF_TOKEN` on the server, restart and retry; finished files are kept.
+**Fix:** For the first, nothing: the download waits, then continues. For the second, set `HF_TOKEN` on the server,
+restart and retry; finished files are kept.
 
 ## Training
 
@@ -1003,15 +1000,12 @@ Another request changed or deleted this at the same moment; reload and retry.
 **Cause:** Another request, another tab or minibrain itself changed or deleted the same model, version or setting
 while this request was saving, and this request stopped rather than overwrite it.
 
-**Fix:** Reload the page, or read the item again through the API, and retry if it is still there. A delete of a model
-that is already gone answers 404 instead, and two deletes of one model at once are one delete.
+**Fix:** Reload the page, or read the item again through the API, and retry if it is still there.
 
 ## Request a feature or report a problem
 
-1. Open the menu under your name and click **Send feedback**.
-2. Pick **Feature request** or **Problem**, and fill in **What are you trying to do?**.
-3. Optionally fill in **Your role or company**, and tick **Reply to me at …** to send your email.
-4. Click **Send**.
+Open the menu under your name, click **Send feedback** and fill in the form. Your email goes only if you tick
+**Reply to me at …**.
 
 The coordinator sends exactly that, with the minibrain version, to `https://getminibrain.com/feedback`, which emails it
 to the developers; nothing is stored there.
@@ -1019,7 +1013,7 @@ to the developers; nothing is stored there.
 Under `MINIBRAIN_OFFLINE=1`, the Offline network policy, or an Allowlist without `getminibrain.com`, nothing is sent:
 the dialog gives `hello@getminibrain.com` and
 [GitHub Discussions](https://github.com/getminibrain/minibrain/discussions) instead. **Settings › Network ›
-Destinations** shows whether it is allowed. `MINIBRAIN_FEEDBACK_URL` points it elsewhere, such as a test server.
+Destinations** shows whether it is allowed.
 
 ### On GitHub
 

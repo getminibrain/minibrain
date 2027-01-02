@@ -119,17 +119,13 @@ own template, so imported models of these families work too:
 | `[TOOL_CALLS]` | Mistral 7B v0.3, Mistral Nemo |
 | Harmony | gpt-oss |
 
-- The XML formats write each argument as text. minibrain builds the JSON `arguments` from your `parameters`: a
-  `string` parameter stays text; others are read as JSON (`3` a number, `true` or `True` a boolean). An argument not
-  in the schema is read as JSON when it is valid JSON, as text otherwise.
-- A call the model writes in a broken form (invalid JSON, or XML tags that do not close in order) stays in `content`,
-  with no `tool_calls`.
+- For the XML formats, minibrain builds the JSON `arguments` from the types in your `parameters`.
+- A call the model writes in a broken form stays in `content`, with no `tool_calls`.
 - A free-text custom model takes tools, with its own instructions first.
 
 ## Streaming
 
-With `stream: true` each call arrives as `delta.tool_calls`, with its `index`, `id`, name and arguments, sent whole
-once the model has written it, not argument by argument ([Streaming](streaming.md)).
+With `stream: true` each call arrives whole as `delta.tool_calls` ([Streaming](streaming.md)).
 
 ## Errors
 
